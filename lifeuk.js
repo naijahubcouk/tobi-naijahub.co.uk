@@ -43,6 +43,8 @@
   function shortDate(iso) { if (!iso) return ''; var d = new Date(iso + 'T12:00:00'); return d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }); }
   function daysTo(iso) { return Math.round((new Date(iso + 'T12:00:00') - new Date(today() + 'T12:00:00')) / 86400000); }
   function chName(c) { var x = CH.filter(function (k) { return k[0] === c; })[0]; return x ? x[1] : ''; }
+  // 📖 Read more: extra background from the handbook, only once it has been checked (ms = 'v')
+  function moreHtml(q) { return q.m && q.ms === 'v' ? '<details class="lu-more"><summary>📖 Read more</summary><p>' + esc(q.m) + '</p></details>' : ''; }
   function byId(id) { for (var i = 0; i < ALL.length; i++) if (ALL[i].id === id) return ALL[i]; return null; }
 
   // 🗓️ My plan (testplan.js): a personal plan from their test date — today's set, readiness, weak areas. Kept on this device.
@@ -58,7 +60,7 @@
     if (Q) return Promise.resolve(Q);
     if (!loading) {
       var fix = fetch('/.netlify/functions/app-content?luq=1').then(function (r) { return r.ok ? r.json() : {}; }).catch(function () { return {}; });
-      loading = Promise.all([fetch('/lifeuk-q.json?v=20261128a').then(function (r) { if (!r.ok) throw new Error('load'); return r.json(); }), fix]).then(function (x) {
+      loading = Promise.all([fetch('/lifeuk-q.json?v=20261129a').then(function (r) { if (!r.ok) throw new Error('load'); return r.json(); }), fix]).then(function (x) {
         var over = (x[1] && x[1].fix) || {};
         ALL = x[0].map(function (q) { var o = over[q.id]; return o ? Object.assign({}, q, o) : q; });
         Q = ALL.filter(function (q) { return !q.s || q.s === 'v'; });   // ✅ only verified questions are used
@@ -98,7 +100,7 @@
     '.lu-q{font-size:19px;font-weight:700;line-height:1.4;margin:4px 0 12px}.lu-tag{display:inline-block;font-size:12px;font-weight:800;border-radius:8px;padding:3px 8px;background:#E7EFFD;color:#1D3D7A;margin-bottom:8px}' +
     '.lu-o{display:flex;align-items:center;gap:10px;width:100%;text-align:left;border:2px solid #E3E0D7;background:#fff;border-radius:14px;padding:13px 12px;margin-bottom:8px;cursor:pointer;font-family:inherit;font-size:16px;color:#0F1E36;line-height:1.35}.lu-o .k{flex:none;width:28px;height:28px;border-radius:50%;background:#F1EFE8;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:13px}' +
     '.lu-o.sel{border-color:#1D3D7A;background:#EEF3FC}.lu-o.sel .k{background:#1D3D7A;color:#fff}.lu-o.ok{border-color:#057A44;background:#E3F2EA}.lu-o.ok .k{background:#057A44;color:#fff}.lu-o.no{border-color:#B42318;background:#FDECEA}.lu-o.no .k{background:#B42318;color:#fff}.lu-o:disabled{cursor:default}' +
-    '.lu-fb{border-radius:14px;padding:12px 13px;margin:4px 0 10px;font-size:15px;line-height:1.5}.lu-fb.ok{background:#E3F2EA;color:#05502E}.lu-fb.no{background:#FDECEA;color:#7A1A12}.lu-fb small{display:block;margin-top:6px;color:#4B5563;font-size:13px}.lu-x{display:block;margin-top:6px;font-size:13.5px;background:#FFF6DE;color:#7A5300;border-radius:10px;padding:7px 9px}' +
+    '.lu-fb{border-radius:14px;padding:12px 13px;margin:4px 0 10px;font-size:15px;line-height:1.5}.lu-fb.ok{background:#E3F2EA;color:#05502E}.lu-fb.no{background:#FDECEA;color:#7A1A12}.lu-fb small{display:block;margin-top:6px;color:#4B5563;font-size:13px}.lu-more{margin-top:8px;background:rgba(255,255,255,.65);border-radius:10px;padding:7px 10px;color:#1F2933}.lu-more summary{cursor:pointer;font-weight:800;color:#126B40;list-style:none}.lu-more summary::-webkit-details-marker{display:none}.lu-more summary:after{content:" ▾"}.lu-more[open] summary:after{content:" ▴"}.lu-more p{margin:6px 0 2px;font-weight:400}.lu-x{display:block;margin-top:6px;font-size:13.5px;background:#FFF6DE;color:#7A5300;border-radius:10px;padding:7px 9px}' +
     '.lu-btn{border:0;border-radius:12px;padding:13px 16px;font-weight:800;font-size:15.5px;cursor:pointer;font-family:inherit;background:#057A44;color:#fff;width:100%}.lu-btn.g{background:#fff;color:#057A44;border:1.5px solid #057A44}.lu-btn:disabled{opacity:.45;cursor:default}.lu-row{display:flex;gap:8px;margin-top:6px}.lu-row .lu-btn{flex:1}' +
     '.lu-res{text-align:center;padding:20px 14px}.lu-res b{display:block;font-size:44px;line-height:1.1}.lu-res .p{display:inline-block;margin-top:8px;font-weight:800;border-radius:10px;padding:5px 12px}.lu-res .p.ok{background:#E3F2EA;color:#057A44}.lu-res .p.no{background:#FDECEA;color:#B42318}' +
     '.lu-wr{border-top:1px solid #F0EDE5;padding:10px 0;font-size:14.5px;line-height:1.45}.lu-wr b{display:block}.lu-wr .a{color:#057A44;font-weight:700;margin-top:3px}.lu-wr .y{color:#B42318;margin-top:3px}.lu-wr small{display:block;color:#6B7280;margin-top:3px}' +
@@ -388,7 +390,7 @@
   function fbHtml(it, pick) {
     var q = it.q, ok = isRight(q, pick, it.opts);
     return '<div class="lu-fb ' + (ok ? 'ok' : 'no') + '" style="margin-top:10px"><b>' + (ok ? '✅ Correct' : '❌ Incorrect. The answer is: ' + esc(rightText(q))) + '</b><div style="margin-top:4px">' + esc(q.e) + '</div>' +
-      (q.x ? '<span class="lu-x">🕒 ' + esc(q.x) + '</span>' : '') + '<small>📖 Handbook chapter ' + q.c + ': ' + esc(chName(q.c)) + '</small></div>';
+      (q.x ? '<span class="lu-x">🕒 ' + esc(q.x) + '</span>' : '') + moreHtml(q) + '<small>📖 Handbook chapter ' + q.c + ': ' + esc(chName(q.c)) + '</small></div>';
   }
   function bindPick(r, it, live) {
     if (!live) return;
@@ -509,7 +511,7 @@
         var ok = isRight(x.q, x.pick, x.opts), num = S.items.indexOf(x) + 1, you = x.pick.length ? pickedText(x, x.pick) : 'No answer';
         return '<div class="lx-rv"><div class="h"><i class="' + (ok ? 'ok' : 'no') + '">' + (ok ? '✓' : '✗') + '</i><div><b>' + num + '. ' + esc(qText(x.q)) + '</b>' +
           '<div class="y' + (ok ? ' ok' : '') + '">Your answer: ' + esc(you) + '</div>' + (ok ? '' : '<div class="a">Correct answer: ' + esc(rightText(x.q)) + '</div>') +
-          '<div class="e">' + esc(x.q.e) + (x.q.x ? ' 🕒 ' + esc(x.q.x) : '') + '</div><span class="c">📖 Chapter ' + x.q.c + ': ' + esc(chName(x.q.c)) + '</span></div></div></div>';
+          '<div class="e">' + esc(x.q.e) + (x.q.x ? ' 🕒 ' + esc(x.q.x) : '') + '</div>' + moreHtml(x.q) + '<span class="c">📖 Chapter ' + x.q.c + ': ' + esc(chName(x.q.c)) + '</span></div></div></div>';
       }).join('') : '<div style="color:#52606D;padding:8px 0">No incorrect answers — well done!</div>') +
       (wrong.length ? '<div class="lu-note" style="margin:10px 0 0">Your incorrect answers are saved in “Retake my wrong answers”.</div>' : '') + '</div>' +
       '<div class="lu-disc">' + esc(DISCLAIMER) + '</div></div>';

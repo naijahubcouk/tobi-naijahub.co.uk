@@ -22,6 +22,8 @@ function clean(p, bank) {
   if (p.q != null) { out.q = str(p.q, 300); if (out.q.length < 5) throw new HttpError(400, 'invalid', 'The question is too short.'); }
   if (p.e != null) out.e = str(p.e, 500);
   if (p.x != null) out.x = str(p.x, 300);
+  if (p.m != null) out.m = str(p.m, 900);   // 📖 Read more (extra background from the handbook)
+  if (p.ms != null) out.ms = p.ms === 'v' ? 'v' : 'n';   // Read more checked against the handbook (only then shown)
   if (p.c != null) { out.c = parseInt(p.c, 10); if (!(out.c >= 1 && out.c <= maxC)) throw new HttpError(400, 'invalid', 'Topic must be 1 to ' + maxC + '.'); }
   if (p.a != null) out.a = !!p.a;
   if (p.o != null) {
