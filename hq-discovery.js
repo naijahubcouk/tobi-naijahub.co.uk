@@ -284,7 +284,7 @@
     if (tn) { ctx.fillStyle = '#374151'; ctx.font = '600 ' + small + 'px ' + FT; ctx.fillText(tn, bx + 36, y + small * 0.68); }
     return rows;
   }
-  // 🎉 event slide: the whole flyer (never cropped at zoom 1) on a soft blurred copy of itself, and — if the white box is on —
+  // 🎉 event slide: the whole flyer (never cropped at zoom 1) on a white background, and — if the white box is on —
   // the name, date, town and @handle in a white box underneath it
   function evBox(ctx, it) {
     var nm = String(it.name || '').trim(), wh = String(it.when || '').trim(), tn = String(it.where || '').trim(), h = it.handle ? '@' + String(it.handle).replace(/^@/, '') : '';
@@ -299,15 +299,13 @@
     return { L: L, rows: rows, s: s, small: small, bw: bw, bh: bh, bx: 26, by: H - bh - 30 };
   }
   function drawFlyer(ctx, im, pos, area) {
-    ctx.fillStyle = '#E9E6DF'; ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = '#FFFFFF'; ctx.fillRect(0, 0, W, H);
     if (!im) { ctx.fillStyle = '#9AA1AB'; ctx.font = '700 46px ' + FT; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('📷 Add the event flyer', W / 2, area.h * 0.45); ctx.textAlign = 'left'; return; }
-    var nw = im.naturalWidth, nh = im.naturalHeight, kc = Math.max(W / nw, H / nh);
-    ctx.save(); try { ctx.filter = 'blur(38px) brightness(0.8)'; } catch (e) {} ctx.drawImage(im, (W - nw * kc) / 2 - 40, (H - nh * kc) / 2 - 40, nw * kc + 80, nh * kc + 80); ctx.restore();
-    ctx.fillStyle = 'rgba(0,0,0,.12)'; ctx.fillRect(0, 0, W, H);
+    var nw = im.naturalWidth, nh = im.naturalHeight;
     pos = pos || { x: 0, y: 0, z: 1 };
     var k = Math.min(W / nw, area.h / nh) * (pos.z || 1), dw = nw * k, dh = nh * k;
     var x = (W - dw) / 2 + (dw > W ? (pos.x || 0) * (dw - W) / 2 : 0), y = (area.h - dh) / 2 + (dh > area.h ? (pos.y || 0) * (dh - area.h) / 2 : 0);
-    ctx.save(); ctx.beginPath(); ctx.rect(0, 0, W, area.h); ctx.clip(); ctx.shadowColor = 'rgba(0,0,0,.3)'; ctx.shadowBlur = 30; ctx.drawImage(im, x, y, dw, dh); ctx.restore();
+    ctx.save(); ctx.beginPath(); ctx.rect(0, 0, W, area.h); ctx.clip(); ctx.shadowColor = 'rgba(0,0,0,.18)'; ctx.shadowBlur = 24; ctx.drawImage(im, x, y, dw, dh); ctx.restore();
   }
   function drawEv(ctx, it, im, p) {
     var on = p.box !== false, b = on ? evBox(ctx, it) : null;
