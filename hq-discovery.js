@@ -136,7 +136,7 @@
   }
   function blankEv() {
     var max = 0; partsOf('events').forEach(function (p) { max = Math.max(max, p.part); });
-    return { kind: 'events', cat: '', city: '', part: max + 1, pnum: lastNum(), noPart: false, l1: 'Upcoming Nigerian Events in the UK', l2: '', box: true,
+    return { kind: 'events', cat: '', city: '', part: max + 1, pnum: lastNum(), noPart: false, l1: 'Upcoming Nigerian Events in the UK', l2: '', box: true, bg: 'white',
       end: { on: true, t1: 'Find more events', t2: 'on the Auntie Tobi app', t3: 'auntietobi.co.uk/events' }, endImg: '', coverImg: '', coverPos: { x: 0, y: 0, z: 1 }, items: [], caption: '', status: 'draft' };
   }
   // ── 🛍️ Marketplace ──
@@ -284,7 +284,7 @@
     if (tn) { ctx.fillStyle = '#374151'; ctx.font = '600 ' + small + 'px ' + FT; ctx.fillText(tn, bx + 36, y + small * 0.68); }
     return rows;
   }
-  // 🎉 event slide: the whole flyer (never cropped at zoom 1) on a white background, and — if the white box is on —
+  // 🎉 event slide: the whole flyer (never cropped at zoom 1) on white or on a blurred copy of itself (part.bg), and — if the white box is on —
   // the name, date, town and @handle in a white box underneath it
   function evBox(ctx, it) {
     var nm = String(it.name || '').trim(), wh = String(it.when || '').trim(), tn = String(it.where || '').trim(), h = it.handle ? '@' + String(it.handle).replace(/^@/, '') : '';
@@ -298,10 +298,15 @@
     var tw = Math.max.apply(null, widths.concat([0])), bw = Math.min(W - 52, Math.max(W * 0.62, tw + 80)), bh = L.length * s * 1.22 + rows.length * small * 1.38 + 50;
     return { L: L, rows: rows, s: s, small: small, bw: bw, bh: bh, bx: 26, by: H - bh - 30 };
   }
-  function drawFlyer(ctx, im, pos, area) {
+  function drawFlyer(ctx, im, pos, area, blur) {
     ctx.fillStyle = '#FFFFFF'; ctx.fillRect(0, 0, W, H);
     if (!im) { ctx.fillStyle = '#9AA1AB'; ctx.font = '700 46px ' + FT; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('📷 Add the event flyer', W / 2, area.h * 0.45); ctx.textAlign = 'left'; return; }
     var nw = im.naturalWidth, nh = im.naturalHeight;
+    if (blur) {   // a soft, darkened, blurred copy of the flyer behind it
+      var kc = Math.max(W / nw, H / nh);
+      ctx.save(); try { ctx.filter = 'blur(38px) brightness(0.8)'; } catch (e) {} ctx.drawImage(im, (W - nw * kc) / 2 - 40, (H - nh * kc) / 2 - 40, nw * kc + 80, nh * kc + 80); ctx.restore();
+      ctx.fillStyle = 'rgba(0,0,0,.12)'; ctx.fillRect(0, 0, W, H);
+    }
     pos = pos || { x: 0, y: 0, z: 1 };
     var k = Math.min(W / nw, area.h / nh) * (pos.z || 1), dw = nw * k, dh = nh * k;
     var x = (W - dw) / 2 + (dw > W ? (pos.x || 0) * (dw - W) / 2 : 0), y = (area.h - dh) / 2 + (dh > area.h ? (pos.y || 0) * (dh - area.h) / 2 : 0);
@@ -309,7 +314,7 @@
   }
   function drawEv(ctx, it, im, p) {
     var on = p.box !== false, b = on ? evBox(ctx, it) : null;
-    drawFlyer(ctx, im, it.pos, { h: on ? b.by - 14 : H });
+    drawFlyer(ctx, im, it.pos, { h: on ? b.by - 14 : H }, p.bg === 'blur');
     if (!on) return;
     ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.2)'; ctx.shadowBlur = 18; ctx.fillStyle = '#fff'; ctx.fillRect(b.bx, b.by, b.bw, b.bh); ctx.restore();
     ctx.lineWidth = 7; ctx.strokeStyle = GREEN; ctx.strokeRect(b.bx + 3.5, b.by + 3.5, b.bw - 7, b.bh - 7);
@@ -474,7 +479,8 @@
         : '<div><label>Title</label><input id="deL1" value="' + esc(p.l1) + '" placeholder="Nigerian Caterers"><input id="deL2" value="' + esc(p.l2) + '" placeholder="in the UK" style="margin-top:6px"></div>') +
       '<div class="row" style="gap:8px;align-items:center"><label style="margin:0">Part</label><input id="dePt" value="' + pt(p) + '" maxlength="6" style="width:80px;text-transform:uppercase" aria-label="Part — type 3 or III" title="Type 3 or III"><select id="dePw" style="width:auto" aria-label="How it shows in the title">' + [['part', '… – Part ' + pt(p)], ['bare', '… ' + pt(p) + ' (no “Part”)'], ['none', 'No number at all']].map(function (o) { var on = p.noPart ? o[0] === 'none' : p.bare ? o[0] === 'bare' : o[0] === 'part'; return '<option value="' + o[0] + '"' + (on ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select><span class="muted" style="font-size:12.5px">type 3 or III</span></div>' +
       (isMkt(p) ? '<label style="margin:0;display:flex;align-items:center;gap:6px;font-weight:600"><input type="checkbox" id="dePrice"' + (p.showPrice !== false ? ' checked' : '') + ' style="width:18px;height:18px"> Show prices on the slides</label><label style="margin:0;display:flex;align-items:center;gap:6px;font-weight:600"><input type="checkbox" id="deTown"' + (p.showTown ? ' checked' : '') + ' style="width:18px;height:18px"> Show the seller’s town</label>' : '') +
-      (isEv(p) ? '<label style="margin:0;display:flex;align-items:center;gap:6px;font-weight:600"><input type="checkbox" id="deBox"' + (p.box !== false ? ' checked' : '') + ' style="width:18px;height:18px"> White box with the event name, date, town and @handle</label><span class="muted" style="font-size:12.5px;margin-top:-4px">Untick to show just the flyer on each slide.</span>' : '') +
+      (isEv(p) ? '<label style="margin:0;display:flex;align-items:center;gap:6px;font-weight:600"><input type="checkbox" id="deBox"' + (p.box !== false ? ' checked' : '') + ' style="width:18px;height:18px"> White box with the event name, date, town and @handle</label><span class="muted" style="font-size:12.5px;margin-top:-4px">Untick to show just the flyer on each slide.</span>' +
+        '<div class="row" style="gap:8px;align-items:center;flex-wrap:wrap"><label for="deBg" style="margin:0">Behind the flyer</label><select id="deBg" style="width:auto"><option value="white"' + (p.bg !== 'blur' ? ' selected' : '') + '>⬜ White</option><option value="blur"' + (p.bg === 'blur' ? ' selected' : '') + '>🌫️ Blurred flyer</option></select></div>' : '') +
       (!isMkt(p) && !isEv(p) ? '<div class="row" style="gap:8px;align-items:center;flex-wrap:wrap"><label for="deLine" style="margin:0">Under each @handle</label><select id="deLine" style="width:auto">' + [['town', '📍 Town only'], ['cat', 'Category only'], ['both', 'Category + 📍 Town (2 lines)'], ['none', 'Nothing (just the @handle)']].map(function (o) { return '<option value="' + o[0] + '"' + ((p.line || (isCity(p) ? 'cat' : isGen(p) ? 'both' : 'town')) === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></div>' : '') +
       '<button class="btn ghost sm" data-open="-1">📷 Cover photo &amp; position</button><button class="btn ghost sm" id="deDlCover" title="Save cover slide">⬇️ Save cover</button><label style="margin:0;display:flex;align-items:center;gap:6px;font-size:13px"><input type="checkbox" id="deCoverLower"' + (p.coverLower ? ' checked' : '') + ' style="width:16px;height:16px"> Title in small letters</label></div></div></div>' +
       '<div class="card" style="padding:14px 16px;margin-bottom:12px"><div class="row" style="justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><b>' + (isEv(p) ? '🎉 Events (' : isMkt(p) ? '🛍️ Products (' : '🏪 Businesses (') + p.items.length + ')</b><div class="row" style="gap:6px"><button class="btn ghost sm" id="deAuto">' + (isGen(p) ? '⭐ Fill with Club members' : '✨ Fill to 10') + '</button><button class="btn ghost sm" id="deAdd">＋ Add</button></div></div>' +
@@ -487,10 +493,10 @@
           '<div><label for="deE1">Big line</label><input id="deE1" maxlength="60" value="' + esc(p.end.t1 || '') + '"></div><div><label for="deE2">Second line</label><input id="deE2" maxlength="70" value="' + esc(p.end.t2 || '') + '"></div><div><label for="deE3">Highlighted line <span class="muted" style="font-weight:400">— e.g. the web address</span></label><input id="deE3" maxlength="70" value="' + esc(p.end.t3 || '') + '"></div>' +
           '<div class="row" style="gap:6px;flex-wrap:wrap"><label class="btn ghost sm" style="margin:0">📷 ' + (p.endImg ? 'Change background photo' : 'Background photo (optional)') + '<input type="file" id="deEndF" accept="image/*" hidden></label>' + (p.endImg ? '<button class="btn ghost sm" id="deEndX">Use green background</button>' : '') + '</div></div></div>' : '') + '</div>' : '') +
       '<div class="card" style="padding:14px 16px"><div class="row" style="justify-content:space-between;align-items:center"><b>✍️ Caption</b><div class="row" style="gap:6px"><button class="btn ghost sm" id="deCapNew">↻ Rewrite from the list</button><button class="btn ghost sm" id="deCapCopy">📋 Copy</button>' + (isMkt(p) ? '<button class="btn ghost sm" id="deLinks" title="Each product’s own link — for Story link stickers, WhatsApp or Facebook">🔗 Product links</button>' : '') + '</div></div><textarea id="deCap" rows="12" style="margin-top:8px;font-size:14px">' + esc(p.caption || caption(p)) + '</textarea><div class="muted" style="font-size:12px;margin-top:4px" id="deCapN"></div></div></div>';
-    var read = function () { p.l1 = $('#deL1').value; p.l2 = $('#deL2').value; var rp = readPart($('#dePt').value); if (rp) { p.part = rp.n; p.pnum = rp.num; try { localStorage.setItem(PSK, rp.num ? 'num' : 'rom'); } catch (e) {} } p.caption = $('#deCap').value; if ($('#dePw')) { p.noPart = $('#dePw').value === 'none'; p.bare = $('#dePw').value === 'bare'; } if ($('#deLine')) p.line = $('#deLine').value; if ($('#dePrice')) p.showPrice = $('#dePrice').checked; if ($('#deTown')) p.showTown = $('#deTown').checked; if ($('#deBox')) p.box = $('#deBox').checked; if ($('#deE1')) { p.end.t1 = $('#deE1').value; p.end.t2 = $('#deE2').value; p.end.t3 = $('#deE3').value; } if ($('#deCoverLower')) p.coverLower = $('#deCoverLower').checked; };
+    var read = function () { p.l1 = $('#deL1').value; p.l2 = $('#deL2').value; var rp = readPart($('#dePt').value); if (rp) { p.part = rp.n; p.pnum = rp.num; try { localStorage.setItem(PSK, rp.num ? 'num' : 'rom'); } catch (e) {} } p.caption = $('#deCap').value; if ($('#dePw')) { p.noPart = $('#dePw').value === 'none'; p.bare = $('#dePw').value === 'bare'; } if ($('#deLine')) p.line = $('#deLine').value; if ($('#dePrice')) p.showPrice = $('#dePrice').checked; if ($('#deTown')) p.showTown = $('#deTown').checked; if ($('#deBox')) p.box = $('#deBox').checked; if ($('#deBg')) p.bg = $('#deBg').value; if ($('#deE1')) { p.end.t1 = $('#deE1').value; p.end.t2 = $('#deE2').value; p.end.t3 = $('#deE3').value; } if ($('#deCoverLower')) p.coverLower = $('#deCoverLower').checked; };
     var capN = function () { $('#deCapN').textContent = $('#deCap').value.length + ' / 2,200 characters'; }; $('#deCap').oninput = capN; capN();
     var auto = caption(p);   // the caption follows the title while you haven't changed it yourself
-    var tm; ['#deL1', '#deL2', '#dePt', '#dePw', '#deLine', '#dePrice', '#deTown', '#deBox', '#deE1', '#deE2', '#deE3', '#deCoverLower'].forEach(function (id) { if ($(id)) $(id).oninput = $(id).onchange = function () { clearTimeout(tm); tm = setTimeout(function () { var was = $('#deCap').value === auto; read();  $('#ttl').textContent = head(p); if (was) { auto = caption(p); $('#deCap').value = p.caption = auto; capN(); } paintThumbs(p); }, 300); }; });
+    var tm; ['#deL1', '#deL2', '#dePt', '#dePw', '#deLine', '#dePrice', '#deTown', '#deBox', '#deBg', '#deE1', '#deE2', '#deE3', '#deCoverLower'].forEach(function (id) { if ($(id)) $(id).oninput = $(id).onchange = function () { clearTimeout(tm); tm = setTimeout(function () { var was = $('#deCap').value === auto; read();  $('#ttl').textContent = head(p); if (was) { auto = caption(p); $('#deCap').value = p.caption = auto; capN(); } paintThumbs(p); }, 300); }; });
     if ($('#deLine')) $('#deLine').onchange = function () { var was = $('#deCap').value === auto; read(); if (was) p.caption = caption(p); editor(); };
     $('#deBack').onclick = function () { X.S.discEdit = null; view(); };
     if ($('#deEndOn')) $('#deEndOn').onchange = function () { read(); p.end.on = this.checked; editor(); };

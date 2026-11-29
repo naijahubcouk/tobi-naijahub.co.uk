@@ -10,7 +10,7 @@
  *   part.showPrice, part.end { on, t1, t2, t3 } + endImg: the editable last slide ("Shop these and more on the Auntie Tobi Marketplace").
  * 🎉 Upcoming events posts (kind 'events'): one slide per upcoming event — item.eid ('a:<app post id>' live in the app, or
  *   's:<submission id>' still waiting for approval), name (event title), when, where, handle (organiser, optional);
- *   part.box (white box with the details on/off), part.end + endImg as for Marketplace posts.
+ *   part.box (white box with the details on/off), part.bg ('white' | 'blur' behind the flyer), part.end + endImg as for Marketplace posts.
  * Marking a part as posted adds "📣 Featured in …" to each business's timeline in the Business directory.
  */
 const crypto = require('crypto');
@@ -36,7 +36,7 @@ function clean(raw, prev) {
   const mkt = raw.kind === 'market', ev = raw.kind === 'events', e = raw.end || {};
   return {
     id: prev.id || newId(), kind: raw.kind === 'city' || raw.kind === 'general' || mkt || ev ? raw.kind : '', cat: cleanText(raw.cat, 60), city: raw.kind === 'city' ? cleanText(raw.city, 60) : '', part: Math.round(num(raw.part, 1, 99, 1)),
-    noPart: !!raw.noPart, bare: !!raw.bare, pnum: !!raw.pnum, line: !mkt && !ev && /^(cat|town|both|none)$/.test(raw.line) ? raw.line : '', showTown: mkt ? !!raw.showTown : undefined, box: ev ? raw.box !== false : undefined,
+    noPart: !!raw.noPart, bare: !!raw.bare, pnum: !!raw.pnum, line: !mkt && !ev && /^(cat|town|both|none)$/.test(raw.line) ? raw.line : '', showTown: mkt ? !!raw.showTown : undefined, box: ev ? raw.box !== false : undefined, bg: ev ? (raw.bg === 'blur' ? 'blur' : 'white') : undefined,
     l1: cleanText(raw.l1, raw.kind === 'city' || raw.kind === 'general' || mkt || ev ? 90 : 50), l2: cleanText(raw.l2, 50), coverImg: okId(raw.coverImg) ? raw.coverImg : '',
     coverPos: { x: num(raw.coverPos && raw.coverPos.x, -1, 1, 0), y: num(raw.coverPos && raw.coverPos.y, -1, 1, 0), z: num(raw.coverPos && raw.coverPos.z, 1, 3, 1) },
     showPrice: mkt ? raw.showPrice !== false : undefined,
