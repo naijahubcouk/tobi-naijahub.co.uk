@@ -1,0 +1,46 @@
+name: One-off - copy Hello Periodz images
+
+on:
+  push:
+    paths:
+      - '.github/workflows/helloperiodz-images.yml'
+
+permissions:
+  contents: write
+
+jobs:
+  copy-images:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download images from GoHighLevel
+        run: |
+          set -e
+          mkdir -p helloperiodz-img
+          get() {
+            curl -fsSL --retry 3 -o "helloperiodz-img/$2.webp" "https://images.leadconnectorhq.com/image/f_webp/q_80/r_1200/u_$1"
+            echo "$2: $(stat -c%s helloperiodz-img/$2.webp) bytes"
+          }
+          get "https://assets.cdn.filesafe.space/1cZrpElMLWv58x1rnRqV/media/6a37d9590a683b64fe46e9b7.png" hero-bundle
+          get "https://assets.cdn.filesafe.space/1cZrpElMLWv58x1rnRqV/media/69c26aeaad1400f9c338595f.png" meet-bloomly
+          get "https://assets.cdn.filesafe.space/1cZrpElMLWv58x1rnRqV/media/69c25c8b3b3a58fc29209314.png" ebook
+          get "https://assets.cdn.filesafe.space/1cZrpElMLWv58x1rnRqV/media/69c26165aae407ac92c0f6de.png" video-lesson
+          get "https://assets.cdn.filesafe.space/1cZrpElMLWv58x1rnRqV/media/69c258a6ad1400d1e8360424.png" audio-guide
+          get "https://storage.googleapis.com/funnel-ai-production/chat/1cZrpElMLWv58x1rnRqV/Copy-of-Bloomly.png" infographics
+          get "https://assets.cdn.filesafe.space/1cZrpElMLWv58x1rnRqV/media/697e4a261311f6b575249173.png" podcast-lesson
+          get "https://assets.cdn.filesafe.space/1cZrpElMLWv58x1rnRqV/media/69c25b91272d25d92e654776.png" presentation-slides
+          get "https://assets.cdn.filesafe.space/1cZrpElMLWv58x1rnRqV/media/697e38b91fd827080d1e3be2.png" flashcards
+          get "https://assets.cdn.filesafe.space/1cZrpElMLWv58x1rnRqV/media/69c2635cad140043573773ae.png" period-tracker
+          get "https://assets.cdn.filesafe.space/1cZrpElMLWv58x1rnRqV/media/697e3e231311f6ca252255a2.png" guide-for-mothers
+          get "https://assets.cdn.filesafe.space/1cZrpElMLWv58x1rnRqV/media/697a1e60a1d79e2e3bb24828.png" every-format
+          get "https://assets.cdn.filesafe.space/1cZrpElMLWv58x1rnRqV/media/697a34851927c83d4041dae4.png" parent-support
+          get "https://assets.cdn.filesafe.space/1cZrpElMLWv58x1rnRqV/media/697a1eaca1d79e04fdb2528d.png" who-its-for
+          get "https://assets.cdn.filesafe.space/1cZrpElMLWv58x1rnRqV/media/6a37d8166a6dd1b69a6cc99c.png" ready-cta
+      - name: Commit images and remove this workflow
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git rm -q .github/workflows/helloperiodz-images.yml
+          git add helloperiodz-img
+          git commit -m "Hello Periodz: add Bloomly page images (copied from GoHighLevel)"
+          git push
