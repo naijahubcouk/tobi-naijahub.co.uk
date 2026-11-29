@@ -3,6 +3,7 @@ https://helloperiodz.com/*                      https://www.helloperiodz.com/:sp
 https://www.helloperiodz.com/                   /bloomly-bundle  302!
 https://www.helloperiodz.com/bloomly-bundle     /helloperiodz-bloomly.html  200!
 https://www.helloperiodz.com/bloomly-bundle/    /helloperiodz-bloomly.html  200!
+https://www.helloperiodz.com/helloperiodz-img/*  /helloperiodz-img/:splat  200!
 https://www.helloperiodz.com/*                  /helloperiodz-404.html  404!
 
 # ── 🌐 Standalone test sites (Nov 2026). Only match once lifeinuktest / ukdrivingtheorytest .auntietobi.co.uk are added as domains in Netlify. ──
