@@ -8,6 +8,9 @@
  *         status: 'draft' | 'posted', createdAt, updatedAt, postedAt, postUrl }
  * 🛍️ Marketplace posts (kind 'market'): one slide per Marketplace product — item.pid (product id), prod (product name), price;
  *   part.showPrice, part.end { on, t1, t2, t3 } + endImg: the editable last slide ("Shop these and more on the Auntie Tobi Marketplace").
+ * 🎉 Upcoming events posts (kind 'events'): one slide per upcoming event — item.eid ('a:<app post id>' live in the app, or
+ *   's:<submission id>' still waiting for approval), name (event title), when, where, handle (organiser, optional);
+ *   part.box (white box with the details on/off), part.end + endImg as for Marketplace posts.
  * Marking a part as posted adds "📣 Featured in …" to each business's timeline in the Business directory.
  */
 const crypto = require('crypto');
@@ -27,17 +30,18 @@ function clean(raw, prev) {
   const num = (v, a, b, d) => { v = Number(v); return isFinite(v) ? Math.max(a, Math.min(b, v)) : d; };
   const items = (Array.isArray(raw.items) ? raw.items : []).slice(0, MAX_ITEMS).map(x => ({
     slug: cleanText(x.slug, 120), name: cleanText(x.name, 120), pid: /^[A-Za-z0-9_]{2,40}$/.test(String(x.pid || '')) ? x.pid : '', prod: cleanText(x.prod, 120), price: cleanText(x.price, 30), handle: cleanText(String(x.handle || '').replace(/^@+/, ''), 40), town: cleanText(x.town, 40), cat: cleanText(x.cat, 60),
+    eid: /^[as]:[A-Za-z0-9_-]{2,60}$/.test(String(x.eid || '')) ? x.eid : '', when: cleanText(x.when, 60), where: cleanText(x.where, 80),
     img: okId(x.img) ? x.img : '', pos: { x: num(x.pos && x.pos.x, -1, 1, 0), y: num(x.pos && x.pos.y, -1, 1, 0), z: num(x.pos && x.pos.z, 1, 3, 1) },
   })).filter(x => x.handle || x.name || x.pid);
-  const mkt = raw.kind === 'market', e = raw.end || {};
+  const mkt = raw.kind === 'market', ev = raw.kind === 'events', e = raw.end || {};
   return {
-    id: prev.id || newId(), kind: raw.kind === 'city' || raw.kind === 'general' || mkt ? raw.kind : '', cat: cleanText(raw.cat, 60), city: raw.kind === 'city' ? cleanText(raw.city, 60) : '', part: Math.round(num(raw.part, 1, 99, 1)),
-    noPart: !!raw.noPart, bare: !!raw.bare, pnum: !!raw.pnum, line: !mkt && /^(cat|town|both|none)$/.test(raw.line) ? raw.line : '', showTown: mkt ? !!raw.showTown : undefined,
-    l1: cleanText(raw.l1, raw.kind === 'city' || raw.kind === 'general' || mkt ? 90 : 50), l2: cleanText(raw.l2, 50), coverImg: okId(raw.coverImg) ? raw.coverImg : '',
+    id: prev.id || newId(), kind: raw.kind === 'city' || raw.kind === 'general' || mkt || ev ? raw.kind : '', cat: cleanText(raw.cat, 60), city: raw.kind === 'city' ? cleanText(raw.city, 60) : '', part: Math.round(num(raw.part, 1, 99, 1)),
+    noPart: !!raw.noPart, bare: !!raw.bare, pnum: !!raw.pnum, line: !mkt && !ev && /^(cat|town|both|none)$/.test(raw.line) ? raw.line : '', showTown: mkt ? !!raw.showTown : undefined, box: ev ? raw.box !== false : undefined,
+    l1: cleanText(raw.l1, raw.kind === 'city' || raw.kind === 'general' || mkt || ev ? 90 : 50), l2: cleanText(raw.l2, 50), coverImg: okId(raw.coverImg) ? raw.coverImg : '',
     coverPos: { x: num(raw.coverPos && raw.coverPos.x, -1, 1, 0), y: num(raw.coverPos && raw.coverPos.y, -1, 1, 0), z: num(raw.coverPos && raw.coverPos.z, 1, 3, 1) },
     showPrice: mkt ? raw.showPrice !== false : undefined,
-    end: mkt ? { on: e.on !== false, t1: cleanText(e.t1, 60), t2: cleanText(e.t2, 70), t3: cleanText(e.t3, 70) } : undefined,
-    endImg: mkt && okId(raw.endImg) ? raw.endImg : '',
+    end: mkt || ev ? { on: e.on !== false, t1: cleanText(e.t1, 60), t2: cleanText(e.t2, 70), t3: cleanText(e.t3, 70) } : undefined,
+    endImg: (mkt || ev) && okId(raw.endImg) ? raw.endImg : '',
     items, caption: String(raw.caption || '').replace(/\r/g, '').slice(0, 2200),
     status: prev.status || 'draft', createdAt: prev.createdAt || core.nowIso(), updatedAt: core.nowIso(),
     postedAt: prev.postedAt || '', postUrl: prev.postUrl || '',
@@ -111,6 +115,32 @@ async function mktPic(id) {
   if (market.isImgId(im)) { const x = await market.getImage(im); return (x && x.dataUrl) || ''; }
   return require('./eventmedia').fetchImage(im);
 }
+// 🎉 upcoming events for Events posts: live in the app (and, if asked for, "Add your event" submissions not yet reviewed)
+function igIn(...t) {   // an organiser's Instagram handle, if the event page or text gives one
+  const s = t.join(' '), m = /instagram\.com\/([A-Za-z0-9._]{2,30})/i.exec(s) || /(?:^|[\s(])@([A-Za-z0-9._]{2,30})\b/.exec(s);
+  return m && !/^(p|reel|reels|explore|stories)$/i.test(m[1]) ? m[1].replace(/\.$/, '') : '';
+}
+async function evList() {
+  const today = core.dayKey(), out = [];
+  for (const p of await require('./apppub').list()) {
+    if (p.kind !== 'event' || p.status !== 'live' || !p.eventDate || p.eventDate < today) continue;
+    out.push({ id: 'a:' + p.id, src: 'app', title: p.title || '', eventDate: p.eventDate, eventTime: p.eventTime || '', location: p.location || '', link: p.link || '', hasImg: !!p.imgId, handle: igIn(p.link, p.body) });
+  }
+  for (const s of await require('./eventsub').list().catch(() => [])) {
+    if (s.status !== 'new' || !s.eventDate || s.eventDate < today) continue;
+    out.push({ id: 's:' + s.id, src: 'sub', title: s.title || '', eventDate: s.eventDate, eventTime: s.eventTime || '', location: s.location || '', link: s.link || '', hasImg: !!s.imgId, handle: igIn(s.link, s.body, s.contact) });
+  }
+  return out.sort((a, b) => a.eventDate.localeCompare(b.eventDate) || String(a.eventTime).localeCompare(String(b.eventTime)));
+}
+// an event's flyer, fetched here so HQ can draw it
+async function evPic(eid) {
+  const m = /^([as]):([A-Za-z0-9_-]{2,60})$/.exec(String(eid || ''));
+  if (!m) throw new HttpError(400, 'invalid', 'Invalid event.');
+  const rec = m[1] === 'a' ? (await require('./apppub').list()).find(p => p.id === m[2]) : (await require('./eventsub').list()).find(s => s.id === m[2]);
+  if (!rec || !rec.imgId) return '';
+  const im = await require('./eventsub').getImage(rec.imgId).catch(() => null);
+  return (im && im.dataUrl) || '';
+}
 async function posted(id, url, who) {
   const u = String(url || '').trim();
   if (u && !/^https:\/\/(www\.)?instagram\.com\//i.test(u)) throw new HttpError(400, 'invalid', 'Paste the Instagram post link (instagram.com/p/…), or leave it empty.');
@@ -125,4 +155,4 @@ async function posted(id, url, who) {
 }
 async function unpost(id) { await cas(KEY, cur => { if (!cur) return undefined; const x = cur.items.find(q => q.id === id); if (!x) return undefined; x.status = 'draft'; return cur; }); }
 
-module.exports = { mktList, mktPic, clubSlugs, list, save, remove, putImg, getImg, dirPic, posted, unpost };
+module.exports = { evList, evPic, mktList, mktPic, clubSlugs, list, save, remove, putImg, getImg, dirPic, posted, unpost };

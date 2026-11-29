@@ -700,12 +700,14 @@ exports.handler = handler(async (ctx) => {
       if (body.action === 'ss-run') await core.rateLimit('hq-ssrun', who.email, 60, 60 * 60 * 1000, 'That’s a lot of checks this hour — the script also checks every 10 minutes by itself.');
       return await require('../schoolsync').act(body.action, body);
     }
-    case 'disc-list': case 'disc-save': case 'disc-del': case 'disc-img-put': case 'disc-img': case 'disc-dirpic': case 'disc-posted': case 'disc-unpost': case 'disc-club': case 'disc-mkt': case 'disc-mktpic': {
+    case 'disc-list': case 'disc-save': case 'disc-del': case 'disc-img-put': case 'disc-img': case 'disc-dirpic': case 'disc-posted': case 'disc-unpost': case 'disc-club': case 'disc-mkt': case 'disc-mktpic': case 'disc-ev': case 'disc-evpic': {
       // 📣 Business discovery posts (admin only)
       if (!has(['disc'])) throw new HttpError(403, 'forbidden', 'Only Auntie Tobi can use this.');
       const disc = require('../discovery');
       if (body.action === 'disc-club') return { slugs: await disc.clubSlugs() };
       if (body.action === 'disc-mkt') return { items: await disc.mktList() };
+      if (body.action === 'disc-ev') return { items: await disc.evList() };
+      if (body.action === 'disc-evpic') return { dataUrl: await disc.evPic(body.id) };
       if (body.action === 'disc-mktpic') return { dataUrl: await disc.mktPic(body.id) };
       if (body.action === 'disc-img-put') return { id: await disc.putImg(body.dataUrl) };
       if (body.action === 'disc-img') return { dataUrl: await disc.getImg(body.id) };

@@ -9,6 +9,8 @@
  * one business per category so each gets its moment; the slide shows their category instead of the town.
  * 🛍️ Marketplace posts: one slide per Marketplace product (photo, product name, price — on or off — and @handle), an editable
  *    last slide (“Shop these and more on the Auntie Tobi Marketplace”), one product per business, not featured before first.
+ * 🎉 Upcoming events posts: one slide per upcoming event (its flyer, plus — if you like — a white box with the name, date, town and
+ *    organiser @handle), up to 10, soonest first; live app events, and optionally "Add your event" submissions waiting for approval.
  * The part number can be typed as 3 or III, and shown as “– Part III”, just “III”, or not at all. Download as a ZIP, or every slide as its own photo.
  * Marking a post as posted adds "📣 Featured in …" to each business's timeline in the Business directory.
  *
@@ -53,7 +55,8 @@
     return Object.keys(c).sort().map(function (k) { return { cat: k, n: c[k].n, ig: c[k].ig }; });
   }
   // a series: one category ("caterers") or one city ("city:manchester"); parts are numbered within it
-  function keyOf(p) { return p.kind === 'city' ? 'city:' + String(p.city || '').toLowerCase() : p.kind === 'general' ? 'general' : p.kind === 'market' ? 'market:' + String(p.cat || 'all').toLowerCase() : p.cat; }
+  function keyOf(p) { return p.kind === 'city' ? 'city:' + String(p.city || '').toLowerCase() : p.kind === 'general' ? 'general' : p.kind === 'market' ? 'market:' + String(p.cat || 'all').toLowerCase() : p.kind === 'events' ? 'events' : p.cat; }
+  function isEv(p) { return p && p.kind === 'events'; }
   function isMkt(p) { return p && p.kind === 'market'; }
   function isGen(p) { return p && p.kind === 'general'; }
   // "Title – Part II", or just "Title" when Part is switched off
@@ -106,6 +109,36 @@
     L.forEach(function (r) { var k = String(r.b.cat).toLowerCase(); if (n >= room || cats[k]) return; cats[k] = 1; p.items.push(itemOf(r.b)); n++; });
     return n;
   }
+  // ── 🎉 Upcoming events ──
+  var EV_MAX = 10;
+  async function loadEv(force) { if (!X.S.discEv || force) X.S.discEv = (await X.api('disc-ev')).items; return X.S.discEv; }
+  function evAll(withSubs) { return (X.S.discEv || []).filter(function (e) { return withSubs || e.src === 'app'; }); }
+  function evUsed(eid, exceptId) { return (X.S.disc || []).filter(function (q) { return q.id !== exceptId && q.items.some(function (x) { return x.eid === eid; }); }); }
+  function evWhen(e) {
+    var d = ''; try { d = new Date(e.eventDate + 'T12:00:00Z').toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' }); } catch (x) {}
+    var t = String(e.eventTime || '').trim().replace(/\s*[-–]\s*.*$/, ''); return [d, t].filter(Boolean).join(' · ');
+  }
+  // "The Hall, 12 Mill Road, Manchester M1 2AB" → "Manchester"
+  function evTown(loc) {
+    var P = String(loc || '').split(',').map(function (x) { return x.replace(/\b[A-Z]{1,2}\d[A-Z\d]?\s*\d[A-Z]{2}\b/i, '').replace(/\b(UK|United Kingdom|England)\b/gi, '').trim(); }).filter(Boolean);
+    for (var i = P.length - 1; i >= 0; i--) if (!/\d/.test(P[i])) return P[i];
+    return P[P.length - 1] || '';
+  }
+  function itemOfEv(e) { return { slug: '', eid: e.id, name: e.title, handle: e.handle || '', when: evWhen(e), where: evTown(e.location), img: '', pos: { x: 0, y: 0, z: 1 } }; }
+  // ✨ fill up to 10: soonest first, events not featured before first
+  function autoPickEv(p, withSubs) {
+    var room = EV_MAX - p.items.length, n = 0, fresh = !p.items.length;
+    [true, false].forEach(function (freshOnly) {
+      evAll(withSubs).forEach(function (e) { if (n >= room || p.items.some(function (x) { return x.eid === e.id; }) || (freshOnly && evUsed(e.id, p.id).length)) return; p.items.push(itemOfEv(e)); n++; });
+    });
+    if (fresh) p.items.sort(function (a, b) { var A = evAll(true).filter(function (e) { return e.id === a.eid; })[0], B = evAll(true).filter(function (e) { return e.id === b.eid; })[0]; return String(A ? A.eventDate : '9').localeCompare(String(B ? B.eventDate : '9')); });
+    return n;
+  }
+  function blankEv() {
+    var max = 0; partsOf('events').forEach(function (p) { max = Math.max(max, p.part); });
+    return { kind: 'events', cat: '', city: '', part: max + 1, pnum: lastNum(), noPart: false, l1: 'Upcoming Nigerian Events in the UK', l2: '', box: true,
+      end: { on: true, t1: 'Find more events', t2: 'on the Auntie Tobi app', t3: 'auntietobi.co.uk/events' }, endImg: '', coverImg: '', coverPos: { x: 0, y: 0, z: 1 }, items: [], caption: '', status: 'draft' };
+  }
   // ── 🛍️ Marketplace ──
   async function loadMkt(force) { if (!X.S.discMkt || force) X.S.discMkt = (await X.api('disc-mkt')).items; return X.S.discMkt; }
   function mktProducts(p) { return (X.S.discMkt || []).filter(function (m) { return m.hasImg && (!p.cat || m.category === p.cat); }); }
@@ -131,7 +164,7 @@
     return { kind: 'market', cat: cat || '', city: '', part: max + 1, pnum: lastNum(), noPart: false, l1: cat ? 'Marketplace Finds: ' + cat : 'Marketplace Finds from Nigerian Businesses', l2: '', showPrice: true,
       end: { on: true, t1: 'Shop these and more', t2: 'on the Auntie Tobi Marketplace', t3: 'auntietobi.co.uk/marketplace' }, endImg: '', coverImg: '', coverPos: { x: 0, y: 0, z: 1 }, items: [], caption: '', status: 'draft' };
   }
-  function hasEnd(p) { return isMkt(p) && p.end && p.end.on !== false; }
+  function hasEnd(p) { return (isMkt(p) || isEv(p)) && p.end && p.end.on !== false; }
   function slideCount(p) { return p.items.length + (hasEnd(p) ? 1 : 0); }
   function who(it) { return it.handle ? '@' + String(it.handle).replace(/^@/, '') : (it.name || ''); }
   function itemOf(b) { return { slug: b.slug, name: b.name, handle: b.ig, town: town(b), cat: catOf(b), img: '', pos: { x: 0, y: 0, z: 1 } }; }
@@ -156,7 +189,7 @@
     return L.slice(0, max || 3).map(function (u) { return '<span class="ak" style="background:#EEF0F3;color:#4B5563" title="' + esc(head(u)) + '">📣 ' + esc(head(u)) + (u.status === 'posted' ? ' · ' + esc(fmt(u.postedAt)) : ' · draft') + '</span>'; }).join(' ') +
       (L.length > (max || 3) ? ' <span class="muted" style="font-size:12px">+' + (L.length - (max || 3)) + ' more</span>' : '');
   }
-  function prevCount(it, exceptId) { if (it.pid) return mktUsed(it.pid, exceptId); return (X.S.disc || []).filter(function (q) { return q.id !== exceptId && q.items.some(function (x) { return it.slug ? x.slug === it.slug : String(x.handle).toLowerCase() === String(it.handle || '').toLowerCase(); }); }); }
+  function prevCount(it, exceptId) { if (it.eid) return evUsed(it.eid, exceptId); if (it.pid) return mktUsed(it.pid, exceptId); return (X.S.disc || []).filter(function (q) { return q.id !== exceptId && q.items.some(function (x) { return it.slug ? x.slug === it.slug : String(x.handle).toLowerCase() === String(it.handle || '').toLowerCase(); }); }); }
   function blankCity(city) {
     var max = 0; partsOf('city:' + city.toLowerCase()).forEach(function (p) { max = Math.max(max, p.part); });
     return { kind: 'city', city: city, cat: '', part: max + 1, pnum: lastNum(), l1: 'Nigerian Businesses in ' + city, l2: '', coverImg: '', coverPos: { x: 0, y: 0, z: 1 }, items: [], caption: '', status: 'draft' };
@@ -172,7 +205,9 @@
   async function dirPhoto(slug) { if (!slug) return null; if (!dirPics[slug]) dirPics[slug] = X.api('disc-dirpic', { slug: slug }).then(function (r) { return r.dataUrl ? imgFrom(r.dataUrl) : null; }, function () { return null; }); return dirPics[slug]; }
   var mktPics = {};
   async function mktPhoto(pid) { if (!pid) return null; if (!mktPics[pid]) mktPics[pid] = X.api('disc-mktpic', { id: pid }).then(function (r) { return r.dataUrl ? imgFrom(r.dataUrl) : null; }, function () { return null; }); return mktPics[pid]; }
-  async function itemPhoto(it) { return (it.img && await photo(it.img)) || (it.pid ? await mktPhoto(it.pid) : null) || await dirPhoto(it.slug); }
+  var evPics = {};
+  async function evPhoto(eid) { if (!eid) return null; if (!evPics[eid]) evPics[eid] = X.api('disc-evpic', { id: eid }).then(function (r) { return r.dataUrl ? imgFrom(r.dataUrl) : null; }, function () { return null; }); return evPics[eid]; }
+  async function itemPhoto(it) { return (it.img && await photo(it.img)) || (it.pid ? await mktPhoto(it.pid) : null) || (it.eid ? await evPhoto(it.eid) : null) || await dirPhoto(it.slug); }
   function shrink(file) {
     return new Promise(function (ok, bad) {
       var u = URL.createObjectURL(file), im = new Image();
@@ -249,6 +284,43 @@
     if (tn) { ctx.fillStyle = '#374151'; ctx.font = '600 ' + small + 'px ' + FT; ctx.fillText(tn, bx + 36, y + small * 0.68); }
     return rows;
   }
+  // 🎉 event slide: the whole flyer (never cropped at zoom 1) on a soft blurred copy of itself, and — if the white box is on —
+  // the name, date, town and @handle in a white box underneath it
+  function evBox(ctx, it) {
+    var nm = String(it.name || '').trim(), wh = String(it.when || '').trim(), tn = String(it.where || '').trim(), h = it.handle ? '@' + String(it.handle).replace(/^@/, '') : '';
+    var maxW = W - 140, s = 48, small = 38; ctx.font = '700 ' + s + 'px ' + FT;
+    var L = wrap(ctx, nm.split(/\s+/), maxW); if (L.length > 2) { L = L.slice(0, 2); L[1] = L[1].replace(/\s*\S*$/, '') + '…'; }
+    var rows = [], widths = L.map(function (l) { return ctx.measureText(l).width; });
+    if (wh) rows.push({ t: '📅 ' + wh, c: GREEN, f: '800 ' + small + 'px ' + FT });
+    if (tn) rows.push({ t: '📍 ' + tn, c: '#374151', f: '600 ' + small + 'px ' + FT });
+    if (h) rows.push({ t: h, c: '#374151', f: '600 ' + small + 'px ' + FT });
+    rows.forEach(function (r) { ctx.font = r.f; widths.push(ctx.measureText(r.t).width); });
+    var tw = Math.max.apply(null, widths.concat([0])), bw = Math.min(W - 52, Math.max(W * 0.62, tw + 80)), bh = L.length * s * 1.22 + rows.length * small * 1.38 + 50;
+    return { L: L, rows: rows, s: s, small: small, bw: bw, bh: bh, bx: 26, by: H - bh - 30 };
+  }
+  function drawFlyer(ctx, im, pos, area) {
+    ctx.fillStyle = '#E9E6DF'; ctx.fillRect(0, 0, W, H);
+    if (!im) { ctx.fillStyle = '#9AA1AB'; ctx.font = '700 46px ' + FT; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('📷 Add the event flyer', W / 2, area.h * 0.45); ctx.textAlign = 'left'; return; }
+    var nw = im.naturalWidth, nh = im.naturalHeight, kc = Math.max(W / nw, H / nh);
+    ctx.save(); try { ctx.filter = 'blur(38px) brightness(0.8)'; } catch (e) {} ctx.drawImage(im, (W - nw * kc) / 2 - 40, (H - nh * kc) / 2 - 40, nw * kc + 80, nh * kc + 80); ctx.restore();
+    ctx.fillStyle = 'rgba(0,0,0,.12)'; ctx.fillRect(0, 0, W, H);
+    pos = pos || { x: 0, y: 0, z: 1 };
+    var k = Math.min(W / nw, area.h / nh) * (pos.z || 1), dw = nw * k, dh = nh * k;
+    var x = (W - dw) / 2 + (dw > W ? (pos.x || 0) * (dw - W) / 2 : 0), y = (area.h - dh) / 2 + (dh > area.h ? (pos.y || 0) * (dh - area.h) / 2 : 0);
+    ctx.save(); ctx.beginPath(); ctx.rect(0, 0, W, area.h); ctx.clip(); ctx.shadowColor = 'rgba(0,0,0,.3)'; ctx.shadowBlur = 30; ctx.drawImage(im, x, y, dw, dh); ctx.restore();
+  }
+  function drawEv(ctx, it, im, p) {
+    var on = p.box !== false, b = on ? evBox(ctx, it) : null;
+    drawFlyer(ctx, im, it.pos, { h: on ? b.by - 14 : H });
+    if (!on) return;
+    ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.2)'; ctx.shadowBlur = 18; ctx.fillStyle = '#fff'; ctx.fillRect(b.bx, b.by, b.bw, b.bh); ctx.restore();
+    ctx.lineWidth = 7; ctx.strokeStyle = GREEN; ctx.strokeRect(b.bx + 3.5, b.by + 3.5, b.bw - 7, b.bh - 7);
+    ctx.textBaseline = 'middle'; ctx.textAlign = 'left'; var y = b.by + 25;
+    ctx.fillStyle = INK; ctx.font = '700 ' + b.s + 'px ' + FT; b.L.forEach(function (l) { ctx.fillText(l, b.bx + 36, y + b.s * 0.61); y += b.s * 1.22; });
+    b.rows.forEach(function (r) { ctx.fillStyle = r.c; ctx.font = r.f; ctx.fillText(r.t, b.bx + 36, y + b.small * 0.7); y += b.small * 1.38; });
+  }
+  // the frame the flyer is fitted into, for dragging it in the slide editor
+  function evArea(p, it) { if (p.box === false) return H; var c = document.createElement('canvas').getContext('2d'); return evBox(c, it).by - 14; }
   // 🛍️ last slide: your words on a green background (or your photo) in a white box
   function drawEnd(ctx, p, im) {
     if (im) drawPhoto(ctx, im, p.endPos); else { ctx.fillStyle = GREEN; ctx.fillRect(0, 0, W, H); ctx.globalAlpha = 0.12; ctx.fillStyle = '#fff'; for (var i = 0; i < 9; i++) { ctx.beginPath(); ctx.arc(rnd(i) * W, rnd(i + 9) * H, 90 + rnd(i + 3) * 160, 0, Math.PI * 2); ctx.fill(); } ctx.globalAlpha = 1; }
@@ -269,9 +341,11 @@
   async function render(p, i, scale) {
     var c = document.createElement('canvas'); c.width = W * (scale || 1); c.height = H * (scale || 1);
     var ctx = c.getContext('2d'); ctx.scale(scale || 1, scale || 1);
-    if (i < 0) drawCover(ctx, p, await photo(p.coverImg)); else if (i >= p.items.length) drawEnd(ctx, p, await photo(p.endImg)); else if (isMkt(p)) drawProd(ctx, p.items[i], await itemPhoto(p.items[i]), p); else drawBiz(ctx, p.items[i], await itemPhoto(p.items[i]), p);
+    if (i < 0) drawCover(ctx, p, await coverPhoto(p)); else if (i >= p.items.length) drawEnd(ctx, p, await photo(p.endImg)); else if (isMkt(p)) drawProd(ctx, p.items[i], await itemPhoto(p.items[i]), p); else if (isEv(p)) drawEv(ctx, p.items[i], await itemPhoto(p.items[i]), p); else drawBiz(ctx, p.items[i], await itemPhoto(p.items[i]), p);
     return c;
   }
+  // 🎉 an events post with no cover photo of its own uses the first event's flyer
+  async function coverPhoto(p) { return (await photo(p.coverImg)) || (isEv(p) && !p.coverImg && p.items[0] ? await itemPhoto(p.items[0]) : null); }
   async function fontsReady() { try { await document.fonts.load('700 50px Inter'); } catch (e) {} }
 
   // ── caption ──
@@ -284,6 +358,13 @@
     return ['#NigeriansIn' + t, '#' + t + 'Business', '#NigerianBusinessesUK', '#SupportNigerianBusinesses', '#AuntieTobi'].join(' ');   // Instagram allows 5
   }
   function caption(p) {
+    if (isEv(p)) {
+      return '🎉 ' + head(p) + ' 💚\n\n' +
+        'Upcoming Nigerian events in the UK you don’t want to miss 👇🏾\n\n' +
+        p.items.map(function (x, i) { var bits = [x.when, x.where ? '📍 ' + x.where : '', x.handle ? '@' + String(x.handle).replace(/^@/, '') : ''].filter(Boolean).join(' · '); return (i + 1) + '. ' + (x.name || '') + (bits ? ' — ' + bits : ''); }).join('\n') +
+        '\n\n🎟️ Details, tickets and more events on the Auntie Tobi app — link in bio\n📌 Save this · 📤 Tag who you’re going with\n🎉 Hosting an event? Add it free at auntietobi.co.uk/add-event\n\n' +
+        ['#NigerianEventsUK', '#NaijaEventsUK', '#NigeriansInUK', '#WhatsOnUK', '#AuntieTobi'].join(' ');
+    }
     if (isMkt(p)) {
       var sp = p.showPrice !== false;
       return '🛍️ ' + head(p) + ' 💚\n\n' +
@@ -328,20 +409,29 @@
     var C = cats(), P = X.S.disc || [];
     $('#view').innerHTML = '<div class="wrap">' +
       '<div class="card" style="padding:14px 16px;margin-bottom:12px"><b>＋ New discovery post</b>' +
-      '<div class="row" style="gap:6px;margin:8px 0 6px"><button class="btn sm ' + (X.S.discMode === 'city' || X.S.discMode === 'gen' ? 'ghost' : 'primary') + '" data-dm="cat">🏷️ By category</button><button class="btn sm ' + (X.S.discMode === 'city' ? 'primary' : 'ghost') + '" data-dm="city">🏙️ By city</button><button class="btn sm ' + (X.S.discMode === 'gen' ? 'primary' : 'ghost') + '" data-dm="gen">✨ General / Advert</button><button class="btn sm ' + (X.S.discMode === 'mkt' ? 'primary' : 'ghost') + '" data-dm="mkt">🛍️ Marketplace products</button></div>' +
+      '<div class="row" style="gap:6px;margin:8px 0 6px"><button class="btn sm ' + (X.S.discMode === 'city' || X.S.discMode === 'gen' ? 'ghost' : 'primary') + '" data-dm="cat">🏷️ By category</button><button class="btn sm ' + (X.S.discMode === 'city' ? 'primary' : 'ghost') + '" data-dm="city">🏙️ By city</button><button class="btn sm ' + (X.S.discMode === 'gen' ? 'primary' : 'ghost') + '" data-dm="gen">✨ General / Advert</button><button class="btn sm ' + (X.S.discMode === 'mkt' ? 'primary' : 'ghost') + '" data-dm="mkt">🛍️ Marketplace products</button><button class="btn sm ' + (X.S.discMode === 'ev' ? 'primary' : 'ghost') + '" data-dm="ev">🎉 Upcoming events</button></div>' +
+      (X.S.discMode === 'ev' ? (X.S.discEv ? '<p class="muted" style="font-size:13px;margin:4px 0 8px">Upcoming events, soonest first. HQ picks up to ' + EV_MAX + ' — not featured before first — and you can change any of them, the title, the white box and the last slide.</p>' +
+        '<label style="display:flex;align-items:center;gap:8px;margin:0 0 8px;font-weight:600;font-size:13.5px"><input type="checkbox" id="dcEvSubs"' + (X.S.discEvSubs ? ' checked' : '') + ' style="width:18px;height:18px"> Also include “Add your event” submissions waiting for approval</label>' +
+        '<div class="row" style="gap:8px;flex-wrap:wrap;align-items:center"><span class="muted" style="flex:1;min-width:200px;font-size:13px">' + evAll(true).filter(function (e) { return e.src === 'app'; }).length + ' upcoming in the app' + (evAll(true).some(function (e) { return e.src === 'sub'; }) ? ' · ' + evAll(true).filter(function (e) { return e.src === 'sub'; }).length + ' waiting for approval' : '') + '</span><button class="btn primary" id="dcNewEv">✨ Start</button></div></div>' : '<p class="muted">Loading upcoming events…</p></div>') :
       (X.S.discMode === 'mkt' ? (X.S.discMkt ? '<p class="muted" style="font-size:13px;margin:4px 0 8px">Live Marketplace products with a photo. HQ picks up to 10 — <b>one per business</b>, not featured before first — and you can change any of them, the title, prices on or off and the last slide.</p><div class="row" style="gap:8px;flex-wrap:wrap"><select id="dcMkt" style="flex:1;min-width:200px"><option value="">All categories — ' + mktProducts({}).length + ' products</option>' + (function () { var c = {}; mktProducts({}).forEach(function (m) { c[m.category] = (c[m.category] || 0) + 1; }); return Object.keys(c).sort().map(function (k) { return '<option value="' + esc(k) + '">' + esc(k) + ' — ' + c[k] + ' product' + (c[k] === 1 ? '' : 's') + '</option>'; }).join(''); })() + '</select><button class="btn primary" id="dcNewMkt">✨ Start</button></div></div>' : '<p class="muted">Loading Marketplace products…</p></div>') :
       (X.S.discMode === 'gen' ? '<p class="muted" style="font-size:13px;margin:4px 0 8px">For adverts and mixed posts: any title (with or without “Part”), any businesses from the whole directory — add them yourself, or fill with Business Club members.</p><div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn primary" id="dcNewGen">✨ Start a general post</button></div></div>'
       : X.S.discMode === 'city' ? '<p class="muted" style="font-size:13px;margin:4px 0 8px">Choose a town or city. HQ picks up to 10 businesses with Instagram — <b>one per category</b>, claimed first, not featured in this city before — and you can change any of them or the title.</p>' +
         '<div class="row" style="gap:8px;flex-wrap:wrap"><select id="dcCity" style="flex:1;min-width:200px">' + cities().filter(function (c) { return c.ig; }).map(function (c) { var n = partsOf('city:' + c.city.toLowerCase()).length; return '<option value="' + esc(c.city) + '">' + esc(c.city) + ' — ' + c.ig + ' with Instagram · ' + c.nc + ' categor' + (c.nc === 1 ? 'y' : 'ies') + (n ? ' · ' + n + ' post' + (n > 1 ? 's' : '') + ' so far' : '') + '</option>'; }).join('') + '</select><button class="btn primary" id="dcNewCity">✨ Start Part …</button></div></div>'
       : '<p class="muted" style="font-size:13px;margin:4px 0 8px">Choose a category from your Business directory. HQ picks 10 businesses with Instagram — claimed first, from different towns, not featured before — and you can change any of them.</p>' +
-      '<div class="row" style="gap:8px;flex-wrap:wrap"><select id="dcCat" style="flex:1;min-width:200px">' + C.filter(function (c) { return c.ig; }).map(function (c) { var n = partsOf(c.cat).length; return '<option value="' + esc(c.cat) + '">' + esc(title(c.cat)) + ' — ' + c.ig + ' with Instagram' + (n ? ' · ' + n + ' post' + (n > 1 ? 's' : '') + ' so far' : '') + '</option>'; }).join('') + '</select><button class="btn primary" id="dcNew">✨ Start Part …</button></div></div>')) +
+      '<div class="row" style="gap:8px;flex-wrap:wrap"><select id="dcCat" style="flex:1;min-width:200px">' + C.filter(function (c) { return c.ig; }).map(function (c) { var n = partsOf(c.cat).length; return '<option value="' + esc(c.cat) + '">' + esc(title(c.cat)) + ' — ' + c.ig + ' with Instagram' + (n ? ' · ' + n + ' post' + (n > 1 ? 's' : '') + ' so far' : '') + '</option>'; }).join('') + '</select><button class="btn primary" id="dcNew">✨ Start Part …</button></div></div>'))) +
       '<div class="card" style="padding:4px 14px">' + (P.length ? P.map(function (p) {
-        return '<div class="aprow" style="cursor:pointer;flex-direction:row;align-items:center;flex-wrap:nowrap" data-dp="' + p.id + '"><div style="flex:1;min-width:0">' + (isMkt(p) ? '<span title="Marketplace post">🛍️</span> ' : isCity(p) ? '<span title="City post">🏙️</span> ' : isGen(p) ? '<span title="General / advert post">✨</span> ' : '') + '<b>' + esc(head(p)) + '</b> ' +
+        return '<div class="aprow" style="cursor:pointer;flex-direction:row;align-items:center;flex-wrap:nowrap" data-dp="' + p.id + '"><div style="flex:1;min-width:0">' + (isEv(p) ? '<span title="Upcoming events post">🎉</span> ' : isMkt(p) ? '<span title="Marketplace post">🛍️</span> ' : isCity(p) ? '<span title="City post">🏙️</span> ' : isGen(p) ? '<span title="General / advert post">✨</span> ' : '') + '<b>' + esc(head(p)) + '</b> ' +
           (p.status === 'posted' ? '<span class="ak" style="background:#057A44">✅ Posted ' + esc(fmt(p.postedAt)) + '</span>' : '<span class="ak" style="background:#EEF0F3;color:#6B7280">Draft</span>') +
-          '<div class="muted" style="font-size:12.5px">' + p.items.length + (isMkt(p) ? ' products' : ' businesses') + ' · ' + esc(p.items.map(function (x) { return isMkt(p) ? x.prod : isCity(p) || isGen(p) ? x.cat : x.town; }).filter(Boolean).filter(function (t, i, a) { return a.indexOf(t) === i; }).slice(0, 5).join(', ')) + '</div></div>' + (p.status === 'posted' ? '<button class="btn ghost sm" data-dboost="' + p.id + '" title="After posting checklist" style="margin-right:6px">🚀</button>' : '') + '<span style="font-size:20px;color:#9CA3AF">›</span></div>';
+          '<div class="muted" style="font-size:12.5px">' + p.items.length + (isEv(p) ? ' events' : isMkt(p) ? ' products' : ' businesses') + ' · ' + esc(p.items.map(function (x) { return isEv(p) ? x.name : isMkt(p) ? x.prod : isCity(p) || isGen(p) ? x.cat : x.town; }).filter(Boolean).filter(function (t, i, a) { return a.indexOf(t) === i; }).slice(0, 5).join(', ')) + '</div></div>' + (p.status === 'posted' ? '<button class="btn ghost sm" data-dboost="' + p.id + '" title="After posting checklist" style="margin-right:6px">🚀</button>' : '') + '<span style="font-size:20px;color:#9CA3AF">›</span></div>';
       }).join('') : '<p class="muted" style="padding:12px 0">No discovery posts yet.</p>') + '</div></div>';
     $$('[data-dm]').forEach(function (b) { b.onclick = function () { X.S.discMode = b.dataset.dm; listPage(); }; });
     if (X.S.discMode === 'mkt' && !X.S.discMkt) loadMkt().then(listPage, function (e) { X.toast(e.message); });
+    if (X.S.discMode === 'ev' && !X.S.discEv) loadEv().then(listPage, function (e) { X.toast(e.message); });
+    if ($('#dcEvSubs')) $('#dcEvSubs').onchange = function () { X.S.discEvSubs = this.checked; };
+    if ($('#dcNewEv')) {
+      var nE = 0; partsOf('events').forEach(function (p) { nE = Math.max(nE, p.part); }); $('#dcNewEv').textContent = '✨ Start Part ' + pt(null, nE + 1);
+      $('#dcNewEv').onclick = function () { var p = blankEv(), n = autoPickEv(p, !!X.S.discEvSubs); p.caption = caption(p); X.S.discEdit = p; X.toast(n ? 'Picked ' + n + ' upcoming event' + (n === 1 ? '' : 's') + ', soonest first — change anything you like' : 'No upcoming events yet — add some in Publish to App'); view(); };
+    }
     if ($('#dcMkt')) {
       var syncM = function () { var n = 0; partsOf('market:' + ($('#dcMkt').value || 'all').toLowerCase()).forEach(function (p) { n = Math.max(n, p.part); }); $('#dcNewMkt').textContent = '✨ Start Part ' + pt(null, n + 1); };
       $('#dcMkt').onchange = syncM; syncM();
@@ -375,31 +465,34 @@
     var p = X.S.discEdit, posted = p.status === 'posted';
     if (isMkt(p) && !X.S.discMkt) { $('#view').innerHTML = '<div class="wrap"><p class="muted">Loading…</p></div>'; loadMkt().then(editor, function (e) { X.toast(e.message); }); return; }
     if (isMkt(p) && !p.end) p.end = { on: true, t1: 'Shop these and more', t2: 'on the Auntie Tobi Marketplace', t3: 'auntietobi.co.uk/marketplace' };
+    if (isEv(p) && !X.S.discEv) { $('#view').innerHTML = '<div class="wrap"><p class="muted">Loading…</p></div>'; loadEv().then(editor, function (e) { X.toast(e.message); }); return; }
+    if (isEv(p) && !p.end) p.end = { on: true, t1: 'Find more events', t2: 'on the Auntie Tobi app', t3: 'auntietobi.co.uk/events' };
     $('#ttl').textContent = head(p); if ($('#dePw')) { $('#dePw').options[0].text = '… – Part ' + pt(p); $('#dePw').options[1].text = '… ' + pt(p) + ' (no “Part”)'; }
     $('#view').innerHTML = '<div class="wrap">' +
       '<div class="row" style="gap:8px;flex-wrap:wrap;margin-bottom:12px"><button class="btn ghost" id="deBack">‹ All posts</button><button class="btn primary" id="deSave">💾 Save</button><button class="btn gold" id="deZip">⬇️ Download ZIP</button><button class="btn gold" id="deEach">🖼️ Download all photos</button>' + (navigator.canShare ? '<button class="btn ghost" id="deShare">📲 Save to phone</button>' : '') + (posted ? '<button class="btn ghost" id="deTell">🎉 Tell the businesses</button><button class="btn primary" id="deBoost">🚀 After posting</button>' : '<button class="btn ghost" id="dePost">✅ Mark as posted</button>') + (p.id ? '<button class="btn ghost" id="deDel" style="color:#B42318">🗑</button>' : '') + '</div>' +
       (posted ? '<div class="note" style="margin-bottom:12px">✅ Posted ' + esc(fmt(p.postedAt)) + (p.postUrl ? ' · <a href="' + esc(p.postUrl) + '" target="_blank" rel="noopener">View on Instagram</a>' : '') + ' — each business’s timeline in Business directory shows it. <button class="btn link" id="deUnpost" style="font-size:13px">Undo</button></div>' : '') +
       '<div class="card" style="padding:14px 16px;margin-bottom:12px"><b>🎯 Cover</b><div class="row" style="gap:12px;align-items:flex-start;margin-top:8px;flex-wrap:wrap"><div data-th="-1" data-open="-1" style="width:150px;cursor:pointer;background:#EEE;border-radius:8px;aspect-ratio:4/5"></div><div style="flex:1;min-width:200px" class="stack">' +
-      (isCity(p) || isGen(p) || isMkt(p) ? '<div><label for="deL1">Title <span class="muted" style="font-weight:400">— write anything you like</span></label><input id="deL1" value="' + esc(p.l1) + '" maxlength="90" placeholder="' + (isMkt(p) ? 'Marketplace Finds' : isGen(p) ? 'Nigerian Businesses You Should Know' : 'Nigerian Businesses in ' + esc(p.city)) + '"><input id="deL2" type="hidden" value=""></div>'
+      (isCity(p) || isGen(p) || isMkt(p) || isEv(p) ? '<div><label for="deL1">Title <span class="muted" style="font-weight:400">— write anything you like</span></label><input id="deL1" value="' + esc(p.l1) + '" maxlength="90" placeholder="' + (isEv(p) ? 'Upcoming Nigerian Events in the UK' : isMkt(p) ? 'Marketplace Finds' : isGen(p) ? 'Nigerian Businesses You Should Know' : 'Nigerian Businesses in ' + esc(p.city)) + '"><input id="deL2" type="hidden" value=""></div>'
         : '<div><label>Title</label><input id="deL1" value="' + esc(p.l1) + '" placeholder="Nigerian Caterers"><input id="deL2" value="' + esc(p.l2) + '" placeholder="in the UK" style="margin-top:6px"></div>') +
       '<div class="row" style="gap:8px;align-items:center"><label style="margin:0">Part</label><input id="dePt" value="' + pt(p) + '" maxlength="6" style="width:80px;text-transform:uppercase" aria-label="Part — type 3 or III" title="Type 3 or III"><select id="dePw" style="width:auto" aria-label="How it shows in the title">' + [['part', '… – Part ' + pt(p)], ['bare', '… ' + pt(p) + ' (no “Part”)'], ['none', 'No number at all']].map(function (o) { var on = p.noPart ? o[0] === 'none' : p.bare ? o[0] === 'bare' : o[0] === 'part'; return '<option value="' + o[0] + '"' + (on ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select><span class="muted" style="font-size:12.5px">type 3 or III</span></div>' +
       (isMkt(p) ? '<label style="margin:0;display:flex;align-items:center;gap:6px;font-weight:600"><input type="checkbox" id="dePrice"' + (p.showPrice !== false ? ' checked' : '') + ' style="width:18px;height:18px"> Show prices on the slides</label><label style="margin:0;display:flex;align-items:center;gap:6px;font-weight:600"><input type="checkbox" id="deTown"' + (p.showTown ? ' checked' : '') + ' style="width:18px;height:18px"> Show the seller’s town</label>' : '') +
-      (!isMkt(p) ? '<div class="row" style="gap:8px;align-items:center;flex-wrap:wrap"><label for="deLine" style="margin:0">Under each @handle</label><select id="deLine" style="width:auto">' + [['town', '📍 Town only'], ['cat', 'Category only'], ['both', 'Category + 📍 Town (2 lines)'], ['none', 'Nothing (just the @handle)']].map(function (o) { return '<option value="' + o[0] + '"' + ((p.line || (isCity(p) ? 'cat' : isGen(p) ? 'both' : 'town')) === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></div>' : '') +
+      (isEv(p) ? '<label style="margin:0;display:flex;align-items:center;gap:6px;font-weight:600"><input type="checkbox" id="deBox"' + (p.box !== false ? ' checked' : '') + ' style="width:18px;height:18px"> White box with the event name, date, town and @handle</label><span class="muted" style="font-size:12.5px;margin-top:-4px">Untick to show just the flyer on each slide.</span>' : '') +
+      (!isMkt(p) && !isEv(p) ? '<div class="row" style="gap:8px;align-items:center;flex-wrap:wrap"><label for="deLine" style="margin:0">Under each @handle</label><select id="deLine" style="width:auto">' + [['town', '📍 Town only'], ['cat', 'Category only'], ['both', 'Category + 📍 Town (2 lines)'], ['none', 'Nothing (just the @handle)']].map(function (o) { return '<option value="' + o[0] + '"' + ((p.line || (isCity(p) ? 'cat' : isGen(p) ? 'both' : 'town')) === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></div>' : '') +
       '<button class="btn ghost sm" data-open="-1">📷 Cover photo &amp; position</button><button class="btn ghost sm" id="deDlCover" title="Save cover slide">⬇️ Save cover</button><label style="margin:0;display:flex;align-items:center;gap:6px;font-size:13px"><input type="checkbox" id="deCoverLower"' + (p.coverLower ? ' checked' : '') + ' style="width:16px;height:16px"> Title in small letters</label></div></div></div>' +
-      '<div class="card" style="padding:14px 16px;margin-bottom:12px"><div class="row" style="justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><b>' + (isMkt(p) ? '🛍️ Products (' : '🏪 Businesses (') + p.items.length + ')</b><div class="row" style="gap:6px"><button class="btn ghost sm" id="deAuto">' + (isGen(p) ? '⭐ Fill with Club members' : '✨ Fill to 10') + '</button><button class="btn ghost sm" id="deAdd">＋ Add</button></div></div>' +
-      '<p class="muted" style="font-size:12.5px;margin:4px 0 10px">' + (isMkt(p) ? 'Up to 12 products. Tap a slide to change the photo, product name, price or @handle. The product’s Marketplace photo is used unless you upload another.</p>' : isGen(p) ? 'Any businesses you like, up to 12. Tap a slide to change the photo, @handle, category or town.' : isCity(p) ? 'One business per category. Tap a slide to change the photo, @handle or category.' : 'Tap a slide to change the photo, @handle or town.') + (isMkt(p) ? '' : ' For the best slides, upload a photo from their Instagram.</p>') +
+      '<div class="card" style="padding:14px 16px;margin-bottom:12px"><div class="row" style="justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><b>' + (isEv(p) ? '🎉 Events (' : isMkt(p) ? '🛍️ Products (' : '🏪 Businesses (') + p.items.length + ')</b><div class="row" style="gap:6px"><button class="btn ghost sm" id="deAuto">' + (isGen(p) ? '⭐ Fill with Club members' : '✨ Fill to 10') + '</button><button class="btn ghost sm" id="deAdd">＋ Add</button></div></div>' +
+      '<p class="muted" style="font-size:12.5px;margin:4px 0 10px">' + (isEv(p) ? 'Up to ' + EV_MAX + ' events. Tap a slide to change the flyer, event name, date, town or organiser @handle. The event’s own flyer is used unless you upload another.</p>' : isMkt(p) ? 'Up to 12 products. Tap a slide to change the photo, product name, price or @handle. The product’s Marketplace photo is used unless you upload another.</p>' : isGen(p) ? 'Any businesses you like, up to 12. Tap a slide to change the photo, @handle, category or town.' : isCity(p) ? 'One business per category. Tap a slide to change the photo, @handle or category.' : 'Tap a slide to change the photo, @handle or town.') + (isMkt(p) || isEv(p) ? '' : ' For the best slides, upload a photo from their Instagram.</p>') +
       '<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px">' + p.items.map(function (x, i) {
-        return '<div style="background:#fff;border:1px solid #ECE6D6;border-radius:10px;padding:6px"><div data-th="' + i + '" data-open="' + i + '" style="cursor:pointer;background:#EEE;border-radius:8px;aspect-ratio:4/5"></div><div style="font-size:12.5px;font-weight:700;margin-top:4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + (i + 1) + '. ' + esc(isMkt(p) ? (x.prod || '') : '@' + x.handle) + '</div><div class="muted" style="font-size:12px">' + esc((isMkt(p) ? [p.showPrice !== false && x.price ? x.price : '', who(x)].filter(Boolean).join(' · ') : line(p, x).replace('📍 ', '')) || '—') + '</div>' + (function () { var pv = prevCount(x, p.id); return pv.length ? '<div style="font-size:11.5px;font-weight:700;color:#8A5A00;margin-top:2px" title="' + esc(pv.map(function (u) { return head(u) + (u.status === 'posted' ? ' (' + fmt(u.postedAt) + ')' : ' (draft)'); }).join('\n')) + '">📣 Featured ' + pv.length + '× before</div>' : '<div style="font-size:11.5px;font-weight:700;color:#057A44;margin-top:2px">🆕 First time</div>'; })() + '<div class="row" style="gap:4px;margin-top:4px"><button class="btn ghost sm" data-up="' + i + '" style="padding:4px 8px"' + (i ? '' : ' disabled') + '>↑</button><button class="btn ghost sm" data-dn="' + i + '" style="padding:4px 8px"' + (i < p.items.length - 1 ? '' : ' disabled') + '>↓</button><button class="btn ghost sm" data-dl="' + i + '" style="padding:4px 8px" title="Save this slide">⬇️</button><button class="btn ghost sm" data-rm="' + i + '" style="padding:4px 8px;margin-left:auto">✖</button></div></div>';
+        return '<div style="background:#fff;border:1px solid #ECE6D6;border-radius:10px;padding:6px"><div data-th="' + i + '" data-open="' + i + '" style="cursor:pointer;background:#EEE;border-radius:8px;aspect-ratio:4/5"></div><div style="font-size:12.5px;font-weight:700;margin-top:4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + (i + 1) + '. ' + esc(isEv(p) ? (x.name || '') : isMkt(p) ? (x.prod || '') : '@' + x.handle) + '</div><div class="muted" style="font-size:12px">' + esc((isEv(p) ? [x.when, x.where].filter(Boolean).join(' · ') : isMkt(p) ? [p.showPrice !== false && x.price ? x.price : '', who(x)].filter(Boolean).join(' · ') : line(p, x).replace('📍 ', '')) || '—') + '</div>' + (function () { var pv = prevCount(x, p.id); return pv.length ? '<div style="font-size:11.5px;font-weight:700;color:#8A5A00;margin-top:2px" title="' + esc(pv.map(function (u) { return head(u) + (u.status === 'posted' ? ' (' + fmt(u.postedAt) + ')' : ' (draft)'); }).join('\n')) + '">📣 Featured ' + pv.length + '× before</div>' : '<div style="font-size:11.5px;font-weight:700;color:#057A44;margin-top:2px">🆕 First time</div>'; })() + '<div class="row" style="gap:4px;margin-top:4px"><button class="btn ghost sm" data-up="' + i + '" style="padding:4px 8px"' + (i ? '' : ' disabled') + '>↑</button><button class="btn ghost sm" data-dn="' + i + '" style="padding:4px 8px"' + (i < p.items.length - 1 ? '' : ' disabled') + '>↓</button><button class="btn ghost sm" data-dl="' + i + '" style="padding:4px 8px" title="Save this slide">⬇️</button><button class="btn ghost sm" data-rm="' + i + '" style="padding:4px 8px;margin-left:auto">✖</button></div></div>';
       }).join('') + '</div></div>' +
-      (isMkt(p) ? '<div class="card" style="padding:14px 16px;margin-bottom:12px"><div class="row" style="justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><b>🏁 Last slide</b><label style="margin:0;display:flex;align-items:center;gap:6px;font-weight:600"><input type="checkbox" id="deEndOn"' + (hasEnd(p) ? ' checked' : '') + ' style="width:18px;height:18px"> Add a last slide</label></div>' +
+      (isMkt(p) || isEv(p) ? '<div class="card" style="padding:14px 16px;margin-bottom:12px"><div class="row" style="justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><b>🏁 Last slide</b><label style="margin:0;display:flex;align-items:center;gap:6px;font-weight:600"><input type="checkbox" id="deEndOn"' + (hasEnd(p) ? ' checked' : '') + ' style="width:18px;height:18px"> Add a last slide</label></div>' +
         (hasEnd(p) ? '<div class="row" style="gap:12px;align-items:flex-start;margin-top:8px;flex-wrap:wrap"><div data-th="' + p.items.length + '" style="width:150px;background:#EEE;border-radius:8px;aspect-ratio:4/5"></div><div style="flex:1;min-width:200px" class="stack">' +
           '<div><label for="deE1">Big line</label><input id="deE1" maxlength="60" value="' + esc(p.end.t1 || '') + '"></div><div><label for="deE2">Second line</label><input id="deE2" maxlength="70" value="' + esc(p.end.t2 || '') + '"></div><div><label for="deE3">Highlighted line <span class="muted" style="font-weight:400">— e.g. the web address</span></label><input id="deE3" maxlength="70" value="' + esc(p.end.t3 || '') + '"></div>' +
           '<div class="row" style="gap:6px;flex-wrap:wrap"><label class="btn ghost sm" style="margin:0">📷 ' + (p.endImg ? 'Change background photo' : 'Background photo (optional)') + '<input type="file" id="deEndF" accept="image/*" hidden></label>' + (p.endImg ? '<button class="btn ghost sm" id="deEndX">Use green background</button>' : '') + '</div></div></div>' : '') + '</div>' : '') +
       '<div class="card" style="padding:14px 16px"><div class="row" style="justify-content:space-between;align-items:center"><b>✍️ Caption</b><div class="row" style="gap:6px"><button class="btn ghost sm" id="deCapNew">↻ Rewrite from the list</button><button class="btn ghost sm" id="deCapCopy">📋 Copy</button>' + (isMkt(p) ? '<button class="btn ghost sm" id="deLinks" title="Each product’s own link — for Story link stickers, WhatsApp or Facebook">🔗 Product links</button>' : '') + '</div></div><textarea id="deCap" rows="12" style="margin-top:8px;font-size:14px">' + esc(p.caption || caption(p)) + '</textarea><div class="muted" style="font-size:12px;margin-top:4px" id="deCapN"></div></div></div>';
-    var read = function () { p.l1 = $('#deL1').value; p.l2 = $('#deL2').value; var rp = readPart($('#dePt').value); if (rp) { p.part = rp.n; p.pnum = rp.num; try { localStorage.setItem(PSK, rp.num ? 'num' : 'rom'); } catch (e) {} } p.caption = $('#deCap').value; if ($('#dePw')) { p.noPart = $('#dePw').value === 'none'; p.bare = $('#dePw').value === 'bare'; } if ($('#deLine')) p.line = $('#deLine').value; if ($('#dePrice')) p.showPrice = $('#dePrice').checked; if ($('#deTown')) p.showTown = $('#deTown').checked; if ($('#deE1')) { p.end.t1 = $('#deE1').value; p.end.t2 = $('#deE2').value; p.end.t3 = $('#deE3').value; } if ($('#deCoverLower')) p.coverLower = $('#deCoverLower').checked; };
+    var read = function () { p.l1 = $('#deL1').value; p.l2 = $('#deL2').value; var rp = readPart($('#dePt').value); if (rp) { p.part = rp.n; p.pnum = rp.num; try { localStorage.setItem(PSK, rp.num ? 'num' : 'rom'); } catch (e) {} } p.caption = $('#deCap').value; if ($('#dePw')) { p.noPart = $('#dePw').value === 'none'; p.bare = $('#dePw').value === 'bare'; } if ($('#deLine')) p.line = $('#deLine').value; if ($('#dePrice')) p.showPrice = $('#dePrice').checked; if ($('#deTown')) p.showTown = $('#deTown').checked; if ($('#deBox')) p.box = $('#deBox').checked; if ($('#deE1')) { p.end.t1 = $('#deE1').value; p.end.t2 = $('#deE2').value; p.end.t3 = $('#deE3').value; } if ($('#deCoverLower')) p.coverLower = $('#deCoverLower').checked; };
     var capN = function () { $('#deCapN').textContent = $('#deCap').value.length + ' / 2,200 characters'; }; $('#deCap').oninput = capN; capN();
     var auto = caption(p);   // the caption follows the title while you haven't changed it yourself
-    var tm; ['#deL1', '#deL2', '#dePt', '#dePw', '#deLine', '#dePrice', '#deTown', '#deE1', '#deE2', '#deE3', '#deCoverLower'].forEach(function (id) { if ($(id)) $(id).oninput = $(id).onchange = function () { clearTimeout(tm); tm = setTimeout(function () { var was = $('#deCap').value === auto; read();  $('#ttl').textContent = head(p); if (was) { auto = caption(p); $('#deCap').value = p.caption = auto; capN(); } paintThumbs(p); }, 300); }; });
+    var tm; ['#deL1', '#deL2', '#dePt', '#dePw', '#deLine', '#dePrice', '#deTown', '#deBox', '#deE1', '#deE2', '#deE3', '#deCoverLower'].forEach(function (id) { if ($(id)) $(id).oninput = $(id).onchange = function () { clearTimeout(tm); tm = setTimeout(function () { var was = $('#deCap').value === auto; read();  $('#ttl').textContent = head(p); if (was) { auto = caption(p); $('#deCap').value = p.caption = auto; capN(); } paintThumbs(p); }, 300); }; });
     if ($('#deLine')) $('#deLine').onchange = function () { var was = $('#deCap').value === auto; read(); if (was) p.caption = caption(p); editor(); };
     $('#deBack').onclick = function () { X.S.discEdit = null; view(); };
     if ($('#deEndOn')) $('#deEndOn').onchange = function () { read(); p.end.on = this.checked; editor(); };
@@ -407,8 +500,8 @@
     if ($('#deEndX')) $('#deEndX').onclick = function () { read(); p.endImg = ''; editor(); };
     $('#deEach').onclick = function () { read(); downloadEach(p, this); };
     $('#deSave').onclick = function () { read(); save(p).then(function () { X.toast('Saved'); }); };
-    $('#deAuto').onclick = function () { read(); if (isMkt(p)) { var m = autoPickMkt(p); X.toast(m ? 'Added ' + m : 'No more products to add'); if (m) p.caption = caption(p); editor(); return; } if (isGen(p)) { var g = fillClub(p); X.toast(g ? 'Added ' + g + ' Club member' + (g === 1 ? '' : 's') : 'No more Club members with Instagram to add'); if (g) p.caption = caption(p); editor(); return; } var n = autoPick(p); X.toast(n ? 'Added ' + n : isCity(p) ? 'No more new categories with Instagram in ' + p.city : 'No more new businesses with Instagram in this category'); if (n) p.caption = caption(p); editor(); };
-    $('#deAdd').onclick = function () { read(); if (isMkt(p)) mktPicker(p); else picker(p); };
+    $('#deAuto').onclick = function () { read(); if (isEv(p)) { var v = autoPickEv(p, !!X.S.discEvSubs); X.toast(v ? 'Added ' + v : p.items.length >= EV_MAX ? 'Up to ' + EV_MAX + ' events' : 'No more upcoming events to add'); if (v) p.caption = caption(p); editor(); return; } if (isMkt(p)) { var m = autoPickMkt(p); X.toast(m ? 'Added ' + m : 'No more products to add'); if (m) p.caption = caption(p); editor(); return; } if (isGen(p)) { var g = fillClub(p); X.toast(g ? 'Added ' + g + ' Club member' + (g === 1 ? '' : 's') : 'No more Club members with Instagram to add'); if (g) p.caption = caption(p); editor(); return; } var n = autoPick(p); X.toast(n ? 'Added ' + n : isCity(p) ? 'No more new categories with Instagram in ' + p.city : 'No more new businesses with Instagram in this category'); if (n) p.caption = caption(p); editor(); };
+    $('#deAdd').onclick = function () { read(); if (isEv(p)) evPicker(p); else if (isMkt(p)) mktPicker(p); else picker(p); };
     if ($('#deLinks')) $('#deLinks').onclick = function () {   // 🔗 every product's own page, ready to paste
       var L = p.items.map(function (x) { var m = (X.S.discMkt || []).filter(function (y) { return y.id === x.pid; })[0]; return m && m.url ? (x.prod || m.name) + (x.handle ? ' (@' + x.handle + ')' : '') + '\n' + m.url : ''; }).filter(Boolean);
       if (!L.length) return X.toast('No product links yet');
@@ -439,26 +532,28 @@
   // one slide: photo, position, @handle and town
   function slideSheet(p, i) {
     var cover = i < 0, it = cover ? null : p.items[i], pos = JSON.parse(JSON.stringify((cover ? p.coverPos : it.pos) || { x: 0, y: 0, z: 1 }));
+    var ev = isEv(p) && !cover;
     var s = X.sheet('<h2>' + (cover ? '🎯 Cover' : (i + 1) + '. ' + esc(it.name || '@' + it.handle)) + '</h2>' +
       '<div style="position:relative;max-width:340px;margin:8px auto;touch-action:none"><canvas id="ssC" width="' + W / 2 + '" height="' + H / 2 + '" style="width:100%;border-radius:10px;display:block;cursor:grab"></canvas></div>' +
       '<p class="muted" style="text-align:center;font-size:12.5px;margin:0 0 8px">Drag the photo to move it · use the slider to zoom</p>' +
       '<div class="row" style="gap:8px;align-items:center"><span class="muted" style="font-size:13px">Zoom</span><input type="range" id="ssZ" min="1" max="3" step="0.02" value="' + (pos.z || 1) + '" style="flex:1"></div>' +
-      '<div class="row" style="gap:6px;flex-wrap:wrap;margin-top:8px"><label class="btn ghost sm" style="margin:0">📷 ' + (cover ? 'Cover photo' : 'Upload their photo') + '<input type="file" id="ssF" accept="image/*" hidden></label>' + (!cover && it.img ? '<button class="btn ghost sm" id="ssDir">↺ ' + (isMkt(p) ? 'Use the Marketplace photo' : 'Use directory picture') + '</button>' : '') + (!cover && it.handle ? '<a class="btn ghost sm" href="https://www.instagram.com/' + esc(it.handle) + '/" target="_blank" rel="noopener">📸 Open their Instagram</a>' : '') + '</div>' +
-      (cover ? '' : isMkt(p) ? '<div style="margin-top:10px"><label for="ssP">Product name</label><input id="ssP" value="' + esc(it.prod || '') + '"></div><div class="f2" style="margin-top:8px"><div><label for="ssPr">Price</label><input id="ssPr" value="' + esc(it.price || '') + '" placeholder="£25"></div><div><label for="ssH">Instagram <span class="muted" style="font-weight:400">(or leave empty for the business name)</span></label><input id="ssH" value="' + esc(it.handle ? '@' + it.handle : '') + '"></div></div>' : isGen(p) ? '<div class="f2" style="margin-top:10px"><div><label for="ssH">Instagram</label><input id="ssH" value="@' + esc(it.handle) + '"></div><div><label for="ssC2">Category</label><input id="ssC2" value="' + esc(it.cat || '') + '"></div></div><div style="margin-top:8px"><label for="ssT">Town</label><input id="ssT" value="' + esc(it.town || '') + '"></div>' : '<div class="f2" style="margin-top:10px"><div><label for="ssH">Instagram</label><input id="ssH" value="@' + esc(it.handle) + '"></div><div><label for="ssT">' + (isCity(p) ? 'Category (on the slide)' : 'Town') + '</label><input id="ssT" value="' + esc(isCity(p) ? it.cat : it.town) + '"></div></div>') +
+      '<div class="row" style="gap:6px;flex-wrap:wrap;margin-top:8px"><label class="btn ghost sm" style="margin:0">📷 ' + (cover ? 'Cover photo' : ev ? 'Upload a flyer' : 'Upload their photo') + '<input type="file" id="ssF" accept="image/*" hidden></label>' + (!cover && it.img ? '<button class="btn ghost sm" id="ssDir">↺ ' + (ev ? 'Use the event’s own flyer' : isMkt(p) ? 'Use the Marketplace photo' : 'Use directory picture') + '</button>' : '') + (!cover && it.handle ? '<a class="btn ghost sm" href="https://www.instagram.com/' + esc(it.handle) + '/" target="_blank" rel="noopener">📸 Open their Instagram</a>' : '') + '</div>' +
+      (cover ? '' : ev ? '<div style="margin-top:10px"><label for="ssEN">Event name</label><input id="ssEN" value="' + esc(it.name || '') + '"></div><div class="f2" style="margin-top:8px"><div><label for="ssEW">Date (as on the slide)</label><input id="ssEW" value="' + esc(it.when || '') + '" placeholder="Sat 12 Dec · 7pm"></div><div><label for="ssEL">Town</label><input id="ssEL" value="' + esc(it.where || '') + '" placeholder="London"></div></div><div style="margin-top:8px"><label for="ssH">Organiser’s Instagram <span class="muted" style="font-weight:400">(optional)</span></label><input id="ssH" value="' + esc(it.handle ? '@' + it.handle : '') + '" placeholder="@organiser"></div>' + (p.box === false ? '<p class="muted" style="font-size:12.5px;margin:6px 0 0">The white box is off for this post, so only the flyer shows — these still go in the caption.</p>' : '') : isMkt(p) ? '<div style="margin-top:10px"><label for="ssP">Product name</label><input id="ssP" value="' + esc(it.prod || '') + '"></div><div class="f2" style="margin-top:8px"><div><label for="ssPr">Price</label><input id="ssPr" value="' + esc(it.price || '') + '" placeholder="£25"></div><div><label for="ssH">Instagram <span class="muted" style="font-weight:400">(or leave empty for the business name)</span></label><input id="ssH" value="' + esc(it.handle ? '@' + it.handle : '') + '"></div></div>' : isGen(p) ? '<div class="f2" style="margin-top:10px"><div><label for="ssH">Instagram</label><input id="ssH" value="@' + esc(it.handle) + '"></div><div><label for="ssC2">Category</label><input id="ssC2" value="' + esc(it.cat || '') + '"></div></div><div style="margin-top:8px"><label for="ssT">Town</label><input id="ssT" value="' + esc(it.town || '') + '"></div>' : '<div class="f2" style="margin-top:10px"><div><label for="ssH">Instagram</label><input id="ssH" value="@' + esc(it.handle) + '"></div><div><label for="ssT">' + (isCity(p) ? 'Category (on the slide)' : 'Town') + '</label><input id="ssT" value="' + esc(isCity(p) ? it.cat : it.town) + '"></div></div>') +
       '<div class="row" style="justify-content:flex-end;gap:8px;margin-top:12px"><button class="btn ghost" id="ssX">Cancel</button><button class="btn primary" id="ssOk">Done</button></div>');
     var tmp = cover ? { coverImg: p.coverImg } : { img: it.img }, c = $('#ssC', s), ctx = c.getContext('2d');
-    var cur = function () { var o = cover ? Object.assign({}, p, { coverImg: tmp.coverImg, coverPos: pos }) : Object.assign({}, it, { img: tmp.img, pos: pos, handle: $('#ssH', s).value.replace(/^@+/, '').trim() }, isMkt(p) ? { prod: $('#ssP', s).value.trim(), price: $('#ssPr', s).value.trim() } : isGen(p) ? { cat: $('#ssC2', s).value.trim(), town: $('#ssT', s).value.trim() } : isCity(p) ? { cat: $('#ssT', s).value.trim() } : { town: $('#ssT', s).value.trim() }); return o; };
-    var im = null, paint = function () { ctx.setTransform(0.5, 0, 0, 0.5, 0, 0); if (cover) drawCover(ctx, cur(), im); else if (isMkt(p)) drawProd(ctx, cur(), im, p); else drawBiz(ctx, cur(), im, p); };
-    var reload = async function () { await fontsReady(); im = cover ? await photo(tmp.coverImg) : (tmp.img ? await photo(tmp.img) : await itemPhoto(Object.assign({}, it, { img: '' }))); paint(); };
+    var cur = function () { var o = cover ? Object.assign({}, p, { coverImg: tmp.coverImg, coverPos: pos }) : Object.assign({}, it, { img: tmp.img, pos: pos, handle: $('#ssH', s).value.replace(/^@+/, '').trim() }, ev ? { name: $('#ssEN', s).value.trim(), when: $('#ssEW', s).value.trim(), where: $('#ssEL', s).value.trim() } : isMkt(p) ? { prod: $('#ssP', s).value.trim(), price: $('#ssPr', s).value.trim() } : isGen(p) ? { cat: $('#ssC2', s).value.trim(), town: $('#ssT', s).value.trim() } : isCity(p) ? { cat: $('#ssT', s).value.trim() } : { town: $('#ssT', s).value.trim() }); return o; };
+    var im = null, paint = function () { ctx.setTransform(0.5, 0, 0, 0.5, 0, 0); if (cover) drawCover(ctx, cur(), im); else if (ev) drawEv(ctx, cur(), im, p); else if (isMkt(p)) drawProd(ctx, cur(), im, p); else drawBiz(ctx, cur(), im, p); };
+    var reload = async function () { await fontsReady(); im = cover ? (tmp.coverImg ? await photo(tmp.coverImg) : await coverPhoto(p)) : (tmp.img ? await photo(tmp.img) : await itemPhoto(Object.assign({}, it, { img: '' }))); paint(); };
     reload();
     $('#ssZ', s).oninput = function () { pos.z = +this.value; paint(); };
+    if (ev) ['#ssEN', '#ssEW', '#ssEL'].forEach(function (id) { $(id, s).oninput = paint; });
     if (!cover) { $('#ssH', s).oninput = paint; if ($('#ssT', s)) $('#ssT', s).oninput = paint; if ($('#ssP', s)) { $('#ssP', s).oninput = paint; $('#ssPr', s).oninput = paint; } if ($('#ssC2', s)) $('#ssC2', s).oninput = paint; }
     // drag to move the photo
     var drag = null;
     c.onpointerdown = function (e) { if (!im) return; drag = { x: e.clientX, y: e.clientY, px: pos.x || 0, py: pos.y || 0 }; c.setPointerCapture(e.pointerId); };
     c.onpointermove = function (e) {
       if (!drag || !im) return;
-      var r = c.getBoundingClientRect(), sc = W / r.width, k = Math.max(W / im.naturalWidth, H / im.naturalHeight) * (pos.z || 1), ox = (im.naturalWidth * k - W) / 2, oy = (im.naturalHeight * k - H) / 2;
+      var r = c.getBoundingClientRect(), sc = W / r.width, ah = ev ? evArea(p, cur()) : H, k = (ev ? Math.min(W / im.naturalWidth, ah / im.naturalHeight) : Math.max(W / im.naturalWidth, H / im.naturalHeight)) * (pos.z || 1), ox = (im.naturalWidth * k - W) / 2, oy = (im.naturalHeight * k - ah) / 2;
       pos.x = ox > 1 ? clamp(drag.px + (e.clientX - drag.x) * sc / ox, -1, 1) : 0; pos.y = oy > 1 ? clamp(drag.py + (e.clientY - drag.y) * sc / oy, -1, 1) : 0; paint();
     };
     c.onpointerup = c.onpointercancel = function () { drag = null; };
@@ -467,6 +562,7 @@
     $('#ssX', s).onclick = function () { s.remove(); };
     $('#ssOk', s).onclick = function () {
       if (cover) { p.coverImg = tmp.coverImg; p.coverPos = pos; }
+      else if (ev) { var v = cur(); if (!v.name) { X.toast('Add the event name'); return; } p.items[i] = Object.assign({}, it, { name: v.name, when: v.when, where: v.where, handle: v.handle, img: tmp.img, pos: pos }); }
       else if (isMkt(p)) { var m = cur(); if (!m.prod) { X.toast('Add the product name'); return; } p.items[i] = Object.assign({}, it, { prod: m.prod, price: m.price, handle: m.handle, img: tmp.img, pos: pos }); }
       else { var o = cur(); if (!o.handle) { X.toast('Add their Instagram'); return; } p.items[i] = { slug: it.slug, name: it.name, handle: o.handle, town: o.town, cat: o.cat || '', img: tmp.img, pos: pos }; }
       s.remove(); editor();
@@ -496,6 +592,27 @@
     $('#pkOk', s).onclick = function () { s.remove(); p.caption = caption(p); editor(); };
   }
 
+  // 🎉 add upcoming events by hand
+  function evPicker(p) {
+    var q = '', onlyNew = false;
+    var s = X.sheet('<h2>＋ Add events</h2><p class="muted" style="font-size:13px;margin:4px 0 8px">Upcoming events, soonest first — up to ' + EV_MAX + '. A tag shows if an event was already in another post.</p><input id="pkQ" placeholder="🔎 Search event name or place">' +
+      '<label style="display:flex;align-items:center;gap:8px;margin:8px 0 0;font-weight:600;font-size:13.5px"><input type="checkbox" id="pkSubs"' + (X.S.discEvSubs ? ' checked' : '') + ' style="width:18px;height:18px"> Also show submissions waiting for approval</label>' +
+      '<label style="display:flex;align-items:center;gap:8px;margin:6px 0 0;font-weight:600;font-size:13.5px"><input type="checkbox" id="pkNew" style="width:18px;height:18px"> Only show events not featured before</label><div id="pkL" style="max-height:52vh;overflow:auto;margin-top:8px"></div><div class="row" style="justify-content:flex-end;gap:8px;margin-top:12px"><button class="btn primary" id="pkOk">Done</button></div>');
+    var draw = function () {
+      var rows = evAll(!!X.S.discEvSubs || p.items.some(function (x) { return /^s:/.test(x.eid || ''); })).filter(function (e) { if (e.src === 'sub' && !X.S.discEvSubs && !p.items.some(function (x) { return x.eid === e.id; })) return false; if (onlyNew && evUsed(e.id, p.id).length && !p.items.some(function (x) { return x.eid === e.id; })) return false; return !q || (e.title + ' ' + e.location).toLowerCase().indexOf(q) >= 0; });
+      $('#pkL', s).innerHTML = rows.length ? rows.map(function (e) { var on = p.items.some(function (x) { return x.eid === e.id; }), used = evUsed(e.id, p.id);
+        return '<label class="aprow" style="flex-direction:row;align-items:center;flex-wrap:nowrap;cursor:pointer;gap:10px"><input type="checkbox" data-pke="' + esc(e.id) + '"' + (on ? ' checked' : '') + ' style="width:20px;height:20px;flex:none"><div style="flex:1;min-width:0"><b>' + esc(e.title) + '</b><div class="muted" style="font-size:12.5px">📅 ' + esc(evWhen(e)) + (e.location ? ' · 📍 ' + esc(e.location) : '') + (e.handle ? ' · @' + esc(e.handle) : '') + '</div>' +
+          '<div style="margin-top:3px">' + (e.src === 'sub' ? '<span class="ak" style="background:#FFE7A3;color:#6B4A00">⏳ Waiting for approval</span> ' : '') + (e.hasImg ? '' : '<span class="ak" style="background:#FDE2E1;color:#9B1C1C">No flyer — upload one</span> ') + (used.length ? used.slice(0, 3).map(function (u) { return '<span class="ak" style="background:#EEF0F3;color:#4B5563">📣 ' + esc(head(u)) + (u.status === 'posted' ? ' · ' + esc(fmt(u.postedAt)) : ' · draft') + '</span>'; }).join(' ') : '<span class="ak" style="background:#E8F4EC;color:#045c33">🆕 Not featured before</span>') + '</div></div></label>'; }).join('') : '<p class="muted">No upcoming events found.</p>';
+      $$('[data-pke]', s).forEach(function (cb) { cb.onchange = function () { var id = cb.dataset.pke, e = evAll(true).filter(function (x) { return x.id === id; })[0];
+        if (cb.checked) { if (p.items.length >= EV_MAX) { cb.checked = false; X.toast('Up to ' + EV_MAX + ' events'); return; } p.items.push(itemOfEv(e)); } else p.items = p.items.filter(function (x) { return x.eid !== id; }); }; });
+    };
+    draw();
+    $('#pkQ', s).oninput = function () { q = this.value.toLowerCase(); draw(); };
+    $('#pkSubs', s).onchange = function () { X.S.discEvSubs = this.checked; draw(); };
+    $('#pkNew', s).onchange = function () { onlyNew = this.checked; draw(); };
+    $('#pkOk', s).onclick = function () { s.remove(); p.caption = caption(p); editor(); };
+  }
+
   // 🛍️ add Marketplace products by hand
   function mktPicker(p) {
     var q = '', onlyNew = false;
@@ -519,13 +636,13 @@
     await fontsReady(); var out = [];
     for (var i = -1; i < slideCount(p); i++) {
       var c = await render(p, i, 1), b = await new Promise(function (ok) { c.toBlob(ok, 'image/jpeg', 0.93); }), it = p.items[i];
-      var tag = i < 0 ? 'cover' : !it ? 'last' : String(isMkt(p) ? (it.prod || it.handle || 'product') : it.handle).toLowerCase().replace(/[^a-z0-9._]+/gi, '-').slice(0, 40);
+      var tag = i < 0 ? 'cover' : !it ? 'last' : String(isEv(p) ? (it.name || 'event') : isMkt(p) ? (it.prod || it.handle || 'product') : it.handle).toLowerCase().replace(/[^a-z0-9._]+/gi, '-').slice(0, 40);
       out.push(new File([b], (i + 2 < 10 ? '0' : '') + (i + 2) + '-' + tag + '.jpg', { type: 'image/jpeg' }));
     }
     return out;
   }
-  function name(p) { return ('discovery-' + (isMkt(p) ? 'marketplace-' + (p.cat || 'all') : isGen(p) ? String(p.l1 || 'general').slice(0, 40) : isCity(p) ? p.city : p.cat) + (p.noPart ? '' : '-pt' + p.part)).toLowerCase().replace(/[^a-z0-9]+/g, '-'); }
-  async function missing(p) { var n = []; if (!(await photo(p.coverImg))) n.push('the cover'); for (var i = 0; i < p.items.length; i++) if (!(await itemPhoto(p.items[i]))) n.push(isMkt(p) ? p.items[i].prod : '@' + p.items[i].handle); return n; }
+  function name(p) { return ('discovery-' + (isEv(p) ? 'events' : isMkt(p) ? 'marketplace-' + (p.cat || 'all') : isGen(p) ? String(p.l1 || 'general').slice(0, 40) : isCity(p) ? p.city : p.cat) + (p.noPart ? '' : '-pt' + p.part)).toLowerCase().replace(/[^a-z0-9]+/g, '-'); }
+  async function missing(p) { var n = []; if (!(await coverPhoto(p))) n.push('the cover'); for (var i = 0; i < p.items.length; i++) if (!(await itemPhoto(p.items[i]))) n.push(isEv(p) ? p.items[i].name : isMkt(p) ? p.items[i].prod : '@' + p.items[i].handle); return n; }
   async function okToExport(p) { var n = await missing(p); return !n.length || confirm('No photo yet for ' + n.slice(0, 4).join(', ') + (n.length > 4 ? ' and ' + (n.length - 4) + ' more' : '') + '. Download anyway?'); }
   // ⬇️ save a single slide (index i, 0-based; cover = -1)
   async function downloadOne(p, i, btn) {
@@ -535,14 +652,14 @@
       var c = await render(p, i, 1);
       var b = await new Promise(function (ok) { c.toBlob(ok, 'image/jpeg', 0.93); });
       var it = p.items[i];
-      var tag = i < 0 ? 'cover' : !it ? 'last' : String(isMkt(p) ? (it.prod || it.handle || 'product') : it.handle).toLowerCase().replace(/[^a-z0-9._]+/gi, '-').slice(0, 40);
+      var tag = i < 0 ? 'cover' : !it ? 'last' : String(isEv(p) ? (it.name || 'event') : isMkt(p) ? (it.prod || it.handle || 'product') : it.handle).toLowerCase().replace(/[^a-z0-9._]+/gi, '-').slice(0, 40);
       var fname = name(p) + '-' + (i + 2 < 10 ? '0' : '') + (i + 2) + '-' + tag + '.jpg';
       var a = document.createElement('a'); a.href = URL.createObjectURL(new File([b], fname, { type: 'image/jpeg' })); a.download = fname; document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 4000);
     } catch (e) { X.toast(e.message); }
     btn.disabled = false; btn.textContent = t;
   }
   async function download(p, btn) {
-    if (!p.items.length) return X.toast(isMkt(p) ? 'Add some products first' : 'Add some businesses first');
+    if (!p.items.length) return X.toast(isEv(p) ? 'Add some events first' : isMkt(p) ? 'Add some products first' : 'Add some businesses first');
     if (!(await okToExport(p))) return;
     var t = btn.textContent; btn.disabled = true; btn.textContent = 'Making slides…';
     try {
@@ -554,7 +671,7 @@
   }
   // 🖼️ every slide as its own photo (no ZIP) + the caption as a text file — your browser may ask once to allow several downloads
   async function downloadEach(p, btn) {
-    if (!p.items.length) return X.toast(isMkt(p) ? 'Add some products first' : 'Add some businesses first');
+    if (!p.items.length) return X.toast(isEv(p) ? 'Add some events first' : isMkt(p) ? 'Add some products first' : 'Add some businesses first');
     if (!(await okToExport(p))) return;
     var t = btn.textContent; btn.disabled = true; btn.textContent = 'Making slides…';
     try {
@@ -595,7 +712,7 @@
     var ttl = head(p);
     var msg = function (x) { return 'Hi ' + (D[x.slug] ? D[x.slug].name : '@' + x.handle) + ' 👋🏾 Auntie Tobi here! We’ve just featured you in our “' + ttl + '” post on Instagram 🎉' + (p.postUrl ? '\n' + p.postUrl : '') + '\nFeel free to share it to your story and tag @auntietobi_uk 💚'; };
     var s = X.sheet('<h2>🎉 Tell the businesses</h2><p class="muted" style="font-size:13.5px;margin:4px 0 10px">One tap opens WhatsApp with the message ready, or copies it for an Instagram DM. Nothing is sent until you press send.</p><div style="max-height:56vh;overflow:auto">' +
-      p.items.map(function (x, i) { var b = D[x.slug] || {}; return '<div class="aprow" style="flex-direction:row;align-items:center;flex-wrap:wrap;gap:8px"><div style="flex:1;min-width:140px"><b>@' + esc(x.handle) + '</b><div class="muted" style="font-size:12.5px">' + esc(b.name || '') + '</div></div><div class="row" style="gap:6px">' +
+      p.items.map(function (x, i) { if (!x.handle) return ''; var b = D[x.slug] || {}; return '<div class="aprow" style="flex-direction:row;align-items:center;flex-wrap:wrap;gap:8px"><div style="flex:1;min-width:140px"><b>@' + esc(x.handle) + '</b><div class="muted" style="font-size:12.5px">' + esc(b.name || '') + '</div></div><div class="row" style="gap:6px">' +
         (b.wa ? '<a class="btn ghost sm" target="_blank" rel="noopener" href="https://wa.me/' + esc(b.wa) + '?text=' + encodeURIComponent(msg(x)) + '">💬 WhatsApp</a>' : '') + '<button class="btn ghost sm" data-tdm="' + i + '">📸 Instagram DM</button></div></div>'; }).join('') +
       '</div><div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn primary" id="tsX">Done</button></div>');
     $$('[data-tdm]', s).forEach(function (b) { b.onclick = async function () { var x = p.items[+b.dataset.tdm]; try { await navigator.clipboard.writeText(msg(x)); X.toast('Message copied — paste it in the DM'); } catch (e) {} window.open('https://ig.me/m/' + encodeURIComponent(x.handle), '_blank', 'noopener'); }; });
