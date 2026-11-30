@@ -351,6 +351,21 @@ exports.handler = handler(async (ctx) => {
       if (!['published', 'changes', 'declined'].includes(body.kind)) throw new HttpError(400, 'invalid', 'Choose what to do.');
       return require('../memblog').decide(String(body.id || ''), body.kind, body.note, !!body.email, who.email);
     }
+    // 💷 Bookkeeping (Auntie Tobi only — the business bank account)
+    case 'bk-year': case 'bk-import': case 'bk-undo': case 'bk-sort': case 'bk-set': case 'bk-same': case 'bk-rc-put': case 'bk-rc-get': case 'bk-rc-del': case 'bk-stripe': {
+      if (!who.isAdmin) throw new HttpError(403, 'forbidden', 'Only Auntie Tobi can see the bookkeeping.');
+      const bk = require('../books'), id = String(body.id || '').slice(0, 40), d = String(body.d || '').slice(0, 10);
+      if (body.action === 'bk-year') return bk.year(body.year);
+      if (body.action === 'bk-import') { await core.rateLimit('hq-books', who.email, 60, 60 * 60 * 1000); return bk.importCsv(String(body.csv || ''), body.file, who.email); }
+      if (body.action === 'bk-undo') return bk.undoImport(id);
+      if (body.action === 'bk-sort') { await core.rateLimit('hq-books', who.email, 60, 60 * 60 * 1000); return bk.sortRest(body.year); }
+      if (body.action === 'bk-set') return bk.setTx(id, d, { cat: body.cat, note: body.note, all: !!body.all });
+      if (body.action === 'bk-same') return bk.samePayee(id, d);
+      if (body.action === 'bk-rc-put') return bk.putReceipt(id, d, body.file);
+      if (body.action === 'bk-rc-get') return bk.getReceipt(id);
+      if (body.action === 'bk-rc-del') return bk.delReceipt(id, d);
+      return bk.stripeFor(id, d);
+    }
     // 📊 App analytics (Google Analytics, read-only)
     case 'ga-status': mustAllow(who, ['ga']); return require('../ga').status();
     case 'ga-connect': mustAllow(who, ['ga']); if (!who.isAdmin) throw new HttpError(403, 'forbidden', 'Only Auntie Tobi can connect Google Analytics.'); return require('../ga').connect(body, who.email);
