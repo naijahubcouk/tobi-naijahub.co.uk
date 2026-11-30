@@ -179,7 +179,7 @@ async function makeDay(mon, day, who, part) {
   if (!dd.series.length) throw new HttpError(400, 'no_series', `Add some series for ${DAY_NAME[day]} first (⚙️ Themes).`);
   const stats = (await getJson('hq/ideas/stats').catch(() => null)) || {};
   const cur = await getPool();
-  const keep = (cur.days[day] || []).filter(i => i.state === 'kept');
+  const keep = (cur.days[day] || []).filter(i => i.state === 'kept' || i.pin);   // 📌 pinned ideas stay too
   if (part === 0) await cas(POOL, w => { w = w || { days: {} }; w.days[day] = keep; return w; });
   // which series to fill
   let todo;
@@ -206,7 +206,7 @@ async function swap(mon, day, id, who) {
   const avoid = (await avoidList(mon)).concat([it.title]);
   const fresh = (await write(day, nextDate(day), c.days[day].theme, [it.series], await context(mon), avoid, stats, 1, c.news))[0];
   if (!fresh) throw new HttpError(502, 'ai_empty', 'Couldn’t find a better one just now — try again.');
-  await cas(POOL, x => { x.days[day] = x.days[day].map(i => (i.id === id ? fresh : i)); return x; });
+  await cas(POOL, x => { x.days[day] = x.days[day].map(i => (i.id === id ? Object.assign(fresh, i.pin ? { pin: i.pin } : {}) : i)); return x; });
   await cas('hq/ideas/stats', s => { s = s || {}; s.skipped = s.skipped || {}; s.skipped[it.series] = (s.skipped[it.series] || 0) + 1; return s; });
   return week(mon);
 }
@@ -268,6 +268,20 @@ async function posted(mon, day, id, who) {
   await cas('hq/ideas/stats', s => { s = s || {}; s.kept = s.kept || {}; s.kept[it.series] = (s.kept[it.series] || 0) + 1; return s; });
   return week(mon);
 }
+// 📌 pin an idea to the top of its day (in the order pinned), or unpin it
+async function pin(mon, day, id, on) {
+  await cas(POOL, x => {
+    const it = x && (x.days[day] || []).find(i => i.id === id); if (!it) throw new HttpError(404, 'not_found', 'That idea has gone — refresh.');
+    if (on) it.pin = it.pin || core.nowIso(); else delete it.pin;
+    return x;
+  });
+  return week(mon);
+}
+async function boardPin(mon, id, on) {
+  await cas(`hq/ideas/board-${mon}`, b => { b = b || { placed: {}, none: [] }; b.pins = Object.assign({}, b.pins);
+    if (on) b.pins[id] = b.pins[id] || core.nowIso(); else delete b.pins[id]; return b; });
+  return boardView(mon);
+}
 async function boardPosted(mon, id, who) { await require('./hq').save({ id, status: 'posted' }, who); return boardView(mon); }
 // move an idea to another day (it keeps everything; a kept one's Board card moves to that day too)
 async function move(mon, day, id, to, who) {
@@ -294,7 +308,8 @@ async function boardCards(mon) {
 async function boardView(mon) {
   const cards = await boardCards(mon), byId = {}; cards.forEach(c => { byId[c.id] = c; });
   const b = (await getJson(`hq/ideas/board-${mon}`).catch(() => null)) || { placed: {}, none: [] };
-  const show = c => ({ id: c.id, title: c.title, type: c.type, status: c.status, planDate: c.planDate || '', caption: String(c.caption || '').slice(0, 1500), script: String(c.script || '').slice(0, 800) });
+  const pins = b.pins || {};
+  const show = c => ({ pin: pins[c.id] || '', id: c.id, title: c.title, type: c.type, status: c.status, planDate: c.planDate || '', caption: String(c.caption || '').slice(0, 1500), script: String(c.script || '').slice(0, 800) });
   const days = Object.fromEntries(DAYS.map(d => [d, []]));
   Object.entries(b.placed || {}).forEach(([id, p]) => { const c = byId[id]; if (c && days[p.day]) days[p.day].push(Object.assign(show(c), { series: p.series || '' })); });
   const none = (b.none || []).filter(id => byId[id] && !(b.placed || {})[id]).map(id => show(byId[id]));
@@ -349,4 +364,4 @@ async function boardMove(mon, id, day) {
   return boardView(mon);
 }
 
-module.exports = { editIdea, posted, boardPosted, monday, week, makeDay, swap, act, move, cfg, saveCfg, DEFAULT_DAYS, datesNear, tooClose, boardView, arrange, boardMove };
+module.exports = { pin, boardPin, editIdea, posted, boardPosted, monday, week, makeDay, swap, act, move, cfg, saveCfg, DEFAULT_DAYS, datesNear, tooClose, boardView, arrange, boardMove };
