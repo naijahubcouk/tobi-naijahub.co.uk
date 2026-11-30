@@ -342,6 +342,9 @@ exports.handler = handler(async (ctx) => {
       return { draft: await tplcar.write(notes, { count: body.count, end: body.end !== false }) };
     }
     case 'lq-fixes': return { fix: await require('../lifeukq').fixes(body.bank) };
+    case 'pe-load': mustAllow(who, ['pages']); return require('../pageedit').load(body.page);
+    case 'pe-save': mustAllow(who, ['pages']); return require('../pageedit').save(body.file, String(body.sha || ''), body.edits, who.email);
+    case 'pe-undo': mustAllow(who, ['pages']); return require('../pageedit').undo(body.file, who.email);
     case 'lq-set': return require('../lifeukq').setFix(body.id, body.reset ? null : body.patch, who.email, body.bank);
     case 'rx-analyse': case 'rx-write': {
       await core.rateLimit('hq-ai', who.email, 60, 60 * 60 * 1000, 'That\u2019s a lot of AI requests this hour — please wait a little.');
