@@ -67,10 +67,24 @@ const POOL = 'hq/ideas/pool';
 function nextDate(d) { const t = core.dayKey(), dow = (new Date(t + 'T12:00:00Z').getUTCDay() + 6) % 7; return addDays(t, (DAYS.indexOf(d) - dow + 7) % 7); }
 async function getPool() {
   let p = await getJson(POOL).catch(() => null);
-  if (!p) {   // first time: start the pool from this week's ideas
-    const cur = await getJson(`hq/ideas/w-${monday()}`).catch(() => null);
-    p = { days: (cur && cur.days) || {}, at: core.nowIso() };
-    await cas(POOL, x => x || p);
+  if (!p || !p.restored) {
+    // first time: fill each day with the latest ideas made for that day (this week, or the last few weeks), so nothing
+    // made before the switch to one standing list is lost. Ideas already used (kept) aren't brought back.
+    const mon = monday(), weeks = [];
+    for (let w = 0; w <= 4; w++) { const x = await getJson(`hq/ideas/w-${addDays(mon, -7 * w)}`).catch(() => null); if (x && x.days) weeks.push(x); }
+    await cas(POOL, x => {
+      x = x || { days: {}, at: core.nowIso() };
+      if (x.restored) return undefined;
+      DAYS.forEach(d => {
+        const have = x.days[d] || [];
+        if (have.some(i => i.state !== 'kept')) return;
+        const src = weeks.find(wk => (wk.days[d] || []).some(i => i.state !== 'kept'));
+        if (src) x.days[d] = have.concat(src.days[d].filter(i => i.state !== 'kept' && !have.some(h => h.id === i.id)));
+      });
+      x.restored = true;
+      return x;
+    });
+    p = await getJson(POOL);
   }
   return p;
 }
