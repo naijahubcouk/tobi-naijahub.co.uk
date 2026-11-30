@@ -148,6 +148,7 @@
     while (lines.length && (!lines[lines.length - 1].trim() || OUTRO.test(clean(lines[lines.length - 1])))) lines.pop();
     if (!lines.join('').trim()) return [];
     if (opts.mode !== 'one') lines = promoteH3(lines);
+    if (opts.mode !== 'one' && isPack(lines)) { var pk = splitPack(lines); if (pk.length >= 5) return pk; }
     if (opts.mode !== 'one' && isBrief(lines)) { var bc = splitBrief(lines); if (bc.length >= 2) return bc; }
     var kind = opts.mode === 'one' ? 'none' : pickBoundary(lines);
     if (kind === 'num') {
@@ -466,6 +467,164 @@
     });
     return cards.filter(function (c) { return c.caption || (c.title && c.title !== 'Untitled idea'); });
   }
+
+
+  // ───────────── 💚 "Daily Content & Growth Pack" (Dec 2026) ─────────────
+  // ChatGPT's daily pack: priority posts with times, motivations, UK developments, idea tables, POVs, prayer,
+  // WhatsApp Channel posts and promos, 7 days of motivations and a month campaign. Headings may or may not have ###.
+  var PACK_SEC = [
+    ['priority', /priority posts/], ['week', /(seven|7) days of .*motivation/], ['motiv', /daily motivations?$/], ['stories', /instagram stories/],
+    ['news', /fresh uk developments/], ['tuk', /uk value content ideas/], ['tbiz', /business discovery ideas/], ['tcom', /community conversations/],
+    ['pov', /pov reel/], ['advise', /^what would you advise/], ['pray', /^pray this/], ['wapromo', /whatsapp channel promotion/], ['wapost', /whatsapp channel posts/],
+    ['club', /business club promotion/], ['app', /app promotion/], ['campaign', /growth campaign/], ['check', /growth priorities|action checklist/], ['best', /strongest engagement post/]
+  ];
+  var SLOT = /^(\d{1,2}(?::\d{2})?)\s*(am|pm)\s*·\s*([^·]+?)\s*·\s*(.+)$/i, SCORE = /^(\d{1,2}(?:\.\d)?)\/10\s*·\s*([^·]+?)\s*·\s*(.+)$/;
+  var MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
+  function plain(l) { return stripMd(String(l || '').replace(/^\s*#{1,6}\s+/, '')).trim(); }
+  function secKey(l) {
+    var t = plain(l); if (!t || t.length > 70 || SLOT.test(t) || SCORE.test(t) || isTable(l)) return '';
+    var x = t.replace(/^[^A-Za-z0-9]+/u, '').toLowerCase().replace(/[’']/g, '');
+    for (var i = 0; i < PACK_SEC.length; i++) if (PACK_SEC[i][1].test(x)) return PACK_SEC[i][0];
+    return '';
+  }
+  function isPack(lines) {
+    var keys = {}, slots = 0;
+    lines.forEach(function (l) { var k = secKey(l); if (k) keys[k] = 1; if (SLOT.test(plain(l))) slots++; });
+    return Object.keys(keys).length >= 4 && (slots >= 2 || keys.priority);
+  }
+  function t24(h, ap) { var p = String(h).split(':'), hh = +p[0] % 12 + (/pm/i.test(ap) ? 12 : 0); return String(hh).padStart(2, '0') + ':' + (p[1] || '00'); }
+  function packDay(lines) {
+    for (var i = 0; i < Math.min(lines.length, 8); i++) {
+      var m = /(\d{1,2})\s+(january|february|march|april|may|june|july|august|september|october|november|december)\s+(\d{4})/i.exec(lines[i]);
+      if (m) return m[3] + '-' + String(MONTHS.indexOf(m[2].slice(0, 3).toLowerCase()) + 1).padStart(2, '0') + '-' + String(+m[1]).padStart(2, '0');
+    }
+    var d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  }
+  // "Tue 1 Dec" / "1 Dec" → a date after (or on) the pack day
+  function dayFrom(txt, base) {
+    var m = /(\d{1,2})\s+(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)/i.exec(txt); if (!m) return '';
+    var y = +base.slice(0, 4), mo = MONTHS.indexOf(m[2].toLowerCase()) + 1;
+    var d = y + '-' + String(mo).padStart(2, '0') + '-' + String(+m[1]).padStart(2, '0');
+    if (d < base && mo < +base.slice(5, 7)) d = (y + 1) + d.slice(4);
+    return d;
+  }
+  // ChatGPT's trailing citation words ("… GOV.UK", "… assets.publishing.service.gov.uk", "St John Ambulance+2")
+  function noCite(t) { return String(t || '').replace(/\s+(GOV\.UK|[a-z0-9-]+(\.[a-z0-9-]+)+)(\+\d+)?\s*$/i, '').trim(); }
+  function unq(t) { return String(t || '').replace(/^["“”‘’']+|["“”‘’']+$/g, '').trim(); }
+  function pc(title, type, topic, caption, section, extra) {
+    var tt = extra && extra.keepLead ? unq(title) : dropLead(unq(title)); if (extra) delete extra.keepLead;
+    return Object.assign({ title: niceCase(tt).slice(0, 120) || 'Untitled idea', type: type || 'post', topic: topic || 'community', caption: String(caption || '').replace(/\n{3,}/g, '\n\n').trim(), hashtags: [], keywords: '', notes: '', section: section, selected: true }, extra || {});
+  }
+  function blocksBy(lines, re) {   // split lines where re matches (on the plain text)
+    var out = [], cur = null;
+    lines.forEach(function (l) { var t = plain(l); if (re.test(t)) { cur = { head: t, lines: [] }; out.push(cur); } else if (cur) cur.lines.push(l); });
+    return out;
+  }
+  function body(lines, sources) {   // tidy text lines; links become sources; CTA pulled out
+    var out = [], cta = '';
+    lines.forEach(function (l) {
+      var t = plain(l); if (SEP.test(t)) { out.push(''); return; }
+      var c = /^cta\s*:\s*(.*)$/i.exec(t); if (c) { cta = c[1]; return; }
+      if (/^\[[^\]]+\]\(https?:\/\/[^)]+\)$/.test(t)) { takeLinks(t, sources); return; }
+      out.push(noCite(takeLinks(t, sources)));
+    });
+    return { text: out.join('\n').replace(/\n{3,}/g, '\n\n').trim(), cta: cta };
+  }
+  function tableRows(lines) { var r = lines.filter(isTable).filter(function (l) { return !isTableSep(l); }).map(cells); var h = (r.shift() || []).map(function (x) { return stripMd(x).toLowerCase(); }); return { h: h, rows: r }; }
+  function splitPack(lines) {
+    var day = packDay(lines), secs = [], cur = { key: '', name: '', lines: [] };
+    lines.forEach(function (l) { var k = secKey(l); if (k) { secs.push(cur); cur = { key: k, name: plain(l).replace(/^[^A-Za-z0-9]+/u, '').replace(/[—–-]\s*ready to post$/i, '').trim(), lines: [] }; } else cur.lines.push(l); });
+    secs.push(cur);
+    var cards = [], best = null;
+    secs.forEach(function (sec) {
+      var K = sec.key, name = sec.name, L = sec.lines;
+      if (K === 'priority') blocksBy(L, SLOT).forEach(function (b) {
+        var m = SLOT.exec(b.head), src = [], first = '', rest = [];
+        b.lines.forEach(function (l) { var t = plain(l); if (!first && t && !SEP.test(t)) first = t; else rest.push(l); });
+        var bd = body(rest, src), type = mapType(m[4]) || 'post';
+        cards.push(pc(first, type, topicFromLabel(m[3]) || detectTopic(first), 'HOOK: ' + unq(first) + (bd.text ? '\n\n' + bd.text : '') + (bd.cta ? '\n\nCTA: ' + bd.cta : ''), name, { planDate: day, planTime: t24(m[1], m[2]), notes: notesText(['⏰ ' + m[1] + ' ' + m[2].toUpperCase() + ' · ' + m[3].trim()], src) }));
+      });
+      else if (K === 'motiv') {
+        var grp = [[]]; L.forEach(function (l) { if (SEP.test(plain(l))) grp.push([]); else grp[grp.length - 1].push(plain(l)); });
+        grp.forEach(function (g) { g = g.filter(Boolean); if (g.length < 2) return; cards.push(pc(g[0], 'post', 'motivation', g.slice(1).join('\n'), name)); });
+      }
+      else if (K === 'news') blocksBy(L, SCORE).forEach(function (b) {
+        var m = SCORE.exec(b.head), src = [], first = '', rest = [];
+        b.lines.forEach(function (l) { var t = plain(l); if (!first && t && !SEP.test(t) && !/^\[/.test(t)) first = t; else rest.push(l); });
+        var bd = body(rest, src);
+        cards.push(pc(first, mapType(m[3]) || 'post', topicFromLabel(m[2]) || 'uk-info', 'HOOK: ' + unq(first) + (bd.text ? '\n\n' + bd.text : '') + (bd.cta ? '\n\nCTA: ' + bd.cta : ''), name, { notes: notesText(['Score: ' + m[1] + '/10 · ' + m[2].trim()], src) }));
+      });
+      else if (K === 'tuk' || K === 'tbiz' || K === 'tcom') {
+        var tr = tableRows(L), src2 = [], ci = function (re) { for (var i = 0; i < tr.h.length; i++) if (re.test(tr.h[i])) return i; return -1; };
+        var cH = ci(/hook|idea|title/), cF = ci(/format|type/), cC = ci(/cta/);
+        var after = L.filter(function (l) { return !isTable(l); }).map(plain).filter(Boolean), secCta = '', res = '';
+        after.forEach(function (t) { var c = /^cta\s*:\s*(.*)$/i.exec(t); if (c) secCta = c[1]; else if (/^useful resources/i.test(t)) { takeLinks(t, src2); } });
+        var topic = K === 'tuk' ? 'uk-info' : K === 'tbiz' ? 'discovery' : 'community';
+        tr.rows.forEach(function (r) {
+          var hook = stripMd(r[cH >= 0 ? cH : 0] || ''), cta = cC >= 0 ? stripMd(r[cC] || '') : secCta;
+          if (!hook) return;
+          cards.push(pc(hook, mapType(cF >= 0 ? r[cF] : '') || 'post', topic, 'HOOK: ' + hook + (cta ? '\n\nCTA: ' + cta : ''), name, { selected: false, notes: notesText([], src2) }));
+        });
+      }
+      else if (K === 'pov') {
+        var items = blocksBy(L, /^\d{1,2}[.)]\s+\S/);
+        items.forEach(function (b, i) {
+          var pov = '', cta = '';
+          b.lines.forEach(function (l) { var t = plain(l); var c = /^cta\s*:\s*(.*)$/i.exec(t); if (c) cta = c[1]; else if (/^pov\s*:/i.test(t)) pov = t; else if (t && pov) pov += '\n' + t; });
+          var label = b.head.replace(/^\d{1,2}[.)]\s+/, '');
+          cards.push(pc('POV: ' + label, 'reel', 'community', pov + (cta ? '\n\nCTA: ' + cta : ''), name, { selected: false }));
+        });
+      }
+      else if (K === 'advise' || K === 'club' || K === 'app') {
+        var c1 = ideaCard(name, L, { section: name, type: K === 'club' ? 'carousel' : K === 'app' || K === 'advise' ? 'reel' : '', topic: K === 'advise' ? 'community' : 'promo' });
+        var hk = /HOOK:\s*([^\n]+)/.exec(c1.caption);
+        c1.title = niceCase(K === 'advise' ? 'What would you advise? ' + unq(hk ? hk[1] : '') : (name.replace(/\s*promotion$/i, '') + ': ' + unq(hk ? hk[1] : ''))).slice(0, 120);
+        c1.caption = c1.caption.split('\n').map(noCite).join('\n').replace(/^HOOK:\s*["“‘']+(.*?)["”’']+[ \t]*$/m, 'HOOK: $1');
+        cards.push(c1);
+      }
+      else if (K === 'pray') {
+        var src3 = [], vo = [], cta3 = '', on = false;
+        L.forEach(function (l) { var t = plain(l); if (!t) { if (on && vo.length) vo.push(''); return; } var c = /^cta\s*:\s*(.*)$/i.exec(t); if (c) { cta3 = c[1]; on = false; return; } if (/voice\s*-?over\s*:?$/i.test(t)) { on = true; return; } if (on) vo.push(t); });
+        var script = vo.join('\n').replace(/\n{3,}/g, '\n\n').trim();
+        cards.push(pc(name, 'reel', 'motivation', (vo[0] || '') + (cta3 ? '\n\nCTA: ' + cta3 : ''), name, { script: 'VOICEOVER (30 seconds):\n' + script }));
+      }
+      else if (K === 'wapromo') blocksBy(L, /^option\s*\d+\s*·/i).forEach(function (b) {
+        var bd = body(b.lines, []);
+        cards.push(pc('WhatsApp Channel promo — ' + b.head.replace(/^option\s*(\d+)\s*·\s*/i, 'Option $1 · '), 'story', 'promo', bd.text, name));
+      });
+      else if (K === 'wapost') blocksBy(L, /^(morning|afternoon|evening|night|lunchtime)\s*[—–-]\s*\S/i).forEach(function (b) {
+        var src4 = [], txt = b.lines.map(function (l) { var t = plain(l); return /\]\(https?:/.test(t) ? linkText(t).replace(/(https?:\/\/\S+)\s+\1/, '$1') : noCite(t); }).join('\n').replace(/\n{3,}/g, '\n\n').trim();
+        cards.push(pc('WhatsApp Channel · ' + b.head, 'post', /motivation/i.test(b.head) ? 'motivation' : /update/i.test(b.head) ? 'uk-info' : 'community', txt, name, { planDate: day, notes: '📲 WhatsApp Channel post (not Instagram)' }));
+      });
+      else if (K === 'week') { var tw = tableRows(L); tw.rows.forEach(function (r) { var txt = stripMd(r[1] || ''); if (txt) cards.push(pc(txt, 'post', 'motivation', txt, name, { planDate: dayFrom(r[0], day) })); }); }
+      else if (K === 'campaign') {
+        var tc = tableRows(L), intro = L.filter(function (l) { return !isTable(l); }).map(plain).filter(function (t) { return t && !SEP.test(t); });
+        var title = intro[0] || name, about = intro.slice(1).join('\n');
+        tc.rows.forEach(function (r, i) { var what = stripMd(r[1] || ''); if (what) cards.push(pc(title + ' — Day ' + (i + 1) + ': ' + what, 'reel', 'uk-info', 'Today’s useful UK discovery: ' + what + (about ? '\n\n' + about : ''), name + ' — ' + title, { planDate: dayFrom(r[0], day), keepLead: true })); });
+      }
+      else if (K === 'check') {
+        var it2 = L.map(plain).filter(function (t) { return t && !/^\d+\/\d+\s*completed$/i.test(t) && !/checklist$/i.test(t); });
+        if (it2.length) cards.push(pc(name, 'post', 'community', it2.map(function (t) { return '☐ ' + t; }).join('\n'), name, { selected: false, isNote: true }));
+      }
+      else if (K === 'best') {
+        var txtB = [], design = '', why = '', foot = [], inFoot = false;
+        L.forEach(function (l) { var t = plain(l); if (!t || SEP.test(t)) return; if (/^caption footer\s*:?$/i.test(t)) { inFoot = true; return; } if (inFoot) { foot.push(t); return; }
+          if (/^design\s*:/i.test(t)) { design = t; return; } if (/^this has strong|^why/i.test(t)) { why = t; return; } if (/^[A-Z ]+·[A-Z ]+$/.test(t)) return; txtB.push(t); });
+        best = { text: txtB.join('\n'), design: design, why: why, foot: foot.join('\n') };
+      }
+    });
+    // ⭐ the strongest post is usually one of the priority posts: add its design, footer and reason to that card
+    if (best) {
+      var match = null, bw = words2(best.text);
+      cards.forEach(function (c) { if (!match && c.planTime && overlap(words2(c.title + ' ' + c.caption), bw) >= 0.5) match = c; });
+      var extraNotes = ['⭐ Today’s strongest engagement post', best.design, best.why].filter(Boolean).join('\n');
+      if (match) { match.title = '⭐ ' + match.title; match.notes = [match.notes, extraNotes].filter(Boolean).join('\n\n'); if (best.foot) match.caption += '\n\n' + best.foot; }
+      else cards.push(pc(best.text.split('\n')[0], 'post', 'community', best.text + (best.foot ? '\n\n' + best.foot : ''), 'Today’s strongest engagement post', { notes: extraNotes }));
+    }
+    return cards.map(function (c) { if (c.selected === undefined) c.selected = true; return c; });
+  }
+  function words2(s) { return String(s || '').toLowerCase().replace(/[^a-z0-9 ]/g, ' ').split(/\s+/).filter(function (w) { return w.length > 3; }); }
+  function overlap(a, b) { if (!a.length || !b.length) return 0; var n = 0; b.forEach(function (w) { if (a.indexOf(w) >= 0) n++; }); return n / b.length; }
 
   function merge(a, b) {
     var tags = a.hashtags.slice(); (b.hashtags || []).forEach(function (t) { if (tags.indexOf(t) < 0) tags.push(t); });

@@ -300,7 +300,7 @@ window.__hqBoot = fetch('/.netlify/functions/studio-hq', { method: 'POST', crede
   </div>
 </div>
 
-<script src="/hq-split.js?v=20261125a"></script>
+<script src="/hq-split.js?v=20261130a"></script>
 <script src="/hq-carousel.js"></script>
 <script src="/hq-tplcarousel.js?v=20261128f"></script>
 <script src="/hq-stylecar.js?v=20261122q"></script>
@@ -785,6 +785,7 @@ window.__hqBoot = fetch('/.netlify/functions/studio-hq', { method: 'POST', crede
               return '<div class="pv" style="' + (c.selected ? '' : 'opacity:.5') + '"><div class="pvh"><input type="checkbox" data-sel="' + i + '"' + (c.selected ? ' checked' : '') + ' style="width:20px;height:20px;flex:none" aria-label="Keep this card"><input class="pt" data-pt="' + i + '" value="' + esc(c.title) + '" aria-label="Title">' +
                 '<select data-ty="' + i + '" aria-label="Type">' + Object.keys(TYPE).map(function (k) { return '<option value="' + k + '"' + (c.type === k ? ' selected' : '') + '>' + TYPE[k] + '</option>'; }).join('') + '</select>' +
                 '<select data-tp="' + i + '" aria-label="Topic">' + Object.keys(TOPIC).map(function (k) { return '<option value="' + k + '"' + (c.topic === k ? ' selected' : '') + '>' + TOPIC[k] + '</option>'; }).join('') + '</select></div>' +
+                (c.planDate ? '<div class="tags" style="color:#057A44;font-weight:700">📅 ' + esc(new Date(c.planDate + 'T12:00:00Z').toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' })) + (c.planTime ? ' · ' + esc(c.planTime) : '') + ' — goes on the Calendar</div>' : '') +
                 (c.script ? '<div class="lbl">🎬 Script</div><textarea data-sc="' + i + '" rows="' + Math.min(8, Math.max(2, (c.script.match(/\n/g) || []).length + 1)) + '">' + esc(c.script) + '</textarea><div class="lbl">✍️ Caption</div>' : '') +
                 '<textarea data-cp="' + i + '" rows="' + Math.min(8, Math.max(2, (c.caption.match(/\n/g) || []).length + 1)) + '">' + esc(c.caption) + '</textarea>' +
                 (c.keywords ? '<div class="tags">🔑 ' + esc(c.keywords.length > 140 ? c.keywords.slice(0, 140) + '…' : c.keywords) + '</div>' : '') + (c.hashtags.length ? '<div class="tags"># ' + esc(c.hashtags.join(' ')) + '</div>' : '') +
@@ -805,8 +806,8 @@ window.__hqBoot = fetch('/.netlify/functions/studio-hq', { method: 'POST', crede
       $('#pvX', s).onclick = function () { if (confirm('Discard these ideas?')) s.remove(); };
       $('#pvSave', s).onclick = async function () {
         keep(); this.disabled = true;
-        var keepCards = cards.filter(function (c) { return c.selected; }).map(function (c) { return { title: c.title, type: c.type, topic: c.topic, script: c.script || '', caption: c.caption, hashtags: c.hashtags, keywords: c.keywords, notes: c.notes }; });
-        try { var r = await api('save-many', { items: keepCards, source: 'chatgpt' }); r.items.forEach(upsert); s.remove(); toast(r.items.length + ' idea' + (r.items.length === 1 ? '' : 's') + ' saved 💡'); S.tab = 'idea'; go('board'); }
+        var keepCards = cards.filter(function (c) { return c.selected; }).map(function (c) { var o = { title: c.title, type: c.type, topic: c.topic, script: c.script || '', caption: c.caption, hashtags: c.hashtags, keywords: c.keywords, notes: c.notes }; if (c.planDate) { o.planDate = c.planDate; if (c.planTime) o.planTime = c.planTime; } return o; });
+        try { var r = await api('save-many', { items: keepCards, source: 'chatgpt' }); r.items.forEach(upsert); s.remove(); toast(r.items.length + ' idea' + (r.items.length === 1 ? '' : 's') + ' saved 💡' + (keepCards.some(function (k) { return k.planDate; }) ? ' — dated ones are on the Calendar' : '')); S.tab = 'idea'; go('board'); }
         catch (x) { toast(x.message); this.disabled = false; }
       };
     };
