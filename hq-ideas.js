@@ -43,10 +43,24 @@
       (cap ? '<div class="idcap">' + esc(cap) + '</div>' : '') +
       (it.why ? '<div class="idwhy">💡 ' + esc(it.why) + '</div>' : '') +
       (it.uses ? '<div class="idwhy">📌 Built on: ' + esc(it.uses) + '</div>' : '') +
-      '<div class="idbtns">' + (kept ? '<span class="idok">' + keptLabel(it) + '</span><button class="btn ghost sm" data-copy="' + it.id + '">📋 Copy caption</button><button class="btn ghost sm" data-posted="' + it.id + '">📲 Posted</button>'
-        : '<button class="btn primary sm" data-keep="' + it.id + '">✅ Keep</button>' + moveSel(it.id) + '<button class="btn ghost sm" data-swap="' + it.id + '">🔄 Swap</button><button class="btn ghost sm" data-copy="' + it.id + '">📋 Copy caption</button><button class="btn ghost sm" data-posted="' + it.id + '">📲 Posted</button><button class="btn ghost sm" data-skip="' + it.id + '" title="Not for me">✕</button>') + '</div></div>';
+      '<div class="idbtns">' + (kept ? '<span class="idok">' + keptLabel(it) + '</span>' + (it.cardId ? '<button class="btn ghost sm" data-iopen="' + it.cardId + '">✏️ Edit</button>' : '') + '<button class="btn ghost sm" data-copy="' + it.id + '">📋 Copy caption</button><button class="btn ghost sm" data-posted="' + it.id + '">📲 Posted</button>'
+        : '<button class="btn primary sm" data-keep="' + it.id + '">✅ Keep</button><button class="btn ghost sm" data-iedit="' + it.id + '">✏️ Edit</button>' + moveSel(it.id) + '<button class="btn ghost sm" data-swap="' + it.id + '">🔄 Swap</button><button class="btn ghost sm" data-copy="' + it.id + '">📋 Copy caption</button><button class="btn ghost sm" data-posted="' + it.id + '">📲 Posted</button><button class="btn ghost sm" data-skip="' + it.id + '" title="Not for me">✕</button>') + '</div></div>';
   }
 
+  // ✏️ change an idea's words before keeping it
+  function editIdea(id) {
+    var it = (W.days[day] || []).filter(function (i) { return i.id === id; })[0]; if (!it) return;
+    var s = X.sheet('<h3 style="margin-top:0">✏️ Edit idea</h3><label>Title</label><input id="ieT" value="' + esc(it.title) + '"><label>Hook</label><textarea id="ieH" rows="2">' + esc(it.hook) + '</textarea>' +
+      (it.slides != null && it.slides !== '' ? '<label>Slides (one per line)</label><textarea id="ieS" rows="5">' + esc(it.slides) + '</textarea>' : '') +
+      '<label>Caption</label><textarea id="ieC" rows="7">' + esc(it.caption || '') + '</textarea><label>Format</label><select id="ieF" style="width:auto">' + Object.keys(FMT).map(function (k) { return '<option value="' + k + '"' + (it.format === k ? ' selected' : '') + '>' + FMT[k] + '</option>'; }).join('') + '</select>' +
+      '<div class="row" style="gap:8px;margin-top:12px"><button class="btn primary" id="ieGo">Save</button><button class="btn ghost" id="ieNo">Cancel</button></div>');
+    $('#ieNo', s).onclick = function () { s.remove(); };
+    $('#ieGo', s).onclick = async function () {
+      this.disabled = true;
+      try { W = await X.api('ideas-edit', { week: week, day: day, id: id, idea: { title: $('#ieT', s).value, hook: $('#ieH', s).value, caption: $('#ieC', s).value, slides: $('#ieS', s) ? $('#ieS', s).value : undefined, format: $('#ieF', s).value } }); s.remove(); X.toast('✏️ Saved'); draw(); }
+      catch (e) { this.disabled = false; X.toast(e.message); }
+    };
+  }
   function moveSel(id) { return '<select data-imove="' + id + '" style="width:auto;font-size:13px;padding:5px 8px"><option value="">📅 Move to…</option>' + DAYS.filter(function (d) { return d !== day; }).map(function (d) { return '<option value="' + d + '">' + DN[d] + '</option>'; }).join('') + '</select>'; }
   function draw() {
     if (MODE === 'board') return drawBoard();
@@ -69,6 +83,8 @@
     $('#idMake').onclick = function () { make([day], this); };
     $('#idAll').onclick = function () { make(DAYS.filter(function (k) { return !(W.days[k] || []).length; }), this); };
     $$('[data-keep]').forEach(function (b) { b.onclick = function () { act(b, 'ideas-act', { id: b.dataset.keep, what: 'keep' }, '✅ On your Board and Calendar for ' + (day === todayKey() ? 'today' : DN[day])); }; });
+    $$('[data-iopen]').forEach(function (b) { b.onclick = function () { if (X.open) X.open(b.dataset.iopen); }; });
+    $$('[data-iedit]').forEach(function (b) { b.onclick = function () { editIdea(b.dataset.iedit); }; });
     $$('[data-posted]').forEach(function (b) { b.onclick = function () { act(b, 'ideas-posted', { id: b.dataset.posted }, '📲 Marked as posted — it’s in Posted and off this list'); }; });
     $$('[data-imove]').forEach(function (x) { x.onchange = function () { if (!x.value) return; var to = x.value; act(x, 'ideas-move', { id: x.dataset.imove, to: to }, '📅 Moved to ' + DN[to]); }; });
     $$('[data-skip]').forEach(function (b) { b.onclick = function () { act(b, 'ideas-act', { id: b.dataset.skip, what: 'skip' }, 'Removed — noted that one wasn’t for you'); }; });
@@ -95,7 +111,7 @@
     var hook = (lines[0] || '').replace(/^HOOK:\s*/i, ''), rest = k.script ? k.caption : lines.slice(1).join('\n');
     return '<div class="idc bc"><div class="idtop">' + (k.series ? '<span class="idser">' + esc(k.series) + '</span>' : '') + '<span class="idfmt">' + (FMT[k.type] || esc(k.type)) + '</span><span class="idfmt">' + (STAT[k.status] || '') + (k.planDate ? ' · ' + wd(k.planDate) : '') + '</span></div>' +
       '<h3>' + esc(k.title) + '</h3>' + (hook ? '<div class="idhook">' + esc(hook) + '</div>' : '') + (rest ? '<div class="idcap">' + esc(rest) + '</div>' : '') +
-      '<div class="idbtns"><button class="btn ghost sm" data-bcopy="' + k.id + '">📋 Copy caption</button><button class="btn ghost sm" data-bopen="' + k.id + '">🗂️ Open on Board</button><button class="btn ghost sm" data-bposted="' + k.id + '">📲 Posted</button>' +
+      '<div class="idbtns"><button class="btn ghost sm" data-bcopy="' + k.id + '">📋 Copy caption</button><button class="btn primary sm" data-bopen="' + k.id + '">✏️ Edit</button><button class="btn ghost sm" data-bposted="' + k.id + '">📲 Posted</button>' +
       '<select data-bmove="' + k.id + '" style="width:auto;font-size:13px;padding:5px 8px"><option value="">📅 Move to…</option>' + DAYS.filter(function (d) { return d !== dayKey; }).map(function (d) { return '<option value="' + d + '">' + DN[d] + '</option>'; }).join('') + (dayKey !== 'none' ? '<option value="none">Didn’t fit a topic</option>' : '') + '</select></div></div>';
   }
   function drawBoard() {
@@ -105,7 +121,7 @@
       '<p class="muted" style="margin:0 0 12px">Your Board cards (ideas, drafts, ready and planned — not posted) arranged under each day’s theme and series. <b>Your Board isn’t changed</b> — this only shows where each card fits. Moving a card here doesn’t move it on the Board.</p>' +
       weekBar('<div class="row" style="gap:6px">' + (placedN ? '<button class="btn ghost" id="bFresh" title="Sort everything again from scratch">↺ Start again</button>' : '') + '<button class="btn ' + (b.waiting ? 'primary' : 'ghost') + '" id="bArr">' + (!placedN ? '📥 Arrange my Board' : b.waiting ? '📥 Arrange ' + b.waiting + ' new card' + (b.waiting === 1 ? '' : 's') : '↻ Check for new cards') + '</button></div>') +
       '<div class="idtabs">' + DAYS.map(function (k) { var n = (b.days[k] || []).length; return '<button data-day="' + k + '" class="' + (k === day ? 'on' : '') + '">' + DN[k].slice(0, 3) + (k === todayKey() ? '<small>today</small>' : '') + (n ? '<i>' + n + '</i>' : '') + '</button>'; }).join('') + '</div>' +
-      '<div class="idday"><div><b style="font-size:17px">' + DN[day] + ' — ' + esc(d.theme) + '</b><div class="muted" style="font-size:12.5px;margin-top:3px">' + list.length + ' card' + (list.length === 1 ? '' : 's') + ' from your Board</div></div></div>';
+      '<div class="idday"><div><b style="font-size:17px">' + DN[day] + ' — ' + esc(d.theme) + '</b><div class="muted" style="font-size:12.5px;margin-top:3px">' + esc(d.series.join(' · ')) + '</div><div class="muted" style="font-size:12.5px;margin-top:3px;font-weight:700">' + list.length + ' card' + (list.length === 1 ? '' : 's') + ' from your Board</div></div></div>';
     if (!placedN) h += '<div class="card" style="text-align:center;padding:26px"><div style="font-size:34px">📥</div><b>' + (b.total ? b.total + ' cards on your Board to arrange' : 'Nothing on your Board for this week yet') + '</b><p class="muted" style="margin:4px 0 0">' + (b.total ? 'Tap “Arrange my Board” — each card is placed under the day and series it fits best.' : 'Paste ideas from ChatGPT or add cards to the Board first.') + '</p></div>';
     else if (!list.length) h += '<div class="card" style="text-align:center;padding:22px"><b>No Board cards fit ' + DN[day] + ' yet</b><p class="muted" style="margin:4px 0 0">Move one here from another day, or switch to ✨ AI ideas for fresh ones.</p></div>';
     else {
@@ -178,7 +194,7 @@
   function css() {
     return '<style>.idmode{display:inline-flex;background:#ECEDF1;border-radius:12px;padding:3px;margin-bottom:12px}.idmode button{border:0;background:none;font:inherit;font-weight:800;font-size:14px;padding:8px 14px;border-radius:9px;cursor:pointer;color:#4B5563;min-height:0}.idmode button.on{background:#0F1E36;color:#FFB81C}' +
       '.bser{font-weight:800;font-size:14px;margin:16px 0 8px;color:#0F1E36}.bnone{margin-top:18px}.bnone summary{cursor:pointer;font-weight:800;font-size:15px;margin-bottom:10px}' +
-      '.idtabs{display:flex;gap:6px;margin:14px 0 12px;overflow-x:auto}.idtabs button{flex:1;min-width:64px;border:1px solid #ECEDF1;background:#fff;border-radius:12px;padding:7px 4px;font:inherit;font-weight:800;font-size:13px;color:#0F1E36;cursor:pointer;position:relative;min-height:0}' +
+      '.idtabs{display:flex;gap:6px;margin:14px 0 12px;scrollbar-width:none;padding-top:8px;overflow-x:auto}.idtabs button{flex:1;min-width:64px;border:1px solid #ECEDF1;background:#fff;border-radius:12px;padding:7px 4px;font:inherit;font-weight:800;font-size:13px;color:#0F1E36;cursor:pointer;position:relative;min-height:0}' +
       '.idtabs small{display:block;font-weight:600;font-size:11.5px;color:#6B7280}.idtabs button.on{background:#0F1E36;border-color:#0F1E36;color:#FFB81C}.idtabs button.on small{color:#fff}' +
       '.idtabs i{position:absolute;top:-6px;right:-4px;font-style:normal;background:#FFB81C;color:#0F1E36;font-size:10.5px;font-weight:800;border-radius:9px;padding:1px 6px}' +
       '.idday{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:12px;flex-wrap:wrap}.idday>div{flex:1;min-width:240px}' +

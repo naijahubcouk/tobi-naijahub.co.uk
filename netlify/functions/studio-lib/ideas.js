@@ -241,6 +241,22 @@ async function week(mon) {
   const c = await cfg();
   return { monday: mon, dates: Object.fromEntries(DAYS.map(d => [d, nextDate(d)])), days: Object.fromEntries(DAYS.map(d => [d, w.days[d] || []])), cfg: c, at: w.at || '' };
 }
+// ✏️ edit an idea's words (before it's kept)
+async function editIdea(mon, day, id, raw) {
+  raw = raw || {};
+  const FMTS = ['post', 'reel', 'carousel', 'story', 'blog'];
+  await cas(POOL, x => {
+    const it = x && (x.days[day] || []).find(i => i.id === id); if (!it) throw new HttpError(404, 'not_found', 'That idea has gone — refresh.');
+    if (raw.title != null) it.title = cleanText(raw.title, 140) || it.title;
+    if (raw.hook != null) it.hook = multi(raw.hook, 400);
+    if (raw.caption != null) it.caption = multi(raw.caption, 3000);
+    if (raw.slides != null) it.slides = multi(raw.slides, 2000);
+    if (FMTS.includes(raw.format)) it.format = raw.format;
+    it.edited = core.nowIso();
+    return x;
+  });
+  return week(mon);
+}
 // ✅ posted: the idea goes to Posted (its Board card, or a new one) and leaves the list
 async function posted(mon, day, id, who) {
   const w = await getPool(); const it = (w.days[day] || []).find(i => i.id === id);
@@ -333,4 +349,4 @@ async function boardMove(mon, id, day) {
   return boardView(mon);
 }
 
-module.exports = { posted, boardPosted, monday, week, makeDay, swap, act, move, cfg, saveCfg, DEFAULT_DAYS, datesNear, tooClose, boardView, arrange, boardMove };
+module.exports = { editIdea, posted, boardPosted, monday, week, makeDay, swap, act, move, cfg, saveCfg, DEFAULT_DAYS, datesNear, tooClose, boardView, arrange, boardMove };
