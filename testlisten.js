@@ -1,5 +1,5 @@
 /*
- * 🎧 Listen mode for the practice tests (Life in the UK): each question is read aloud, then a pause to think,
+ * 🎧 Listen mode for the practice tests (Life in the UK, Driving Theory): each question is read aloud, then a pause to think,
  * then the answer and explanation — learn on the go, with the screen locked. Recorded once in HQ with ElevenLabs.
  *   TestListen.open(rootEl, { bank, title, qs, chapters: [[n, name]], wrong: [ids], back, brand })
  */
@@ -34,6 +34,7 @@
   }
   function offlineIndex() { var c = raw(KEY + O.bank + '_ix'); if (c) { IX = c; choose(); } else R.innerHTML = CSS + '<button class="lu-back" id="tlBack">← Back</button><div class="lu-card">Couldn’t load Listen mode — check your connection.</div>', $('#tlBack', R).onclick = close; }
   function close() { stop(); O.back(); }
+  function topicName(c) { var x = (O.chapters || []).filter(function (k) { return k[0] === c; })[0]; return x ? x[1] : ''; }
   function avail() { return O.qs.filter(function (q) { return IX[q.id]; }); }
 
   function choose() {
@@ -47,7 +48,7 @@
     R.innerHTML = CSS + '<button class="lu-back" id="tlBack">← Back</button>' +
       '<div class="tl-h">🎧 Listen mode</div><div class="tl-sub">Each question is read aloud, then a pause to answer in your head, then the answer. Keeps playing with your screen locked — great for walks, the bus or the car.</div>' +
       (saved && saved.ids && saved.i < saved.ids.length ? '<button class="tl-go ghost" id="tlRes" style="margin-top:0">▶️ Continue where you stopped · question ' + (saved.i + 1) + ' of ' + saved.ids.length + '</button>' : '') +
-      '<div class="tl-lbl">What to listen to</div>' + chips('m', [['all', 'All chapters, mixed']].concat(O.chapters.filter(function (c) { return cnt(c[0]); }).map(function (c) { return ['c' + c[0], 'Ch ' + c[0] + ' · ' + esc(c[1]) + ' <small>' + cnt(c[0]) + '</small>']; })).concat(wrong.length ? [['wrong', '💪 My wrong answers <small>' + wrong.length + '</small>']] : []), S.mode === 'ch' ? 'c' + S.ch : S.mode) +
+      '<div class="tl-lbl">What to listen to</div>' + chips('m', [['all', O.unit === 'Topic' ? 'All topics, mixed' : 'All chapters, mixed']].concat(O.chapters.filter(function (c) { return cnt(c[0]); }).map(function (c) { return ['c' + c[0], (O.unit === 'Topic' ? '' : 'Ch ' + c[0] + ' · ') + esc(c[1]) + ' <small>' + cnt(c[0]) + '</small>']; })).concat(wrong.length ? [['wrong', '💪 My wrong answers <small>' + wrong.length + '</small>']] : []), S.mode === 'ch' ? 'c' + S.ch : S.mode) +
       '<div class="tl-lbl">How many</div>' + chips('n', [[20, '20'], [50, '50'], [100, '100'], [0, 'All']], S.n) +
       '<div class="tl-lbl">Pause to think</div>' + chips('p', [[2, '2 seconds'], [4, '4 seconds'], [8, '8 seconds']], PREF.pause) +
       '<div class="tl-lbl">Speed</div>' + chips('s', [[0.75, '0.75×'], [1, '1×'], [1.25, '1.25×'], [1.5, '1.5×']], PREF.speed) +
@@ -129,7 +130,7 @@
       await au.play();
     } catch (e) { if (P) { P.on = false; ui(); } }
     if ('mediaSession' in navigator) try {
-      var x = q(); navigator.mediaSession.metadata = new MediaMetadata({ title: 'Question ' + (P.i + 1) + ' of ' + P.ids.length + (x ? ' · Chapter ' + x.c : ''), artist: O.brand || 'Life in the UK practice', album: '🎧 Listen mode' });
+      var x = q(); navigator.mediaSession.metadata = new MediaMetadata({ title: 'Question ' + (P.i + 1) + ' of ' + P.ids.length + (x ? ' · ' + (O.unit === 'Topic' ? topicName(x.c) : 'Chapter ' + x.c) : ''), artist: O.brand || 'Practice test', album: '🎧 Listen mode' });
       navigator.mediaSession.playbackState = 'playing';
     } catch (e) {}
   }
@@ -152,7 +153,7 @@
     if (x && x.t === 't') opts = '<div class="tl-o">True or false?' + (reveal ? ' <span class="ok">' + (x.a ? 'True' : 'False') + '</span>' : '') + '</div>';
     else if (x) opts = order(x).map(function (o, k) { var ok = o.i === 0 || (x.t === '2' && o.i === 1); return '<div class="tl-o"><b>' + LET[k] + '</b> ' + (reveal && ok ? '<span class="ok">' + esc(o.t) + ' ✓</span>' : esc(o.t)) + '</div>'; }).join('');
     R.innerHTML = CSS + '<button class="lu-back" id="tlBack">← Stop &amp; go back</button><div class="tl-h">🎧 Listen mode</div>' +
-      '<div class="tl-pl"><div class="tl-meta">QUESTION ' + (P.i + 1) + ' OF ' + P.ids.length + (x ? ' · CHAPTER ' + x.c : '') + '</div>' +
+      '<div class="tl-pl"><div class="tl-meta">QUESTION ' + (P.i + 1) + ' OF ' + P.ids.length + (x ? ' · ' + (O.unit === 'Topic' ? esc(topicName(x.c)).toUpperCase() : 'CHAPTER ' + x.c) : '') + '</div>' +
       (x ? '<div class="tl-q">' + esc(x.q) + (x.t === '2' ? ' <span style="font-size:13px;color:#FFB81C">(choose two)</span>' : '') + '</div>' + opts : '') +
       '<span class="tl-ph">' + (P.on ? ph : '⏸ Paused') + '</span>' +
       (reveal && x && x.e ? '<div class="tl-ans">' + esc(x.e) + '</div>' : '') +

@@ -167,7 +167,7 @@
     document.head.appendChild(st);
   }
   function root() { return document.getElementById('dtRoot'); }
-  function leave() { stopTimer(); document.body.classList.remove('lu-nochat', 'lu-examon'); if (SITE && SITE.home) return SITE.home(); if (typeof resetToWelcome === 'function') resetToWelcome(); }
+  function leave() { stopTimer(); if (window.TestListen) window.TestListen.stop(); document.body.classList.remove('lu-nochat', 'lu-examon'); if (SITE && SITE.home) return SITE.home(); if (typeof resetToWelcome === 'function') resetToWelcome(); }
   function stopTimer() { if (timer) { clearInterval(timer); timer = null; } }
   function top() { var r = document.getElementById('messages'); try { if (r) r.scrollTop = 0; window.scrollTo(0, 0); } catch (e) {} }
   function draw() { stopTimer(); var r = root(); if (!r) return; document.body.classList.toggle('lu-examon', /^(intro|mock|review|result|pq)$/.test(S.v)); ({ welcome: welcome, hist: hist, home: home, setup: setup, pq: pracQ, intro: intro, mock: mockQ, review: mockReview, result: result, before: before, hazard: hazard, licence: licence })[S.v](r); }
@@ -263,7 +263,7 @@
       (live ? '<button class="lu-big y" id="dtResume"><i>⏱</i><span><b>Resume your mock test</b><small>' + mmss(Math.max(0, Math.round((live.end - Date.now()) / 1000))) + ' left · ' + Object.keys(live.ans).length + ' of ' + MOCK_N + ' answered</small></span></button>' : '') +
       syncCard(true) +
       '<button class="lu-big" id="dtMock"><i>🎯</i><span><b>Driving Theory — Mock Exam</b><small>Multiple-choice practice simulation · 50 questions · 57 minutes · pass mark 43</small></span></button>' +
-      '<button class="lu-big w" id="dtPrac"><i>📚</i><span><b>Practice</b><small>5, 10, 20 or 50 questions · 14 topics, mixed, road signs, wrong or unanswered</small></span></button>' + '<div id="vqBox"></div>' +
+      '<button class="lu-big w" id="dtPrac"><i>📚</i><span><b>Practice</b><small>5, 10, 20 or 50 questions · 14 topics, mixed, road signs, wrong or unanswered</small></span></button>' + (window.TestListen ? '<button class="lu-big w" id="dtListen"><i>🎧</i><span><b>Listen mode</b><small>Questions read aloud with the answers — learn on the go</small></span></button>' : '') + '<div id="vqBox"></div>' +
       '<button class="lu-big w" id="dtSigns"><i>🛑</i><span><b>Road signs</b><small>' + nSigns + ' signs with pictures</small></span></button>' +
       (weak ? '<button class="lu-big y" id="dtWeak"><i>💪</i><span><b>Retry incorrect questions · ' + weak + '</b><small>Get them right to clear them</small></span></button>' : '') +
       syncCard(false) + progressCard(d, best, acc) +
@@ -280,6 +280,7 @@
     bindSync(r); if (PLAN) PLAN.bind($('#tpBox', r), draw);
     $('#dtSigns', r).onclick = function () { go('setup', { mode: 'signs', n: 10, fb: 'now' }); };
     $('#dtPrac', r).onclick = function () { go('setup', { mode: 0, n: 10, fb: 'now' }); };
+    if ($('#dtListen', r)) $('#dtListen', r).onclick = function () { top(); window.TestListen.open(r, { bank: 'drive', unit: 'Topic', qs: Q, chapters: TOP.map(function (c) { return [c[0], c[1]]; }), wrong: Object.keys(d.wrong).map(Number), back: function () { go('home'); }, brand: SITE ? 'Driving Theory practice' : 'Auntie Tobi · Driving Theory' }); };
     vqCard(r, 'drive', 'Driving Theory Test');
     if ($('#dtWeak', r)) $('#dtWeak', r).onclick = function () { go('setup', { mode: 'weak', n: weak <= 5 ? 5 : 10, fb: 'now' }); };
     $('#dtHaz', r).onclick = function () { go('hazard'); }; $('#dtBefore', r).onclick = function () { go('before'); }; if ($('#dtLic', r)) $('#dtLic', r).onclick = function () { go('licence'); };

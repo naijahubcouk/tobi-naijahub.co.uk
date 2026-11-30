@@ -1,6 +1,6 @@
 'use strict';
 /*
- * 🎧 Listen mode — the Life in the UK practice questions as audio, to learn on the go.
+ * 🎧 Listen mode — the Life in the UK and Driving Theory practice questions as audio, to learn on the go.
  * HQ records each question once with ElevenLabs (the Quiz video voice): a "question" clip (question + options)
  * and an "answer" clip (answer + explanation), plus a 📖 Read more clip when it has been checked.
  * The app and the test website play them in order with a pause to think in between.
@@ -12,7 +12,7 @@ const core = require('./core');
 const { HttpError, getJson, cas } = core;
 const qv = require('./quizvideo');
 
-const BANKS = ['lifeuk'];
+const BANKS = ['lifeuk', 'drive'];
 const KEY = b => `listen/${b}`;
 const hashOf = (voice, model, text) => crypto.createHash('sha1').update([voice, qv.MODELS[model] || qv.MODELS.flash, String(text).replace(/\s+/g, ' ').trim().slice(0, 600)].join('|')).digest('hex').slice(0, 32);
 
