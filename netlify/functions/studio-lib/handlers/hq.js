@@ -351,6 +351,11 @@ exports.handler = handler(async (ctx) => {
       if (!['published', 'changes', 'declined'].includes(body.kind)) throw new HttpError(400, 'invalid', 'Choose what to do.');
       return require('../memblog').decide(String(body.id || ''), body.kind, body.note, !!body.email, who.email);
     }
+    // 📊 App analytics (Google Analytics, read-only)
+    case 'ga-status': mustAllow(who, ['ga']); return require('../ga').status();
+    case 'ga-connect': mustAllow(who, ['ga']); if (!who.isAdmin) throw new HttpError(403, 'forbidden', 'Only Auntie Tobi can connect Google Analytics.'); return require('../ga').connect(body, who.email);
+    case 'ga-disconnect': mustAllow(who, ['ga']); if (!who.isAdmin) throw new HttpError(403, 'forbidden', 'Only Auntie Tobi can do this.'); return require('../ga').disconnect();
+    case 'ga-report': mustAllow(who, ['ga']); await core.rateLimit('hq-ga', who.email, 120, 60 * 60 * 1000); return require('../ga').report(String(body.range || '7'), String(body.site || 'all'));
     case 'pe-load': mustAllow(who, ['pages']); return require('../pageedit').load(body.page);
     case 'pe-save': mustAllow(who, ['pages']); return require('../pageedit').save(body.file, String(body.sha || ''), body.edits, who.email);
     case 'pe-undo': mustAllow(who, ['pages']); return require('../pageedit').undo(body.file, who.email);
