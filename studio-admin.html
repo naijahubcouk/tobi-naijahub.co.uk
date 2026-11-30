@@ -1491,6 +1491,7 @@ main.wide{max-width:1480px}
       '<div><label for="mx">Membership expires</label><input id="mx" type="date" value="' + esc(m.membershipExpiresAt || '') + '"></div></div>' +
       '<label style="display:flex;gap:8px;align-items:center;font-weight:500"><input id="mb" type="checkbox" style="width:auto"' + (m.blocked ? ' checked' : '') + '> Block account (no access at all, signs out all devices, Business Studio Pro stops renewing)</label>' +
       '<div><label for="mo">Custom daily allowance <span class="muted">(blank = plan default)</span></label><input id="mo" type="number" min="0" max="5000" value="' + (m.allowanceOverride == null ? '' : m.allowanceOverride) + '"></div>' +
+      '<div><label for="mbk">📅 Bookings plan given free <span class="muted">(12 months)</span></label><select id="mbk"><option value="">None' + (m.bkPlan && m.bkPlan.status === 'active' ? ' — they pay: ' + (m.bkPlan.plan === 'unl' ? 'Unlimited' : '100') : '') + '</option><option value="100"' + (m.bkGrant && m.bkGrant.plan === '100' ? ' selected' : '') + '>Bookings 100</option><option value="unl"' + (m.bkGrant && m.bkGrant.plan === 'unl' ? ' selected' : '') + '>Bookings Unlimited</option></select>' + (m.bkGrant ? '<div class="muted" style="font-size:12px">Given until ' + String(m.bkGrant.until).slice(0, 10) + '</div>' : '') + '</div>' +
       '<div><label for="mt">Private notes</label><textarea id="mt" rows="2">' + esc(m.notes) + '</textarea></div>' +
       (email ? '<div class="card stack"><b>AI credits</b><div><span id="crBal">' + (m.credits || 0) + '</span> extra credits (used after the daily allowance)</div>' +
         '<div class="row"><input id="crN" type="number" placeholder="e.g. 50 or -50" style="max-width:150px"><input id="crNote" placeholder="Note (optional), e.g. Sorry for the outage" style="flex:1"><button class="btn small" id="crGo">Gift / remove</button></div></div>' : '') +
@@ -1514,7 +1515,7 @@ main.wide{max-width:1480px}
     $('#mcancel', s).onclick = function () { s.remove(); };
     $('#msave', s).onclick = async function () {
       var b = this; b.disabled = true; $('#merr', s).classList.add('hidden');
-      var payload = { email: $('#me', s).value, name: $('#mn', s).value, status: $('#ms', s).value, membershipExpiresAt: $('#mx', s).value, allowanceOverride: $('#mo', s).value === '' ? null : Number($('#mo', s).value), notes: $('#mt', s).value, blocked: $('#mb', s).checked };
+      var payload = { email: $('#me', s).value, name: $('#mn', s).value, status: $('#ms', s).value, membershipExpiresAt: $('#mx', s).value, allowanceOverride: $('#mo', s).value === '' ? null : Number($('#mo', s).value), bkGrant: $('#mbk', s) ? $('#mbk', s).value : undefined, notes: $('#mt', s).value, blocked: $('#mb', s).checked };
       try { await api(email ? 'member-update' : 'member-add', payload); s.remove(); toast('Saved'); vMembers(); }
       catch (x) { $('#merr', s).textContent = x.message; $('#merr', s).classList.remove('hidden'); b.disabled = false; }
     };

@@ -56,10 +56,18 @@ exports.handler = handler(async (ctx) => {
       return { benefits: benefits.forMember(b.yearKey, b.year), membershipExpiresAt: auth.member.membershipExpiresAt };
     }
     // ── 📅 Bookings (any plan: Free gets 2 to try, Club / Plus / Pro 100 a month) ──
+    case 'bk-plan-buy': case 'bk-plan-renew': case 'bk-plan-change': case 'bk-plan-refresh': {
+      const bp = require('../bookplan');
+      if (body.action === 'bk-plan-buy') { await core.rateLimit('bk-buy', email, 10, 60 * 60 * 1000); return { url: await bp.startCheckout(email, String(body.plan || '')) }; }
+      if (body.action === 'bk-plan-renew') await bp.setRenew(email, !!body.renew);
+      else if (body.action === 'bk-plan-change') await bp.change(email, String(body.plan || ''));
+      else { const m = await core.getMember(email); if (m && m.stripeCustomerId) await bp.sync(m.stripeCustomerId).catch(() => {}); }
+      return require('../booking').overview(email);
+    }
     case 'bk-get': case 'bk-save': case 'bk-list': case 'bk-times': case 'bk-add': case 'bk-update': case 'bk-remove': case 'bk-customers': {
       const bk = require('../booking');
-      if (body.action === 'bk-get') return bk.overview(email, auth.access);
-      if (body.action === 'bk-save') { await bk.saveCfg(email, body.cfg); return bk.overview(email, auth.access); }
+      if (body.action === 'bk-get') return bk.overview(email);
+      if (body.action === 'bk-save') { await bk.saveCfg(email, body.cfg); return bk.overview(email); }
       if (body.action === 'bk-list') return bk.list(email, String(body.from || ''), String(body.to || ''));
       if (body.action === 'bk-times') return bk.freeTimes(email, String(body.serviceId || ''), String(body.date || ''), String(body.except || ''));
       if (body.action === 'bk-add') return bk.addByBusiness(email, auth.access, body.appt, !!body.email);

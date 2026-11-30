@@ -90,6 +90,7 @@ function summarizeMember(m, settings, monthUsage, todayUsage) {
     membershipActive: acc.membershipActive, powerActive: acc.powerActive, readOnly: acc.readOnly,
     blocked: !!m.blocked, type: memberType(m, acc), plan: acc.plan, tier: acc.tier, free: acc.free, limit: acc.limit, source: m.source || 'admin',
     addon: m.addon || null, stripeCustomerId: m.stripeCustomerId || null,
+    bkPlan: m.bkPlan || null, bkGrant: m.bkGrant || null, bookings: require('../bookplan').planFor(m).plan,
     today: { used: todayUsage ? todayUsage.used : 0 },
     usage: monthUsage ? { used: monthUsage.used, runs: monthUsage.runs, costUsd: monthUsage.costUsd, byTool: monthUsage.byTool } : { used: 0, runs: 0, costUsd: 0, byTool: {} },
   };
@@ -119,6 +120,12 @@ async function saveMember(actor, raw, isNew) {
       m.allowanceOverride = v;
     }
     if (raw.blocked !== undefined) m.blocked = !!raw.blocked;
+    // 📅 give a Bookings plan for free (12 months), or take it away
+    if (raw.bkGrant !== undefined) {
+      if (raw.bkGrant === '' || raw.bkGrant === null) m.bkGrant = null;
+      else if (raw.bkGrant === '100' || raw.bkGrant === 'unl') { if (!m.bkGrant || m.bkGrant.plan !== raw.bkGrant || Date.parse(m.bkGrant.until) < Date.now()) m.bkGrant = { plan: raw.bkGrant, until: new Date(Date.now() + 365 * 864e5).toISOString(), by: actor }; }
+      else throw new HttpError(400, 'invalid', 'Invalid Bookings plan.');
+    }
     if (!m.status) m.status = 'pending';
     m.updatedAt = core.nowIso();
     return m;

@@ -5,7 +5,7 @@
  *   • "slot" services: pick a date and a free time
  *   • "request" services (caterers, photographers, events): ask for a date + event details; the business accepts or declines
  * Emails go out in the business's name (replies go to the business) with a small "Booked with Auntie Tobi" line.
- * Limits: Free plan 2 appointments in total (to try it) · Business Club / Studio Plus / Pro 100 a month.
+ * Limits (studio-lib/bookplan.js): free trial 2 bookings in total · Bookings 100 (£10/yr) 100 a month · Bookings Unlimited (£20/yr).
  *
  *   bk/cfg/<email>     { slug, on, name, intro, area, phone, whatsapp, replyEmail, services[], hours{0..6:[{from,to}]}, step, gap, notice, ahead, off[] }
  *   bk-slug/<slug>     { email }
@@ -98,12 +98,15 @@ async function saveCfg(email, raw) {
 }
 
 // ── limits ──
-async function memberAccess(email) { const m = await getJson(`members/${core.enc(email)}`).catch(() => null); return core.access(m, await core.getSettings()); }
-function usage(appts, acc) {
-  const all = Object.values(appts.items || {}), month = core.monthKey();
-  const paid = !!(acc && (acc.membershipActive || acc.powerActive));
-  if (paid) { const used = all.filter(a => String(a.createdAt || '').slice(0, 7) === month).length; return { paid, used, limit: PAID_MONTH, left: Math.max(0, PAID_MONTH - used), per: 'month' }; }
-  const used = all.length; return { paid, used, limit: FREE_TOTAL, left: Math.max(0, FREE_TOTAL - used), per: 'total' };
+// the business's Bookings plan (studio-lib/bookplan.js): Free 2 in total · Bookings 100 = 100 a month · Unlimited
+async function memberAccess(email) { return require('./bookplan').forEmail(email); }
+function usage(appts, pl) {
+  pl = pl || { plan: 'free', limit: FREE_TOTAL, per: 'total' };
+  const all = Object.values(appts.items || {}), month = core.monthKey(), paid = pl.plan !== 'free';
+  const used = paid ? all.filter(a => String(a.createdAt || '').slice(0, 7) === month).length : all.length;
+  const unl = pl.limit === Infinity;
+  return { paid, plan: pl.plan, used, limit: unl ? null : pl.limit, left: unl ? 9999 : Math.max(0, pl.limit - used), per: pl.per, unlimited: unl,
+    renews: pl.renews || null, cancelAtPeriodEnd: !!pl.cancelAtPeriodEnd, grantUntil: pl.grantUntil || null, source: pl.source || '' };
 }
 
 // ── free times ──
@@ -274,9 +277,12 @@ async function sendReminders() {
 }
 
 // ── Business Studio (the business) ──
-async function overview(email, acc) {
+async function overview(email) {
+  const acc = await memberAccess(email);
   const cfg = await getCfg(email), appts = (await getJson(apKey(email))) || { items: {} };
-  return { cfg, link: linkFor(cfg.slug), suggestedSlug: slugify(cfg.slug || cfg.name), usage: usage(appts, acc), today: nowUk().date, days: DAYS };
+  const P = require('./bookplan').PLANS;
+  return { cfg, link: linkFor(cfg.slug), suggestedSlug: slugify(cfg.slug || cfg.name), usage: usage(appts, acc), today: nowUk().date, days: DAYS,
+    plans: Object.keys(P).map(k => ({ id: k, name: P[k].name, price: P[k].label, blurb: P[k].blurb })), billing: !!(process.env.STRIPE_SECRET_KEY && process.env.STRIPE_WEBHOOK_SECRET) };
 }
 function listView(appts, from, to) {
   return Object.values(appts.items || {}).filter(a => (!from || a.date >= from) && (!to || a.date <= to))
@@ -297,7 +303,8 @@ async function freeTimes(email, serviceId, date, exceptId) {
   for (const iv of (cfg.hours || {})[dow(date)] || []) for (let t = hm(iv.from); t + svc.mins <= hm(iv.to); t += cfg.step || 30) if (!taken.some(([s, e]) => t < e && t + svc.mins > s)) out.push(fmt(t));
   return { times: out };
 }
-async function addByBusiness(email, acc, raw, sendMail) {
+async function addByBusiness(email, _acc, raw, sendMail) {
+  const acc = await memberAccess(email);
   raw = raw || {};
   const cfg = await getCfg(email);
   const svc = cfg.services.find(s => s.id === raw.serviceId);
@@ -324,7 +331,7 @@ async function addByBusiness(email, acc, raw, sendMail) {
   if (sendMail && client.email && cfg.slug) mailed = await mailClient(cfg, email, client.email, `✅ Booked: ${svc.name}, ${whenText(appt)}`, `Hi ${client.name},\n\nYou're booked with ${cfg.name}.\n\n${detailsText(cfg, appt)}\n\nNeed to cancel or change? ${manageLink(cfg.slug, tok)}\n\nIf you have any questions, just reply to this email.`);
   return { item: listView({ items: { [appt.id]: appt } })[0], mailed };
 }
-function limitMsg(u) { return u.paid ? `You’ve used all ${u.limit} bookings for this month. More bookings open on the 1st.` : `The Free plan includes ${u.limit} bookings to try it. Join the Business Club or Business Studio Plus for ${PAID_MONTH} bookings a month.`; }
+function limitMsg(u) { return u.paid ? `You’ve used all ${u.limit} bookings for this month. Switch to Unlimited (£20 a year) in Bookings → Your plan, or more open on the 1st.` : `The free trial includes ${u.limit} bookings. Get Bookings 100 (£10 a year) or Unlimited (£20 a year) in Bookings → Your plan.`; }
 // status: done | noshow | cancelled | booked (accept a request / undo) | declined ;  move: { date, time }
 async function update(email, id, change, sendMail) {
   change = change || {};

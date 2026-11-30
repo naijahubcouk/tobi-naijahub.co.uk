@@ -61,6 +61,9 @@ exports.handler = handler(async (ctx) => {
     }
   }
 
+  // 📅 Bookings plans (their own yearly subscriptions)
+  if (event.type !== 'charge.refunded' && event.type !== 'charge.dispute.created') await require('../bookplan').sync(customerId).catch(e => console.error('[studio] bookings plan sync failed', e && e.message));
+
   const result = await stripe.syncCustomer(customerId);
 
   if (event.type === 'invoice.payment_failed' && result) {
