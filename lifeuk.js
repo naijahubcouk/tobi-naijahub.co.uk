@@ -159,7 +159,7 @@
     getQ().then(syncIn).then(function () { if (first && S.v === 'home') S.v = 'welcome'; if (S.v === 'resume') resumeAny(); else draw(); }).catch(function () { root().innerHTML = '<div class="lu-card">Couldn’t load the questions — check your connection and try again.<div class="lu-row"><button class="lu-btn" id="luRe">Try again</button></div></div>'; $('#luRe').onclick = function () { open(view); }; });
   }
   function root() { return document.getElementById('luRoot'); }
-  function leave() { stopTimer(); document.body.classList.remove('lu-nochat', 'lu-examon'); if (SITE && SITE.home) return SITE.home(); if (typeof resetToWelcome === 'function') resetToWelcome(); }
+  function leave() { stopTimer(); if (window.TestListen) window.TestListen.stop(); document.body.classList.remove('lu-nochat', 'lu-examon'); if (SITE && SITE.home) return SITE.home(); if (typeof resetToWelcome === 'function') resetToWelcome(); }
   function stopTimer() { if (timer) { clearInterval(timer); timer = null; } }
   function top() { var r = document.getElementById('messages'); try { if (r) r.scrollTop = 0; window.scrollTo(0, 0); } catch (e) {} }
   function go(v, extra) { S = Object.assign({ v: v }, extra || {}); draw(); top(); }
@@ -260,7 +260,7 @@
       (live ? '<button class="lu-big y" id="luResume"><i>⏱</i><span><b>Resume your mock exam</b><small>' + mmss(Math.max(0, Math.round((live.end - Date.now()) / 1000))) + ' left · ' + Object.keys(live.ans).length + ' of ' + MOCK_N + ' answered</small></span></button>' : '') +
       syncCard(true) +
       '<button class="lu-big" id="luMock"><i>🎯</i><span><b>Life in the UK — Mock Exam</b><small>24 questions · 45 minutes · pass mark 75% (18 correct)</small></span></button>' +
-      '<button class="lu-big w" id="luPrac"><i>📚</i><span><b>Practice</b><small>5, 8, 10 or 24 questions · by chapter or mixed · answers now or at the end</small></span></button>' + '<div id="vqBox"></div>' +
+      '<button class="lu-big w" id="luPrac"><i>📚</i><span><b>Practice</b><small>5, 8, 10 or 24 questions · by chapter or mixed · answers now or at the end</small></span></button>' + (window.TestListen ? '<button class="lu-big w" id="luListen"><i>🎧</i><span><b>Listen mode</b><small>Questions read aloud with the answers — learn on the go</small></span></button>' : '') + '<div id="vqBox"></div>' +
       (weak ? '<button class="lu-big y" id="luWeak"><i>💪</i><span><b>Retake my wrong answers · ' + weak + '</b><small>Get them right to clear them</small></span></button>' : '') +
       syncCard(false) + progressCard(d, best, acc) +
       '<button class="lu-big w" id="luBefore"><i>📋</i><span><b>Before your test</b><small>Cost, booking, ID and the day — checked on GOV.UK</small></span></button>' +
@@ -273,6 +273,7 @@
     if ($('#luResume', r)) $('#luResume', r).onclick = resumeMock;
     bindSync(r); if (PLAN) PLAN.bind($('#tpBox', r), draw);
     $('#luPrac', r).onclick = function () { go('setup', { mode: 0, n: 10, fb: 'now' }); };
+    if ($('#luListen', r)) $('#luListen', r).onclick = function () { top(); window.TestListen.open(r, { bank: 'lifeuk', qs: Q, chapters: CH.map(function (c) { return [c[0], c[1]]; }), wrong: Object.keys(d.wrong).map(Number), back: function () { go('home'); }, brand: SITE ? 'Life in the UK practice' : 'Auntie Tobi · Life in the UK' }); };
     vqCard(r, 'lifeuk', 'Life in the UK Test');
     if ($('#luWeak', r)) $('#luWeak', r).onclick = function () { go('setup', { mode: 'weak', n: Math.min(10, weak) <= 5 ? 5 : 10, fb: 'now' }); };
     $('#luBefore', r).onclick = function () { go('before'); };

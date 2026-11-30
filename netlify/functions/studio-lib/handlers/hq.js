@@ -440,6 +440,10 @@ exports.handler = handler(async (ctx) => {
         'yo-item-del': () => Y.itemDel(body), 'yo-publish': () => Y.publish(body), 'yo-unpublish': () => Y.unpublish(body), 'yo-summary': () => Y.summary(body), 'yo-settings': () => Y.settingsGet(), 'yo-settings-save': () => Y.settingsSave(body), 'yo-sample': () => Y.sample(body), 'yo-spitch-check': () => Y.spitchCheck(body) })[a]();
     }
     case 'qv-status': return require('../quizvideo').status();
+    // 🎧 Listen mode audio (Life in the UK) — recorded with the Quiz video voice
+    case 'la-status': mustAllow(who, ['luq']); return Object.assign(await require('../listen').status(String(body.bank || 'lifeuk')), { voices: await require('../quizvideo').status().catch(() => ({ ready: false })) });
+    case 'la-make': mustAllow(who, ['luq']); await core.rateLimit('hq-la', who.email, 600, 60 * 60 * 1000, 'That’s a lot of recording this hour — please wait a little.'); return require('../listen').make(String(body.bank || 'lifeuk'), body.items, String(body.voice || ''), String(body.model || 'flash'), who.email);
+    case 'la-forget': mustAllow(who, ['luq']); return require('../listen').forget(String(body.bank || 'lifeuk'), body.ids);
     case 'qv-speak': {
       await core.rateLimit('hq-qvspeak', who.email, 400, 60 * 60 * 1000, 'That’s a lot of voice lines this hour — please wait a little.');
       return require('../quizvideo').speak(body);

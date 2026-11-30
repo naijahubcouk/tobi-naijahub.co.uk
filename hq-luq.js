@@ -49,7 +49,7 @@
     $('#view').innerHTML = '<div style="max-width:1020px"><style>#luqR .card{margin-bottom:12px}#luqR .lq{border-top:1px solid #EEE9DD;padding:12px 0}#luqR .lq:first-child{border-top:0}</style><div id="luqR">' +
       '<div class="row" style="gap:8px;margin-bottom:12px">' + Object.keys(SRC).map(function (k) { return '<button class="btn ' + (k === BK ? 'primary' : 'ghost') + '" data-bk="' + k + '">' + SRC[k].name + '</button>'; }).join('') + '</div>' +
       '<div class="card"><div class="row" style="gap:8px">' + ['v', 'r', 'o', 'd'].map(function (s) { return '<button class="btn ghost sm" data-fs="' + s + '">' + ST[s][0] + ' ' + ST[s][1] + ' <b>' + cnt[s] + '</b></button>'; }).join('') + '</div>' +
-      '<div class="muted" style="font-size:13px;margin-top:8px">Only ✅ Verified questions are used in the app (practice, mock exams and quiz videos). The others are kept here until someone checks them against ' + (BK === 'drive' ? 'The Highway Code, Know your traffic signs or GOV.UK' : 'the handbook or GOV.UK') + '. ' + Object.keys(FIX).length + ' question' + (Object.keys(FIX).length === 1 ? ' has' : 's have') + ' HQ changes.</div>' + moreBar(all) + '</div>' +
+      '<div class="muted" style="font-size:13px;margin-top:8px">Only ✅ Verified questions are used in the app (practice, mock exams and quiz videos). The others are kept here until someone checks them against ' + (BK === 'drive' ? 'The Highway Code, Know your traffic signs or GOV.UK' : 'the handbook or GOV.UK') + '. ' + Object.keys(FIX).length + ' question' + (Object.keys(FIX).length === 1 ? ' has' : 's have') + ' HQ changes.</div>' + moreBar(all) + '<div id="lqLa"></div></div>' +
       '<div class="card"><div class="row" style="gap:8px">' +
       '<select id="lqS" style="width:auto"><option value="flag"' + (F.s === 'flag' ? ' selected' : '') + '>Flagged (not verified)</option><option value="all"' + (F.s === 'all' ? ' selected' : '') + '>All questions</option><option value="changed"' + (F.s === 'changed' ? ' selected' : '') + '>Changed in HQ</option>' + (BK === 'lifeuk' ? '<option value="more"' + (F.s === 'more' ? ' selected' : '') + '>📖 Read more to check</option><option value="moreok"' + (F.s === 'moreok' ? ' selected' : '') + '>📖 Read more checked</option>' : '') + '' + ['v', 'r', 'o', 'd'].map(function (s) { return '<option value="' + s + '"' + (F.s === s ? ' selected' : '') + '>' + ST[s][1] + '</option>'; }).join('') + '</select>' +
       '<select id="lqC" style="width:auto"><option value="0">All ' + SRC[BK].cName.toLowerCase() + 's</option>' + chN().slice(1).map(function (n, i) { var c = i + 1; return '<option value="' + c + '"' + (F.c === c ? ' selected' : '') + '>' + c + '. ' + n + '</option>'; }).join('') + '</select>' +
@@ -62,6 +62,7 @@
     $('#lqC').onchange = function () { F.c = +this.value; SHOW = 40; draw(); };
     $('#lqQ').oninput = function () { F.q = this.value; clearTimeout(window.__lqT); window.__lqT = setTimeout(function () { var p = $('#lqQ').selectionStart; draw(); var i = $('#lqQ'); i.focus(); i.setSelectionRange(p, p); }, 250); };
     if ($('#lqCopy')) $('#lqCopy').onclick = copyCheck;
+    if (BK === 'lifeuk') laCard();
     if ($('#lqToCheck')) $('#lqToCheck').onclick = function () { F.s = 'more'; SHOW = 40; draw(); };
     $$('[data-mok]').forEach(function (b) { b.onclick = function () { set(+b.dataset.mok, { ms: 'v' }, '📖 Read more checked — it now shows in the app'); }; });
     if ($('#lqMore')) $('#lqMore').onclick = function () { SHOW += 40; draw(); };
@@ -119,6 +120,61 @@
       todo.map(function (x) { return '#' + x.id + ' (Chapter ' + x.c + ': ' + CH[x.c] + ')\nQ: ' + x.q + '\nAnswer: ' + ans(x) + '\nExplanation: ' + x.e + '\nRead more: ' + x.m; }).join('\n\n');
     var done = function () { X.toast('📋 Copied ' + todo.length + ' — paste them into your fact-check, then send me the results'); };
     try { navigator.clipboard.writeText(t).then(done, function () { prompt('Copy this:', t); }); } catch (e) { prompt('Copy this:', t); }
+  }
+  // ───── 🎧 Listen mode audio: each checked question recorded once with the Quiz video voice ─────
+  var LA = null, LASTOP = false, LABUSY = false;
+  var LET = ['A', 'B', 'C', 'D'];
+  // options in a fixed mixed-up order per question (the correct one is first in the file, so it mustn't always be A)
+  function laOrder(x) { var o = x.o.map(function (t, i) { return { t: t, i: i }; }), seed = x.id * 9301 + 49297; for (var i = o.length - 1; i > 0; i--) { seed = (seed * 9301 + 49297) % 233280; var j = Math.floor(seed / 233280 * (i + 1)); var tmp = o[i]; o[i] = o[j]; o[j] = tmp; } return o; }
+  function dot(t) { t = String(t || '').trim(); return /[.?!…]$/.test(t) ? t : t + '.'; }
+  function laScript(x) {
+    if (x.t === 't') return { q: 'True or false? ' + dot(x.q), a: (x.a ? 'That’s true. ' : 'That’s false. ') + String(x.e || '').replace(/^\s*(true|false)[.!,:]?\s*/i, ''), m: x.m && x.ms === 'v' ? 'Read more. ' + x.m : '' };
+    var o = laOrder(x), list = o.map(function (y, k) { return LET[k] + ': ' + y.t.replace(/[.]$/, ''); }).join('. ');
+    var right = o.map(function (y, k) { return { k: k, y: y }; }).filter(function (z) { return z.y.i === 0 || (x.t === '2' && z.y.i === 1); });
+    var q = dot(x.q) + (x.t === '2' ? ' Choose two answers. ' : ' ') + list + '.';
+    var a = (x.t === '2' ? 'The answers are ' + right.map(function (z) { return LET[z.k]; }).join(' and ') + ': ' + right.map(function (z) { return z.y.t.replace(/[.]$/, ''); }).join(', and ') + '. ' : 'The answer is ' + LET[right[0].k] + ': ' + dot(right[0].y.t) + ' ') + (x.e || '');
+    return { q: q, a: a, m: x.m && x.ms === 'v' ? 'Read more. ' + x.m : '' };
+  }
+  function laFp(sc) { var s = sc.q + '|' + sc.a + '|' + sc.m, h = 5381; for (var i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) >>> 0; return h.toString(36) + s.length.toString(36); }
+  function laTodo() {
+    var all = BANK.map(merged).filter(function (x) { return stOf(x) === 'v'; }), todo = [];
+    all.forEach(function (x) { var sc = laScript(x), fp = laFp(sc); if (!LA || LA.items[x.id] !== fp) todo.push({ id: x.id, t: fp, q: sc.q, a: sc.a, m: sc.m }); });
+    return { all: all.length, todo: todo };
+  }
+  function laCard() {
+    var box = $('#lqLa'); if (!box) return;
+    var paint = function () {
+      if (!LA) { box.innerHTML = '<div class="muted" style="font-size:13px;margin-top:10px">🎧 Checking Listen mode audio…</div>'; return; }
+      var t = laTodo(), done = t.all - t.todo.length, V = (LA.voices && LA.voices.voices) || [], cr = LA.voices && LA.voices.credits;
+      var chars = t.todo.reduce(function (a, x) { return a + x.q.length + x.a.length + x.m.length; }, 0);
+      box.innerHTML = '<div style="margin-top:10px;border-top:1px solid #EEE9DD;padding-top:10px"><div class="row" style="gap:8px;align-items:center;flex-wrap:wrap"><b>🎧 Listen mode audio</b><span class="muted" style="font-size:13px">' + done + ' of ' + t.all + ' questions recorded' + (t.todo.length ? ' · ' + t.todo.length + ' to record (about ' + Math.round(chars / 1000) + 'k ElevenLabs characters' + (cr ? ', ' + Math.round(cr.left / 1000) + 'k left this month' : '') + ')' : ' ✅') + '</span></div>' +
+        (LA.voices && LA.voices.ready ? '<div class="row" style="gap:8px;align-items:center;flex-wrap:wrap;margin-top:6px"><select id="laV" style="width:auto">' + V.map(function (v) { return '<option value="' + esc(v.id) + '"' + (v.id === LA.voice ? ' selected' : '') + '>' + esc(v.name + (v.accent ? ' · ' + v.accent : '')) + '</option>'; }).join('') + '</select>' +
+          '<select id="laM" style="width:auto"><option value="flash"' + (LA.model !== 'natural' ? ' selected' : '') + '>Quick voice (fewer credits)</option><option value="natural"' + (LA.model === 'natural' ? ' selected' : '') + '>Most natural</option></select>' +
+          (t.todo.length ? '<button class="btn primary sm" id="laGo">' + (LABUSY ? '⏸ Stop recording' : '🎙️ Record ' + t.todo.length + ' question' + (t.todo.length === 1 ? '' : 's')) + '</button>' : '') + '<span class="muted" id="laMsg" style="font-size:13px"></span></div>' +
+          '<div class="muted" style="font-size:12.5px;margin-top:4px">Uses the same voice as your Quiz videos. Only ✅ Verified questions (and checked 📖 Read mores) are recorded; a question you change here is recorded again. Changing the voice records everything again.</div>'
+          : '<div class="muted" style="font-size:13px;margin-top:6px">The ElevenLabs voice isn’t set up — see ⚙️ in Quiz videos.</div>') + '</div>';
+      var g = $('#laGo'); if (g) g.onclick = function () { if (LABUSY) { LASTOP = true; g.textContent = 'Stopping…'; return; } record(); };
+      var v = $('#laV'); if (v) v.onchange = function () { if (LA.items && Object.keys(LA.items).length && !confirm('Use this voice for Listen mode? Every question will need recording again.')) { v.value = LA.voice; return; } LA.voice = v.value; LA.items = {}; paint(); };
+      var m = $('#laM'); if (m) m.onchange = function () { LA.model = m.value; LA.items = {}; paint(); };
+    };
+    async function record() {
+      LABUSY = true; LASTOP = false; paint();
+      var t = laTodo().todo, n = 0, fail = '';
+      for (var i = 0; i < t.length && !LASTOP; i += 3) {
+        try { var r = await X.api('la-make', { bank: 'lifeuk', items: t.slice(i, i + 3), voice: LA.voice, model: LA.model }); LA.items = r.items; n += r.made; }
+        catch (e) { fail = e.message; break; }
+        var msg = $('#laMsg'); if (msg) msg.textContent = '🎙️ ' + n + ' of ' + t.length + ' recorded…';
+      }
+      LABUSY = false; paint();
+      X.toast(fail ? '⚠️ ' + fail : LASTOP ? '⏸ Stopped — ' + n + ' recorded' : '🎧 ' + n + ' question' + (n === 1 ? '' : 's') + ' recorded for Listen mode');
+    }
+    if (LA) return paint();
+    paint();
+    Promise.all([X.api('la-status', { bank: 'lifeuk' }), X.api('qv-prefs').catch(function () { return {}; })]).then(function (r) {
+      LA = r[0];
+      if (!LA.voice) { var p = r[1] && r[1].prefs && r[1].prefs.byBank && r[1].prefs.byBank.lifeuk; LA.voice = (p && p.voice) || (LA.voices.voices && LA.voices.voices[0] && LA.voices.voices[0].id) || ''; LA.model = (p && p.model) || 'flash'; }
+      paint();
+    }).catch(function (e) { box.innerHTML = '<div class="err">' + esc(e.message) + '</div>'; });
   }
   function init(x) { X = x; }
   window.HQLuq = { init: init, view: view };
