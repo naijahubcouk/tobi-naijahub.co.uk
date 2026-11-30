@@ -19,7 +19,7 @@ const fu = require('../followups');
 const benefits = require('../benefits');
 const memtodo = require('../memtodo');
 
-const VIEW = new Set(['idea-add', 'ideas-mine', 'dashboard', 'my-data', 'account-delete', 'nudges', 'prefs-get', 'customers', 'shop-get', 'fu-list', 'benefits-mine', 'benefits-seen', 'todo-today', 'todo-mark', 'todo-add', 'todo-def-delete']);
+const VIEW = new Set(['blog-mine', 'blog-preview', 'idea-add', 'ideas-mine', 'dashboard', 'my-data', 'account-delete', 'nudges', 'prefs-get', 'customers', 'shop-get', 'fu-list', 'benefits-mine', 'benefits-seen', 'todo-today', 'todo-mark', 'todo-add', 'todo-def-delete']);
 const idOf = v => { const s = String(v || ''); if (!/^[A-Za-z0-9_-]{4,20}$/.test(s)) throw new HttpError(400, 'bad_id', 'Invalid item.'); return s; };
 
 exports.handler = handler(async (ctx) => {
@@ -54,6 +54,18 @@ exports.handler = handler(async (ctx) => {
       const b = await benefits.getYear(email, auth.member);
       if (body.markSeen) await prefs.markBenefitsSeen(email);
       return { benefits: benefits.forMember(b.yearKey, b.year), membershipExpiresAt: auth.member.membershipExpiresAt };
+    }
+    // ── ✍️ Business Club blog posts (members write, Auntie Tobi reviews in HQ) ──
+    case 'blog-mine': case 'blog-save': case 'blog-submit': case 'blog-delete': case 'blog-img': case 'blog-preview': {
+      if (!auth.access.membershipActive) throw new HttpError(403, 'club_only', 'Writing for the Auntie Tobi blog is part of the Business Club.');
+      const mb = require('../memblog');
+      if (body.action === 'blog-mine') return mb.mine(email);
+      if (body.action === 'blog-preview') return { html: require('../apppub').toHtml(mb.articleBody(mb.cleanPost(body.post))) };
+      if (body.action === 'blog-save') return mb.save(email, body.post);
+      if (body.action === 'blog-submit') return mb.submit(email, idOf(body.id));
+      if (body.action === 'blog-delete') return mb.removeDraft(email, idOf(body.id));
+      await core.rateLimit('blog-img', email, 20, 24 * 60 * 60 * 1000, 'That’s a lot of pictures today — please try again tomorrow.');
+      return { imgId: await require('../eventsub').saveImage(body.dataUrl) };
     }
     case 'verify-request': {
       if (!auth.access.membershipActive) throw new HttpError(403, 'club_only', 'Verification is part of the Auntie Tobi Business Club.');

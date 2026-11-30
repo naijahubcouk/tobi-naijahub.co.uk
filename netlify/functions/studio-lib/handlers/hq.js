@@ -342,6 +342,15 @@ exports.handler = handler(async (ctx) => {
       return { draft: await tplcar.write(notes, { count: body.count, end: body.end !== false }) };
     }
     case 'lq-fixes': return { fix: await require('../lifeukq').fixes(body.bank) };
+    case 'mb-list': mustAllow(who, ['mblog']); return { items: await require('../memblog').hqList(), cats: require('../memblog').CATS };
+    case 'mb-count': return { n: can(who, ['mblog']) ? await require('../memblog').waiting() : 0 };
+    case 'mb-edit': mustAllow(who, ['mblog']); return { item: await require('../memblog').hqEdit(String(body.id || ''), body.post, who.email) };
+    case 'mb-mail': mustAllow(who, ['mblog']); return require('../memblog').mailPreview(String(body.id || ''), body.kind, body.note);
+    case 'mb-decide': {
+      mustAllow(who, ['mblog']);
+      if (!['published', 'changes', 'declined'].includes(body.kind)) throw new HttpError(400, 'invalid', 'Choose what to do.');
+      return require('../memblog').decide(String(body.id || ''), body.kind, body.note, !!body.email, who.email);
+    }
     case 'pe-load': mustAllow(who, ['pages']); return require('../pageedit').load(body.page);
     case 'pe-save': mustAllow(who, ['pages']); return require('../pageedit').save(body.file, String(body.sha || ''), body.edits, who.email);
     case 'pe-undo': mustAllow(who, ['pages']); return require('../pageedit').undo(body.file, who.email);
