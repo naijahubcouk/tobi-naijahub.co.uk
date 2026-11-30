@@ -60,6 +60,20 @@ async function saveCfg(raw, who) {
 const addDays = (s, n) => { const t = new Date(s + 'T12:00:00Z'); t.setUTCDate(t.getUTCDate() + n); return t.toISOString().slice(0, 10); };
 function monday(day) { const t = new Date((day || core.dayKey()) + 'T12:00:00Z'); const dow = (t.getUTCDay() + 6) % 7; return addDays(t.toISOString().slice(0, 10), -dow); }
 const dateOf = (mon, d) => addDays(mon, DAYS.indexOf(d));
+// 🗂️ Dec 2026: the AI ideas are one standing pool, Monday to Sunday (no weeks/dates shown). An idea stays on its day
+// until it's used (kept → Board, then posted or its day has passed), swapped, removed or moved to another day.
+const POOL = 'hq/ideas/pool';
+// the next time this weekday comes round (today if it's today)
+function nextDate(d) { const t = core.dayKey(), dow = (new Date(t + 'T12:00:00Z').getUTCDay() + 6) % 7; return addDays(t, (DAYS.indexOf(d) - dow + 7) % 7); }
+async function getPool() {
+  let p = await getJson(POOL).catch(() => null);
+  if (!p) {   // first time: start the pool from this week's ideas
+    const cur = await getJson(`hq/ideas/w-${monday()}`).catch(() => null);
+    p = { days: (cur && cur.days) || {}, at: core.nowIso() };
+    await cas(POOL, x => x || p);
+  }
+  return p;
+}
 
 // dates that matter for Nigerians in the UK
 function datesNear(day) {
@@ -93,7 +107,7 @@ async function avoidList(mon) {
   const items = await require('./hq').list().catch(() => []);
   const t = items.filter(c => c.status !== 'archived').sort((a, b) => String(b.postedAt || b.updatedAt || '').localeCompare(String(a.postedAt || a.updatedAt || ''))).slice(0, 120).map(c => c.title);
   for (let w = 1; w <= 4; w++) { const old = await getJson(`hq/ideas/w-${addDays(mon, -7 * w)}`).catch(() => null); if (old) DAYS.forEach(d => (old.days[d] || []).forEach(i => t.push(i.title))); }
-  const cur = await getJson(`hq/ideas/w-${mon}`).catch(() => null); if (cur) DAYS.forEach(d => (cur.days[d] || []).forEach(i => t.push(i.title)));
+  const cur = await getJson(POOL).catch(() => null); if (cur) DAYS.forEach(d => (cur.days[d] || []).forEach(i => t.push(i.title)));
   return [...new Set(t.filter(Boolean))];
 }
 const words = s => new Set(String(s || '').toLowerCase().replace(/[^a-z0-9£ ]/g, ' ').split(/\s+/).filter(w => w.length > 2 && !/^(the|and|for|you|your|with|this|that|uk|nigerian|nigerians|auntie|tobi|week|our)$/.test(w)));
@@ -147,12 +161,12 @@ const BATCH = 4;
 async function makeDay(mon, day, who, part) {
   if (!DAYS.includes(day)) throw new HttpError(400, 'invalid', 'Pick a day.');
   part = Math.max(0, Number(part) || 0);
-  const c = await cfg(), dd = c.days[day], date = dateOf(mon, day);
+  const c = await cfg(), dd = c.days[day], date = nextDate(day);
   if (!dd.series.length) throw new HttpError(400, 'no_series', `Add some series for ${DAY_NAME[day]} first (⚙️ Themes).`);
   const stats = (await getJson('hq/ideas/stats').catch(() => null)) || {};
-  const cur = (await getJson(`hq/ideas/w-${mon}`).catch(() => null)) || { days: {} };
+  const cur = await getPool();
   const keep = (cur.days[day] || []).filter(i => i.state === 'kept');
-  if (part === 0) await cas(`hq/ideas/w-${mon}`, w => { w = w || { days: {} }; w.days[day] = keep; return w; });
+  if (part === 0) await cas(POOL, w => { w = w || { days: {} }; w.days[day] = keep; return w; });
   // which series to fill
   let todo;
   if (c.perDay > 0) {
@@ -166,47 +180,65 @@ async function makeDay(mon, day, who, part) {
   const ctx = await context(mon), avoid = await avoidList(mon);
   const ideas = await write(day, date, dd.theme, series, ctx, avoid, stats, series.length, c.news);
   const now = core.nowIso();
-  await cas(`hq/ideas/w-${mon}`, w => { w = w || { days: {} }; w.days[day] = (w.days[day] || []).concat(ideas); w.at = now; w.by = who; return w; });
+  await cas(POOL, w => { w = w || { days: {} }; w.days[day] = (w.days[day] || []).concat(ideas); w.at = now; w.by = who; return w; });
   await cas('hq/ideas/stats', s => { s = s || {}; s.used = s.used || {}; ideas.forEach(i => { s.used[i.series] = now; }); return s; });
   return Object.assign(await week(mon), { done, part, parts: c.perDay > 0 ? 1 : Math.max(1, Math.ceil(todo.length / BATCH)) });
 }
 // swap one idea for a fresh one (same series)
 async function swap(mon, day, id, who) {
-  const w = await getJson(`hq/ideas/w-${mon}`); const it = w && (w.days[day] || []).find(i => i.id === id);
+  const w = await getPool(); const it = w && (w.days[day] || []).find(i => i.id === id);
   if (!it) throw new HttpError(404, 'not_found', 'That idea has gone — refresh.');
   const c = await cfg(), stats = (await getJson('hq/ideas/stats').catch(() => null)) || {};
   const avoid = (await avoidList(mon)).concat([it.title]);
-  const fresh = (await write(day, dateOf(mon, day), c.days[day].theme, [it.series], await context(mon), avoid, stats, 1, c.news))[0];
+  const fresh = (await write(day, nextDate(day), c.days[day].theme, [it.series], await context(mon), avoid, stats, 1, c.news))[0];
   if (!fresh) throw new HttpError(502, 'ai_empty', 'Couldn’t find a better one just now — try again.');
-  await cas(`hq/ideas/w-${mon}`, x => { x.days[day] = x.days[day].map(i => (i.id === id ? fresh : i)); return x; });
+  await cas(POOL, x => { x.days[day] = x.days[day].map(i => (i.id === id ? fresh : i)); return x; });
   await cas('hq/ideas/stats', s => { s = s || {}; s.skipped = s.skipped || {}; s.skipped[it.series] = (s.skipped[it.series] || 0) + 1; return s; });
   return week(mon);
 }
 // keep → a card on the Board, planned for that day (shows on the Calendar); skip → gone
 const TOPIC = s => (/auntie tobi|business club|my plan|sunday update|list your business/i.test(s) ? 'promo' : /discover|business|recommend|tag a|introduce|show us what|win of|place of|food finds|£20/i.test(s) ? 'discovery' : /job|opportunit|uk life|guide|update|did you know|explained|money|housing|health|education|travel/i.test(s) ? 'uk-info' : /marketplace|promote|sponsored|deal/i.test(s) ? 'promo' : /event|weekend/i.test(s) ? 'event' : /motivation|auntie tobi says|reminder|faith|kindness|giving/i.test(s) ? 'motivation' : 'community');
 async function act(mon, day, id, what, who) {
-  const w = await getJson(`hq/ideas/w-${mon}`); const it = w && (w.days[day] || []).find(i => i.id === id);
+  const w = await getPool(); const it = w && (w.days[day] || []).find(i => i.id === id);
   if (!it) throw new HttpError(404, 'not_found', 'That idea has gone — refresh.');
   if (what === 'keep') {
     const card = await require('./hq').save({ title: it.title, type: it.format, topic: TOPIC(it.series), caption: it.caption, script: [it.hook, it.slides].filter(Boolean).join('\n\n'),
-      notes: `✨ Weekly ideas · ${it.series}\nWhy: ${it.why}${it.uses ? `\nBuilt on: ${it.uses}` : ''}`, planDate: dateOf(mon, day), status: 'scheduled' }, who);
-    await cas(`hq/ideas/w-${mon}`, x => { x.days[day] = x.days[day].map(i => (i.id === id ? Object.assign({}, i, { state: 'kept', cardId: card.id }) : i)); return x; });
+      notes: `✨ Weekly ideas · ${it.series}\nWhy: ${it.why}${it.uses ? `\nBuilt on: ${it.uses}` : ''}`, planDate: nextDate(day), status: 'scheduled' }, who);
+    await cas(POOL, x => { x.days[day] = x.days[day].map(i => (i.id === id ? Object.assign({}, i, { state: 'kept', cardId: card.id }) : i)); return x; });
     await cas('hq/ideas/stats', s => { s = s || {}; s.kept = s.kept || {}; s.kept[it.series] = (s.kept[it.series] || 0) + 1; return s; });
   } else if (what === 'skip') {
-    await cas(`hq/ideas/w-${mon}`, x => { x.days[day] = x.days[day].filter(i => i.id !== id); return x; });
+    await cas(POOL, x => { x.days[day] = x.days[day].filter(i => i.id !== id); return x; });
     await cas('hq/ideas/stats', s => { s = s || {}; s.skipped = s.skipped || {}; s.skipped[it.series] = (s.skipped[it.series] || 0) + 1; return s; });
   } else throw new HttpError(400, 'invalid', 'Unknown action.');
   return week(mon);
 }
 async function week(mon) {
-  const w = (await getJson(`hq/ideas/w-${mon}`).catch(() => null)) || { days: {} };
-  // kept ideas → where the Board card is now (moved forward / posted)
+  const w = await getPool();
+  // kept ideas → where the Board card is now; once it's posted, gone, or its day has passed, it leaves the pool (used)
   const cards = {}; (await require('./hq').list().catch(() => [])).forEach(k => { cards[k.id] = k; });
-  DAYS.forEach(d => (w.days[d] || []).forEach(i => { const k = i.cardId && cards[i.cardId]; if (k) { i.board = { planDate: k.planDate || '', status: k.status, carriedFrom: k.carriedFrom || '' }; } else if (i.state === 'kept') i.board = { gone: true }; }));
+  const today = core.dayKey(), used = [];
+  DAYS.forEach(d => (w.days[d] || []).forEach(i => {
+    if (i.state !== 'kept') return;
+    const k = i.cardId && cards[i.cardId];
+    if (!k || k.status === 'posted' || k.status === 'archived' || (k.planDate && k.planDate < today)) used.push(i.id);
+    else i.board = { planDate: k.planDate || '', status: k.status, carriedFrom: k.carriedFrom || '' };
+  }));
+  if (used.length) { await cas(POOL, x => { if (!x) return x; DAYS.forEach(d => { x.days[d] = (x.days[d] || []).filter(i => !used.includes(i.id)); }); return x; }); DAYS.forEach(d => { w.days[d] = (w.days[d] || []).filter(i => !used.includes(i.id)); }); }
   const c = await cfg();
-  return { monday: mon, dates: Object.fromEntries(DAYS.map(d => [d, dateOf(mon, d)])), days: Object.fromEntries(DAYS.map(d => [d, w.days[d] || []])), cfg: c, at: w.at || '' };
+  return { monday: mon, dates: Object.fromEntries(DAYS.map(d => [d, nextDate(d)])), days: Object.fromEntries(DAYS.map(d => [d, w.days[d] || []])), cfg: c, at: w.at || '' };
 }
-
+// move an idea to another day (it keeps everything; a kept one's Board card moves to that day too)
+async function move(mon, day, id, to, who) {
+  if (!DAYS.includes(day) || !DAYS.includes(to)) throw new HttpError(400, 'invalid', 'Pick a day.');
+  let it = null;
+  await cas(POOL, x => {
+    if (!x) return x;
+    it = (x.days[day] || []).find(i => i.id === id); if (!it) throw new HttpError(404, 'not_found', 'That idea has gone — refresh.');
+    x.days[day] = x.days[day].filter(i => i.id !== id); x.days[to] = (x.days[to] || []).concat([it]); return x;
+  });
+  if (it.state === 'kept' && it.cardId) await require('./hq').save({ id: it.cardId, planDate: nextDate(to) }, who).catch(() => {});
+  return week(mon);
+}
 
 // ───────────── 📋 My Board, arranged by weekly topic (Nov 2026) ─────────────
 // Shows Board cards (not posted / archived) under the day + series they fit. The Board itself is never changed:
@@ -275,4 +307,4 @@ async function boardMove(mon, id, day) {
   return boardView(mon);
 }
 
-module.exports = { monday, week, makeDay, swap, act, cfg, saveCfg, DEFAULT_DAYS, datesNear, tooClose, boardView, arrange, boardMove };
+module.exports = { monday, week, makeDay, swap, act, move, cfg, saveCfg, DEFAULT_DAYS, datesNear, tooClose, boardView, arrange, boardMove };

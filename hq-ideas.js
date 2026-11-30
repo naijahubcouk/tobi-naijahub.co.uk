@@ -12,6 +12,7 @@
   var $ = function (s, r) { return (r || document).querySelector(s); }, $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
   var esc = function (s) { return X.esc(s == null ? '' : String(s)); };
   var nice = function (d, long) { var t = new Date(d + 'T12:00:00Z'); return t.toLocaleDateString('en-GB', long ? { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' } : { day: 'numeric', month: 'short', timeZone: 'UTC' }); };
+  function wd(d) { if (!d) return ''; if (d === new Date().toISOString().slice(0, 10)) return 'today'; return DN[DAYS[(new Date(d + 'T12:00:00Z').getUTCDay() + 6) % 7]]; }
   function todayKey() { var d = new Date(), i = (d.getDay() + 6) % 7; return DAYS[i]; }
   function shift(mon, n) { var t = new Date(mon + 'T12:00:00Z'); t.setUTCDate(t.getUTCDate() + n); return t.toISOString().slice(0, 10); }
 
@@ -29,8 +30,8 @@
     var b = it.board || {};
     if (b.gone) return '✓ Kept (removed from the Board)';
     if (b.status === 'posted') return '✅ Posted';
-    if (b.carriedFrom && b.planDate) return '↪️ Not posted yet — moved to ' + (b.planDate === new Date().toISOString().slice(0, 10) ? 'today' : nice(b.planDate)) + ' on your Board';
-    return '✓ On your Board and Calendar · ' + esc(nice(b.planDate || W.dates[day]));
+    if (b.carriedFrom && b.planDate) return '↪️ Not posted yet — moved to ' + wd(b.planDate) + ' on your Board';
+    return '✓ On your Board and Calendar · ' + esc(wd(b.planDate || W.dates[day]));
   }
   function card(it) {
     var kept = it.state === 'kept', cap = it.caption || '';
@@ -43,9 +44,10 @@
       (it.why ? '<div class="idwhy">💡 ' + esc(it.why) + '</div>' : '') +
       (it.uses ? '<div class="idwhy">📌 Built on: ' + esc(it.uses) + '</div>' : '') +
       '<div class="idbtns">' + (kept ? '<span class="idok">' + keptLabel(it) + '</span><button class="btn ghost sm" data-copy="' + it.id + '">📋 Copy caption</button>'
-        : '<button class="btn primary sm" data-keep="' + it.id + '">✅ Keep</button><button class="btn ghost sm" data-swap="' + it.id + '">🔄 Swap</button><button class="btn ghost sm" data-copy="' + it.id + '">📋 Copy caption</button><button class="btn ghost sm" data-skip="' + it.id + '" title="Not for me">✕</button>') + '</div></div>';
+        : '<button class="btn primary sm" data-keep="' + it.id + '">✅ Keep</button>' + moveSel(it.id) + '<button class="btn ghost sm" data-swap="' + it.id + '">🔄 Swap</button><button class="btn ghost sm" data-copy="' + it.id + '">📋 Copy caption</button><button class="btn ghost sm" data-skip="' + it.id + '" title="Not for me">✕</button>') + '</div></div>';
   }
 
+  function moveSel(id) { return '<select data-imove="' + id + '" style="width:auto;font-size:13px;padding:5px 8px"><option value="">📅 Move to…</option>' + DAYS.filter(function (d) { return d !== day; }).map(function (d) { return '<option value="' + d + '">' + DN[d] + '</option>'; }).join('') + '</select>'; }
   function draw() {
     if (MODE === 'board') return drawBoard();
     var d = W.cfg.days[day] || { theme: '', series: [] }, list = W.days[day] || [];
@@ -53,10 +55,10 @@
     var wkLabel = week === thisMon ? 'This week' : week === shift(thisMon, 7) ? 'Next week' : week === shift(thisMon, -7) ? 'Last week' : 'Week of ' + nice(week);
     var total = DAYS.reduce(function (a, k) { return a + (W.days[k] || []).length; }, 0);
     var h = '<div class="wrap" style="max-width:920px">' + css() + modeTabs() +
-      '<p class="muted" style="margin:0 0 12px">Fresh post ideas for each day, built on your weekly themes and on what’s really happening on Auntie Tobi this week. They never repeat what you’ve posted or planned. <b>✅ Keep</b> puts one on your Board and Calendar; if it isn’t posted on its day it moves to the next day until you mark it posted. Nothing is posted for you.</p>' +
-      '<div class="row" style="justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px"><div class="row" style="gap:6px;align-items:center"><button class="btn ghost sm" id="idPrev">‹</button><b style="font-size:15px">' + wkLabel + ' · ' + nice(week) + ' – ' + nice(shift(week, 6)) + '</b><button class="btn ghost sm" id="idNext">›</button></div>' +
+      '<p class="muted" style="margin:0 0 12px">Post ideas for each day of the week, built on your weekly themes and what’s happening on Auntie Tobi. <b>Ideas stay on their day until you use, swap, remove or move them.</b> <b>✅ Keep</b> puts one on your Board and Calendar for that day; once it’s posted it leaves this list. Nothing is posted for you.</p>' +
+      '<div class="row" style="justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px"><b style="font-size:15px">Monday to Sunday</b>' +
       '<button class="btn ' + (total ? 'ghost' : 'primary') + '" id="idAll">✨ ' + (total ? 'Fill the empty days' : 'Make ideas for the whole week') + '</button></div>' +
-      '<div class="idtabs">' + DAYS.map(function (k) { var n = (W.days[k] || []).length, kn = (W.days[k] || []).filter(function (i) { return i.state === 'kept'; }).length; return '<button data-day="' + k + '" class="' + (k === day ? 'on' : '') + '">' + DN[k].slice(0, 3) + '<small>' + nice(W.dates[k]).split(' ')[0] + '</small>' + (n ? '<i>' + (kn ? kn + '✓' : n) + '</i>' : '') + '</button>'; }).join('') + '</div>' +
+      '<div class="idtabs">' + DAYS.map(function (k) { var n = (W.days[k] || []).length, kn = (W.days[k] || []).filter(function (i) { return i.state === 'kept'; }).length; return '<button data-day="' + k + '" class="' + (k === day ? 'on' : '') + '">' + DN[k].slice(0, 3) + (k === todayKey() ? '<small>today</small>' : '') + (n ? '<i>' + (kn ? kn + '✓' : n) + '</i>' : '') + '</button>'; }).join('') + '</div>' +
       '<div class="idday"><div><b style="font-size:17px">' + DN[day] + ' — ' + esc(d.theme) + '</b><div class="muted" style="font-size:12.5px;margin-top:3px">' + esc(d.series.join(' · ')) + '</div></div>' +
       '<button class="btn ' + (list.length ? 'ghost' : 'primary') + '" id="idMake">' + (list.length ? '↻ New ideas for ' + DN[day] : '✨ Make ideas for ' + DN[day]) + '</button></div>' +
       (list.length ? list.map(card).join('') : '<div class="card" style="text-align:center;padding:26px"><div style="font-size:34px">💡</div><b>No ideas for ' + DN[day] + ' yet</b><p class="muted" style="margin:4px 0 0">Tap “Make ideas” — you’ll get ' + (W.cfg.perDay ? W.cfg.perDay + ', each from a different series' : 'one strong idea for each of ' + DN[day] + '’s ' + d.series.length + ' series') + '.</p></div>') +
@@ -66,7 +68,8 @@
     bindCommon();
     $('#idMake').onclick = function () { make([day], this); };
     $('#idAll').onclick = function () { make(DAYS.filter(function (k) { return !(W.days[k] || []).length; }), this); };
-    $$('[data-keep]').forEach(function (b) { b.onclick = function () { act(b, 'ideas-act', { id: b.dataset.keep, what: 'keep' }, '✅ On your Board and Calendar for ' + nice(W.dates[day], true)); }; });
+    $$('[data-keep]').forEach(function (b) { b.onclick = function () { act(b, 'ideas-act', { id: b.dataset.keep, what: 'keep' }, '✅ On your Board and Calendar for ' + (day === todayKey() ? 'today' : DN[day])); }; });
+    $$('[data-imove]').forEach(function (x) { x.onchange = function () { if (!x.value) return; var to = x.value; act(x, 'ideas-move', { id: x.dataset.imove, to: to }, '📅 Moved to ' + DN[to]); }; });
     $$('[data-skip]').forEach(function (b) { b.onclick = function () { act(b, 'ideas-act', { id: b.dataset.skip, what: 'skip' }, 'Removed — noted that one wasn’t for you'); }; });
     $$('[data-swap]').forEach(function (b) { b.onclick = function () { b.textContent = '🔄 Finding a better one…'; act(b, 'ideas-swap', { id: b.dataset.swap }, '🔄 Swapped'); }; });
     $$('[data-copy]').forEach(function (b) { b.onclick = function () { var it = (W.days[day] || []).filter(function (i) { return i.id === b.dataset.copy; })[0]; if (!it) return; var t = [it.hook, it.caption].filter(Boolean).join('\n\n'); try { navigator.clipboard.writeText(t); X.toast('Caption copied'); } catch (e) { X.toast('Couldn’t copy'); } }; });
@@ -80,18 +83,16 @@
   function weekBar(right) {
     var thisMon = shift(new Date().toISOString().slice(0, 10), -((new Date().getDay() + 6) % 7));
     var wkLabel = week === thisMon ? 'This week' : week === shift(thisMon, 7) ? 'Next week' : week === shift(thisMon, -7) ? 'Last week' : 'Week of ' + nice(week);
-    return '<div class="row" style="justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px"><div class="row" style="gap:6px;align-items:center"><button class="btn ghost sm" id="idPrev">‹</button><b style="font-size:15px">' + wkLabel + ' · ' + nice(week) + ' – ' + nice(shift(week, 6)) + '</b><button class="btn ghost sm" id="idNext">›</button></div>' + right + '</div>';
+    return '<div class="row" style="justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px"><b style="font-size:15px">Monday to Sunday</b>' + right + '</div>';
   }
   function bindCommon() {
-    $('#idPrev').onclick = function () { go(shift(week, -7)); };
-    $('#idNext').onclick = function () { go(shift(week, 7)); };
     $$('[data-day]').forEach(function (b) { b.onclick = function () { day = b.dataset.day; draw(); }; });
     $$('[data-mode]').forEach(function (b) { b.onclick = async function () { MODE = b.dataset.mode; try { localStorage.setItem('hq-ideas-mode', MODE); } catch (e) {} if (MODE === 'board' && !B) { try { B = await X.api('ideas-board', { week: week }); } catch (e) { X.toast(e.message); } } draw(); }; });
   }
   function bcard(k, dayKey) {
     var lines = String(k.script || k.caption || '').split('\n').filter(function (l) { return l.trim(); });
     var hook = (lines[0] || '').replace(/^HOOK:\s*/i, ''), rest = k.script ? k.caption : lines.slice(1).join('\n');
-    return '<div class="idc bc"><div class="idtop">' + (k.series ? '<span class="idser">' + esc(k.series) + '</span>' : '') + '<span class="idfmt">' + (FMT[k.type] || esc(k.type)) + '</span><span class="idfmt">' + (STAT[k.status] || '') + (k.planDate ? ' · ' + nice(k.planDate) : '') + '</span></div>' +
+    return '<div class="idc bc"><div class="idtop">' + (k.series ? '<span class="idser">' + esc(k.series) + '</span>' : '') + '<span class="idfmt">' + (FMT[k.type] || esc(k.type)) + '</span><span class="idfmt">' + (STAT[k.status] || '') + (k.planDate ? ' · ' + wd(k.planDate) : '') + '</span></div>' +
       '<h3>' + esc(k.title) + '</h3>' + (hook ? '<div class="idhook">' + esc(hook) + '</div>' : '') + (rest ? '<div class="idcap">' + esc(rest) + '</div>' : '') +
       '<div class="idbtns"><button class="btn ghost sm" data-bcopy="' + k.id + '">📋 Copy caption</button><button class="btn ghost sm" data-bopen="' + k.id + '">🗂️ Open on Board</button>' +
       '<select data-bmove="' + k.id + '" style="width:auto;font-size:13px;padding:5px 8px"><option value="">📅 Move to…</option>' + DAYS.filter(function (d) { return d !== dayKey; }).map(function (d) { return '<option value="' + d + '">' + DN[d] + '</option>'; }).join('') + (dayKey !== 'none' ? '<option value="none">Didn’t fit a topic</option>' : '') + '</select></div></div>';
@@ -102,7 +103,7 @@
     var h = '<div class="wrap" style="max-width:920px">' + css() + modeTabs() +
       '<p class="muted" style="margin:0 0 12px">Your Board cards (ideas, drafts, ready and planned — not posted) arranged under each day’s theme and series. <b>Your Board isn’t changed</b> — this only shows where each card fits. Moving a card here doesn’t move it on the Board.</p>' +
       weekBar('<div class="row" style="gap:6px">' + (placedN ? '<button class="btn ghost" id="bFresh" title="Sort everything again from scratch">↺ Start again</button>' : '') + '<button class="btn ' + (b.waiting ? 'primary' : 'ghost') + '" id="bArr">' + (!placedN ? '📥 Arrange my Board' : b.waiting ? '📥 Arrange ' + b.waiting + ' new card' + (b.waiting === 1 ? '' : 's') : '↻ Check for new cards') + '</button></div>') +
-      '<div class="idtabs">' + DAYS.map(function (k) { var n = (b.days[k] || []).length; return '<button data-day="' + k + '" class="' + (k === day ? 'on' : '') + '">' + DN[k].slice(0, 3) + '<small>' + nice(W.dates[k]).split(' ')[0] + '</small>' + (n ? '<i>' + n + '</i>' : '') + '</button>'; }).join('') + '</div>' +
+      '<div class="idtabs">' + DAYS.map(function (k) { var n = (b.days[k] || []).length; return '<button data-day="' + k + '" class="' + (k === day ? 'on' : '') + '">' + DN[k].slice(0, 3) + (k === todayKey() ? '<small>today</small>' : '') + (n ? '<i>' + n + '</i>' : '') + '</button>'; }).join('') + '</div>' +
       '<div class="idday"><div><b style="font-size:17px">' + DN[day] + ' — ' + esc(d.theme) + '</b><div class="muted" style="font-size:12.5px;margin-top:3px">' + list.length + ' card' + (list.length === 1 ? '' : 's') + ' from your Board</div></div></div>';
     if (!placedN) h += '<div class="card" style="text-align:center;padding:26px"><div style="font-size:34px">📥</div><b>' + (b.total ? b.total + ' cards on your Board to arrange' : 'Nothing on your Board for this week yet') + '</b><p class="muted" style="margin:4px 0 0">' + (b.total ? 'Tap “Arrange my Board” — each card is placed under the day and series it fits best.' : 'Paste ideas from ChatGPT or add cards to the Board first.') + '</p></div>';
     else if (!list.length) h += '<div class="card" style="text-align:center;padding:22px"><b>No Board cards fit ' + DN[day] + ' yet</b><p class="muted" style="margin:4px 0 0">Move one here from another day, or switch to ✨ AI ideas for fresh ones.</p></div>';

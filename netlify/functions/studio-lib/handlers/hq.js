@@ -877,7 +877,7 @@ exports.handler = handler(async (ctx) => {
       if (body.action === 'chat-cap') { if (!who.isAdmin) throw new HttpError(403, 'forbidden', 'Only Auntie Tobi can change the limit.'); await ac.setCap(body.capUsd); }
       return Object.assign(await ac.state(who.email), { isAdmin: who.isAdmin });
     }
-    case 'ideas-week': case 'ideas-make': case 'ideas-swap': case 'ideas-act': case 'ideas-cfg': case 'ideas-board': case 'ideas-arrange': case 'ideas-bmove': {
+    case 'ideas-week': case 'ideas-make': case 'ideas-swap': case 'ideas-act': case 'ideas-cfg': case 'ideas-board': case 'ideas-arrange': case 'ideas-bmove': case 'ideas-move': {
       // ✨ Weekly ideas (admin only) — built on her weekly themes and this week's real content; nothing is posted
       if (!has(['ideas'])) throw new HttpError(403, 'forbidden', 'Only Auntie Tobi can use this.');
       await hq.carryOver().catch(() => {});
@@ -885,6 +885,7 @@ exports.handler = handler(async (ctx) => {
       if (body.action === 'ideas-make' || body.action === 'ideas-swap') await core.rateLimit('hq-ideas', who.email, 80, 60 * 60 * 1000, 'That\u2019s a lot of ideas this hour — please wait a little.');
       if (body.action === 'ideas-make') return ideas.makeDay(mon, String(body.day || ''), who.email, body.part);
       if (body.action === 'ideas-swap') return ideas.swap(mon, String(body.day || ''), String(body.id || ''), who.email);
+      if (body.action === 'ideas-move') return ideas.move(mon, String(body.day || ''), String(body.id || ''), String(body.to || ''), who.email);
       if (body.action === 'ideas-act') return ideas.act(mon, String(body.day || ''), String(body.id || ''), String(body.what || ''), who.email);
       if (body.action === 'ideas-cfg') { await ideas.saveCfg(body.cfg, who.email); return ideas.week(mon); }
       // 📋 Board content arranged by weekly topic (the Board itself isn't changed)
