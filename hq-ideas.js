@@ -43,8 +43,8 @@
       (cap ? '<div class="idcap">' + esc(cap) + '</div>' : '') +
       (it.why ? '<div class="idwhy">💡 ' + esc(it.why) + '</div>' : '') +
       (it.uses ? '<div class="idwhy">📌 Built on: ' + esc(it.uses) + '</div>' : '') +
-      '<div class="idbtns">' + (kept ? '<span class="idok">' + keptLabel(it) + '</span><button class="btn ghost sm" data-copy="' + it.id + '">📋 Copy caption</button>'
-        : '<button class="btn primary sm" data-keep="' + it.id + '">✅ Keep</button>' + moveSel(it.id) + '<button class="btn ghost sm" data-swap="' + it.id + '">🔄 Swap</button><button class="btn ghost sm" data-copy="' + it.id + '">📋 Copy caption</button><button class="btn ghost sm" data-skip="' + it.id + '" title="Not for me">✕</button>') + '</div></div>';
+      '<div class="idbtns">' + (kept ? '<span class="idok">' + keptLabel(it) + '</span><button class="btn ghost sm" data-copy="' + it.id + '">📋 Copy caption</button><button class="btn ghost sm" data-posted="' + it.id + '">📲 Posted</button>'
+        : '<button class="btn primary sm" data-keep="' + it.id + '">✅ Keep</button>' + moveSel(it.id) + '<button class="btn ghost sm" data-swap="' + it.id + '">🔄 Swap</button><button class="btn ghost sm" data-copy="' + it.id + '">📋 Copy caption</button><button class="btn ghost sm" data-posted="' + it.id + '">📲 Posted</button><button class="btn ghost sm" data-skip="' + it.id + '" title="Not for me">✕</button>') + '</div></div>';
   }
 
   function moveSel(id) { return '<select data-imove="' + id + '" style="width:auto;font-size:13px;padding:5px 8px"><option value="">📅 Move to…</option>' + DAYS.filter(function (d) { return d !== day; }).map(function (d) { return '<option value="' + d + '">' + DN[d] + '</option>'; }).join('') + '</select>'; }
@@ -69,6 +69,7 @@
     $('#idMake').onclick = function () { make([day], this); };
     $('#idAll').onclick = function () { make(DAYS.filter(function (k) { return !(W.days[k] || []).length; }), this); };
     $$('[data-keep]').forEach(function (b) { b.onclick = function () { act(b, 'ideas-act', { id: b.dataset.keep, what: 'keep' }, '✅ On your Board and Calendar for ' + (day === todayKey() ? 'today' : DN[day])); }; });
+    $$('[data-posted]').forEach(function (b) { b.onclick = function () { act(b, 'ideas-posted', { id: b.dataset.posted }, '📲 Marked as posted — it’s in Posted and off this list'); }; });
     $$('[data-imove]').forEach(function (x) { x.onchange = function () { if (!x.value) return; var to = x.value; act(x, 'ideas-move', { id: x.dataset.imove, to: to }, '📅 Moved to ' + DN[to]); }; });
     $$('[data-skip]').forEach(function (b) { b.onclick = function () { act(b, 'ideas-act', { id: b.dataset.skip, what: 'skip' }, 'Removed — noted that one wasn’t for you'); }; });
     $$('[data-swap]').forEach(function (b) { b.onclick = function () { b.textContent = '🔄 Finding a better one…'; act(b, 'ideas-swap', { id: b.dataset.swap }, '🔄 Swapped'); }; });
@@ -94,7 +95,7 @@
     var hook = (lines[0] || '').replace(/^HOOK:\s*/i, ''), rest = k.script ? k.caption : lines.slice(1).join('\n');
     return '<div class="idc bc"><div class="idtop">' + (k.series ? '<span class="idser">' + esc(k.series) + '</span>' : '') + '<span class="idfmt">' + (FMT[k.type] || esc(k.type)) + '</span><span class="idfmt">' + (STAT[k.status] || '') + (k.planDate ? ' · ' + wd(k.planDate) : '') + '</span></div>' +
       '<h3>' + esc(k.title) + '</h3>' + (hook ? '<div class="idhook">' + esc(hook) + '</div>' : '') + (rest ? '<div class="idcap">' + esc(rest) + '</div>' : '') +
-      '<div class="idbtns"><button class="btn ghost sm" data-bcopy="' + k.id + '">📋 Copy caption</button><button class="btn ghost sm" data-bopen="' + k.id + '">🗂️ Open on Board</button>' +
+      '<div class="idbtns"><button class="btn ghost sm" data-bcopy="' + k.id + '">📋 Copy caption</button><button class="btn ghost sm" data-bopen="' + k.id + '">🗂️ Open on Board</button><button class="btn ghost sm" data-bposted="' + k.id + '">📲 Posted</button>' +
       '<select data-bmove="' + k.id + '" style="width:auto;font-size:13px;padding:5px 8px"><option value="">📅 Move to…</option>' + DAYS.filter(function (d) { return d !== dayKey; }).map(function (d) { return '<option value="' + d + '">' + DN[d] + '</option>'; }).join('') + (dayKey !== 'none' ? '<option value="none">Didn’t fit a topic</option>' : '') + '</select></div></div>';
   }
   function drawBoard() {
@@ -120,6 +121,7 @@
     if ($('#bFresh')) $('#bFresh').onclick = function () { if (confirm('Sort all your Board cards again from scratch? Any moves you made here will be undone. (Your Board isn’t changed.)')) arrange(true, this); };
     var all = function () { var a = []; DAYS.forEach(function (k) { a = a.concat(b.days[k] || []); }); return a.concat(b.none); };
     $$('[data-bcopy]').forEach(function (x) { x.onclick = function () { var k = all().filter(function (c) { return c.id === x.dataset.bcopy; })[0]; if (!k) return; try { navigator.clipboard.writeText(k.caption || k.script || ''); X.toast('Caption copied'); } catch (e) { X.toast('Couldn’t copy'); } }; });
+    $$('[data-bposted]').forEach(function (x) { x.onclick = async function () { if (busy) return; busy = true; x.disabled = true; try { B = await X.api('ideas-bposted', { week: week, id: x.dataset.bposted }); X.toast('📲 Marked as posted — it’s in Posted and off this list'); drawBoard(); } catch (e) { X.toast(e.message); x.disabled = false; } busy = false; }; });
     $$('[data-bopen]').forEach(function (x) { x.onclick = function () { if (X.open) X.open(x.dataset.bopen); }; });
     $$('[data-bmove]').forEach(function (x) { x.onchange = async function () { if (!x.value || busy) return; busy = true; var to = x.value; try { B = await X.api('ideas-bmove', { week: week, id: x.dataset.bmove, day: to }); X.toast(to === 'none' ? 'Moved to “Didn’t fit a topic”' : '📅 Now showing on ' + DN[to] + ' (your Board isn’t changed)'); } catch (e) { X.toast(e.message); } busy = false; drawBoard(); }; });
   }

@@ -241,6 +241,18 @@ async function week(mon) {
   const c = await cfg();
   return { monday: mon, dates: Object.fromEntries(DAYS.map(d => [d, nextDate(d)])), days: Object.fromEntries(DAYS.map(d => [d, w.days[d] || []])), cfg: c, at: w.at || '' };
 }
+// ✅ posted: the idea goes to Posted (its Board card, or a new one) and leaves the list
+async function posted(mon, day, id, who) {
+  const w = await getPool(); const it = (w.days[day] || []).find(i => i.id === id);
+  if (!it) throw new HttpError(404, 'not_found', 'That idea has gone — refresh.');
+  const H = require('./hq');
+  if (it.cardId) await H.save({ id: it.cardId, status: 'posted' }, who).catch(async () => { await H.save({ title: it.title, type: it.format, topic: TOPIC(it.series), caption: it.caption, script: [it.hook, it.slides].filter(Boolean).join('\n\n'), notes: `✨ Weekly ideas · ${it.series}`, status: 'posted' }, who); });
+  else await H.save({ title: it.title, type: it.format, topic: TOPIC(it.series), caption: it.caption, script: [it.hook, it.slides].filter(Boolean).join('\n\n'), notes: `✨ Weekly ideas · ${it.series}\nWhy: ${it.why}`, planDate: core.dayKey(), status: 'posted' }, who);
+  await cas(POOL, x => { x.days[day] = (x.days[day] || []).filter(i => i.id !== id); return x; });
+  await cas('hq/ideas/stats', s => { s = s || {}; s.kept = s.kept || {}; s.kept[it.series] = (s.kept[it.series] || 0) + 1; return s; });
+  return week(mon);
+}
+async function boardPosted(mon, id, who) { await require('./hq').save({ id, status: 'posted' }, who); return boardView(mon); }
 // move an idea to another day (it keeps everything; a kept one's Board card moves to that day too)
 async function move(mon, day, id, to, who) {
   if (!DAYS.includes(day) || !DAYS.includes(to)) throw new HttpError(400, 'invalid', 'Pick a day.');
@@ -321,4 +333,4 @@ async function boardMove(mon, id, day) {
   return boardView(mon);
 }
 
-module.exports = { monday, week, makeDay, swap, act, move, cfg, saveCfg, DEFAULT_DAYS, datesNear, tooClose, boardView, arrange, boardMove };
+module.exports = { posted, boardPosted, monday, week, makeDay, swap, act, move, cfg, saveCfg, DEFAULT_DAYS, datesNear, tooClose, boardView, arrange, boardMove };
