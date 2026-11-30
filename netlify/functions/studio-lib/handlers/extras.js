@@ -19,7 +19,7 @@ const fu = require('../followups');
 const benefits = require('../benefits');
 const memtodo = require('../memtodo');
 
-const VIEW = new Set(['blog-mine', 'blog-preview', 'idea-add', 'ideas-mine', 'dashboard', 'my-data', 'account-delete', 'nudges', 'prefs-get', 'customers', 'shop-get', 'fu-list', 'benefits-mine', 'benefits-seen', 'todo-today', 'todo-mark', 'todo-add', 'todo-def-delete']);
+const VIEW = new Set(['bk-get', 'bk-list', 'bk-times', 'bk-customers', 'blog-mine', 'blog-preview', 'idea-add', 'ideas-mine', 'dashboard', 'my-data', 'account-delete', 'nudges', 'prefs-get', 'customers', 'shop-get', 'fu-list', 'benefits-mine', 'benefits-seen', 'todo-today', 'todo-mark', 'todo-add', 'todo-def-delete']);
 const idOf = v => { const s = String(v || ''); if (!/^[A-Za-z0-9_-]{4,20}$/.test(s)) throw new HttpError(400, 'bad_id', 'Invalid item.'); return s; };
 
 exports.handler = handler(async (ctx) => {
@@ -54,6 +54,18 @@ exports.handler = handler(async (ctx) => {
       const b = await benefits.getYear(email, auth.member);
       if (body.markSeen) await prefs.markBenefitsSeen(email);
       return { benefits: benefits.forMember(b.yearKey, b.year), membershipExpiresAt: auth.member.membershipExpiresAt };
+    }
+    // ── 📅 Bookings (any plan: Free gets 2 to try, Club / Plus / Pro 100 a month) ──
+    case 'bk-get': case 'bk-save': case 'bk-list': case 'bk-times': case 'bk-add': case 'bk-update': case 'bk-remove': case 'bk-customers': {
+      const bk = require('../booking');
+      if (body.action === 'bk-get') return bk.overview(email, auth.access);
+      if (body.action === 'bk-save') { await bk.saveCfg(email, body.cfg); return bk.overview(email, auth.access); }
+      if (body.action === 'bk-list') return bk.list(email, String(body.from || ''), String(body.to || ''));
+      if (body.action === 'bk-times') return bk.freeTimes(email, String(body.serviceId || ''), String(body.date || ''), String(body.except || ''));
+      if (body.action === 'bk-add') return bk.addByBusiness(email, auth.access, body.appt, !!body.email);
+      if (body.action === 'bk-update') return bk.update(email, idOf(body.id), body.change, !!body.email);
+      if (body.action === 'bk-remove') return bk.remove(email, idOf(body.id));
+      return bk.customers(email);
     }
     // ── ✍️ Business Club blog posts (members write, Auntie Tobi reviews in HQ) ──
     case 'blog-mine': case 'blog-save': case 'blog-submit': case 'blog-delete': case 'blog-img': case 'blog-preview': {

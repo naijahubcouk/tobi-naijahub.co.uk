@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Book an appointment</title>
+<meta name="description" content="Book an appointment online.">
+<meta name="theme-color" content="#FFFFFF">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#14202B;--mut:#5B6875;--line:#E4E7EB;--bg:#F6F7F8;--card:#FFFFFF;--acc:#057A44;--acc2:#E6F4EC;--bad:#B42318}
+*{box-sizing:border-box}html,body{margin:0}body{font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--ink);font-size:16px;line-height:1.5;-webkit-font-smoothing:antialiased}
+.wrap{max-width:560px;margin:0 auto;padding:0 16px 40px}
+.hero{background:var(--card);border-bottom:1px solid var(--line);margin-bottom:16px}
+.hero .wrap{padding-top:28px;padding-bottom:20px}
+.logo{width:56px;height:56px;border-radius:16px;background:var(--acc);color:#fff;display:grid;place-items:center;font-weight:800;font-size:24px;margin-bottom:12px}
+h1{font-size:26px;line-height:1.2;margin:0 0 4px;letter-spacing:-.4px}h2{font-size:18px;margin:22px 0 10px}
+.mut{color:var(--mut)}.small{font-size:14px}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:8px 13px;border-radius:999px;border:1px solid var(--line);background:#fff;color:var(--ink);text-decoration:none;font-weight:600;font-size:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px}
+.svc{width:100%;text-align:left;display:flex;justify-content:space-between;gap:12px;align-items:center;padding:16px;margin-bottom:10px;cursor:pointer;font:inherit;color:inherit}
+.svc:hover{border-color:#BFC6CE}.svc b{display:block;font-size:16.5px}.svc .price{font-weight:700;white-space:nowrap}
+.tag{display:inline-block;font-size:12px;font-weight:700;color:var(--acc);background:var(--acc2);border-radius:999px;padding:2px 9px;margin-top:4px}
+.step{font-size:13px;font-weight:700;color:var(--mut);text-transform:uppercase;letter-spacing:.5px;margin:4px 0 8px}
+.back{background:none;border:0;color:var(--acc);font:inherit;font-weight:700;padding:8px 0;cursor:pointer}
+.cal{padding:12px}.calh{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}.calh b{font-size:16px}
+.calh button{width:38px;height:38px;border-radius:10px;border:1px solid var(--line);background:#fff;font-size:18px;cursor:pointer}.calh button:disabled{opacity:.3;cursor:default}
+.grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center}.grid .dw{font-size:12px;color:var(--mut);font-weight:600;padding:4px 0}
+.day{aspect-ratio:1;border-radius:10px;border:0;background:none;font:inherit;font-weight:600;cursor:pointer;color:var(--ink)}
+.day.av{background:var(--acc2);color:#05502D}.day.av:hover{outline:2px solid var(--acc)}.day:disabled{color:#B8C0C8;cursor:default;background:none;font-weight:400}.day.sel{background:var(--acc);color:#fff}
+.times{display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:8px}
+.time{padding:11px 0;border-radius:11px;border:1px solid var(--line);background:#fff;font:inherit;font-weight:600;cursor:pointer}.time:hover{border-color:var(--acc);color:var(--acc)}
+label{display:block;font-weight:600;font-size:14px;margin:12px 0 5px}
+input,textarea{width:100%;font:inherit;font-size:16px;padding:12px 13px;border:1px solid #CDD3DA;border-radius:11px;background:#fff;color:var(--ink)}input:focus,textarea:focus{outline:2px solid var(--acc);border-color:transparent}
+.btn{display:block;width:100%;padding:15px;border-radius:13px;border:0;background:var(--acc);color:#fff;font:inherit;font-weight:700;font-size:16.5px;cursor:pointer;text-align:center;text-decoration:none;margin-top:16px}
+.btn.ghost{background:#fff;color:var(--ink);border:1px solid var(--line)}.btn:disabled{opacity:.6}
+.sum{background:var(--acc2);border-radius:13px;padding:12px 14px;margin-bottom:6px}.sum b{display:block}
+.err{color:var(--bad);font-weight:600;margin-top:10px}.hp{position:absolute;left:-5000px;width:1px;height:1px;overflow:hidden}
+.done{text-align:center;padding:24px 16px}.done .big{font-size:52px;line-height:1}
+.foot{text-align:center;font-size:13px;color:var(--mut);margin-top:28px}.foot a{color:var(--mut)}
+.load{padding:40px 0;text-align:center;color:var(--mut)}
+</style>
+</head>
+<body>
+<div id="app"><div class="wrap"><div class="load">Loading…</div></div></div>
+<script>
+(function () {
+  'use strict';
+  var A = document.getElementById('app'), P = null, S = {}, slug = '';
+  var parts = location.pathname.replace(/^\/+|\/+$/g, '').split('/');
+  slug = (parts[0] === 'booking' ? parts[1] : parts[0]) || '';
+  var token = new URLSearchParams(location.search).get('m') || '';
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function api(action, data) {
+    return fetch('/.netlify/functions/booking', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(Object.assign({ action: action }, data || {})) })
+      .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { if (!r.ok) throw new Error(j.message || 'Something went wrong — please try again.'); return j; }); });
+  }
+  function niceDate(d) { return new Date(d + 'T12:00:00Z').toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' }); }
+  function niceTime(t) { var p = String(t).split(':'), h = +p[0], m = +p[1]; return (h % 12 || 12) + (m ? ':' + p[1] : '') + (h < 12 ? 'am' : 'pm'); }
+  function dur(m) { if (!m) return ''; var h = Math.floor(m / 60), r = m % 60; return (h ? h + ' hr' + (h > 1 ? 's' : '') : '') + (h && r ? ' ' : '') + (r ? r + ' min' : ''); }
+  function waLink(n, txt) { var d = String(n || '').replace(/\D/g, ''); if (/^0\d{10}$/.test(d)) d = '44' + d.slice(1); return d ? 'https://wa.me/' + d + (txt ? '?text=' + encodeURIComponent(txt) : '') : ''; }
+  function foot() { return '<div class="foot">Booked with <a href="https://www.auntietobi.co.uk/business-studio" target="_blank" rel="noopener">Auntie Tobi</a></div>'; }
+  function hero(p) {
+    var wa = waLink(p.whatsapp, 'Hi ' + p.name + ', I have a question about booking');
+    return '<div class="hero"><div class="wrap"><div class="logo">' + esc((p.name || '?').trim().charAt(0).toUpperCase()) + '</div><h1>' + esc(p.name) + '</h1>' +
+      (p.area ? '<div class="mut">📍 ' + esc(p.area) + '</div>' : '') + (p.intro ? '<p class="mut" style="margin:10px 0 0;white-space:pre-line">' + esc(p.intro) + '</p>' : '') +
+      ((wa || p.phone) ? '<div class="chips">' + (wa ? '<a class="chip" href="' + esc(wa) + '" target="_blank" rel="noopener">💬 WhatsApp</a>' : '') + (p.phone ? '<a class="chip" href="tel:' + esc(String(p.phone).replace(/[^\d+]/g, '')) + '">📞 Call</a>' : '') + '</div>' : '') + '</div></div>';
+  }
+  function setTitle(t) { document.title = t; }
+
+  // ── the client's own booking (link in their emails) ──
+  function manage() {
+    api('manage', { token: token }).then(function (m) {
+      setTitle('Your booking · ' + m.name);
+      var b = m.booking, st = { booked: '✅ Booked', pending: '⏳ Waiting for ' + m.name + ' to confirm', cancelled: '❌ Cancelled', declined: 'Not available', done: '✅ Done', noshow: 'Missed' }[b.status] || b.status;
+      A.innerHTML = hero({ name: m.name, area: m.area, whatsapp: m.whatsapp, phone: m.phone }) + '<div class="wrap"><div class="card"><div class="step">Your booking</div><div class="sum"><b>' + esc(b.service) + (b.price ? ' · ' + esc(b.price) : '') + '</b>' + esc(b.when) + '</div><div class="mut small">' + esc(st) + '</div>' +
+        (m.canCancel ? '<button class="btn ghost" id="cx">Cancel this booking</button>' : '') + '<a class="btn" href="' + esc(location.pathname) + '">Book ' + (b.status === 'cancelled' ? 'again' : 'another time') + '</a><div class="err" id="er"></div></div>' + foot() + '</div>';
+      var cx = document.getElementById('cx');
+      if (cx) cx.onclick = function () {
+        if (!confirm('Cancel your booking for ' + b.when + '?')) return;
+        cx.disabled = true;
+        api('cancel', { token: token }).then(function () { token = ''; history.replaceState(null, '', location.pathname); A.innerHTML = hero({ name: m.name }) + '<div class="wrap"><div class="card done"><div class="big">👋</div><h2>Your booking is cancelled</h2><p class="mut">' + esc(m.name) + ' has been told. Thank you for letting them know.</p><a class="btn" href="' + esc(location.pathname) + '">Book another time</a></div>' + foot() + '</div>'; })
+          .catch(function (e) { cx.disabled = false; document.getElementById('er').textContent = e.message; });
+      };
+    }).catch(function (e) { A.innerHTML = '<div class="wrap"><div class="load">' + esc(e.message) + '</div>' + foot() + '</div>'; });
+  }
+
+  function start() {
+    if (!slug) { location.replace('https://www.auntietobi.co.uk/business-studio'); return; }
+    if (token) return manage();
+    api('page', { slug: slug }).then(function (p) {
+      P = p;
+      if (!p.found) { A.innerHTML = '<div class="wrap"><div class="load"><h2>This booking page wasn’t found</h2><p>Check the link, or contact the business directly.</p></div>' + foot() + '</div>'; return; }
+      setTitle('Book with ' + p.name);
+      if (!p.open || !p.services || !p.services.length) {
+        var wa = waLink(p.whatsapp, 'Hi ' + p.name + ', I’d like to book');
+        A.innerHTML = hero(p) + '<div class="wrap"><div class="card done"><div class="big">📅</div><h2>Online booking isn’t open right now</h2><p class="mut">Please contact ' + esc(p.name) + ' directly to book.</p>' + (wa ? '<a class="btn" href="' + esc(wa) + '" target="_blank" rel="noopener">💬 Message on WhatsApp</a>' : '') + '</div>' + foot() + '</div>';
+        return;
+      }
+      services();
+    }).catch(function (e) { A.innerHTML = '<div class="wrap"><div class="load">' + esc(e.message) + '</div></div>'; });
+  }
+  function services() {
+    S = {};
+    A.innerHTML = hero(P) + '<div class="wrap"><div class="step">1 · Choose a service</div>' + P.services.map(function (s, i) {
+      return '<button class="card svc" data-i="' + i + '"><span><b>' + esc(s.name) + '</b><span class="mut small">' + (s.kind === 'slot' ? esc(dur(s.mins)) : '') + (s.note ? (s.kind === 'slot' ? ' · ' : '') + esc(s.note) : '') + '</span>' + (s.kind === 'request' ? '<br><span class="tag">Request a date</span>' : '') + '</span>' +
+        (s.price ? '<span class="price">' + esc(s.price) + '</span>' : '') + '</button>';
+    }).join('') + foot() + '</div>';
+    [].forEach.call(A.querySelectorAll('[data-i]'), function (b) { b.onclick = function () { S.svc = P.services[+b.dataset.i]; S.month = null; pickDate(); window.scrollTo(0, 0); }; });
+  }
+  function summary() {
+    return '<div class="sum"><b>' + esc(S.svc.name) + (S.svc.price ? ' · ' + esc(S.svc.price) : '') + '</b>' + (S.date ? esc(niceDate(S.date)) + (S.time ? ' at ' + esc(niceTime(S.time)) : '') : (S.svc.kind === 'slot' ? esc(dur(S.svc.mins)) : 'Request a date')) + '</div>';
+  }
+  // ── calendar ──
+  function pickDate() {
+    var open = {}; P.days.forEach(function (d) { open[d] = 1; });
+    var isReq = S.svc.kind === 'request', today = P.today, last = addDays(today, P.ahead || 60);
+    var ok = function (d) { return isReq ? (d >= today && d <= last && !(P.off || []).some(function (o) { return d >= o.from && d <= o.to; })) : !!open[d]; };
+    if (!S.month) { var first = isReq ? today : (P.days[0] || today); S.month = first.slice(0, 7); }
+    var y = +S.month.slice(0, 4), m = +S.month.slice(5, 7) - 1, startDow = (new Date(Date.UTC(y, m, 1)).getUTCDay() + 6) % 7, nDays = new Date(Date.UTC(y, m + 1, 0)).getUTCDate();
+    var cells = ''; for (var i = 0; i < startDow; i++) cells += '<span></span>';
+    for (var dnum = 1; dnum <= nDays; dnum++) { var d = S.month + '-' + String(dnum).padStart(2, '0'); cells += '<button class="day' + (ok(d) ? ' av' : '') + (S.date === d ? ' sel' : '') + '" data-d="' + d + '"' + (ok(d) ? '' : ' disabled') + '>' + dnum + '</button>'; }
+    var prevOk = S.month > today.slice(0, 7), nextOk = S.month < last.slice(0, 7);
+    A.innerHTML = hero(P) + '<div class="wrap"><button class="back" id="bk">← Services</button>' + summary() +
+      '<div class="step" style="margin-top:14px">2 · ' + (isReq ? 'Which date do you need?' : 'Choose a date') + '</div>' +
+      '<div class="card cal"><div class="calh"><button id="pm"' + (prevOk ? '' : ' disabled') + ' aria-label="Previous month">‹</button><b>' + new Date(Date.UTC(y, m, 1)).toLocaleDateString('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' }) + '</b><button id="nm"' + (nextOk ? '' : ' disabled') + ' aria-label="Next month">›</button></div>' +
+      '<div class="grid">' + ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'].map(function (w) { return '<span class="dw">' + w + '</span>'; }).join('') + cells + '</div></div>' +
+      '<div id="tm"></div>' + foot() + '</div>';
+    document.getElementById('bk').onclick = services;
+    document.getElementById('pm').onclick = function () { S.month = shiftMonth(S.month, -1); pickDate(); };
+    document.getElementById('nm').onclick = function () { S.month = shiftMonth(S.month, 1); pickDate(); };
+    [].forEach.call(A.querySelectorAll('[data-d]'), function (b) { b.onclick = function () { S.date = b.dataset.d; S.time = ''; if (isReq) details(); else { pickDate(); times(); } }; });
+    if (S.date && !isReq && S.date.slice(0, 7) === S.month) times();
+  }
+  function addDays(d, n) { var x = new Date(d + 'T12:00:00Z'); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); }
+  function shiftMonth(mo, n) { var x = new Date(Date.UTC(+mo.slice(0, 4), +mo.slice(5, 7) - 1 + n, 1)); return x.toISOString().slice(0, 7); }
+  function times() {
+    var box = document.getElementById('tm'); box.innerHTML = '<div class="step" style="margin-top:16px">3 · Choose a time</div><div class="mut">Finding free times…</div>';
+    api('slots', { slug: slug, serviceId: S.svc.id, date: S.date }).then(function (r) {
+      box.innerHTML = '<div class="step" style="margin-top:16px">3 · Choose a time · ' + esc(niceDate(S.date)) + '</div>' + (r.times.length ? '<div class="times">' + r.times.map(function (t) { return '<button class="time" data-t="' + t + '">' + niceTime(t) + '</button>'; }).join('') + '</div>' : '<div class="card mut">No free times left on this day — please choose another date.</div>');
+      [].forEach.call(box.querySelectorAll('[data-t]'), function (b) { b.onclick = function () { S.time = b.dataset.t; details(); }; });
+      box.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }).catch(function (e) { box.innerHTML = '<div class="err">' + esc(e.message) + '</div>'; });
+  }
+  // ── your details ──
+  function details() {
+    var isReq = S.svc.kind === 'request', c = S.client || {};
+    A.innerHTML = hero(P) + '<div class="wrap"><button class="back" id="bk">← Change ' + (isReq ? 'date' : 'time') + '</button>' + summary() +
+      '<div class="step" style="margin-top:14px">' + (isReq ? '3' : '4') + ' · Your details</div><div class="card">' +
+      '<label for="fn">Your name</label><input id="fn" autocomplete="name" value="' + esc(c.name || '') + '">' +
+      '<label for="fe">Email</label><input id="fe" type="email" autocomplete="email" inputmode="email" value="' + esc(c.email || '') + '" placeholder="For your confirmation">' +
+      '<label for="fp">Phone / WhatsApp</label><input id="fp" type="tel" autocomplete="tel" value="' + esc(c.phone || '') + '">' +
+      (isReq ? '<label for="ft">Time of your event (optional)</label><input id="ft" placeholder="e.g. 2pm–8pm"><label for="fg">Number of guests (optional)</label><input id="fg" inputmode="numeric"><label for="fl">Where is it? (optional)</label><input id="fl" placeholder="Town or venue">' : '') +
+      '<label for="fnote">' + (isReq ? 'Tell them about your event' : 'Anything they should know? (optional)') + '</label><textarea id="fnote" rows="3"></textarea>' +
+      '<div class="hp" aria-hidden="true"><input id="fw" tabindex="-1" autocomplete="off"></div>' +
+      '<button class="btn" id="go">' + (isReq ? 'Send request' : 'Book ' + esc(niceTime(S.time))) + '</button><div class="err" id="er"></div>' +
+      '<p class="mut small" style="margin:10px 0 0">Your details go to ' + esc(P.name) + ' so they can manage your booking. You’ll get an email with a link to cancel if you need to.</p></div>' + foot() + '</div>';
+    document.getElementById('bk').onclick = function () { pickDate(); };
+    document.getElementById('go').onclick = book;
+  }
+  function v(id) { var e = document.getElementById(id); return e ? e.value.trim() : ''; }
+  function book() {
+    var er = document.getElementById('er'), b = document.getElementById('go');
+    S.client = { name: v('fn'), email: v('fe'), phone: v('fp') };
+    if (!S.client.name) return (er.textContent = 'Please add your name.');
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(S.client.email)) return (er.textContent = 'Please add a valid email so we can send your confirmation.');
+    er.textContent = ''; b.disabled = true; b.textContent = 'Booking…';
+    api('book', { slug: slug, serviceId: S.svc.id, date: S.date, time: S.time, client: S.client, note: v('fnote'), guests: v('fg'), place: v('fl'), eventTime: v('ft'), website: v('fw') }).then(function (r) {
+      var isReq = r.kind === 'request';
+      A.innerHTML = hero(P) + '<div class="wrap"><div class="card done"><div class="big">' + (isReq ? '📨' : '✅') + '</div><h2>' + (isReq ? 'Request sent' : 'You’re booked!') + '</h2>' +
+        '<div class="sum" style="text-align:left"><b>' + esc(r.service) + '</b>' + esc(r.when) + '</div>' +
+        '<p class="mut">' + (isReq ? esc(P.name) + ' will let you know if they can do this date. We’ve emailed you a copy.' : 'We’ve emailed your confirmation to ' + esc(S.client.email) + '. You’ll get a reminder the day before.') + '</p>' +
+        (!isReq ? '<button class="btn ghost" id="ics">📅 Add to my calendar</button>' : '') + '<a class="btn ghost" href="' + esc(r.manage) + '">Cancel or change</a></div>' + foot() + '</div>';
+      var ics = document.getElementById('ics'); if (ics) ics.onclick = function () { calendar(r); };
+      window.scrollTo(0, 0);
+    }).catch(function (e) {
+      b.disabled = false; b.textContent = S.svc.kind === 'request' ? 'Send request' : 'Book ' + niceTime(S.time); er.textContent = e.message;
+      if (/taken/i.test(e.message)) setTimeout(function () { pickDate(); }, 1600);
+    });
+  }
+  function calendar(r) {
+    var st = S.date.replace(/-/g, '') + 'T' + S.time.replace(':', '') + '00', endM = +S.time.slice(0, 2) * 60 + +S.time.slice(3) + (S.svc.mins || 60);
+    var en = S.date.replace(/-/g, '') + 'T' + String(Math.floor(endM / 60) % 24).padStart(2, '0') + String(endM % 60).padStart(2, '0') + '00';
+    var t = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Auntie Tobi//Bookings//EN', 'BEGIN:VEVENT', 'UID:' + Date.now() + '@auntietobi.co.uk', 'DTSTAMP:' + new Date().toISOString().replace(/[-:]/g, '').slice(0, 15) + 'Z',
+      'DTSTART;TZID=Europe/London:' + st, 'DTEND;TZID=Europe/London:' + en, 'SUMMARY:' + (S.svc.name + ' with ' + P.name).replace(/[,;]/g, ' '), 'LOCATION:' + String(P.area || '').replace(/[,;]/g, ' '), 'URL:' + r.manage, 'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
+    var a = document.createElement('a'); a.href = 'data:text/calendar;charset=utf-8,' + encodeURIComponent(t); a.download = 'booking.ics'; document.body.appendChild(a); a.click(); a.remove();
+  }
+  start();
+})();
+</script>
+</body>
+</html>

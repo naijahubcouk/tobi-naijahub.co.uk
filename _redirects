@@ -6,6 +6,10 @@ https://www.helloperiodz.com/bloomly-bundle/    /helloperiodz-bloomly.html  200!
 https://www.helloperiodz.com/helloperiodz-img/*  /helloperiodz-img/:splat  200!
 https://www.helloperiodz.com/*                  /helloperiodz-404.html  404!
 
+# ── 📅 Bookings (Dec 2026): booking.auntietobi.co.uk/<business> (only matches once the domain is added in Netlify) and www.auntietobi.co.uk/booking/<business> ──
+https://booking.auntietobi.co.uk/           /booking.html  200!
+https://booking.auntietobi.co.uk/:slug      /booking.html  200!
+/booking/:slug                              /booking.html  200
 # ── 🌐 Standalone test sites (Nov 2026). Only match once lifeinuktest / ukdrivingtheorytest .auntietobi.co.uk are added as domains in Netlify. ──
 https://lifeinuktest.auntietobi.co.uk/                   /lifeinuk.html  200!
 https://lifeinuktest.auntietobi.co.uk/practice           /lifeinuk.html  200!

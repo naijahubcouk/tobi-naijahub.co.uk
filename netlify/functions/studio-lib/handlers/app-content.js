@@ -14,7 +14,10 @@ exports.handler = core.handler(async (ctx) => {
   const q = ctx.event.queryStringParameters || {};
   if (q.dir) {
     // 🏢 the business directory (managed in HQ) — public fields only
-    const items = await require('../bizdir').publicList();
+    let items = await require('../bizdir').publicList();
+    // 📅 businesses that take bookings get a Book link
+    const bm = await require('../booking').listingMap().catch(() => ({}));
+    if (Object.keys(bm).length) items = items.map(b => bm[b.slug] ? Object.assign({}, b, { book: bm[b.slug] }) : b);
     return { statusCode: 200, headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'public, max-age=60, s-maxage=60', 'X-Content-Type-Options': 'nosniff' }, body: JSON.stringify({ items, n: items.length }) };
   }
   if (q.luq) return require('../lifeukq').publicFix('lifeuk');   // 🇬🇧 HQ fixes to Life in the UK questions

@@ -20,6 +20,7 @@
 <script src="/vendor/mp4-muxer-5.2.2.js" defer></script>
 <script src="/studio-animate.js" defer></script>
 <script src="/studio-blog.js?v=20261130a" defer></script>
+<script src="/studio-bookings.js?v=20261130a" defer></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=DM+Sans:wght@400;500;700;800&family=Poppins:wght@400;600&family=Archivo+Black&family=Caveat:wght@600;700&display=swap" rel="stylesheet">
@@ -975,6 +976,7 @@ input[type=color]{width:64px;height:40px;padding:2px;border:1.5px solid var(--li
     if (S.boot.state === 'active' && !S.boot.profile) return showProfileForm(true);
     checkUnread();
     if (location.hash === '#messages' && S.boot.access && S.boot.access.canView) { history.replaceState(null, '', location.pathname + location.search); return showMessages(); }
+    if (location.hash === '#bookings' && S.boot.access && S.boot.access.canView) { history.replaceState(null, '', location.pathname + location.search); return showBookings(showHome); }
     if (location.hash === '#account' && S.boot.state === 'active') { history.replaceState(null, '', location.pathname + location.search); return showAccount(); }
     var goListing = S.then === 'listing' && S.boot.state === 'active'; S.then = '';
     if (S.boot.state === 'active' && !S.boot.tourDone && (S.fromSignin || S.boot.member.source === 'addbiz')) {
@@ -1379,6 +1381,7 @@ input[type=color]{width:64px;height:40px;padding:2px;border:1.5px solid var(--li
 
   var FREE_TOOLS = [
     ['image', 'Make an image', 'Posts & Stories in your colours', '<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/>'],
+    ['booking', 'Bookings', 'Let customers book appointments', '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M8 14h3v3H8z"/>'],
     ['shop', 'Price list page', 'Your prices + WhatsApp ordering', '<path d="M4 7h16l-1 13H5z"/><path d="M9 7a3 3 0 016 0"/>'],
     ['review', 'Review link & QR', 'Get more customer reviews', '<path d="M12 3l2.6 5.6 6.1.7-4.5 4.2 1.2 6L12 16.6 6.6 19.5l1.2-6L3.3 9.3l6.1-.7z"/>'],
     ['invoice', 'Quote or invoice', 'Get paid with your bank details', '<path d="M6 3h9l3 3v15H6z"/><path d="M9 9h6M9 13h6M9 17h4"/>']
@@ -1394,6 +1397,7 @@ input[type=color]{width:64px;height:40px;padding:2px;border:1.5px solid var(--li
         var k = b.dataset.free;
         if (k === 'image') showMakeImage('', null, showCreate);
         else if (k === 'shop') showShop(showCreate);
+        else if (k === 'booking') showBookings(showCreate);
         else if (k === 'review') showReview(showCreate);
         else showMoney();
       };
@@ -1896,6 +1900,8 @@ input[type=color]{width:64px;height:40px;padding:2px;border:1.5px solid var(--li
     $('#crSaved').onclick = function () { showLibrary(); };
     if ($('#crBlog')) $('#crBlog').onclick = function () { showBlog(showCreate); };
   }
+  // 📅 Bookings (studio-bookings.js)
+  function showBookings(back) { if (!window.StudioBookings) return toast('Just a moment — try again'); window.StudioBookings.show({ api: api, app: app, esc: esc, toast: toast, setChrome: setChrome, back: back || showHome, qrCard: reviewCard, saveImage: shareOrDownload }); }
   // ✍️ Business Club blog posts (studio-blog.js)
   function showBlog(back) { if (!window.StudioBlog) return toast('Just a moment — try again'); window.StudioBlog.show({ api: api, app: app, esc: esc, toast: toast, setChrome: setChrome, back: back || showHome }); }
 
@@ -2999,11 +3005,12 @@ input[type=color]{width:64px;height:40px;padding:2px;border:1.5px solid var(--li
   }
   function custHeader(active) {
     return '<div class="row" style="justify-content:space-between;align-items:center"><h1>Customers</h1><button class="btn small primary" id="fuNew">+ Log enquiry</button></div>' +
-      '<div class="chips" style="margin:10px 0 14px"><button class="chip" id="tabEnq" aria-pressed="' + (active === 'fu') + '">Enquiries &amp; follow-ups</button><button class="chip" id="tabCust" aria-pressed="' + (active === 'inv') + '">From quotes &amp; invoices</button></div>';
+      '<div class="chips" style="margin:10px 0 14px"><button class="chip" id="tabEnq" aria-pressed="' + (active === 'fu') + '">Enquiries &amp; follow-ups</button><button class="chip" id="tabCust" aria-pressed="' + (active === 'inv') + '">From quotes &amp; invoices</button><button class="chip" id="tabBook">📅 Bookings</button></div>';
   }
   function bindCustHeader() {
     var a = $('#tabEnq'); if (a) a.onclick = function () { showFollowups(); };
     var c = $('#tabCust'); if (c) c.onclick = function () { showCustomers(); };
+    var bk = $('#tabBook'); if (bk) bk.onclick = function () { showBookings(function () { showFollowups(); }); };
     var n = $('#fuNew'); if (n) n.onclick = function () { fuLogSheet(function (it) { S.fuData = null; showFollowups('all'); }); };
   }
 
