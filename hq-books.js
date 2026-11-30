@@ -58,6 +58,7 @@
     var yrs = D.years.indexOf(Y) < 0 ? D.years.concat([Y]).sort(function (a, b) { return b - a; }) : D.years;
     var h = '<div class="wrap" style="max-width:980px">' + css();
     if (!all.length && !(D.imports || []).length) h += empty();
+    if (all.length > 5 && !all.some(function (t) { return t.amt < 0; })) h += '<div class="card" style="border:2px solid #FFB81C;background:#FFFBF0;margin-bottom:12px"><b>⚠️ Every payment is showing as money in.</b><p style="margin:4px 0 0">Your statement gives amounts without minus signs, and an older version of this page read them all as money in. Open <b>📥 Statements uploaded</b> at the bottom, tap <b>↩️ Remove this upload</b>, then upload the same file again — money out will now be read correctly.</p></div>';
     h += '<div class="row" style="gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px"><label style="font-weight:800;margin:0">Tax year</label><select id="bkY" style="width:auto">' + yrs.map(function (y) { return '<option value="' + y + '"' + (y === Y ? ' selected' : '') + '>' + y + '/' + String(y + 1).slice(2) + ' (6 Apr ' + y + ' – 5 Apr ' + (y + 1) + ')</option>'; }).join('') + '</select>' +
       '<select id="bkM" style="width:auto"><option value="">All months</option>' + months().map(function (m) { return '<option value="' + m + '"' + (m === MONTH ? ' selected' : '') + '>' + mName(m, true) + '</option>'; }).join('') + '</select>' +
       '<span style="flex:1"></span><button class="btn ghost" id="bkEx"' + (all.length ? '' : ' disabled') + '>📤 Export for my accountant</button></div>';
@@ -116,8 +117,10 @@
     return h ? '<div class="card bk-break">' + h + '</div>' : '';
   }
   function catSel(t) {
-    var opts = function (kind, label) { return '<optgroup label="' + label + '">' + D.cats.filter(function (c) { return c.kind === kind && !(t.amt > 0 && kind === 'out') && !(t.amt < 0 && kind === 'in' && c.id !== 'refund_in'); }).map(function (c) { return '<option value="' + c.id + '"' + (t.cat === c.id ? ' selected' : '') + '>' + esc(c.name) + '</option>'; }).join('') + '</optgroup>'; };
-    return '<select class="bk-sel' + (t.cat ? '' : ' need') + '" data-cat="' + t.id + '" data-d="' + t.d + '"><option value="">❓ Choose a category…</option>' + (t.amt > 0 ? opts('in', 'Money in') : opts('out', 'Business costs')) + opts('other', 'Not counted in profit') + '</select>';
+    // every category is always there — the usual ones for money in / money out come first
+    var opts = function (kind, label) { return '<optgroup label="' + label + '">' + D.cats.filter(function (c) { return c.kind === kind; }).map(function (c) { return '<option value="' + c.id + '"' + (t.cat === c.id ? ' selected' : '') + '>' + esc(c.name) + '</option>'; }).join('') + '</optgroup>'; };
+    var groups = t.amt > 0 ? opts('in', 'Money in') + opts('out', 'Business costs (e.g. a refund from a supplier)') : opts('out', 'Business costs') + opts('in', 'Money in');
+    return '<select class="bk-sel' + (t.cat ? '' : ' need') + '" data-cat="' + t.id + '" data-d="' + t.d + '"><option value="">❓ Choose a category…</option>' + groups + opts('other', 'Not counted in profit') + '</select>';
   }
   function rows(list) {
     if (!list.length) return '<div class="card" style="text-align:center;padding:22px"><b>' + (D.items.length ? 'Nothing here' : 'No payments yet') + '</b><p class="muted" style="margin:4px 0 0">' + (D.items.length ? 'Try another filter or search.' : 'Upload a statement to get started.') + '</p></div>';

@@ -76,9 +76,27 @@ function parse(text) {
     out.push({ d, desc, amt, bal: cBal >= 0 ? pence(r[cBal]) : null });
   });
   if (!out.length) throw new HttpError(400, 'bad_csv', 'No payments found in that file. Download the statement as CSV and try again.');
+  fixSigns(out);
   return out;
 }
 
+// Some statements give every amount as a plain number (no minus for money out). When there's a running balance,
+// the balance going down tells us it was money out. Works whether the file is newest-first or oldest-first.
+function fixSigns(list) {
+  const unsigned = !list.some(t => t.amt < 0);
+  const withBal = list.filter(t => t.bal != null); if (withBal.length < 3 || withBal.length < list.length * 0.8) return;
+  const fits = dir => { let ok = 0; for (let i = 1; i < list.length; i++) { const a = list[i - 1], b = list[i]; if (a.bal == null || b.bal == null) continue; const t = dir > 0 ? b : a, diff = dir > 0 ? b.bal - a.bal : a.bal - b.bal; if (Math.abs(diff) === Math.abs(t.amt)) ok++; } return ok; };
+  const up = fits(1), down = fits(-1), dir = up >= down ? 1 : -1, best = Math.max(up, down);
+  if (best < (list.length - 1) * 0.8) return;   // the balance doesn't line up — leave the amounts as they are
+  for (let i = 1; i < list.length; i++) {
+    const a = list[i - 1], b = list[i]; if (a.bal == null || b.bal == null) continue;
+    const t = dir > 0 ? b : a, diff = dir > 0 ? b.bal - a.bal : a.bal - b.bal;
+    if (Math.abs(diff) === Math.abs(t.amt) && diff !== 0) t.amt = Math.sign(diff) * Math.abs(t.amt);
+  }
+  // the first payment in time has nothing to compare with: if the file had no minus signs at all, it's money out unless it looks like money in
+  const edge = dir > 0 ? list[0] : list[list.length - 1];
+  if (unsigned && edge && edge.amt > 0 && !/stripe|refund|interest|paypal|transfer from|from |credit|deposit|paid in/i.test(edge.desc)) edge.amt = -edge.amt;
+}
 // ── sorting into categories ──
 function payee(desc) {
   return String(desc || '').toLowerCase().replace(/\b(card|payment|purchase|pos|visa|debit|contactless|faster|fps|bacs|dd|direct|so|standing order|to|from|ref(erence)?|gbp|on|via)\b/g, ' ')
