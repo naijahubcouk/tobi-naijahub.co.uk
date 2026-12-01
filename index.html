@@ -6044,6 +6044,11 @@ function showHomeMarketStrip(){
     var host = document.getElementById(id); if (!host) return;
     var now = new Date(), list = (typeof MARKETPLACE_PRODUCTS !== 'undefined' ? MARKETPLACE_PRODUCTS : []).filter(function(p){ return !p.expires || new Date(p.expires) > now; });
     if (!list.length) { host.innerHTML = ''; return; }
+    // 🔀 a fresh order on every visit, taking turns between businesses so one seller doesn't fill the strip
+    list = list.slice(); for (var i = list.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), t = list[i]; list[i] = list[j]; list[j] = t; }
+    var by = {}, keys = []; list.forEach(function(p){ var k = String(p.bizSlug || p.business || p.name || '').toLowerCase(); if (!by[k]) { by[k] = []; keys.push(k); } by[k].push(p); });
+    var mixed = []; for (var r = 0; mixed.length < list.length; r++) keys.forEach(function(k){ if (by[k][r]) mixed.push(by[k][r]); });
+    list = mixed;
     host.innerHTML = '<div class="home-sec-h"><b>🛍️ Marketplace</b><a href="javascript:void(0)" onclick="showMarketplace()">See all →</a></div><div class="home-strip">' + list.slice(0, 12).map(function(p){
       var link = (p.wa && !p.link) ? 'https://wa.me/' + String(p.wa).replace(/[^0-9]/g,'') + '?text=' + encodeURIComponent('Hi, I saw ' + p.name + ' on Auntie Tobi and I\'d like to enquire') : (p.link || '/marketplace');
       if (p.url) link = p.url;   // 🔗 the product's own page (photos, price, order button, share)
