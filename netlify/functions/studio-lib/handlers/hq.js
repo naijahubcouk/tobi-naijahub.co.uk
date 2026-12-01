@@ -71,7 +71,8 @@ function sectionsOf(action) {
   if (/^fin-/.test(action)) return ['cars'];
   if (/^ch-/.test(action)) return ['cars', 'vads'];   // 👥 Characters   // ✅ Finished videos   // 🎙️ Voiceover Video   // 🎞️ Video Remix   // 🎬 Quiz videos
   if (/^(va|vm|md)-/.test(action)) return ['vads'];
-  if (/^yo-/.test(action)) return ['yor'];   // 🗣️ Yoruba Lessons (reviewers can have only this)
+  if (/^yo-/.test(action)) return ['yor'];
+  if (/^pl-/.test(action)) return ['plan'];   // ✅ Monthly plan   // 🗣️ Yoruba Lessons (reviewers can have only this)
   return null; // boot, purge (admin-only) etc. are checked where they run
 }
 const navKey = email => 'hq/nav/' + core.sha256(String(email || '').toLowerCase()).slice(0, 24);
@@ -351,6 +352,11 @@ exports.handler = handler(async (ctx) => {
       if (!['published', 'changes', 'declined'].includes(body.kind)) throw new HttpError(400, 'invalid', 'Choose what to do.');
       return require('../memblog').decide(String(body.id || ''), body.kind, body.note, !!body.email, who.email);
     }
+    // ✅ Monthly plan
+    case 'pl-get': return require('../plan').get(String(body.month || ''));
+    case 'pl-start': return require('../plan').start(String(body.month || ''), String(body.from || ''));
+    case 'pl-change': return require('../plan').change(String(body.month || ''), String(body.op || ''), body.args, who.email);
+    case 'pl-today': return require('../plan').today(String(body.day || core.dayKey()).slice(0, 10), who.isAdmin ? '' : who.email);
     // 💷 Bookkeeping (Auntie Tobi only — the business bank account)
     case 'bk-year': case 'bk-import': case 'bk-undo': case 'bk-sort': case 'bk-set': case 'bk-same': case 'bk-rc-put': case 'bk-rc-get': case 'bk-rc-del': case 'bk-stripe': {
       if (!who.isAdmin) throw new HttpError(403, 'forbidden', 'Only Auntie Tobi can see the bookkeeping.');

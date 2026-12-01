@@ -1,135 +1,187 @@
 'use strict';
 /*
- * Plan — the member's content hub (like Auntie Tobi HQ): content cards on a board, a calendar and a posted list.
- * Cards live in the existing calendar blob so the 7/30-day planner, Today and the dashboard keep working.
- *   calendar/<email>        { items: [card] }
- *   planimg/<email>/<id>    { dataUrl }  (one photo per card, resized on the phone)
- * card: { id, title, type, caption, hashtags, notes, date, time, status, hook, cta, format, contentId,
- *         postedAt, postLink, postCounted, hasImg, fromPlanner, edited, createdAt, updatedAt }
- * status: idea → drafting → ready → scheduled (has a date) → posted
+ * ✅ HQ → Monthly plan: a month's goals, daily routine, weekly jobs, day-by-day jobs and scoreboard — ticked and edited in HQ.
+ *   hq/plan/<YYYY-MM>  { month, goals:[{id,name,target,now}], routine:[{id,text}], weekly:{mon:[{id,text}],…},
+ *                        jobs:[{id,d,focus,text,done,doneAt,doneBy,note,who}], ticks:{'YYYY-MM-DD':{<routine/weekly id>:1}},
+ *                        score:{rows:[{id,name,target}], cols:['YYYY-MM-DD'], cells:{<rowId>:{<col>:'value'}}}, at }
+ * December 2026 starts filled in from the December plan doc.
  */
+const crypto = require('crypto');
 const core = require('./core');
-const { HttpError, cas, getJson, setJson, del, enc, cleanText } = core;
+const { HttpError, getJson, cas, cleanText } = core;
 
-const TYPES = ['post', 'reel', 'carousel', 'story', 'whatsapp'];
-const STATUSES = ['idea', 'drafting', 'ready', 'scheduled', 'posted'];
-const MAX = 400;
-const key = email => `calendar/${enc(email)}`;
-const imgKey = (email, id) => `planimg/${enc(email)}/${id}`;
-const isDay = d => /^\d{4}-\d{2}-\d{2}$/.test(String(d || '')) && !isNaN(Date.parse(d));
-const isTime = t => /^([01]\d|2[0-3]):[0-5]\d$/.test(String(t || ''));
-const multi = (s, n) => String(s || '').replace(/\r/g, '').replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, '').trim().slice(0, n);
-const newId = () => `k${Date.now().toString(36)}${core.randomToken(4).replace(/[^A-Za-z0-9]/g, '').slice(0, 5)}`;
+const KEY = m => `hq/plan/${m}`;
+const DAYS = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'];
+const nid = () => crypto.randomBytes(5).toString('hex');
+const okMonth = m => /^\d{4}-(0[1-9]|1[0-2])$/.test(String(m || ''));
+const okDay = d => /^\d{4}-\d{2}-\d{2}$/.test(String(d || ''));
+const T = (s, n) => cleanText(String(s == null ? '' : s), n || 300);
 
-function typeOf(x) {
-  if (TYPES.includes(x)) return x;
-  const f = String(x || '').toLowerCase();
-  return /reel|video|tiktok/.test(f) ? 'reel' : /carousel/.test(f) ? 'carousel' : /stor/.test(f) ? 'story' : /whatsapp/.test(f) ? 'whatsapp' : 'post';
+function sundays(m) {
+  const [y, mm] = m.split('-').map(Number), out = [], last = new Date(Date.UTC(y, mm, 0)).getUTCDate();
+  for (let d = 1; d <= last; d++) { const dt = new Date(Date.UTC(y, mm - 1, d)); if (dt.getUTCDay() === 0) out.push(dt.toISOString().slice(0, 10)); }
+  const end = `${m}-${String(last).padStart(2, '0')}`; if (out[out.length - 1] !== end) out.push(end);
+  return out;
 }
-// Older calendar items (todo / drafted / posted / done) shown as cards.
-function normalize(i) {
-  let status = i.status;
-  if (status === 'posted' || status === 'done') status = 'posted';
-  else if (!STATUSES.includes(status)) status = i.date ? 'scheduled' : (status === 'drafted' ? 'drafting' : 'ready');
-  if (status !== 'posted' && i.date && status !== 'scheduled') status = 'scheduled';
-  if (status === 'scheduled' && !i.date) status = 'ready';
-  return {
-    ...i, status, type: typeOf(i.type || i.format), caption: i.caption || '', hashtags: i.hashtags || '', time: i.time || '',
-    notes: i.notes != null ? i.notes : [i.hook ? `Hook: ${i.hook}` : '', i.cta ? `CTA: ${i.cta}` : ''].filter(Boolean).join('\n'),
-    drafted: !!i.drafted || i.status === 'drafted',
-  };
+function blank(m) {
+  return { month: m, goals: [], routine: [], weekly: Object.fromEntries(DAYS.map(d => [d, []])), jobs: [], ticks: {}, score: { rows: [], cols: sundays(m), cells: {} }, at: core.nowIso() };
 }
 
-async function list(email) {
-  const items = (((await getJson(key(email))) || {}).items || []).map(normalize);
-  return items.sort((a, b) => (a.date || '9999').localeCompare(b.date || '9999') || (a.time || '').localeCompare(b.time || '') || (b.updatedAt || b.createdAt || '').localeCompare(a.updatedAt || a.createdAt || ''));
+// ── December 2026, from the plan doc ──
+function december() {
+  const p = blank('2026-12'), J = (day, focus, text) => p.jobs.push({ id: nid(), d: `2026-12-${String(day).padStart(2, '0')}`, focus, text, done: false, note: '', who: '' });
+  p.goals = [
+    ['New Business Club members', 10], ['Listed businesses told about £10 listings', 259], ['Days with 3 posts + 1 Channel post', 31], ['New businesses found', 200], ['January set-up jobs done (Bookings, Listen audio, books, Analytics)', 4],
+  ].map(([name, target]) => ({ id: nid(), name, target, now: 0 }));
+  p.routine = [
+    'Morning (20 min): open HQ Today and Weekly ideas, pin today’s 3 posts, post the first one',
+    'Business Club (30 min): 10 personal WhatsApp messages or DMs to warm businesses, logged in Business directory',
+    'Instagram (20 min): 10 meaningful comments with the Comment Assistant; reply to every DM and comment',
+    'WhatsApp Channel (5 min): one post — today’s best post, an event or a tip',
+    'Evening (15 min): post the other two, then pin tomorrow’s 3 posts',
+  ].map(text => ({ id: nid(), text }));
+  const W = { mon: 'Business Finder: approve 50 businesses; upload the Website CSV', tue: 'Record 50 questions of Listen mode audio; fact-check 5 quiz questions', wed: 'Business Club email or follow-up to the warm list', thu: 'Upload the Zempler statement to Bookkeeping; sort and add receipts', fri: 'Event promotion: post the weekend’s events; chase organisers', sat: 'Check the Sunday Update draft and approve it', sun: 'Review the scoreboard; plan next week’s themes in Weekly ideas' };
+  DAYS.forEach(d => { p.weekly[d] = [{ id: nid(), text: W[d] }]; });
+  J(1, 'Plan', 'Read the plan; block the daily 90 minutes in your calendar; pin today’s posts');
+  J(2, 'Business Club page', 'Rewrite the page with firm promises (Spotlight within 60 days, 2 Story shares a month, 12 months Featured); bring the Club back in the app’s business section and Business Studio');
+  J(3, '£10 listing', 'Create the £10/year Stripe payment link; write the “From January” email that shows the Club as the upgrade');
+  J(4, 'Warm list', 'Pull 60 warm businesses from HQ (opened or clicked Club emails, featured in discovery posts, claimed listings); first 10 messages');
+  J(5, 'Launch post', 'Post “10 January Spotlight places” on Instagram, Stories and the WhatsApp Channel');
+  J(6, 'Review', 'First scoreboard; first Sunday Update goes out');
+  J(7, '£10 email 1', 'Send the “From January” email to all listed businesses (warm-up limit: 50 a day); Business Finder 50');
+  J(7, 'Bookings', 'Add booking.auntietobi.co.uk in Netlify; do one real test booking and one test purchase');
+  J(7, 'Analytics', 'Connect Google Analytics in HQ (one-time Google Cloud setup)');
+  J(8, 'Proof', 'Post a current member’s Spotlight labelled “Business Club member”; ask one member for a two-line quote');
+  J(9, 'Club email', 'Email the warm list: “10 January Spotlight places”, with the member quote');
+  J(10, 'Christmas content', 'Start the Christmas series: Nigerian Christmas gift ideas from Marketplace sellers (Club members first)');
+  J(11, 'Events', 'Christmas and New Year’s Eve events round-up; offer the £20 Event Promotion to organisers');
+  J(12, 'Follow up', 'Follow up everyone who replied but hasn’t paid; answer objections one by one');
+  J(13, 'Review', 'Scoreboard; one-question survey to those who said no: “What would make the Club worth £50 to you?”');
+  J(14, '£10 reminder', 'Second “From January” message to businesses that haven’t opened; Business Finder 50');
+  J(15, 'Countdown', 'Post “6 Spotlight places left” (use the real number); Stories every day this week');
+  J(16, 'Club email 2', 'Deadline email: “Join by 31 December for a January Spotlight”');
+  J(17, 'Bookings', 'Tell Club members and Business Studio users about Bookings (2 free bookings to try)');
+  J(18, 'Last-minute Christmas', '“Last order dates” post for Nigerian caterers, bakers and gift sellers');
+  J(19, 'Pre-schedule', 'Make and schedule all posts for 22–28 December, so Christmas week runs itself');
+  J(20, 'Review', 'Scoreboard; decide whether to extend the Club offer or close it on the 31st');
+  J(21, 'Directory', 'Business Finder 50 (the last batch for December); upload the Website CSV');
+  J(22, 'Light day', 'Reply to DMs and Club enquiries only');
+  J(23, 'Thank-you', 'Thank-you message to Club members with what was done for them this year');
+  J(24, 'Christmas Eve', 'Scheduled Christmas Eve post goes out; nothing else');
+  J(25, 'Christmas Day', 'Day off (one scheduled greeting post)');
+  J(26, 'Boxing Day', 'Day off');
+  J(27, 'Review', 'Short scoreboard; final reminder to anyone who said “after Christmas”');
+  J(28, 'Restart', 'Daily routine back on; “3 days left” Club post');
+  J(29, 'Books', 'Upload December’s Zempler statement; sort every payment; export for your accountant');
+  J(30, 'Year review', 'Write down the 2026 numbers: members, listings, followers, app users, income and costs');
+  J(31, 'Close and plan', 'Close the Club offer; book the January Spotlights in the Calendar; switch listings to £10 from 1 January; set January’s 3 goals');
+  p.score.rows = [['New Business Club members', '10'], ['Personal messages sent', '200'], ['Businesses told about £10 listings', 'All listed'], ['£10 listings paid early', ''], ['Instagram posts', '90'], ['@auntietobi_uk followers', ''], ['WhatsApp Channel followers', ''], ['New businesses found', '200'], ['Event promotions sold', ''], ['Listen mode questions recorded', 'All verified'], ['Money in this week (£)', '']]
+    .map(([name, target]) => ({ id: nid(), name, target }));
+  return p;
 }
 
-function clean(raw, prev) {
-  raw = raw && typeof raw === 'object' ? raw : {};
-  const p = prev || {};
-  const has = k => raw[k] !== undefined;
-  const title = has('title') ? cleanText(raw.title, 140) : p.title || '';
-  if (title.length < 2) throw new HttpError(400, 'missing_field', 'Give the card a short title.');
-  const date = has('date') ? (isDay(raw.date) ? raw.date : '') : p.date || '';
-  let status = has('status') ? (STATUSES.includes(raw.status) ? raw.status : 'idea') : p.status || 'idea';
-  if (status !== 'posted') { if (date) status = 'scheduled'; else if (status === 'scheduled') status = 'ready'; }
-  return {
-    title, date, status,
-    type: has('type') ? typeOf(raw.type) : p.type || 'post',
-    time: has('time') ? (isTime(raw.time) ? raw.time : '') : p.time || '',
-    caption: has('caption') ? multi(raw.caption, 4000) : p.caption || '',
-    hashtags: has('hashtags') ? multi(raw.hashtags, 600) : p.hashtags || '',
-    notes: has('notes') ? multi(raw.notes, 1500) : p.notes || '',
-    contentId: has('contentId') ? (/^[A-Za-z0-9_-]{4,40}$/.test(String(raw.contentId || '')) ? String(raw.contentId) : '') : p.contentId || '',
-    postLink: has('postLink') ? safeLink(raw.postLink) : p.postLink || '',
-  };
+async function get(m) {
+  if (!okMonth(m)) throw new HttpError(400, 'invalid', 'Pick a month.');
+  let p = await getJson(KEY(m)).catch(() => null);
+  if (!p && m === '2026-12') p = await cas(KEY(m), x => x || december());
+  const prev = prevMonth(m), hasPrev = !p ? !!(await getJson(KEY(prev)).catch(() => null)) : false;
+  return { plan: p || null, month: m, prev: hasPrev ? prev : '' };
 }
-function safeLink(v) {
-  const s = String(v || '').trim(); if (!s) return '';
-  try { const u = new URL(/^https?:\/\//i.test(s) ? s : `https://${s}`); return u.protocol === 'https:' && u.hostname.includes('.') ? u.toString().slice(0, 500) : ''; } catch { return ''; }
-}
+function prevMonth(m) { let [y, mm] = m.split('-').map(Number); mm--; if (!mm) { mm = 12; y--; } return `${y}-${String(mm).padStart(2, '0')}`; }
 
-async function save(email, raw) {
-  const id = raw && raw.id ? String(raw.id).slice(0, 40) : '';
-  let out = null, becamePosted = false;
-  await cas(key(email), cur => {
-    const items = ((cur && cur.items) || []).slice();
-    const now = core.nowIso();
-    if (id) {
-      const i = items.findIndex(x => x.id === id);
-      if (i < 0) throw new HttpError(404, 'not_found', 'That card no longer exists.');
-      const prev = normalize(items[i]);
-      const c = clean(raw, prev);
-      out = { ...items[i], ...c, edited: true, updatedAt: now };
-      if (c.status === 'posted' && prev.status !== 'posted') { out.postedAt = now; becamePosted = !items[i].postCounted; out.postCounted = true; }
-      if (c.status !== 'posted') out.postedAt = '';
-      items[i] = out;
-    } else {
-      if (items.length >= MAX) throw new HttpError(400, 'too_many', 'Your plan is full — delete some old cards first.');
-      const c = clean(raw, null);
-      out = { id: newId(), ...c, createdAt: now, updatedAt: now };
-      if (c.status === 'posted') { out.postedAt = now; out.postCounted = true; becamePosted = true; }
-      items.push(out);
+// a new month: copy the routine, weekly jobs, goal names and scoreboard rows from the month before
+async function start(m, from) {
+  if (!okMonth(m)) throw new HttpError(400, 'invalid', 'Pick a month.');
+  const src = okMonth(from) ? await getJson(KEY(from)).catch(() => null) : null;
+  return cas(KEY(m), x => {
+    if (x) return x;
+    const p = blank(m);
+    if (src) {
+      p.routine = (src.routine || []).map(r => ({ id: nid(), text: r.text }));
+      DAYS.forEach(d => { p.weekly[d] = ((src.weekly || {})[d] || []).map(r => ({ id: nid(), text: r.text })); });
+      p.goals = (src.goals || []).map(g => ({ id: nid(), name: g.name, target: g.target, now: 0 }));
+      p.score.rows = ((src.score || {}).rows || []).map(r => ({ id: nid(), name: r.name, target: r.target }));
+      // jobs not done last month come across, dated the 1st
+      (src.jobs || []).filter(j => !j.done).forEach(j => p.jobs.push(Object.assign({}, j, { id: nid(), d: `${m}-01`, note: (j.note ? j.note + ' · ' : '') + 'carried over from ' + from })));
     }
-    return { items };
+    return p;
+  }).then(p => ({ plan: p, month: m, prev: '' }));
+}
+
+// every change goes through here
+async function change(m, op, a, who) {
+  if (!okMonth(m)) throw new HttpError(400, 'invalid', 'Pick a month.');
+  a = a || {};
+  const p = await cas(KEY(m), x => {
+    if (!x) throw new HttpError(404, 'not_found', 'Start this month’s plan first.');
+    x.weekly = x.weekly || {}; x.ticks = x.ticks || {}; x.score = x.score || { rows: [], cols: sundays(m), cells: {} };
+    const job = () => { const j = x.jobs.find(i => i.id === a.id); if (!j) throw new HttpError(404, 'not_found', 'That job has gone — refresh.'); return j; };
+    switch (op) {
+      case 'job-add': {
+        if (!okDay(a.d) || a.d.slice(0, 7) !== m) throw new HttpError(400, 'invalid', 'Pick a day in this month.');
+        const text = T(a.text, 400); if (!text) throw new HttpError(400, 'invalid', 'Write the job.');
+        x.jobs.push({ id: nid(), d: a.d, focus: T(a.focus, 60), text, done: false, note: T(a.note, 400), who: T(a.who, 120).toLowerCase() }); break;
+      }
+      case 'job-edit': {
+        const j = job();
+        if (a.text != null) { const t = T(a.text, 400); if (!t) throw new HttpError(400, 'invalid', 'Write the job.'); j.text = t; }
+        if (a.focus != null) j.focus = T(a.focus, 60);
+        if (a.note != null) j.note = T(a.note, 400);
+        if (a.who != null) j.who = T(a.who, 120).toLowerCase();
+        if (a.d != null) { if (!okDay(a.d) || a.d.slice(0, 7) !== m) throw new HttpError(400, 'invalid', 'Pick a day in this month.'); j.d = a.d; }
+        break;
+      }
+      case 'job-tick': { const j = job(); j.done = !!a.on; j.doneAt = a.on ? core.nowIso() : ''; j.doneBy = a.on ? who : ''; break; }
+      case 'job-del': x.jobs = x.jobs.filter(i => i.id !== a.id); break;
+      case 'tick': {
+        if (!okDay(a.d)) throw new HttpError(400, 'invalid', 'Missing day.');
+        const t = Object.assign({}, x.ticks[a.d]); if (a.on) t[a.id] = 1; else delete t[a.id]; x.ticks[a.d] = t; break;
+      }
+      case 'routine': x.routine = list(a.items, x.routine); break;
+      case 'weekly': if (!DAYS.includes(a.day)) throw new HttpError(400, 'invalid', 'Pick a day.'); x.weekly[a.day] = list(a.items, x.weekly[a.day]); break;
+      case 'goal-set': {
+        const g = x.goals.find(i => i.id === a.id); if (!g) throw new HttpError(404, 'not_found', 'That goal has gone — refresh.');
+        if (a.name != null) g.name = T(a.name, 120) || g.name;
+        if (a.target != null) g.target = Math.max(0, Math.min(1e7, Number(a.target) || 0));
+        if (a.now != null) g.now = Math.max(0, Math.min(1e7, Number(a.now) || 0));
+        break;
+      }
+      case 'goal-add': { const name = T(a.name, 120); if (!name) throw new HttpError(400, 'invalid', 'Name the goal.'); x.goals.push({ id: nid(), name, target: Math.max(0, Number(a.target) || 0), now: 0 }); break; }
+      case 'goal-del': x.goals = x.goals.filter(i => i.id !== a.id); break;
+      case 'score-set': {
+        if (!x.score.rows.some(r => r.id === a.row) || !x.score.cols.includes(a.col)) throw new HttpError(400, 'invalid', 'That cell has gone — refresh.');
+        x.score.cells[a.row] = Object.assign({}, x.score.cells[a.row], { [a.col]: T(a.val, 40) }); break;
+      }
+      case 'score-row': {
+        if (a.del) { x.score.rows = x.score.rows.filter(r => r.id !== a.id); delete x.score.cells[a.id]; break; }
+        const r = a.id && x.score.rows.find(i => i.id === a.id);
+        if (r) { if (a.name != null) r.name = T(a.name, 80) || r.name; if (a.target != null) r.target = T(a.target, 40); }
+        else { const name = T(a.name, 80); if (!name) throw new HttpError(400, 'invalid', 'Name the measure.'); x.score.rows.push({ id: nid(), name, target: T(a.target, 40) }); }
+        break;
+      }
+      default: throw new HttpError(400, 'invalid', 'Unknown change.');
+    }
+    x.at = core.nowIso(); x.by = who || '';
+    return x;
   });
-  if (becamePosted) await countPost(email);
-  return normalize(out);
+  return { plan: p, month: m };
 }
-async function countPost(email) {
-  const growth = require('./growth');
-  await growth.addPost(email).catch(() => {});
-  await growth.pilotBump(email, 'postsMarked').catch(() => {});
-}
-
-// Mark as posted (with an optional link to the post). Counts once in Track.
-async function posted(email, id, link) {
-  return save(email, { id, status: 'posted', postLink: link || '' });
+// a reordered / edited list of { id?, text }: keeps ids so ticks stay
+function list(items, old) {
+  const have = new Set((old || []).map(o => o.id));
+  return (Array.isArray(items) ? items : []).slice(0, 30).map(i => ({ id: i && have.has(i.id) ? i.id : nid(), text: T(i && i.text, 300) })).filter(i => i.text);
 }
 
-async function remove(email, id) {
-  await cas(key(email), cur => (cur ? { items: cur.items.filter(i => i.id !== id) } : undefined));
-  await del(imgKey(email, id)).catch(() => {});
+// for HQ 🏠 Today: today's jobs + routine + this weekday's jobs, and anything overdue
+async function today(day, me) {
+  const m = day.slice(0, 7), r = await get(m).catch(() => ({ plan: null })), p = r.plan;
+  if (!p) return { has: false };
+  const wd = DAYS[(new Date(day + 'T12:00:00Z').getUTCDay() + 6) % 7], ticks = (p.ticks || {})[day] || {};
+  const mine = j => !j.who || !me || j.who === me;
+  const jobs = p.jobs.filter(j => j.d === day && mine(j)), late = p.jobs.filter(j => j.d < day && !j.done && mine(j));
+  const rt = (p.routine || []).concat((p.weekly || {})[wd] || []);
+  const total = jobs.length + rt.length, done = jobs.filter(j => j.done).length + rt.filter(x => ticks[x.id]).length;
+  return { has: true, month: m, total, done, late: late.length };
 }
 
-async function setImage(email, id, dataUrl) {
-  if (!/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(String(dataUrl || ''))) throw new HttpError(400, 'invalid', 'Please choose a JPG, PNG or WebP photo.');
-  if (dataUrl.length > 1400000) throw new HttpError(413, 'too_large', 'That photo is too large.');
-  let found = false;
-  await cas(key(email), cur => {
-    if (!cur) return undefined;
-    const items = cur.items.map(i => (i.id === id ? (found = true, { ...i, hasImg: true, updatedAt: core.nowIso() }) : i));
-    return { items };
-  });
-  if (!found) throw new HttpError(404, 'not_found', 'That card no longer exists.');
-  await setJson(imgKey(email, id), { dataUrl, at: core.nowIso() });
-  return { ok: true };
-}
-async function getImage(email, id) { const r = await getJson(imgKey(email, id)); return r ? r.dataUrl : ''; }
-async function deleteImage(email, id) {
-  await del(imgKey(email, id)).catch(() => {});
-  await cas(key(email), cur => (cur ? { items: cur.items.map(i => (i.id === id ? { ...i, hasImg: false } : i)) } : undefined));
-}
-
-module.exports = { list, save, posted, remove, setImage, getImage, deleteImage, normalize, countPost, TYPES, STATUSES };
+module.exports = { get, start, change, today, december, DAYS };
