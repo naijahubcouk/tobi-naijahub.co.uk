@@ -44,12 +44,14 @@
     if (S.mode === 'wrong' && !wrong.length) S.mode = 'all';
     var chips = function (name, list, cur) { return '<div class="tl-chips">' + list.map(function (x) { return '<button data-' + name + '="' + x[0] + '" class="' + (String(cur) === String(x[0]) ? 'on' : '') + '">' + x[1] + '</button>'; }).join('') + '</div>'; };
     if (!A.length) { R.innerHTML = CSS + '<button class="lu-back" id="tlBack">← Back</button><div class="tl-h">🎧 Listen mode</div><div class="lu-card">The audio is being recorded — please check back soon. 💚</div>'; $('#tlBack', R).onclick = close; return; }
+    var pool = function () { return S.mode === 'wrong' ? A.filter(function (q) { return wrong.indexOf(q.id) >= 0; }) : S.mode === 'ch' ? A.filter(function (q) { return q.c === S.ch; }) : A; };
     var cnt = function (c) { return A.filter(function (q) { return q.c === c; }).length; };
     R.innerHTML = CSS + '<button class="lu-back" id="tlBack">← Back</button>' +
       '<div class="tl-h">🎧 Listen mode</div><div class="tl-sub">Each question is read aloud, then a pause to answer in your head, then the answer. Keeps playing with your screen locked — great for walks, the bus or the car.</div>' +
       (saved && saved.ids && saved.i < saved.ids.length ? '<button class="tl-go ghost" id="tlRes" style="margin-top:0">▶️ Continue where you stopped · question ' + (saved.i + 1) + ' of ' + saved.ids.length + '</button>' : '') +
       '<div class="tl-lbl">What to listen to</div>' + chips('m', [['all', O.unit === 'Topic' ? 'All topics, mixed' : 'All chapters, mixed']].concat(O.chapters.filter(function (c) { return cnt(c[0]); }).map(function (c) { return ['c' + c[0], (O.unit === 'Topic' ? '' : 'Ch ' + c[0] + ' · ') + esc(c[1]) + ' <small>' + cnt(c[0]) + '</small>']; })).concat(wrong.length ? [['wrong', '💪 My wrong answers <small>' + wrong.length + '</small>']] : []), S.mode === 'ch' ? 'c' + S.ch : S.mode) +
-      '<div class="tl-lbl">How many</div>' + chips('n', [[20, '20'], [50, '50'], [100, '100'], [0, 'All']], S.n) +
+      '<div class="tl-lbl">How many</div>' + chips('n', [[20, '20'], [50, '50'], [100, '100'], [0, 'All <small>' + pool().length + '</small>']], S.n) +
+      (S.n && pool().length < S.n ? '<div class="tl-small" style="margin-top:4px">Only ' + pool().length + ' of these have audio so far, so you’ll hear ' + pool().length + '.</div>' : '') +
       '<div class="tl-lbl">Pause to think</div>' + chips('p', [[2, '2 seconds'], [4, '4 seconds'], [8, '8 seconds']], PREF.pause) +
       '<div class="tl-lbl">Speed</div>' + chips('s', [[0.75, '0.75×'], [1, '1×'], [1.25, '1.25×'], [1.5, '1.5×']], PREF.speed) +
       '<div class="tl-lbl">📖 Read more after each answer</div>' + chips('r', [[1, 'On'], [0, 'Off']], PREF.more ? 1 : 0) +
@@ -65,8 +67,7 @@
     $$('[data-r]', R).forEach(function (b) { b.onclick = function () { PREF.more = b.dataset.r === '1'; savePref(); choose(); }; });
     $$('[data-z]', R).forEach(function (b) { b.onclick = function () { PREF.sleep = +b.dataset.z; savePref(); choose(); }; });
     var pick = function () {
-      var list = S.mode === 'wrong' ? A.filter(function (q) { return wrong.indexOf(q.id) >= 0; }) : S.mode === 'ch' ? A.filter(function (q) { return q.c === S.ch; }) : A;
-      list = shuffle(list); if (S.n) list = list.slice(0, S.n);
+      var list = shuffle(pool()); if (S.n) list = list.slice(0, S.n);
       return list.map(function (q) { return q.id; });
     };
     $('#tlGo', R).onclick = function () { var ids = pick(); put(KEY + O.bank, { ids: ids, i: 0 }); gt('listen_start', { label: S.mode + (S.mode === 'ch' ? S.ch : '') + '|' + ids.length }); play(ids, 0); };
@@ -130,7 +131,7 @@
     s.push({ k: 'gap', sil: 1 });
     return s;
   }
-  var HEAD = null, MAXQ = 6;
+  var HEAD = null, MAXQ = 10;
   // join questions i… into one file. Returns { url, segs: [{ i, st, t0, t1 }], last }
   async function build(i0, n) {
     var parts = [], segs = [], t = 0, i = i0;
