@@ -6,7 +6,7 @@
 (function () {
   'use strict';
   var KEY = 'tobi_listen_', CACHE = 'tobi-listen-v1', LET = ['A', 'B', 'C', 'D'];
-  var O = null, IX = null, R = null, au = null, P = null, urls = [];
+  var O = null, IX = null, R = null, au = null, P = null;
   var PREF = { pause: 4, speed: 1, more: true, sleep: 0 };
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function $(s, r) { return (r || document).querySelector(s); }
@@ -89,10 +89,39 @@
   }
 
   // ── the player ──
-  async function src(h) {
+  // Phones stop a web page's code soon after the screen locks, so a player that loads the next clip when one ends goes
+  // quiet. Instead, a few questions at a time are joined into ONE audio file (question, thinking pause, answer…) and
+  // the next file is ready before this one ends — the phone just keeps playing, like a podcast.
+  async function buf(h) {
     var u = clipUrl(h);
-    try { if (window.caches) { var c = await caches.open(CACHE), hit = await c.match(u); if (hit) { var b = URL.createObjectURL(await hit.blob()); urls.push(b); return b; } fetch(u).then(function (r) { if (r.ok) c.put(u, r); }).catch(function () {}); } } catch (e) {}
-    return u;
+    try { if (window.caches) { var c = await caches.open(CACHE), hit = await c.match(u); if (hit) return new Uint8Array(await hit.arrayBuffer()); } } catch (e) {}
+    var r = await fetch(u); if (!r.ok) throw new Error('clip');
+    var b = await r.arrayBuffer();
+    try { if (window.caches) caches.open(CACHE).then(function (c) { c.put(u, new Response(b.slice(0), { headers: { 'Content-Type': 'audio/mpeg' } })); }); } catch (e) {}
+    return new Uint8Array(b);
+  }
+  // MP3 frames: drop tags and the "Info/Xing" header frame (so clips join cleanly) and count the exact length
+  var BR1 = [0, 32, 40, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320], BR2 = [0, 8, 16, 24, 32, 40, 48, 56, 64, 80, 96, 112, 128, 144, 160], SR = { 3: [44100, 48000, 32000], 2: [22050, 24000, 16000], 0: [11025, 12000, 8000] };
+  function mp3(u8) {
+    var p = 0, parts = [], dur = 0, head = null, n = 0;
+    if (u8[0] === 0x49 && u8[1] === 0x44 && u8[2] === 0x33) p = 10 + ((u8[6] & 127) << 21 | (u8[7] & 127) << 14 | (u8[8] & 127) << 7 | (u8[9] & 127));
+    while (p + 4 <= u8.length) {
+      if (u8[p] !== 0xFF || (u8[p + 1] & 0xE0) !== 0xE0) { p++; continue; }
+      var ver = (u8[p + 1] >> 3) & 3, lay = (u8[p + 1] >> 1) & 3, bi = u8[p + 2] >> 4, si = (u8[p + 2] >> 2) & 3, pad = (u8[p + 2] >> 1) & 1;
+      if (ver === 1 || lay !== 1 || bi === 0 || bi === 15 || si === 3) { p++; continue; }
+      var sr = SR[ver][si], br = (ver === 3 ? BR1 : BR2)[bi] * 1000, spf = ver === 3 ? 1152 : 576, len = Math.floor((ver === 3 ? 144 : 72) * br / sr) + pad;
+      if (len < 21 || p + len > u8.length) break;
+      var fr = u8.subarray(p, p + len), txt = String.fromCharCode.apply(null, fr.subarray(4, Math.min(len, 44)));
+      if (!(n === 0 && /Xing|Info|VBRI/.test(txt))) { parts.push(fr); dur += spf / sr; if (!head) head = { b: [fr[0], fr[1], fr[2] & 0xFD, fr[3]], len: len - pad, spf: spf, sr: sr }; }
+      n++; p += len;
+    }
+    return { parts: parts, dur: dur, head: head };
+  }
+  // silence made in the same format as the voice clips (a frame with no sound in it)
+  function quiet(head, sec) {
+    var f = new Uint8Array(head.len); f.set(head.b); var k = Math.max(1, Math.round(sec * head.sr / head.spf)), parts = [];
+    for (var i = 0; i < k; i++) parts.push(f);
+    return { parts: parts, dur: k * head.spf / head.sr };
   }
   function steps(id) {
     var c = IX[id] || [];
@@ -101,12 +130,32 @@
     s.push({ k: 'gap', sil: 1 });
     return s;
   }
+  var HEAD = null, MAXQ = 6;
+  // join questions i… into one file. Returns { url, segs: [{ i, st, t0, t1 }], last }
+  async function build(i0, n) {
+    var parts = [], segs = [], t = 0, i = i0;
+    for (; i < P.ids.length && i < i0 + n; i++) {
+      var list = steps(P.ids[i]);
+      for (var st = 0; st < list.length; st++) {
+        var s = list[st], m;
+        if (s.sil != null) { if (!HEAD) continue; m = quiet(HEAD, (s.k === 'think' ? s.sil * PREF.speed : s.sil)); }   // the pause stays the same length at any speed
+        else { if (!s.h) continue; try { m = mp3(await buf(s.h)); } catch (e) { continue; } if (!m.parts.length) continue; if (!HEAD) HEAD = m.head; }
+        parts = parts.concat(m.parts); segs.push({ i: i, st: st, t0: t, t1: t + m.dur }); t += m.dur;
+      }
+    }
+    if (!parts.length) return null;
+    return { url: URL.createObjectURL(new Blob(parts, { type: 'audio/mpeg' })), segs: segs, last: i - 1, dur: t };
+  }
+  var cur = null, nxt = null, nxtFor = -1, busyB = false;
   function play(ids, i) {
     stop(true);
-    P = { ids: ids, i: Math.max(0, Math.min(i, ids.length - 1)), st: 0, on: true, sleepAt: PREF.sleep ? Date.now() + PREF.sleep * 60000 : 0 };
-    au = new Audio(); au.preload = 'auto';
-    au.addEventListener('ended', next);
-    au.addEventListener('error', function () { if (P && P.on) next(); });
+    P = { ids: ids, i: Math.max(0, Math.min(i, ids.length - 1)), st: 0, on: true, sleepAt: PREF.sleep ? Date.now() + PREF.sleep * 60000 : 0, gen: 0 };
+    au = new Audio(); au.preload = 'auto'; au.setAttribute('playsinline', '');
+    au.addEventListener('ended', onEnd);
+    au.addEventListener('timeupdate', tick);
+    au.addEventListener('error', function () { if (P && P.on && cur) { P.i = cur.last + 1; startAt(P.i); } });
+    au.addEventListener('pause', function () { if (P && P.on && !au.ended && !P.switching) { P.on = false; ui(); } });   // paused from the lock screen / headphones
+    au.addEventListener('play', function () { if (P && !P.on) { P.on = true; ui(); } });
     if ('mediaSession' in navigator) {
       try {
         navigator.mediaSession.setActionHandler('play', function () { resume(); });
@@ -115,36 +164,105 @@
         navigator.mediaSession.setActionHandler('previoustrack', function () { jump(-1); });
       } catch (e) {}
     }
-    ui(); step();
+    // start the sound inside the tap, so the phone lets this page keep playing after that
+    try { au.src = '/audio/silence-1s.mp3'; var pr = au.play(); if (pr && pr.catch) pr.catch(function () {}); } catch (e) {}
+    P.switching = true;
+    ui(); startAt(P.i);
   }
   function q() { var id = P.ids[P.i]; for (var k = 0; k < O.qs.length; k++) if (O.qs[k].id === id) return O.qs[k]; return null; }
-  async function step() {
-    if (!P || !P.on) return;
-    if (P.sleepAt && Date.now() > P.sleepAt) { pause(); P.sleepAt = 0; return; }
-    var s = steps(P.ids[P.i])[P.st];
-    if (!s) return next();
-    ui();
+  async function startAt(i) {
+    if (!P) return;
+    var g = ++P.gen; P.i = i; P.st = 0; ui();
+    if (i >= P.ids.length) return finish();
+    // start quickly with 2 questions, then bigger files
+    var b = nxt && nxtFor === i ? nxt : await build(i, 2);
+    if (!P || g !== P.gen) return;
+    nxt = null; nxtFor = -1;
+    if (!b) { P.on = false; ui(); return; }
+    load(b);
+  }
+  function load(b) {
+    if (cur) { var old = cur.url; setTimeout(function () { try { URL.revokeObjectURL(old); } catch (e) {} }, 3000); }
+    cur = b; P.switching = true;
+    au.src = b.url; au.playbackRate = PREF.speed; try { au.defaultPlaybackRate = PREF.speed; } catch (e) {}
+    var pr = P.on ? au.play() : null;
+    if (pr && pr.catch) pr.catch(function () { if (P) { P.on = false; ui(); } });
+    setTimeout(function () { if (P) P.switching = false; }, 300);
+    meta(); prepNext();
+  }
+  // get the following file ready while this one plays
+  async function prepNext() {
+    if (!P || !cur || busyB) return;
+    var from = cur.last + 1; if (from >= P.ids.length || nxtFor === from) return;
+    busyB = true; var g = P.gen;
+    try { var b = await build(from, MAXQ); if (P && g === P.gen) { nxt = b; nxtFor = from; } else if (b) URL.revokeObjectURL(b.url); } catch (e) {}
+    busyB = false;
+  }
+  function onEnd() {
+    if (!P || !cur) return;
+    var from = cur.last + 1;
+    put(KEY + O.bank, { ids: P.ids, i: Math.min(from, P.ids.length - 1) });
+    if (from >= P.ids.length) return finish();
+    if (P.sleepAt && Date.now() > P.sleepAt) { P.i = from; P.st = 0; P.sleepAt = 0; P.on = false; try { navigator.mediaSession.playbackState = 'paused'; } catch (e) {} ui(); return; }
+    if (nxt && nxtFor === from) { var b = nxt; nxt = null; nxtFor = -1; P.i = from; P.st = 0; load(b); ui(); }   // straight on, no waiting
+    else startAt(from);
+  }
+  // which question / part is playing now
+  function tick() {
+    if (!P || !cur || !au) return;
+    var t = au.currentTime, s = null;
+    for (var k = 0; k < cur.segs.length; k++) if (t >= cur.segs[k].t0 - 0.05) s = cur.segs[k];
+    if (!s) return;
+    if (s.i !== P.i || s.st !== P.st) {
+      var newQ = s.i !== P.i;
+      P.i = s.i; P.st = s.st;
+      if (newQ) {
+        put(KEY + O.bank, { ids: P.ids, i: P.i }); meta();
+        // ⏰ sleep timer: stop at the start of a question
+        if (P.sleepAt && Date.now() > P.sleepAt) { P.sleepAt = 0; pause(); return; }
+      }
+      if (!document.hidden) ui();
+    }
+    if (!nxt && !busyB) prepNext();
+  }
+  function meta() {
+    if (!('mediaSession' in navigator) || !P) return;
     try {
-      au.src = s.sil ? '/audio/silence-' + (s.sil >= 8 ? 8 : s.sil >= 4 ? 4 : s.sil >= 2 ? 2 : 1) + 's.mp3' : await src(s.h);
-      au.playbackRate = s.sil ? 1 : PREF.speed;
-      await au.play();
-    } catch (e) { if (P) { P.on = false; ui(); } }
-    if ('mediaSession' in navigator) try {
-      var x = q(); navigator.mediaSession.metadata = new MediaMetadata({ title: 'Question ' + (P.i + 1) + ' of ' + P.ids.length + (x ? ' · ' + (O.unit === 'Topic' ? topicName(x.c) : 'Chapter ' + x.c) : ''), artist: O.brand || 'Practice test', album: '🎧 Listen mode' });
-      navigator.mediaSession.playbackState = 'playing';
+      var x = q(); navigator.mediaSession.metadata = new MediaMetadata({ title: 'Question ' + (P.i + 1) + ' of ' + P.ids.length + (x ? ' · ' + (O.unit === 'Topic' ? topicName(x.c) : 'Chapter ' + x.c) : ''), artist: O.brand || 'Practice test', album: '🎧 Listen mode', artwork: [{ src: '/favicon-180x180.png', sizes: '180x180', type: 'image/png' }] });
+      navigator.mediaSession.playbackState = P.on ? 'playing' : 'paused';
     } catch (e) {}
   }
-  function next() {
+  function finish() { if (!P) return; P.on = false; put(KEY + O.bank, null); done(); }
+  function jump(d) {
     if (!P) return;
-    P.st++;
-    if (P.st >= steps(P.ids[P.i]).length) { P.st = 0; P.i++; put(KEY + O.bank, { ids: P.ids, i: P.i }); }
-    if (P.i >= P.ids.length) { P.on = false; put(KEY + O.bank, null); done(); return; }
-    step();
+    var i = Math.max(0, Math.min(P.ids.length - 1, P.i + d));
+    P.on = true; put(KEY + O.bank, { ids: P.ids, i: i });
+    // still inside the file that's playing? just move to it
+    var seg = cur && cur.segs.filter(function (s) { return s.i === i && s.st === 0; })[0];
+    if (seg && au) { P.i = i; P.st = 0; au.currentTime = seg.t0; au.play().catch(function () {}); ui(); meta(); return; }
+    if (nxt) { try { URL.revokeObjectURL(nxt.url); } catch (e) {} nxt = null; nxtFor = -1; }
+    P.switching = true; try { au.pause(); } catch (e) {}
+    startAt(i);
   }
-  function jump(d) { if (!P) return; P.i = Math.max(0, Math.min(P.ids.length - 1, P.i + d)); P.st = 0; P.on = true; put(KEY + O.bank, { ids: P.ids, i: P.i }); step(); }
   function pause() { if (!P) return; P.on = false; try { au.pause(); } catch (e) {} try { navigator.mediaSession.playbackState = 'paused'; } catch (e) {} ui(); }
-  function resume() { if (!P) return; P.on = true; if (au && au.src && au.paused && au.currentTime > 0 && !au.ended) { au.play().catch(function () {}); try { navigator.mediaSession.playbackState = 'playing'; } catch (e) {} ui(); } else step(); }
-  function stop(keep) { if (au) { try { au.pause(); au.removeAttribute('src'); au.load(); } catch (e) {} } au = null; urls.forEach(function (u) { try { URL.revokeObjectURL(u); } catch (e) {} }); urls = []; if (!keep) P = null; }
+  function resume() {
+    if (!P) return; P.on = true;
+    if (au && cur && !au.ended) {
+      // carry on from the start of the question you were on
+      var seg = cur.segs.filter(function (s) { return s.i === P.i && s.st === 0; })[0];
+      if (seg && au.currentTime - seg.t0 > 1 && P.st === 0) au.currentTime = seg.t0;
+      au.play().catch(function () {}); try { navigator.mediaSession.playbackState = 'playing'; } catch (e) {} ui();
+    } else startAt(P.i);
+  }
+  function stop(keep) {
+    if (P) P.gen++;
+    if (au) { try { au.pause(); au.removeAttribute('src'); au.load(); } catch (e) {} }
+    au = null;
+    [cur, nxt].forEach(function (b) { if (b) try { URL.revokeObjectURL(b.url); } catch (e) {} });
+    cur = null; nxt = null; nxtFor = -1; busyB = false;
+    if (!keep) P = null;
+  }
+  document.addEventListener('visibilitychange', function () { if (!document.hidden && P) ui(); });
   function ui() {
     if (!R || !P) return;
     var x = q(), st = steps(P.ids[P.i])[P.st] || {}, reveal = st.k === 'a' || st.k === 'm' || st.k === 'gap';
