@@ -77,6 +77,24 @@ function december() {
   J(31, 'Close and plan', 'Close the Club offer; book the January Spotlights in the Calendar; switch listings to £10 from 1 January; set January’s 3 goals');
   p.score.rows = [['New Business Club members', '10'], ['Personal messages sent', '200'], ['Businesses told about £10 listings', 'All listed'], ['£10 listings paid early', ''], ['Instagram posts', '90'], ['@auntietobi_uk followers', ''], ['WhatsApp Channel followers', ''], ['New businesses found', '200'], ['Event promotions sold', ''], ['Listen mode questions recorded', 'All verified'], ['Money in this week (£)', '']]
     .map(([name, target]) => ({ id: nid(), name, target }));
+  return noTenner(p);
+}
+// 1 Dec 2026: the £10 listing isn't going ahead — swap those jobs for Business Club ones (also fixes a plan already saved)
+function noTenner(p) {
+  if (p.fix1) return p;
+  const NEW = {
+    '£10 listing': ['Club messages', 'Write the “10 January Spotlight places” email and the DM script for the warm list'],
+    '£10 email 1': ['Club email 1', 'Send the “10 January Spotlight places” email to all listed businesses (warm-up limit: 50 a day); Business Finder 50'],
+    '£10 reminder': ['Club reminder', 'Second Club message to listed businesses that haven’t opened; Business Finder 50'],
+  };
+  (p.jobs || []).forEach(j => {
+    const n = NEW[j.focus];
+    if (n) { j.focus = n[0]; j.text = n[1]; return; }
+    j.text = j.text.replace(/; switch listings to £10 from 1 January/, '');
+  });
+  (p.goals || []).forEach(g => { if (/£10/.test(g.name)) { g.name = 'Personal messages sent to businesses'; g.target = 200; } });
+  if (p.score) { const gone = p.score.rows.filter(r => /£10/.test(r.name)).map(r => r.id); p.score.rows = p.score.rows.filter(r => !gone.includes(r.id)); gone.forEach(id => { delete p.score.cells[id]; }); }
+  p.fix1 = true;
   return p;
 }
 
@@ -84,6 +102,7 @@ async function get(m) {
   if (!okMonth(m)) throw new HttpError(400, 'invalid', 'Pick a month.');
   let p = await getJson(KEY(m)).catch(() => null);
   if (!p && m === '2026-12') p = await cas(KEY(m), x => x || december());
+  if (p && m === '2026-12' && !p.fix1) p = await cas(KEY(m), x => noTenner(x));
   const prev = prevMonth(m), hasPrev = !p ? !!(await getJson(KEY(prev)).catch(() => null)) : false;
   return { plan: p || null, month: m, prev: hasPrev ? prev : '' };
 }
