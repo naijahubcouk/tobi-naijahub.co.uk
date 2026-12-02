@@ -754,17 +754,57 @@
     who: 'a confident Nigerian woman in her 30s with a tall golden-blonde afro puff, wearing a navy blazer over a light blue shirt and small stud earrings' };
   var PGAP = [['0', 'None'], ['1', 'Small'], ['2', 'Medium'], ['3', 'Large']], PGAPX = [0, 22, 48, 85];
   function phGap(car, sl) { var g = sl && sl.pgap !== undefined && sl.pgap !== '' ? +sl.pgap : +phOf(car).gap; return PGAPX[clamp(g || 0, 0, 3)]; }
-  // 📋 a photo prompt for each slide: the same person every time, her expression fitting that slide's message
+  // 📋 a photo prompt for each slide: the same woman every time, but each picture SHOWS that slide's point —
+  // a real place and her doing the thing (checking the tyre, scraping the ice…), a different camera angle each slide.
+  var SCENES = [
+    [/tyre|tire|tread/i, 'crouching beside the front wheel of a family car on a driveway, pointing at the tyre tread and holding a small tyre-pressure gauge'],
+    [/screen ?wash|washer fluid/i, 'standing at the open bonnet of a car, pouring blue screenwash from a bottle into the washer reservoir'],
+    [/head ?lights?|car lights|bulbs?|test your lights/i, 'standing in front of a car at dusk with its headlights switched on, gesturing towards the lights'],
+    [/windscreen|frost|ice\b|icy|snow|de-?ic/i, 'scraping frost off a car windscreen with an ice scraper on a cold, bright morning'],
+    [/battery|jump ?start/i, 'leaning over the open bonnet of a car, looking at the battery, holding a set of jump leads'],
+    [/fuel|petrol|diesel|charging point/i, 'filling up a car at a UK petrol station'],
+    [/driv|car\b|motorway|road/i, 'standing beside a family car on a UK residential street'],
+    [/payslip|tax code|hmrc|tax\b|salary|wage/i, 'sitting at a home desk looking at a printed payslip next to a laptop showing the HMRC website'],
+    [/budget|bills?|money|sav(e|ing)s?|debt|bank|£/i, 'at a kitchen table with a notebook, a calculator and a few household bills, planning her budget'],
+    [/energy|heating|boiler|thermostat|gas|electric/i, 'in a cosy living room adjusting a wall thermostat, wearing a warm cardigan'],
+    [/rent|landlord|tenan|deposit|housing|home\b|flat\b/i, 'in a bright living room holding a tenancy letter and a set of house keys'],
+    [/school|teacher|homework|pupil|uniform|child|kids?|teen|son|daughter/i, 'sitting at a kitchen table helping a school-age child with homework'],
+    [/nhs|gp\b|doctor|health|hospital|pharmac|vaccin|mental/i, 'in a calm GP surgery waiting area, holding her phone with an NHS appointment on screen'],
+    [/job|work|interview|cv\b|shift|employ|boss|office/i, 'in a modern UK office, seated at a desk with a laptop, talking to a colleague'],
+    [/passport|visa|travel|flight|airport|nigeria trip/i, 'at a UK airport check-in area holding a passport and boarding pass'],
+    [/scam|phone|online|text message|password|fraud/i, 'looking carefully at her smartphone with a cautious expression'],
+    [/food|cook|jollof|recipe|kitchen|eat/i, 'cooking in a warm home kitchen, stirring a pot'],
+    [/shop|supermarket|grocer|price|deal/i, 'in a UK supermarket aisle holding a shopping basket'],
+    [/business|customer|sell|brand|shop owner/i, 'in her small business space, serving a happy customer'],
+    [/church|pray|faith|god/i, 'sitting peacefully by a window with hands clasped, calm and reflective'],
+  ];
+  var ANGLES = ['a medium shot from the waist up', 'a close-up shot of her and what she is doing', 'a shot from a slightly low angle', 'a wider shot that shows the whole scene', 'an over-the-shoulder view with her face visible', 'a medium shot from the side'];
+  function sceneFor(txt) { for (var k = 0; k < SCENES.length; k++) if (SCENES[k][0].test(txt)) return SCENES[k][1]; return ''; }
   function phPrompt(car, i) {
-    var F = phOf(car), sl = car.slides[i] || {}, msg = String(sl.heading || '').replace(/\*\*/g, '').replace(/^\d+[.)]\s*/, '').trim(), sub = String(sl.body || '').replace(/\*\*/g, '').trim();
-    var mood = sl.kind === 'cover' ? 'Looking straight at the camera with a confident, warm smile, arms folded — an expert about to share important advice.'
-      : sl.kind === 'end' ? 'Smiling warmly at the camera, friendly and encouraging, as if inviting people to save and share.'
-      : 'Her facial expression, hand gesture and body language clearly show the feeling of this message: "' + msg + '"' + (sub ? ' (' + sub.slice(0, 160) + ')' : '') + '. Keep it natural and believable, as if she is explaining this to parents.';
-    return 'Photorealistic portrait photograph, 4:5 portrait (1080×1350). The SAME woman as in every other slide: ' + (F.who || PHOTO.who) + '. ' + mood +
-      ' Plain soft grey studio background with gentle even lighting. Her face and shoulders are in the top half of the picture; keep the bottom 45% simple (just her jacket and the background) because text boxes will go there. No text, no logos, no watermark.';
+    var F = phOf(car), sl = car.slides[i] || {}, clean = function (t) { return String(t || '').replace(/\*\*/g, '').replace(/^\d+[.)]\s*/, '').trim(); };
+    var msg = clean(sl.heading), sub = clean(sl.body), cover = car.slides[0] || {}, topic = clean(cover.heading) + ' ' + clean(cover.body);
+    var all = car.slides.map(function (x) { return clean(x.heading) + ' ' + clean(x.body); }).join(' ');
+    var cold = /winter|cold|frost|snow|icy|ice\b|christmas|december|january/i.test(all) ? ' It is a cold winter day, so outdoors she wears a warm camel coat over the same outfit.' : '';
+    var who = 'The SAME woman as in every other slide: ' + (F.who || PHOTO.who) + '.' + cold;
+    var angle = ANGLES[i % ANGLES.length], scene, look;
+    if (sl.kind === 'cover') {
+      scene = sceneFor(topic) || sceneFor(all);
+      look = scene ? 'She is ' + scene + ', turning to look straight at the camera with a confident, warm smile, as if about to share important advice about: "' + clean(cover.heading) + '".'
+        : 'She is in a real everyday UK setting that fits this topic: "' + clean(cover.heading) + '", looking straight at the camera with a confident, warm smile — an expert about to share important advice.';
+    } else if (sl.kind === 'end') {
+      scene = sceneFor(topic) || sceneFor(all);
+      look = 'Smiling warmly at the camera, friendly and encouraging, as if inviting people to save and share. ' + (scene ? 'Same kind of setting as the topic (' + scene.replace(/,.*$/, '') + '), but relaxed.' : 'A bright, friendly everyday UK setting.');
+    } else {
+      scene = sceneFor(msg + ' ' + sub);
+      look = 'This picture must SHOW the point of this slide: "' + msg + '"' + (sub ? ' — ' + sub.slice(0, 180).replace(/[.!\s]+$/, '') : '') + '. ' +
+        (scene ? 'She is ' + scene + '.' : 'Show her in the real place where this happens, actually doing it (or pointing at it), so anyone can tell what the slide is about without reading the words. Not a studio.') +
+        ' Her expression and body language fit the message.';
+    }
+    return 'Photorealistic photograph, 4:5 portrait (1080×1350), ' + angle + '. ' + who + ' ' + look +
+      ' A different scene and camera angle from the other slides. Natural, believable lighting. Keep her face and the action in the top 55% of the picture; keep the bottom 40% calm and uncluttered (ground, wall, car bodywork or table) because text boxes will go there. No text, no logos, no watermark.';
   }
   function phPrompts(car) {
-    return 'Make one picture per slide. Use the SAME woman in every picture — after the first one, upload it and say "same woman, same outfit, same hair".\n\n' +
+    return 'Make one picture per slide. Keep the SAME woman in every picture (after the first one, upload it and say "same woman, same face, same hair"), but each picture shows a DIFFERENT scene that matches what that slide says.\n\n' +
       car.slides.map(function (x, k) { return 'Slide ' + (k + 1) + ' — ' + (String(x.heading || '').replace(/\*\*/g, '').trim().replace(/[.:!]+$/, '') || KINDS[x.kind] || '') + ':\n' + phPrompt(car, k); }).join('\n\n');
   }
   var PCOL = [['#FFFFFF', 'White'], ['#057A44', 'Auntie Tobi green'], ['#E1251B', 'Red'], ['#FFB81C', 'Gold'], ['#0F1E36', 'Navy'], ['#111111', 'Black']];
@@ -1656,7 +1696,7 @@
             '<div class="lbl" style="margin-top:6px">Colour behind the photo</div><div class="row" style="gap:6px;flex-wrap:wrap;align-items:center;margin-top:4px">' + PCOL.map(function (c) { return '<button class="chip" data-pfc="' + c[0] + '" aria-pressed="' + (String(F.fadeCol).toUpperCase() === c[0]) + '"><i class="lsw" style="background:' + c[0] + ';box-shadow:inset 0 0 0 1px #ccc"></i>' + c[1] + '</button>'; }).join('') +
             '<label class="sccol" style="margin:0"><input type="color" id="phFcX" value="' + F.fadeCol + '"><span>Other colour</span></label></div></div>' : '') +
           '<div class="muted" style="font-size:12.5px;margin-top:6px">The same photo goes on every slide. For a different photo on one slide, open 🖼️ Picture on that slide.</div>' +
-          '<div style="margin-top:10px"><div class="lbl">✨ Photo prompts — the same person on every slide</div><textarea id="phWho" rows="2" style="margin-top:4px" placeholder="Describe the person">' + X.esc(F.who) + '</textarea>' +
+          '<div style="margin-top:10px"><div class="lbl">✨ Photo prompts — the same person, a scene that fits each slide</div><textarea id="phWho" rows="2" style="margin-top:4px" placeholder="Describe the person">' + X.esc(F.who) + '</textarea>' +
           '<div class="row" style="gap:6px;flex-wrap:wrap;margin-top:6px"><button class="btn primary sm" id="phPr">📋 Copy all photo prompts (' + car.slides.length + ')</button></div>' +
           '<div class="muted" style="font-size:12.5px;margin-top:4px">One prompt per slide, written from that slide’s message — paste into ChatGPT, Gemini or Dzine. Each slide also has its own 📋 Copy prompt.</div></div></details>' +
         '<details class="lsec" open><summary>🎨 Boxes</summary>' + cols('box', 'Text boxes (cover title and every point)') + cols('sub', 'Cover subtitle box') +
