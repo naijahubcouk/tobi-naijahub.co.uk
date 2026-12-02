@@ -77,7 +77,7 @@ function december() {
   J(31, 'Close and plan', 'Close the Club offer; book the January Spotlights in the Calendar; switch listings to £10 from 1 January; set January’s 3 goals');
   p.score.rows = [['New Business Club members', '10'], ['Personal messages sent', '200'], ['Businesses told about £10 listings', 'All listed'], ['£10 listings paid early', ''], ['Instagram posts', '90'], ['@auntietobi_uk followers', ''], ['WhatsApp Channel followers', ''], ['New businesses found', '200'], ['Event promotions sold', ''], ['Listen mode questions recorded', 'All verified'], ['Money in this week (£)', '']]
     .map(([name, target]) => ({ id: nid(), name, target }));
-  return goalPlan(noTenner(p));
+  return weekPlan(goalPlan(noTenner(p)));
 }
 // 1 Dec 2026: the £10 listing isn't going ahead — swap those jobs for Business Club ones (also fixes a plan already saved)
 function noTenner(p) {
@@ -125,11 +125,45 @@ function goalPlan(p) {
   return p;
 }
 
+// 2 Dec 2026: the goals playbook as a plan that repeats every week (several jobs per day). Lines added by hand are kept.
+const WEEK = {
+  mon: ['Business Finder: assistant finds 50 businesses in this week’s category (caterers → hair → cakes → fashion → events → cleaning → childcare); you approve; upload the Website CSV',
+    'Send this week’s new businesses a short “you’re listed” note and add them to the message list',
+    'Tap ＋ on “New businesses found”'],
+  tue: ['Assistant makes the graphics for Wednesday and Thursday’s posts (two days ahead)',
+    'Record 50 questions of Listen mode audio; fact-check 5 quiz questions'],
+  wed: ['Business Club email or follow-up to the warm list (offer: 10 January Spotlight places, join by 31 December)',
+    'Proof post: a current member’s Spotlight labelled “Business Club member”, with their two-line quote'],
+  thu: ['Assistant makes the graphics for Friday to Sunday’s posts',
+    'Upload the Zempler statement to Bookkeeping; sort and add receipts'],
+  fri: ['Referral nudge: remind members they get an extra Story share for each business they bring into the Club',
+    'Event promotion: post the weekend’s events; chase organisers'],
+  sat: ['Discovery post from this week’s Business Finder category',
+    'Check the Sunday Update draft and approve it'],
+  sun: ['Weekly check: messages sent, replies and new members. No replies → change the message; replies but no joins → change the offer',
+    'Update the goals and scoreboard',
+    'Weekly ideas: pick and 📌 pin next week’s 3 posts a day (1 business, 1 useful, 1 engagement); assistant starts Monday and Tuesday’s graphics',
+    'Schedule next week’s posts in Meta Business Suite'],
+};
+const OLD_WEEK = new Set(['Business Finder: approve 50 businesses; upload the Website CSV', 'Record 50 questions of Listen mode audio; fact-check 5 quiz questions', 'Business Club email or follow-up to the warm list', 'Upload the Zempler statement to Bookkeeping; sort and add receipts', 'Event promotion: post the weekend’s events; chase organisers', 'Check the Sunday Update draft and approve it', 'Review the scoreboard; plan next week’s themes in Weekly ideas',
+  'Business Finder: assistant finds 50 in this week’s category, you approve; upload the Website CSV; add the new businesses to the message list; tap ＋ on “New businesses found”',
+  'Review the scoreboard; in Weekly ideas pick and 📌 pin each day’s 3 posts (1 business, 1 useful, 1 engagement); schedule the week in Meta Business Suite']);
+function weekPlan(p) {
+  if (p.fix3) return p;
+  p.weekly = p.weekly || {};
+  DAYS.forEach(d => {
+    const old = p.weekly[d] || [], keep = old.filter(r => !OLD_WEEK.has(r.text));
+    p.weekly[d] = WEEK[d].map(text => { const was = old.find(r => r.text === text); return { id: was ? was.id : nid(), text }; }).concat(keep.filter(r => !WEEK[d].includes(r.text)));
+  });
+  p.fix3 = true;
+  return p;
+}
+
 async function get(m) {
   if (!okMonth(m)) throw new HttpError(400, 'invalid', 'Pick a month.');
   let p = await getJson(KEY(m)).catch(() => null);
   if (!p && m === '2026-12') p = await cas(KEY(m), x => x || december());
-  if (p && m === '2026-12' && (!p.fix1 || !p.fix2)) p = await cas(KEY(m), x => goalPlan(noTenner(x)));
+  if (p && m === '2026-12' && (!p.fix1 || !p.fix2 || !p.fix3)) p = await cas(KEY(m), x => weekPlan(goalPlan(noTenner(x))));
   const prev = prevMonth(m), hasPrev = !p ? !!(await getJson(KEY(prev)).catch(() => null)) : false;
   return { plan: p || null, month: m, prev: hasPrev ? prev : '' };
 }

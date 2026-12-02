@@ -54,7 +54,7 @@
     }
     var isNow = M === todayKey().slice(0, 7);
     if (!isNow && TAB === 'today') TAB = 'month';
-    h += '<div class="pl-tabs">' + (isNow ? tb('today', '☀️ Today') : '') + tb('month', '🗓️ The month') + tb('goals', '🎯 Goals & scoreboard') + tb('routine', '🔁 Routine & weekly jobs') + '</div>';
+    h += '<div class="pl-tabs">' + (isNow ? tb('today', '☀️ Today') : '') + tb('month', '🗓️ The month') + tb('goals', '🎯 Goals & scoreboard') + tb('routine', '🔁 Weekly plan') + '</div>';
     h += '<div id="plBody">' + (TAB === 'today' ? vToday() : TAB === 'month' ? vMonth() : TAB === 'goals' ? vGoals() : vRoutine()) + '</div></div>';
     $('#view').innerHTML = h;
     bindHead(); bind();
@@ -98,7 +98,7 @@
     h += mineToggle();
     h += '<div class="pl-h">📌 Today’s jobs</div>' + (jobs.length ? jobs.map(function (j) { return job(j); }).join('') : '<div class="card muted" style="padding:12px 14px">No one-off jobs today — just the routine.</div>');
     h += '<button class="btn ghost sm" data-add="' + d + '" style="margin:6px 0 0">＋ Add a job for today</button>';
-    h += '<div class="pl-h">🔁 Routine <span class="muted" style="font-weight:600;font-size:13px">· clears every morning</span></div>' + (R.n ? R.html : '<div class="card muted" style="padding:12px 14px">No routine yet — add it under 🔁 Routine & weekly jobs.</div>');
+    h += '<div class="pl-h">🔁 Routine <span class="muted" style="font-weight:600;font-size:13px">· clears every morning</span></div>' + (R.n ? R.html : '<div class="card muted" style="padding:12px 14px">No routine yet — add it under 🔁 Weekly plan.</div>');
     if (late.length) h += '<div class="pl-h" style="color:#B42318">⚠️ Not done from earlier (' + late.length + ')</div>' + late.map(function (j) { return job(j, true); }).join('');
     var next = P.jobs.filter(function (j) { return j.d > d && mine(j); }).sort(by).slice(0, 4);
     if (next.length) h += '<div class="pl-h">Coming up</div>' + next.map(function (j) { return job(j, true); }).join('');
@@ -148,8 +148,8 @@
       return '<div class="card" style="margin-bottom:12px"><div class="row" style="justify-content:space-between;align-items:center;gap:8px"><div><b>' + title + '</b>' + (sub ? '<div class="muted" style="font-size:13px">' + sub + '</div>' : '') + '</div><button class="btn ghost sm" data-led="' + key + '">✏️ Edit</button></div>' +
         (items.length ? '<ol class="pl-ol">' + items.map(function (i) { return '<li>' + esc(i.text) + '</li>'; }).join('') + '</ol>' : '<p class="muted" style="margin:6px 0 0">Nothing yet.</p>') + '</div>';
     };
-    return '<p class="muted" style="margin-top:0">These show on ☀️ Today to tick off. The routine clears every morning; a weekly job shows on its day each week.</p>' +
-      ed('routine', '🔁 Daily routine', 'Every day', P.routine || []) + DAYS.map(function (d) { return ed(d, DN[d], 'Weekly job', (P.weekly || {})[d] || []); }).join('');
+    return '<p class="muted" style="margin-top:0"><b>Repeats every week.</b> The daily routine shows on ☀️ Today every day; each weekday’s jobs show on that day. Tick them on ☀️ Today — they clear for the next day. Starting next month’s plan copies all of this across.</p>' +
+      ed('routine', '🔁 Every day', 'Daily routine', P.routine || []) + DAYS.map(function (d) { return ed(d, '📅 Every ' + DN[d], ((P.weekly || {})[d] || []).length + ' jobs', (P.weekly || {})[d] || []); }).join('');
   }
 
   // ── actions ──
