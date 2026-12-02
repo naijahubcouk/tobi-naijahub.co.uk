@@ -35,7 +35,8 @@
   async function change(op, args, msg) {
     if (busy) return; busy = true;
     try { var r = await X.api('pl-change', { month: M, op: op, args: args }); P = r.plan; if (msg) X.toast(msg); } catch (e) { X.toast(e.message); }
-    busy = false; draw();
+    busy = false;
+    if (!$('#plBody') && BOX && document.body.contains(BOX)) renderBox(); else draw();
   }
 
   function head() {
@@ -228,6 +229,28 @@
     $('#plLS', s).onclick = function () { s.remove(); if (key === 'routine') change('routine', { items: items }, 'Saved'); else change('weekly', { day: key, items: items }, 'Saved'); };
   }
 
+  // ── the list on 🏠 Today: today's jobs, the routine and this weekday's jobs, ticked right there ──
+  var BOX = null;
+  async function todayInto(el) {
+    BOX = el; M = todayKey().slice(0, 7);
+    try { var r = await X.api('pl-get', { month: M }); P = r.plan; P0prev = r.prev; } catch (e) { P = null; }
+    renderBox();
+  }
+  function renderBox() {
+    if (!BOX) return;
+    if (!P) { BOX.innerHTML = ''; return; }
+    var d = todayKey(), me = X.isAdmin ? null : X.me, mineT = function (j) { return !me || !j.who || j.who === me; };
+    var jobs = P.jobs.filter(function (j) { return j.d === d && mineT(j); }), late = P.jobs.filter(function (j) { return j.d < d && !j.done && mineT(j); });
+    var R = routineRows(d), all = jobs.length + R.n, done = jobs.filter(function (j) { return j.done; }).length + R.done, st = streak();
+    BOX.innerHTML = css() + '<div class="pl-tbox"><div class="row" style="justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><div><b style="font-size:16px">✅ Today’s plan</b><div class="muted" style="font-size:13px">' + done + ' of ' + all + ' done' + (st ? ' · 🔥 ' + st + '-day streak' : '') + '</div></div><button class="btn ghost sm" data-plgo="1">Open the plan →</button></div>' +
+      '<div class="pl-bar" style="margin:8px 0 10px"><i style="width:' + (all ? Math.round(done / all * 100) : 0) + '%"></i></div>' +
+      (jobs.length ? '<div class="pl-h" style="margin-top:4px">📌 Today’s jobs</div>' + jobs.map(function (j) { return job(j); }).join('') : '') +
+      (R.n ? '<div class="pl-h">🔁 Every day and every ' + DN[wk(d)] + '</div>' + R.html : '') +
+      (late.length ? '<button class="btn ghost sm" data-plgo="1" style="margin-top:6px;color:#B42318;border-color:#F2B8B3">⚠️ ' + late.length + ' not done from earlier →</button>' : '') + '</div>';
+    bind();
+    $$('[data-plgo]', BOX).forEach(function (b) { b.onclick = function () { TAB = 'today'; if (X.go) X.go('plan'); else location.hash = 'plan'; }; });
+  }
+
   // ── the card on 🏠 Today ──
   async function todayBox() {
     try {
@@ -252,5 +275,5 @@
       '.pl-ol{margin:8px 0 0;padding-left:20px;line-height:1.5;font-size:14px}.pl-tbox{border:1.5px solid #F2D58A;background:#FFFBF0;border-radius:14px;padding:12px 14px;margin-bottom:14px}</style>';
   }
 
-  window.HQMonthPlan = { init: function (x) { X = x; }, view: view, todayBox: todayBox };
+  window.HQMonthPlan = { init: function (x) { X = x; }, view: view, todayBox: todayBox, todayInto: todayInto };
 })();

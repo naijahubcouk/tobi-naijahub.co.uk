@@ -318,7 +318,7 @@ window.__hqBoot = fetch('/.netlify/functions/studio-hq', { method: 'POST', crede
 <script src="/hq-memblog.js?v=20261130a"></script>
 <script src="/hq-analytics.js?v=20261130a"></script>
 <script src="/hq-books.js?v=20261130b"></script>
-<script src="/hq-plan.js?v=20261202a"></script>
+<script src="/hq-plan.js?v=20261202b"></script>
 <script src="/hq-yor.js?v=20261123g"></script>
 <script src="/hq-club.js?v=20261121a"></script>
 <script src="/hq-discovery.js?v=20261129eb"></script>
@@ -431,7 +431,7 @@ window.__hqBoot = fetch('/.netlify/functions/studio-hq', { method: 'POST', crede
   if (window.HQMemBlog) window.HQMemBlog.init({ api: api, sheet: sheet, toast: toast, esc: esc });
   if (window.HQGa) window.HQGa.init({ api: api, sheet: sheet, toast: toast, esc: esc });
   if (window.HQBooks) window.HQBooks.init({ api: api, sheet: sheet, toast: toast, esc: esc });
-  if (window.HQMonthPlan) window.HQMonthPlan.init({ api: api, sheet: sheet, toast: toast, esc: esc, get me() { return S.me; }, get names() { return S.names; }, get team() { return S.team; }, get isAdmin() { return S.isAdmin; } });
+  if (window.HQMonthPlan) window.HQMonthPlan.init({ api: api, sheet: sheet, toast: toast, esc: esc, get me() { return S.me; }, get names() { return S.names; }, get team() { return S.team; }, get isAdmin() { return S.isAdmin; }, go: function (v) { go(v); } });
   if (window.HQYor) window.HQYor.init({ api: api, sheet: sheet, toast: toast, esc: esc });
   if (window.HQTidy) window.HQTidy.init({ api: api, toast: toast });
   if (window.HQChars) window.HQChars.init({ api: api, sheet: sheet, toast: toast, esc: esc });
@@ -545,7 +545,7 @@ window.__hqBoot = fetch('/.netlify/functions/studio-hq', { method: 'POST', crede
       (soon.length ? '<div class="h2">Coming up</div><div class="card" style="padding:4px 14px">' + soon.map(function (c) { return '<div class="row" style="padding:8px 0;border-bottom:1px solid var(--line)"><span class="date" style="min-width:110px">' + esc(fmtDay(c.planDate)) + (c.planTime ? ' ' + esc(c.planTime) : '') + '</span><span class="t ' + c.type + '">' + TYPE[c.type] + '</span><a href="#" data-op="' + c.id + '" style="color:var(--navy);font-weight:600;flex:1;min-width:150px">' + esc(c.title) + '</a></div>'; }).join('') + '</div>' : '') +
       (!S.items.length ? '<div class="card" style="margin-top:18px;background:var(--gold-l);border-color:#F2D58A"><b>Start here</b><p class="muted" style="margin:4px 0 10px">Copy a reply from ChatGPT with your content ideas and paste it in — HQ splits it into cards you can keep, plan and track.</p><button class="btn gold" id="startPaste">📋 Paste from ChatGPT</button></div>' : '') + '</div>';
     bindToday();
-    if (window.HQMonthPlan && allowed('plan')) window.HQMonthPlan.todayBox().then(function (h) { var el = $('#todayPlan'); if (!el || !h) return; el.innerHTML = h; $$('[data-plgo]', el).forEach(function (b) { b.onclick = function () { go('plan'); }; }); });
+    if (window.HQMonthPlan && allowed('plan') && $('#todayPlan')) window.HQMonthPlan.todayInto($('#todayPlan'));
     if (S.isAdmin) todayTodo();
     if (S.isAdmin && window.HQGlow) window.HQGlow.todayBox().then(function (h) { var el = $('#todayRevamp'); if (!el || !h) return; el.innerHTML = h; $$('[data-gu-open]', el).forEach(function (a) { a.onclick = function (e) { e.preventDefault(); window.HQGlow.open(a.dataset.guOpen); go('glow'); }; }); $$('[data-ck-open]', el).forEach(function (a) { a.onclick = function (e) { e.preventDefault(); window.HQGlow.openCheck(a.dataset.ckOpen); go('glow'); }; }); });
     var pn = $('#planNow'); if (pn) pn.onclick = function () { pickSheet(today()); };
