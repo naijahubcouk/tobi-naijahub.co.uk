@@ -87,8 +87,24 @@ input,textarea{width:100%;font:inherit;font-size:16px;padding:12px 13px;border:1
     }).catch(function (e) { A.innerHTML = '<div class="wrap"><div class="load">' + esc(e.message) + '</div>' + foot() + '</div>'; });
   }
 
+  // booking.auntietobi.co.uk on its own: what this is, a box to type a business's booking name, and the way in for businesses
+  function home() {
+    setTitle('Auntie Tobi Bookings');
+    A.innerHTML = '<div class="hero"><div class="wrap"><div class="logo">📅</div><h1>Auntie Tobi Bookings</h1><p class="mut" style="margin:0">Book appointments with Nigerian businesses in the UK, online in a minute.</p></div></div>' +
+      '<div class="wrap"><div class="card"><h2 style="margin-top:0">Booking with a business?</h2><p class="mut small" style="margin-top:0">Use the booking link the business shared with you, or type the name at the end of it.</p>' +
+      '<form id="go" autocomplete="off"><label for="sl">booking.auntietobi.co.uk/</label><input id="sl" placeholder="business-name" autocapitalize="none" spellcheck="false"><button class="btn" type="submit">Go to booking page</button></form>' +
+      '<a class="btn ghost" href="https://www.auntietobi.co.uk/" style="margin-top:10px">Find a business in the Auntie Tobi app</a></div>' +
+      '<div class="card" style="margin-top:14px"><h2 style="margin-top:0">Run a business?</h2><p class="mut small" style="margin-top:0">Get your own booking page: your services, your opening times, emails to your customers and a reminder the day before. Try it with 2 free bookings.</p>' +
+      '<a class="btn" href="https://www.auntietobi.co.uk/business-studio">Set up bookings in Business Studio</a></div>' + foot() + '</div>';
+    document.getElementById('go').onsubmit = function (e) {
+      e.preventDefault();
+      var v = document.getElementById('sl').value.trim().toLowerCase().replace(/^https?:\/\/[^/]+\/(booking\/)?/, '').replace(/[^a-z0-9-]+/g, '-').replace(/^-+|-+$/g, '');
+      if (v) location.href = '/' + v;
+    };
+  }
+
   function start() {
-    if (!slug) { location.replace('https://www.auntietobi.co.uk/business-studio'); return; }
+    if (!slug || slug === 'index.html' || slug === 'booking.html') return home();
     if (token) return manage();
     api('page', { slug: slug }).then(function (p) {
       P = p;
