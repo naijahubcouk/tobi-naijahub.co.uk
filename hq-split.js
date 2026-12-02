@@ -148,6 +148,7 @@
     while (lines.length && (!lines[lines.length - 1].trim() || OUTRO.test(clean(lines[lines.length - 1])))) lines.pop();
     if (!lines.join('').trim()) return [];
     if (opts.mode !== 'one') lines = promoteH3(lines);
+    if (opts.mode !== 'one' && isDaily(lines)) { var dy = splitDaily(lines); if (dy.length >= 5) return dy; }
     if (opts.mode !== 'one' && isPack(lines)) { var pk = splitPack(lines); if (pk.length >= 5) return pk; }
     if (opts.mode !== 'one' && isBrief(lines)) { var bc = splitBrief(lines); if (bc.length >= 2) return bc; }
     var kind = opts.mode === 'one' ? 'none' : pickBoundary(lines);
@@ -531,6 +532,80 @@
     return { text: out.join('\n').replace(/\n{3,}/g, '\n\n').trim(), cta: cta };
   }
   function tableRows(lines) { var r = lines.filter(isTable).filter(function (l) { return !isTableSep(l); }).map(cells); var h = (r.shift() || []).map(function (x) { return stripMd(x).toLowerCase(); }); return { h: h, rows: r }; }
+  // ── 🇳🇬🇬🇧 "AUNTIE TOBI DAILY UK CONTENT BRIEF" (Dec 2026): Post 1–3 idea lists, Today's Top 3, WhatsApp Channel posts,
+  // Stories, Eventbrite searches, UK News Watch, a weekly series and the standard caption footer ──
+  function isDaily(lines) {
+    var n = 0, top = false;
+    lines.forEach(function (l) { var t = plain(l); if (/^\W*POST\s*[123]\s*[—–-]\s*(VALUE|DISCOVERY|CONNECTION)\b/i.test(t)) n++; if (/TODAY.S TOP 3/i.test(t)) top = true; });
+    return n >= 2 || (n >= 1 && top) || lines.slice(0, 6).some(function (l) { return /DAILY UK CONTENT BRIEF/i.test(l); });
+  }
+  var DAY_TIME = /^(\d{1,2}(?::\d{2})?)\s*(am|pm)\s*[—–-]\s*([A-Za-z ]+?)\s*:\s*(.+)$/i;
+  function splitDaily(lines) {
+    var day = packDay(lines), secs = [], cur = { name: '', lines: [] };
+    lines.forEach(function (l) { if (/^\s*#{1,3}\s+\S/.test(l) && !/^\s*#{1,3}\s+\d/.test(l)) { secs.push(cur); cur = { name: plain(l).replace(/^[^A-Za-z0-9]+/u, '').trim(), lines: [] }; } else cur.lines.push(l); });
+    secs.push(cur);
+    // the caption footer + hashtags go on every Instagram card
+    var foot = '', tags = [];
+    secs.forEach(function (sec) {
+      if (!/CAPTION FOOTER/i.test(sec.name)) return;
+      var fl = [];
+      sec.lines.forEach(function (l) { var t = plain(l); if (!t || SEP.test(t) || /^add this/i.test(t)) return; if (/^#\w+(\s+#\w+)*$/.test(t)) { (t.match(/#\w+/g) || []).forEach(function (h) { if (tags.indexOf(h) < 0) tags.push(h); }); return; } fl.push(t); });
+      foot = fl.join('\n\n');
+    });
+    var withFoot = function (c) { if (foot) c.caption = c.caption + '\n\n' + foot; c.hashtags = tags.slice(); return c; };
+    var cards = [], ideas = [], tops = [];
+    var pillarTopic = function (name) { return /VALUE/i.test(name) ? 'uk-info' : /DISCOVERY/i.test(name) ? 'discovery' : 'community'; };
+    var txt = function (L) { return L.map(function (l) { var t = plain(l); return SEP.test(t) ? '' : linkText(t); }).join('\n').replace(/\n{3,}/g, '\n\n').trim(); };
+    secs.forEach(function (sec) {
+      var N = niceCase(sec.name), L = sec.lines, U = sec.name.toUpperCase();
+      if (/^POST\s*[123]\b/.test(U)) {
+        var pillar = (/[—–-]\s*([A-Za-z]+)/.exec(N) || [])[1] || '', secName = niceCase(N.replace(/\s*\(\d+ CONTENT IDEAS\)\s*$/i, ''));
+        blocksBy(L, /^\d{1,2}\.\s+\S/).forEach(function (b) {
+          var bl = b.lines.slice(), script = '', vi = -1;
+          bl.forEach(function (l, i) { if (vi < 0 && /^voice\s*-?over\s*:?\s*$/i.test(plain(l))) vi = i; });
+          if (vi >= 0) {   // a voiceover script goes in the script box
+            var vo = [], j = vi + 1;
+            for (; j < bl.length; j++) { var t = plain(bl[j]); if (/^(format|cta)\s*:/i.test(t)) break; vo.push(t); }
+            script = 'VOICEOVER:\n' + unq(vo.join('\n').replace(/\n{3,}/g, '\n\n').trim());
+            bl.splice(vi, j - vi);
+          }
+          bl = bl.map(function (l) { return plain(l).replace(/^(content|message)\s*:\s*/i, ''); });
+          var c = ideaCard(b.head, bl, { section: secName, topic: pillarTopic(pillar), selected: false });
+          c.title = niceCase(stripMd(b.head.replace(/^\d{1,2}\.\s+/, ''))).slice(0, 120);
+          if (script) c.script = script;
+          c.pillar = pillar.toLowerCase();
+          ideas.push(withFoot(c));
+        });
+      }
+      else if (/TOP 3/.test(U)) blocksBy(L, DAY_TIME).forEach(function (b) { var m = DAY_TIME.exec(b.head); tops.push({ time: t24(m[1], m[2]), label: m[1] + ' ' + m[2].toUpperCase(), pillar: m[3].trim().toLowerCase(), title: m[4].trim(), lines: b.lines }); });
+      else if (/WHATSAPP/.test(U)) blocksBy(L, /^WHATSAPP POST\s*\d+/i).forEach(function (b) {
+        var name = b.head.replace(/^WHATSAPP POST\s*\d+\s*[—–-]?\s*/i, '');
+        cards.push(pc('WhatsApp Channel · ' + niceCase(name || b.head), 'post', detectTopic(name + ' ' + txt(b.lines)), txt(b.lines), 'WhatsApp Channel', { keepLead: true, notes: '📲 WhatsApp Channel post (not Instagram)' }));
+      });
+      else if (/STORIES/.test(U)) blocksBy(L, /^STORY\s*\d+/i).forEach(function (b) {
+        var tm = /(\d{1,2}(?::\d{2})?)\s*(am|pm)/i.exec(b.head), body = txt(b.lines), first = (/^TEXT:\s*(.+)$/im.exec(body) || [])[1] || b.head;
+        cards.push(pc(first, 'story', detectTopic(body), body, 'Instagram Stories', tm ? { planDate: day, planTime: t24(tm[1], tm[2]), notes: '⏰ ' + tm[1] + ' ' + tm[2].toUpperCase() + ' Story', keepLead: true } : { keepLead: true }));
+      });
+      else if (/EVENTBRITE/.test(U)) { var ev = txt(L); if (ev) cards.push(pc('Events to check — Eventbrite searches', 'post', 'event', ev, N, { selected: false, isNote: true, keepLead: true })); }
+      else if (/NEWS WATCH/.test(U)) { var nw = txt(L); if (nw) cards.push(pc('UK news to verify', 'post', 'uk-info', nw, N, { selected: false, isNote: true, keepLead: true })); }
+      else if (/SERIES/.test(U)) { var se = txt(L), sn = (/^SERIES:\s*(.+)$/im.exec(se) || [])[1]; if (se) cards.push(withFoot(pc('Series: ' + (sn || N), mapType((/^FORMAT:\s*(.+)$/im.exec(se) || [])[1]) || 'reel', 'uk-info', se, N, { selected: false, keepLead: true }))); }
+    });
+    // ⭐ Today's Top 3: tick the matching idea and put it on today's Calendar
+    tops.forEach(function (t) {
+      var tw = words2(t.title), best = null, bs = 0;
+      ideas.forEach(function (c) { if (c.planTime) return; var sc = overlap(words2(c.title + ' ' + c.caption), tw) + (c.pillar === t.pillar ? 0.2 : 0); if (sc > bs) { bs = sc; best = c; } });
+      var extra = txt(t.lines);
+      if (best && bs >= 0.6) {
+        best.selected = true; best.planDate = day; best.planTime = t.time; best.title = '⭐ ' + best.title;
+        best.notes = ['⭐ Today’s Top 3 · ' + t.label, extra, best.notes].filter(Boolean).join('\n\n');
+      } else ideas.push(withFoot(pc('⭐ ' + t.title, mapType((/FORMAT:\s*(.+)/i.exec(extra) || [])[1]) || 'post', t.pillar === 'value' ? 'uk-info' : t.pillar === 'discovery' ? 'discovery' : 'community', extra, 'Today’s Top 3', { planDate: day, planTime: t.time, notes: '⭐ Today’s Top 3 · ' + t.label, keepLead: true })));
+    });
+    ideas.forEach(function (c) { delete c.pillar; });
+    var top = ideas.filter(function (c) { return c.planTime; }).sort(function (a, b) { return a.planTime < b.planTime ? -1 : 1; });
+    return top.concat(cards.filter(function (c) { return c.type === 'story'; }), cards.filter(function (c) { return /^WhatsApp/.test(c.title); }), ideas.filter(function (c) { return !c.planTime; }), cards.filter(function (c) { return c.type !== 'story' && !/^WhatsApp/.test(c.title); }))
+      .map(function (c) { if (c.selected === undefined) c.selected = true; return c; });
+  }
+
   function splitPack(lines) {
     var day = packDay(lines), secs = [], cur = { key: '', name: '', lines: [] };
     lines.forEach(function (l) { var k = secKey(l); if (k) { secs.push(cur); cur = { key: k, name: plain(l).replace(/^[^A-Za-z0-9]+/u, '').replace(/[—–-]\s*ready to post$/i, '').trim(), lines: [] }; } else cur.lines.push(l); });
