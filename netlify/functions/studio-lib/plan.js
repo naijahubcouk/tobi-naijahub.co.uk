@@ -77,7 +77,7 @@ function december() {
   J(31, 'Close and plan', 'Close the Club offer; book the January Spotlights in the Calendar; switch listings to £10 from 1 January; set January’s 3 goals');
   p.score.rows = [['New Business Club members', '10'], ['Personal messages sent', '200'], ['Businesses told about £10 listings', 'All listed'], ['£10 listings paid early', ''], ['Instagram posts', '90'], ['@auntietobi_uk followers', ''], ['WhatsApp Channel followers', ''], ['New businesses found', '200'], ['Event promotions sold', ''], ['Listen mode questions recorded', 'All verified'], ['Money in this week (£)', '']]
     .map(([name, target]) => ({ id: nid(), name, target }));
-  return noTenner(p);
+  return goalPlan(noTenner(p));
 }
 // 1 Dec 2026: the £10 listing isn't going ahead — swap those jobs for Business Club ones (also fixes a plan already saved)
 function noTenner(p) {
@@ -98,11 +98,38 @@ function noTenner(p) {
   return p;
 }
 
+// 2 Dec 2026: how to hit the four goals — sharper routine, weekly jobs and a few one-off jobs (only touches lines not edited by hand)
+function goalPlan(p) {
+  if (p.fix2) return p;
+  const swap = (list, from, to) => (list || []).forEach(r => { if (r.text === from) r.text = to; });
+  swap(p.routine, 'Business Club (30 min): 10 personal WhatsApp messages or DMs to warm businesses, logged in Business directory',
+    'Business Club (30 min): 10 personal messages to the warm list (template + one personal line + payment link); follow up anyone messaged 3 days ago; log them in Business directory and tap ＋ on “Personal messages”');
+  swap(p.routine, 'Evening (15 min): post the other two, then pin tomorrow’s 3 posts',
+    'Evening (15 min): post the other two, then pin tomorrow’s 3 posts; tap ＋ on “Days with 3 posts” if today had 3 posts + 1 Channel post');
+  swap(p.routine, 'WhatsApp Channel (5 min): one post — today’s best post, an event or a tip', 'WhatsApp Channel (5 min): share today’s best Instagram post');
+  const W = p.weekly || {};
+  swap(W.mon, 'Business Finder: approve 50 businesses; upload the Website CSV',
+    'Business Finder: assistant finds 50 in this week’s category, you approve; upload the Website CSV; add the new businesses to the message list; tap ＋ on “New businesses found”');
+  swap(W.sun, 'Review the scoreboard; plan next week’s themes in Weekly ideas',
+    'Review the scoreboard; in Weekly ideas pick and 📌 pin each day’s 3 posts (1 business, 1 useful, 1 engagement); schedule the week in Meta Business Suite');
+  const cm = (p.jobs || []).find(j => j.focus === 'Club messages' && !j.note);
+  if (cm) cm.note = 'Template: Hi [name], Auntie Tobi here 👋🏾 Loved your [recent post/product] — [one honest line]. I’m opening 10 January Spotlight places in the Business Club: a dedicated post + blog about your business, 12 months Featured on the app, and Marketplace listing — £50/year. Want me to save you a place? [payment link]';
+  const J = (day, focus, text) => p.jobs.push({ id: nid(), d: `2026-12-${String(day).padStart(2, '0')}`, focus, text, done: false, note: '', who: '' });
+  J(3, 'Proof', 'Ask one current Club member for a two-line quote to use in every message');
+  J(3, 'Payment link', 'Put the Business Club payment link in the message template, so a yes takes one tap');
+  J(4, 'Referrals', 'Tell current members: an extra Story share for each business they bring into the Club');
+  J(4, 'Finder categories', 'Set one Business Finder category per week: caterers (w/c 7), hair (14), cakes (21), fashion and events (28) — each batch also makes a discovery post');
+  J(13, 'Checkpoint', 'Halfway check: about 80 messages sent and 3–4 members? No replies → change the message. Replies but no joins → change the offer');
+  J(20, 'Checkpoint', 'Count the yeses waiting to pay; send each one the payment link again with the 31 December deadline');
+  p.fix2 = true;
+  return p;
+}
+
 async function get(m) {
   if (!okMonth(m)) throw new HttpError(400, 'invalid', 'Pick a month.');
   let p = await getJson(KEY(m)).catch(() => null);
   if (!p && m === '2026-12') p = await cas(KEY(m), x => x || december());
-  if (p && m === '2026-12' && !p.fix1) p = await cas(KEY(m), x => noTenner(x));
+  if (p && m === '2026-12' && (!p.fix1 || !p.fix2)) p = await cas(KEY(m), x => goalPlan(noTenner(x)));
   const prev = prevMonth(m), hasPrev = !p ? !!(await getJson(KEY(prev)).catch(() => null)) : false;
   return { plan: p || null, month: m, prev: hasPrev ? prev : '' };
 }
