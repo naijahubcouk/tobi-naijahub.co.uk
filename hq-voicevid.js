@@ -304,13 +304,18 @@
     });
     cx.restore();
   }
+  // 🎞️ scenes next to each other with the SAME background play it as one: the video keeps running, the picture keeps zooming
+  function bgKey(sc) { return sc.media === 'color' ? 'c:' + (sc.color || '') : (sc._vid || sc.clip || sc.img || ''); }
+  function runOf(i, TL) { var k = bgKey(V.scenes[i]), j = i, e = i; if (!k) return { s: TL.parts[i].s, d: TL.parts[i].d, j: i }; while (j > 0 && bgKey(V.scenes[j - 1]) === k) j--; while (e < V.scenes.length - 1 && bgKey(V.scenes[e + 1]) === k) e++; return { s: TL.parts[j].s, d: TL.parts[e].s + TL.parts[e].d - TL.parts[j].s, j: j }; }
+  function mediaT(T, TL) { var x = at(T, TL), r = runOf(x.i, TL); return T - r.s; }
   function at(T, TL) { var P = TL.parts; for (var i = 0; i < P.length; i++) if (T < P[i].s + P[i].d || i === P.length - 1) return { i: i, p: P[i], lt: T - P[i].s }; return { i: 0, p: P[0], lt: 0 }; }
   function frame(cx, T, M, TL, live) {
     if (!V.scenes.length) { cx.fillStyle = '#0F1E36'; cx.fillRect(0, 0, W, H); return; }
     var a = at(T, TL), sc = V.scenes[a.i];
     cx.fillStyle = '#000'; cx.fillRect(0, 0, W, H);
-    bgDraw(cx, sc, M[a.i], a.lt, a.p.d, live, a.i);
-    if (a.i > 0 && a.lt < 0.25) { cx.save(); cx.globalAlpha = 1 - a.lt / 0.25; var pv = V.scenes[a.i - 1]; bgDraw(cx, pv, M[a.i - 1], TL.parts[a.i - 1].d, TL.parts[a.i - 1].d, live, a.i - 1); cx.restore(); }
+    var run = runOf(a.i, TL), same = a.i > 0 && bgKey(V.scenes[a.i - 1]) === bgKey(sc) && bgKey(sc);
+    bgDraw(cx, sc, M[a.i], T - run.s, run.d, live, run.j);
+    if (a.i > 0 && a.lt < 0.25 && !same) { cx.save(); cx.globalAlpha = 1 - a.lt / 0.25; var pv = V.scenes[a.i - 1]; bgDraw(cx, pv, M[a.i - 1], TL.parts[a.i - 1].d, TL.parts[a.i - 1].d, live, a.i - 1); cx.restore(); }
     var vt = V.vt, n = a.i + 1, inRange = vt && vt.on && (vt.t || '').trim() && n >= (vt.from || 1) && (!vt.to || n <= vt.to), own = (sc.title || '').trim();
     if (inRange && !(own && vt.mode === 'replace')) { var first = TL.parts[(vt.from || 1) - 1]; drawTitle(cx, vt.t, vt, T - (first ? first.s : 0)); }   // 📌 stays put for the whole video
     title(cx, sc, a.lt); captions(cx, a.p, a.lt);
@@ -406,6 +411,7 @@
       '<button class="btn ghost sm" data-pic="' + i + '">✨ ' + (sc.img ? 'New picture' : 'Make picture') + '</button>' +
       (sc.img ? '<button class="btn ghost sm" data-clip="' + i + '">🎥 Turn into AI clip</button>' : '') +
       '<label class="btn ghost sm" style="margin:0;display:flex;gap:4px;align-items:center">🎨<input type="color" value="' + (sc.color || '#0F1E36') + '" data-col="' + i + '" style="width:30px;height:22px;padding:0;border:0"></label>' +
+      (sc.media === 'color' || srcOf(sc) || sc.clip ? '<button class="btn ghost sm" data-bgall="' + i + '" title="Use this background on every scene">📋 Use on all scenes</button>' : '') +
       (V.audio ? '' : '<label style="margin:0;font-size:12.5px">Pause after <input type="number" step="0.1" min="0" max="3" value="' + sc.gap + '" data-gap="' + i + '" style="width:60px;padding:3px 6px"> s</label>') + '</div>' +
       '<div class="row" style="gap:6px;margin-top:6px;align-items:center;flex-wrap:wrap"><button class="btn ghost sm" data-who="' + i + '">👥 Who’s in it?</button>' + (window.HQChars ? window.HQChars.chips(sc.chars) : '') + '</div>' +
       '<input data-want="' + i + '" value="' + esc(sc.want || '') + '" placeholder="Describe the picture for ✨ Make picture" style="margin-top:6px;font-size:13px">' +
@@ -537,6 +543,12 @@
     $$('[data-tsall]').forEach(function (el) { el.onclick = function () { var i = +el.dataset.tsall, src = Object.assign(TS(), V.scenes[i].ts || {}); V.scenes.forEach(function (s) { s.ts = clone(src); }); draw(); X.toast('📋 Title style applied to all ' + V.scenes.length + ' scenes'); }; });
     $$('[data-th]').forEach(function (el) { el.onclick = function () { viewer(+el.dataset.th); }; });
     $$('[data-col]').forEach(function (el) { el.oninput = function () { var sc = V.scenes[+el.dataset.col]; sc.color = el.value; sc.media = 'color'; thumbs(+el.dataset.col); }; el.onchange = re; });
+    $$('[data-bgall]').forEach(function (el) { el.onclick = function () {
+      var src = V.scenes[+el.dataset.bgall], n = V.scenes.length;
+      if (n > 1 && !confirm('Use this ' + (src.media === 'color' ? 'colour' : isVideo(src) ? 'video' : 'picture') + ' behind all ' + n + ' scenes? It plays straight through from start to end.')) return;
+      V.scenes.forEach(function (s2) { ['media', 'color', 'img', 'clip', '_clipUrl', '_vid', '_vname'].forEach(function (k) { if (src[k] !== undefined) s2[k] = src[k]; else delete s2[k]; }); });
+      draw(); X.toast('📋 Same background on all ' + n + ' scenes' + (isVideo(src) ? ' — the video plays straight through' : ''));
+    }; });
     $$('[data-up]').forEach(function (el) { el.onchange = function () { var f = el.files && el.files[0]; if (f) upMedia(+el.dataset.up, f); }; });
     $$('[data-pic]').forEach(function (el) { el.onclick = function () { pic(+el.dataset.pic).then(re).catch(function (e) { X.toast(e.message); }); }; });
     $$('[data-clip]').forEach(function (el) { el.onclick = function () { aiClip(+el.dataset.clip).catch(function (e) { prog(''); X.toast(e.message); }); }; });
@@ -660,13 +672,13 @@
       '<input type="range" id="pvSeek" min="0" max="' + Math.round(dur * 10) + '" value="0" style="width:100%;max-width:300px;display:block;margin:10px auto 0">' +
       '<div class="row" style="gap:8px;justify-content:center;margin-top:8px"><button class="btn primary" id="pvPlay">▶️ Play</button><button class="btn ghost" id="pvClose">Close</button><span class="muted" id="pvT">0:00 / ' + mm(dur) + '</span></div>');
     var cx = $('#pvC', sh).getContext('2d'), a = ac(), src = null, startAt = 0, pos = 0, raf = 0, playing = false, cur = -1;
-    var vids = function (t, play) { var x = at(t, TL); M.forEach(function (m, i) { if (!m || !m.v) return; if (i === x.i && play) { if (cur !== i) { try { m.v.currentTime = x.lt % (m.v.duration || 1); } catch (e) {} } if (m.v.paused) m.v.play().catch(function () {}); } else if (!m.v.paused) m.v.pause(); }); cur = play ? x.i : -1; };
+    var vids = function (t, play) { var x = at(t, TL); M.forEach(function (m, i) { if (!m || !m.v) return; if (M[x.i] && M[x.i].v === m.v && i !== x.i) return; if (i === x.i && play) { if (cur !== i && !(cur >= 0 && M[cur] && M[cur].v === m.v)) { try { m.v.currentTime = mediaT(t, TL) % (m.v.duration || 1); } catch (e) {} } if (m.v.paused) m.v.play().catch(function () {}); } else if (!m.v.paused) m.v.pause(); }); cur = play ? x.i : -1; };
     var paint = function (t) { frame(cx, Math.min(t, dur - 0.01), M, TL, true); $('#pvT', sh).textContent = mm(t) + ' / ' + mm(dur); $('#pvSeek', sh).value = Math.round(t * 10); };
     var stop = function () { if (src) { try { src.stop(); } catch (e) {} src = null; } cancelAnimationFrame(raf); if (playing) pos = Math.min(dur, a.currentTime - startAt); playing = false; vids(pos, false); $('#pvPlay', sh).textContent = '▶️ Play'; };
     var loop = function () { var t = a.currentTime - startAt; if (t >= dur) { stop(); pos = 0; return; } vids(t, true); paint(t); raf = requestAnimationFrame(loop); };
     var play = async function () { if (a.state === 'suspended') await a.resume(); src = a.createBufferSource(); src.buffer = R.audio; src.connect(a.destination); startAt = a.currentTime - pos; src.start(0, pos); playing = true; cur = -1; $('#pvPlay', sh).textContent = '⏸ Pause'; loop(); };
     $('#pvPlay', sh).onclick = function () { if (playing) stop(); else play(); };
-    $('#pvSeek', sh).oninput = function () { var was = playing; stop(); pos = this.value / 10; var x = at(pos, TL); (M[x.i] && M[x.i].v ? seekV(M[x.i].v, x.lt) : Promise.resolve()).then(function () { paint(pos); }); if (was) play(); };
+    $('#pvSeek', sh).oninput = function () { var was = playing; stop(); pos = this.value / 10; var x = at(pos, TL); (M[x.i] && M[x.i].v ? seekV(M[x.i].v, mediaT(pos, TL)) : Promise.resolve()).then(function () { paint(pos); }); if (was) play(); };
     $('#pvClose', sh).onclick = function () { stop(); sh.remove(); };
     sh.addEventListener('click', function (e) { if (e.target === sh) stop(); });
     paint(0);
@@ -691,7 +703,7 @@
     var cv = document.createElement('canvas'); cv.width = W; cv.height = H; var cx = cv.getContext('2d'), N = Math.round(dur * FPS);
     for (var f = 0; f < N; f++) {
       if (failed) throw failed;
-      var t = f / FPS, x = at(t, TL); if (M[x.i] && M[x.i].v) await seekV(M[x.i].v, x.lt);
+      var t = f / FPS, x = at(t, TL); if (M[x.i] && M[x.i].v) await seekV(M[x.i].v, mediaT(t, TL));
       frame(cx, t, M, TL, false); if (f === Math.min(N - 1, 20) && F()) V._thumb = F().thumb(cv);
       var vf = new VideoFrame(cv, { timestamp: Math.round(f * 1e6 / FPS), duration: Math.round(1e6 / FPS) });
       venc.encode(vf, { keyFrame: f % (FPS * 2) === 0 }); vf.close();
