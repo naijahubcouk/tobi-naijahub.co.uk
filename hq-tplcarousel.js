@@ -199,7 +199,9 @@
     var fx = pic.fx == null ? 0.5 : pic.fx, fy = pic.fy == null ? 0.5 : pic.fy, dx = x - (dw - w) * fx, dy = y - (dh - h) * fy;
     ctx.save(); ctx.beginPath();
     if (radius) { ctx.moveTo(x + radius, y); ctx.arcTo(x + w, y, x + w, y + h, radius); ctx.arcTo(x + w, y + h, x, y + h, radius); ctx.arcTo(x, y + h, x, y, radius); ctx.arcTo(x, y, x + w, y, radius); ctx.closePath(); } else ctx.rect(x, y, w, h);
-    ctx.clip(); ctx.globalAlpha = 1 - clamp(Number(pic.fade) || 0, 0, 0.9); ctx.drawImage(im, dx, dy, dw, dh); ctx.restore();
+    ctx.clip();
+    if (pic.under && Number(pic.fade) > 0) { ctx.fillStyle = pic.under; ctx.fillRect(x, y, w, h); }   // 🎨 the colour that shows through a see-through photo
+    ctx.globalAlpha = 1 - clamp(Number(pic.fade) || 0, 0, 0.9); ctx.drawImage(im, dx, dy, dw, dh); ctx.restore();
   }
   function picBox(pic) {   // where a photo box goes, and the space left for the text
     var bh = Math.round(H * clamp(Number(pic.size) || 0.3, 0.2, 0.6)), bx = L - 40, bw = CW + 80;
@@ -1456,6 +1458,7 @@
         (p ? '<div class="row" style="gap:10px;margin-top:8px;align-items:flex-start"><img src="' + picSrc(p.img) + '" alt="" style="width:64px;height:80px;object-fit:cover;border-radius:8px;flex:none"><div style="flex:1;min-width:0">' +
           (p.copied ? '<div style="font-size:12.5px;background:#FFF6DB;border:1px solid #F1D48A;border-radius:8px;padding:5px 8px;margin-bottom:6px">📋 Copied from the style — replace before posting</div>' : '') + '<label>How it sits</label><select data-p="mode"><option value="bg"' + (p.mode === 'bg' ? ' selected' : '') + '>Full background (behind the text)</option><option value="top"' + (p.mode === 'top' ? ' selected' : '') + '>Photo box at the top</option><option value="bottom"' + (p.mode === 'bottom' ? ' selected' : '') + '>Photo box at the bottom</option></select></div></div>' +
           '<div class="f2" style="margin-top:6px">' + sld('fade', 'Transparency', 0, 90, Math.round((p.fade || 0) * 100), '%') + (p.mode === 'bg' ? '<div></div>' : sld('size', 'Photo box size', 20, 60, Math.round((p.size || 0.3) * 100), '%')) + '</div>' +
+          '<div style="margin:2px 0 8px"><label>Colour behind the photo <span class="muted" style="font-weight:400">— shows through when it’s see-through</span></label><div class="row" style="gap:6px;flex-wrap:wrap;align-items:center;margin-top:4px"><button class="chip" data-pund="" aria-pressed="' + !p.under + '">Design’s own</button>' + PCOL.map(function (c) { return '<button class="chip" data-pund="' + c[0] + '" aria-pressed="' + (String(p.under || '').toUpperCase() === c[0]) + '"><i class="lsw" style="background:' + c[0] + ';box-shadow:inset 0 0 0 1px #ccc"></i>' + c[1] + '</button>'; }).join('') + '<label class="sccol" style="margin:0"><input type="color" data-pundx value="' + (p.under || '#FFFFFF') + '"><span>Other colour</span></label></div></div>' +
           '<div class="f2">' + sld('z', 'Zoom', 100, 250, Math.round((p.z || 1) * 100), '%') + sld('fx', 'Left / right', 0, 100, Math.round((p.fx == null ? 0.5 : p.fx) * 100), '') + '</div>' +
           '<div class="f2">' + sld('fy', 'Up / down', 0, 100, Math.round((p.fy == null ? 0.5 : p.fy) * 100), '') + '<div></div></div>' +
           '<div class="row" style="gap:6px;flex-wrap:wrap;margin-top:6px"><button class="btn ghost sm" data-pall="set">📋 These settings on all slides</button><button class="btn ghost sm" data-pall="pic">📋 This picture on all slides</button><button class="btn ghost sm" data-pdel style="color:#B42318">✕ Remove picture</button></div>' : '<div class="muted" style="font-size:12.5px;margin:6px 0">Add a photo behind the text (faded) or in a box at the top or bottom.</div>') +
@@ -1831,6 +1834,8 @@
         car.slides.forEach(function (s2, k) { if (k === i) return; if (b.dataset.pall === 'pic') { s2.pic = JSON.parse(JSON.stringify(src)); n++; } else if (s2.pic && s2.pic.img) { s2.pic = Object.assign({}, JSON.parse(JSON.stringify(src)), { img: s2.pic.img }); n++; } });
         mark(); paintSlides(); setSel(i); paintThumbs(); X.toast(n ? (b.dataset.pall === 'pic' ? '📋 This picture is now on all ' + car.slides.length + ' slides' : '📋 Settings copied to ' + n + ' slide' + (n === 1 ? '' : 's') + ' with a picture') : 'No other slides have a picture yet — use “This picture on all slides”');
       }; });
+      Array.prototype.forEach.call(el.querySelectorAll('[data-pund]'), function (b) { b.onclick = function () { var p = car.slides[i].pic; if (!p) return; if (b.dataset.pund) p.under = b.dataset.pund; else delete p.under; if (p.under && !(p.fade > 0)) { p.fade = 0.5; X.toast('Made the photo 50% see-through so the colour shows'); } openPic[i] = true; mark(); paintSlides(); setSel(i); paintThumbs(); }; });
+      if (el.querySelector('[data-pundx]')) { var ux = el.querySelector('[data-pundx]'); ux.oninput = function () { var p = car.slides[i].pic; if (!p) return; p.under = this.value.toUpperCase(); mark(); paint(); paintThumbs(); }; ux.onchange = function () { openPic[i] = true; paintSlides(); setSel(i); }; }
       if (el.querySelector('[data-pdel]')) el.querySelector('[data-pdel]').onclick = function () { delete car.slides[i].pic; mark(); paintSlides(); setSel(i); paintThumbs(); };
     }
     picWaiters.length = 0; picWaiters.push(function () { paint(); paintThumbs(); });
