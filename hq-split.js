@@ -586,8 +586,18 @@
         var tm = /(\d{1,2}(?::\d{2})?)\s*(am|pm)/i.exec(b.head), body = txt(b.lines), first = (/^TEXT:\s*(.+)$/im.exec(body) || [])[1] || b.head;
         cards.push(pc(first, 'story', detectTopic(body), body, 'Instagram Stories', tm ? { planDate: day, planTime: t24(tm[1], tm[2]), notes: '⏰ ' + tm[1] + ' ' + tm[2].toUpperCase() + ' Story', keepLead: true } : { keepLead: true }));
       });
-      else if (/EVENTBRITE/.test(U)) { var ev = txt(L); if (ev) cards.push(pc('Events to check — Eventbrite searches', 'post', 'event', ev, N, { selected: false, isNote: true, keepLead: true })); }
-      else if (/NEWS WATCH/.test(U)) { var nw = txt(L); if (nw) cards.push(pc('UK news to verify', 'post', 'uk-info', nw, N, { selected: false, isNote: true, keepLead: true })); }
+      else if (/EVENTBRITE/.test(U)) {   // one card per event search; the suggested hook + CTA go on each
+        var evB = blocksBy(L, /^\d{1,2}\.\s+\S/), last = evB.length ? evB[evB.length - 1] : null, shared = '';
+        if (last) { var k = last.lines.findIndex(function (l) { return /^suggested hook/i.test(plain(l)); }); if (k >= 0) { shared = txt(last.lines.slice(k)).replace(/^SUGGESTED HOOK:\s*/i, 'HOOK: '); last.lines = last.lines.slice(0, k); } }
+        evB.forEach(function (b) {
+          var link = txt(b.lines);
+          cards.push(pc(b.head.replace(/^\d{1,2}\.\s+/, ''), 'post', 'event', [link, shared].filter(Boolean).join('\n\n'), N, { selected: false, keepLead: true, notes: '🎟️ An Eventbrite search, not a confirmed event — check the dates, venue, organiser and booking details before posting.' }));
+        });
+      }
+      else if (/NEWS WATCH/.test(U)) blocksBy(L, /^\d{1,2}\.\s+\S/).forEach(function (b) {   // one card per news topic
+        var src = [], lines2 = b.lines.map(function (l) { return plain(l); }).filter(function (t) { if (/^source\s*:/i.test(t)) { src.push(t.replace(/^source\s*:\s*/i, '')); return false; } return !SEP.test(t); });
+        cards.push(pc(b.head.replace(/^\d{1,2}\.\s+/, ''), 'post', 'uk-info', lines2.join('\n').trim(), N, { selected: false, keepLead: true, notes: '🚨 Check the latest official announcement before posting it as news.' + (src.length ? '\n\nSources:\n' + src.join('\n') : '') }));
+      });
       else if (/SERIES/.test(U)) { var se = txt(L), sn = (/^SERIES:\s*(.+)$/im.exec(se) || [])[1]; if (se) cards.push(withFoot(pc('Series: ' + (sn || N), mapType((/^FORMAT:\s*(.+)$/im.exec(se) || [])[1]) || 'reel', 'uk-info', se, N, { selected: false, keepLead: true }))); }
     });
     // ⭐ Today's Top 3: tick the matching idea and put it on today's Calendar
