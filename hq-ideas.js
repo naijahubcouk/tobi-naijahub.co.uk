@@ -71,7 +71,7 @@
     if (searching()) return results(DAYS.map(function (k) { return { k: k, l: (W.days[k] || []).filter(function (it) { return hit(it.format, [it.title, it.hook, it.caption, it.slides, it.series, it.why]); }) }; }), card);
     var d = W.cfg.days[day] || { theme: '', series: [] }, list = W.days[day] || [];
     return '<div class="idtabs">' + DAYS.map(function (k) { var n = (W.days[k] || []).length, kn = (W.days[k] || []).filter(function (i) { return i.state === 'kept'; }).length; return '<button data-day="' + k + '" class="' + (k === day ? 'on' : '') + '">' + DN[k].slice(0, 3) + (k === todayKey() ? '<small>today</small>' : '') + badge(W.days[k] || [], kn ? kn + '✓' : n) + '</button>'; }).join('') + '</div>' +
-      '<div class="idday"><div><b style="font-size:17px">' + DN[day] + ' — ' + esc(d.theme) + '</b><div class="muted" style="font-size:12.5px;margin-top:3px">' + esc(d.series.join(' · ')) + '</div></div>' +
+      '<div class="idday"><div style="flex:1"><div class="row" style="justify-content:space-between;align-items:flex-start;gap:8px"><b style="font-size:17px">' + DN[day] + ' — ' + esc(d.theme) + '</b><button class="btn ghost sm" data-dayedit="' + day + '" title="Edit ' + DN[day] + '’s theme and series">✏️ Edit</button></div><div class="muted" style="font-size:12.5px;margin-top:3px">' + esc(d.series.join(' · ')) + '</div></div>' +
       '<button class="btn ' + (list.length ? 'ghost' : 'primary') + '" id="idMake">' + (list.length ? '↻ New ideas for ' + DN[day] : '✨ Make ideas for ' + DN[day]) + '</button></div>' +
       (list.length ? (function () { var pl = pinFirst(list), np = list.filter(function (i) { return i.pin; }).length; return pl.map(function (it, ix) { return (np && ix === 0 ? pinHead(np) : '') + (np && ix === np ? '<div class="bser">Everything else <span class="muted">· ' + (list.length - np) + '</span></div>' : '') + card(it); }).join(''); })() : '<div class="card" style="text-align:center;padding:26px"><div style="font-size:34px">💡</div><b>No ideas for ' + DN[day] + ' yet</b><p class="muted" style="margin:4px 0 0">Tap “Make ideas” — you’ll get ' + (W.cfg.perDay ? W.cfg.perDay + ', each from a different series' : 'one strong idea for each of ' + DN[day] + '’s ' + d.series.length + ' series') + '.</p></div>') +
       (list.length ? '<p class="muted" style="font-size:12.5px;margin-top:6px">↻ New ideas keeps the ones you’ve kept or 📌 pinned and replaces the rest.</p>' : '');
@@ -163,6 +163,7 @@
     return '<div class="row" style="justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px"><b style="font-size:15px">Monday to Sunday</b>' + right + '</div>';
   }
   function bindCommon() {
+    $$('[data-dayedit]').forEach(function (b) { b.onclick = function () { dayEdit(b.dataset.dayedit); }; });
     bindSearch();
     $$('[data-day]').forEach(function (b) { b.onclick = function () { day = b.dataset.day; draw(); }; });
     $$('[data-mode]').forEach(function (b) { b.onclick = async function () { MODE = b.dataset.mode; try { localStorage.setItem('hq-ideas-mode', MODE); } catch (e) {} if (MODE === 'board' && !B) { try { B = await X.api('ideas-board', { week: week }); } catch (e) { X.toast(e.message); } } draw(); }; });
@@ -190,7 +191,7 @@
     var placedN = DAYS.reduce(function (a, k) { return a + (b.days[k] || []).length; }, 0) + b.none.length;
     if (searching()) { var f = function (k) { return hit(k.type, [k.title, k.script, k.caption, k.series]); }; return results(DAYS.map(function (k) { return { k: k, l: (b.days[k] || []).filter(f) }; }).concat([{ k: 'none', l: b.none.filter(f) }]), bcard); }
     var h = '<div class="idtabs">' + DAYS.map(function (k) { var n = (b.days[k] || []).length; return '<button data-day="' + k + '" class="' + (k === day ? 'on' : '') + '">' + DN[k].slice(0, 3) + (k === todayKey() ? '<small>today</small>' : '') + badge(b.days[k] || [], n) + '</button>'; }).join('') + '</div>' +
-      '<div class="idday"><div><b style="font-size:17px">' + DN[day] + ' — ' + esc(d.theme) + '</b><div class="muted" style="font-size:12.5px;margin-top:3px">' + esc(d.series.join(' · ')) + '</div><div class="muted" style="font-size:12.5px;margin-top:3px;font-weight:700">' + list.length + ' card' + (list.length === 1 ? '' : 's') + ' from your Board</div></div></div>';
+      '<div class="idday"><div style="flex:1"><div class="row" style="justify-content:space-between;align-items:flex-start;gap:8px"><b style="font-size:17px">' + DN[day] + ' — ' + esc(d.theme) + '</b><button class="btn ghost sm" data-dayedit="' + day + '" title="Edit ' + DN[day] + '’s theme and series">✏️ Edit</button></div><div class="muted" style="font-size:12.5px;margin-top:3px">' + esc(d.series.join(' · ')) + '</div><div class="muted" style="font-size:12.5px;margin-top:3px;font-weight:700">' + list.length + ' card' + (list.length === 1 ? '' : 's') + ' from your Board</div></div></div>';
     if (!placedN) h += '<div class="card" style="text-align:center;padding:26px"><div style="font-size:34px">📥</div><b>' + (b.total ? b.total + ' cards on your Board to arrange' : 'Nothing on your Board for this week yet') + '</b><p class="muted" style="margin:4px 0 0">' + (b.total ? 'Tap “Arrange my Board” — each card is placed under the day and series it fits best.' : 'Paste ideas from ChatGPT or add cards to the Board first.') + '</p></div>';
     else if (!list.length) h += '<div class="card" style="text-align:center;padding:22px"><b>No Board cards fit ' + DN[day] + ' yet</b><p class="muted" style="margin:4px 0 0">Move one here from another day, or switch to ✨ AI ideas for fresh ones.</p></div>';
     else {
@@ -249,6 +250,30 @@
     busy = false; if (days.length === 1) day = days[0]; draw();
   }
 
+  // ✏️ one day's theme and series: reword, reorder (↑ ↓), delete or add
+  function dayEdit(k) {
+    var c = W.cfg, items = (c.days[k].series || []).slice();
+    var s = X.sheet('<h2>✏️ ' + DN[k] + '</h2><label style="font-weight:800">Theme</label><input id="deT" value="' + esc(c.days[k].theme) + '" style="width:100%;margin:4px 0 12px" placeholder="e.g. Weekend">' +
+      '<label style="font-weight:800">Series <span class="muted" style="font-weight:500">· ideas and Board cards are grouped under these</span></label><div id="deL" style="margin-top:6px"></div><button class="btn ghost sm" id="deA">＋ Add a series</button>' +
+      '<div class="row" style="justify-content:flex-end;gap:8px;margin-top:14px"><button class="btn ghost" id="deX">Cancel</button><button class="btn primary" id="deS">Save</button></div>');
+    var paint = function () {
+      $('#deL', s).innerHTML = items.map(function (t, i) { return '<div class="row" style="gap:6px;margin-bottom:6px;align-items:center;flex-wrap:nowrap"><input data-di="' + i + '" value="' + esc(t) + '" style="flex:1;min-width:0"><button class="btn ghost sm" data-du="' + i + '"' + (i ? '' : ' disabled') + ' title="Move up">↑</button><button class="btn ghost sm" data-dd="' + i + '"' + (i < items.length - 1 ? '' : ' disabled') + ' title="Move down">↓</button><button class="btn ghost sm" data-dx="' + i + '" title="Delete">🗑</button></div>'; }).join('') || '<p class="muted">No series yet — add one.</p>';
+      $$('[data-di]', s).forEach(function (x) { x.oninput = function () { items[+x.dataset.di] = x.value; }; });
+      $$('[data-du]', s).forEach(function (b) { b.onclick = function () { var i = +b.dataset.du, t = items[i]; items[i] = items[i - 1]; items[i - 1] = t; paint(); }; });
+      $$('[data-dd]', s).forEach(function (b) { b.onclick = function () { var i = +b.dataset.dd, t = items[i]; items[i] = items[i + 1]; items[i + 1] = t; paint(); }; });
+      $$('[data-dx]', s).forEach(function (b) { b.onclick = function () { items.splice(+b.dataset.dx, 1); paint(); }; });
+    };
+    paint();
+    $('#deA', s).onclick = function () { items.push(''); paint(); var l = $$('[data-di]', s); if (l.length) l[l.length - 1].focus(); };
+    $('#deX', s).onclick = function () { s.remove(); };
+    $('#deS', s).onclick = async function () {
+      var cfg = { perDay: c.perDay || 0, news: c.news || '', days: {} };
+      DAYS.forEach(function (d) { cfg.days[d] = { theme: c.days[d].theme, series: c.days[d].series.slice() }; });
+      cfg.days[k] = { theme: $('#deT', s).value, series: items.map(function (t) { return t.trim(); }).filter(Boolean) };
+      this.disabled = true;
+      try { W = await X.api('ideas-cfg', { week: week, cfg: cfg }); s.remove(); X.toast('✏️ ' + DN[k] + ' saved'); draw(); } catch (e) { this.disabled = false; X.toast(e.message); }
+    };
+  }
   function themes() {
     var c = W.cfg;
     var s = X.sheet('<h2>⚙️ Your weekly themes</h2><p class="muted" style="margin:4px 0 12px">One series per line. Each day, ideas come from a few different series, taking turns so all of them get used. Ones starting with ✨ were added as suggestions — delete any you don’t want. The last one each day promotes Auntie Tobi itself.</p>' +
