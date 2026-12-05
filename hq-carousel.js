@@ -46,7 +46,7 @@
       if (tk.w.indexOf('\n') >= 0) {
         while (line.length && line[line.length - 1].sp) line.pop();
         lines.push(line); line = []; lw = 0;
-        if (tk.w.split('\n').length > 2) { var gap = []; gap.gap = true; lines.push(gap); }   // an empty line = a half-line gap
+        var gap = []; gap.gap = true; lines.push(gap);   // every Enter = new line with a half-line gap
         return;
       }
       var w = ctx.measureText(tk.w).width;
@@ -58,7 +58,7 @@
     return lines.map(function (l) { while (l.length && l[l.length - 1].sp) l.pop(); return l; });
   }
   // how many line-heights the lines take (a gap is half a line)
-  function nl(lines) { return lines.reduce(function (n, l) { return n + (l.gap ? 0.5 : 1); }, 0); }
+  function nl(lines) { return lines.reduce(function (n, l) { return n + (l.gap ? 0.75 : 1); }, 0); }
   // Picks the biggest font size (down to min) where the text fits in maxLines.
   function fit(ctx, text, maxW, maxLines, size, min, weight) {
     for (var s = size; s >= min; s -= 4) { ctx.font = weight + ' ' + s + 'px ' + FONT; var l = wrap(ctx, text, maxW); if (nl(l) <= maxLines) return { size: s, lines: l }; }
@@ -71,7 +71,7 @@
     lines.forEach(function (line, li) {
       var lw = line.reduce(function (n, t) { return n + t.width; }, 0);
       var x = o.align === 'center' ? o.x - lw / 2 : o.x, y = o.y + off;
-      off += (line.gap ? 0.5 : 1) * o.lh;
+      off += (line.gap ? 0.75 : 1) * o.lh;
       line.forEach(function (tk) {
         if (used >= shown) return;
         var txt = tk.w; if (used + txt.length > shown) txt = txt.slice(0, shown - used);
@@ -549,7 +549,7 @@
         '<div class="row" style="gap:8px;align-items:center;flex-wrap:wrap"><b style="min-width:26px">' + (i + 1) + '</b><select data-f="layout" style="width:auto;flex:1;min-width:150px">' + opts + '</select>' +
         '<input data-f="emoji" value="' + esc(sl.emoji) + '" style="width:64px;text-align:center" placeholder="😀" maxlength="12">' +
         '<span class="cbtns"><button class="btn link" data-mv="-1" title="Move up">▲</button><button class="btn link" data-mv="1" title="Move down">▼</button><button class="btn link" data-dup title="Duplicate">⧉</button><button class="btn link" data-del title="Delete">🗑</button></span></div>' +
-        '<label>Title</label><input data-f="title" value="' + esc(sl.title) + '" maxlength="140">' +
+        '<label>Title</label><textarea data-f="title" rows="2" maxlength="140">' + esc(sl.title) + '</textarea>' +
         (showB ? '<label>' + (sl.layout === 'steps' ? 'Steps' : 'Points') + ' <span class="muted" style="font-weight:400">— one per line</span></label><textarea data-f="bullets" rows="4">' + esc((sl.bullets || []).join('\n')) + '</textarea>'
           : '<label>' + (sl.layout === 'cover' ? 'Small line under the title' : sl.layout === 'quote' ? 'Quote' : 'Text') + '</label><textarea data-f="text" rows="3">' + esc(sl.text) + '</textarea>') +
         (showS ? '<div class="f2"><div><label>Number</label><input data-f="stat.value" type="number" step="any" value="' + esc(sl.stat.value) + '"></div><div class="f2"><div><label>Before</label><input data-f="stat.prefix" value="' + esc(sl.stat.prefix) + '" placeholder="£"></div><div><label>After</label><input data-f="stat.suffix" value="' + esc(sl.stat.suffix) + '" placeholder="%"></div></div></div><label>What the number means</label><input data-f="stat.label" value="' + esc(sl.stat.label) + '">' : '') +

@@ -47,8 +47,8 @@
     };
   }
 
-  // tidy line breaks: no blank lines at the ends, and several blank lines in a row count as one gap
-  function paras(text) { return String(text || '').replace(/\r/g, '').replace(/^\s+|\s+$/g, '').replace(/\n[ \t]*(\n[ \t]*)+/g, '\n\n'); }
+  // tidy line breaks: every Enter starts a new sentence with a gap; several Enters still make one gap
+  function paras(text) { return String(text || '').replace(/\r/g, '').replace(/^\s+|\s+$/g, '').replace(/[ \t]*\n\s*/g, '\n\n'); }
   // ── heading text: **green** words, line breaks kept ──
   function richWords(text, greenLine) {
     text = paras(text);
@@ -95,7 +95,7 @@
   function layout(ctx, st, paras, maxW, size, greenLine) {
     var lines = [], tooWide = false;
     paras.forEach(function (words, pi) {
-      if (!words.length) { if (pi) lines.push({ words: [], w: 0, size: size, sp: 0, lh: size * st.lh * 0.5 }); return; }   // empty line = half-line gap
+      if (!words.length) { if (pi) lines.push({ words: [], w: 0, size: size, sp: 0, lh: size * st.lh * 0.75 }); return; }   // empty line = half-line gap
       var r = wrapPara(ctx, st, words, maxW, size);
       var shortGreen = greenLine && pi === paras.length - 1 && paras.length > 1 && words.length <= 4 && words.every(function (t) { return t.g; });
       if (shortGreen && r.lines.length > 1) {
@@ -143,10 +143,10 @@
   }
   function fitBody(ctx, text, maxW, maxH, weight, start) {
     var size = Math.round(start), min = Math.min(24, size), lines;
-    function n(ls) { return ls.reduce(function (a, l) { return a + (l ? 1 : 0.5); }, 0); }   // an empty line is a half-line gap
+    function n(ls) { return ls.reduce(function (a, l) { return a + (l ? 1 : 0.75); }, 0); }   // an empty line is a half-line gap
     for (; size >= min; size -= 2) { setB(ctx, size, weight); lines = wrapPlain(ctx, text, maxW); if (n(lines) * size * 1.42 <= maxH) break; }
     size = Math.max(size, min); setB(ctx, size, weight); lines = wrapPlain(ctx, text, maxW);
-    var ys = [], acc = 0; lines.forEach(function (l) { ys.push(acc); acc += (l ? 1 : 0.5) * size * 1.42; });
+    var ys = [], acc = 0; lines.forEach(function (l) { ys.push(acc); acc += (l ? 1 : 0.75) * size * 1.42; });
     return { size: size, lines: lines, ys: ys, lh: size * 1.42, h: acc, over: acc > maxH + 1, shrunk: size < start - 2 };
   }
 
@@ -285,14 +285,14 @@
     return lines;
   }
   // fit text into a box (shrinks until it fits); returns { size, lines, h }
-  function rtN(lines) { return lines.reduce(function (a, l) { return a + (l.gap ? 0.5 : 1); }, 0); }
+  function rtN(lines) { return lines.reduce(function (a, l) { return a + (l.gap ? 0.75 : 1); }, 0); }
   function rtFit(ctx, text, font, maxW, maxH, start, min, lh, caps) {
     var z = start, lines; for (; z > min; z -= 2) { ctx.font = font(z); lines = rtWrap(ctx, text, maxW, caps); if (rtN(lines) * z * lh <= maxH) break; }
     ctx.font = font(z); lines = rtWrap(ctx, text, maxW, caps); return { size: z, lines: lines, h: rtN(lines) * z * lh, lh: lh };
   }
   function rtDraw(ctx, f, font, x, y, maxW, align, ink, hl) {
     ctx.font = font(f.size); ctx.textAlign = 'left'; var sp = ctx.measureText(' ').width;
-    var off = 0; f.lines.forEach(function (ln) { var xx = align === 'center' ? x + (maxW - ln.w) / 2 : align === 'right' ? x + maxW - ln.w : x, base = y + off + f.size * 0.86; off += (ln.gap ? 0.5 : 1) * f.size * f.lh; ln.t.forEach(function (t, ti) { ctx.fillStyle = t.hl ? hl : ink; ctx.fillText(t.w, xx, base); xx += t.ww + (ln.t[ti + 1] && ln.t[ti + 1].join ? 0 : sp); }); });
+    var off = 0; f.lines.forEach(function (ln) { var xx = align === 'center' ? x + (maxW - ln.w) / 2 : align === 'right' ? x + maxW - ln.w : x, base = y + off + f.size * 0.86; off += (ln.gap ? 0.75 : 1) * f.size * f.lh; ln.t.forEach(function (t, ti) { ctx.fillStyle = t.hl ? hl : ink; ctx.fillText(t.w, xx, base); xx += t.ww + (ln.t[ti + 1] && ln.t[ti + 1].join ? 0 : sp); }); });
   }
   function pill(ctx, text, x, y, font, bg, ink, padX, h) { ctx.font = font; var w = ctx.measureText(text).width + padX * 2; ctx.fillStyle = bg; rrect(ctx, x, y, w, h, h / 2); ctx.fill(); ctx.fillStyle = ink; ctx.textAlign = 'left'; ctx.fillText(text, x + padX, y + h * 0.68); return w; }
   function itemLines(t) { return String(t || '').split('\n').map(function (x) { return x.replace(/^\s*([-•*✓✔️]|\d+[.)])\s*/, '').trim(); }).filter(Boolean).slice(0, 8); }

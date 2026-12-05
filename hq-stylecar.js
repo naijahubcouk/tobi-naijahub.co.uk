@@ -45,8 +45,8 @@
   // ── text: **highlighted** words, wrapped to a width ──
   function tokens(text, caps) {
     var out = [];
-    // Enter = new line; an empty line = a half-line gap (several in a row count as one)
-    String(text || '').replace(/\r/g, '').replace(/^\s+|\s+$/g, '').replace(/\n[ \t]*(\n[ \t]*)+/g, '\n\n').split('\n').forEach(function (para, pi) {
+    // every Enter = new line with a half-line gap (several in a row count as one)
+    String(text || '').replace(/\r/g, '').replace(/^\s+|\s+$/g, '').replace(/[ \t]*\n\s*/g, '\n\n').split('\n').forEach(function (para, pi) {
       if (pi) out.push({ br: true });
       if (!para.trim()) { out.push({ gap: true }); return; }
       para.split(/(\*\*[^*]+\*\*)/).forEach(function (p) {
@@ -67,7 +67,7 @@
       line.push({ w: t.w, hl: t.hl, ww: w }); lw += (line.length > 1 ? sp : 0) + w;
     });
     if (line.length) lines.push({ t: line, w: lw });
-    var u = 0; lines.forEach(function (ln) { ln.u = u; u += ln.gap ? 0.5 : 1; }); lines.U = u;   // u = position in line-heights
+    var u = 0; lines.forEach(function (ln) { ln.u = u; u += ln.gap ? 0.75 : 1; }); lines.U = u;   // u = position in line-heights
     return lines;
   }
   function rr(ctx, x, y, w, h, r) { r = Math.min(r, w / 2, h / 2); ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
