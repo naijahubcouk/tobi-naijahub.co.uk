@@ -291,7 +291,7 @@ async function stripeFor(id, d, b) {
 
 // ── 🏢 year-end pack (limited company) ──
 //   hq/books/<book>/co  { name, number, inc, yeMonth, trading, shares, sharesPaid, csDue, employees }
-const CO_DEFAULT = { name: 'STKJet Limited', number: '16709695', inc: '2025-09-10', yeMonth: 9, trading: '', shares: 1, sharesPaid: false, csDue: '2027-09-23', employees: 1 };
+const CO_DEFAULT = { name: 'STKJet Limited', number: '16709695', inc: '2025-09-10', yeMonth: 9, trading: '2026-07-01', shares: 1, sharesPaid: false, csDue: '2027-09-23', employees: 1 };
 const NOT_ALLOWED = new Set(['entertain', 'fines']);
 const addM = (d, n) => { const [y, m, dd] = d.split('-').map(Number), t = new Date(Date.UTC(y, m - 1 + n, 1)), last = new Date(Date.UTC(t.getUTCFullYear(), t.getUTCMonth() + 1, 0)).getUTCDate(); return new Date(Date.UTC(t.getUTCFullYear(), t.getUTCMonth(), Math.min(dd, last))).toISOString().slice(0, 10); };
 const addD = (d, n) => new Date(new Date(d + 'T12:00:00Z').getTime() + n * 864e5).toISOString().slice(0, 10);
@@ -357,9 +357,12 @@ async function yearEnd(idx, b) {
   const cash = lastBal ? lastBal.bal : cashCalc;
   // corporation tax for each return (19% small profits rate up to £50k; marginal relief above is left to the software)
   const cts = ctPeriods(p, c).map((q, k) => {
-    const its = items.filter(t => t.d >= q.start && t.d <= q.end), s2 = sums(its);
+    // costs paid before trading started count as spent on the first trading day (HMRC pre-trading expenses rule)
+    const from = k === 0 && p.first ? p.start : q.start;
+    const its = items.filter(t => t.d >= from && t.d <= q.end), s2 = sums(its);
+    const pre = from < q.start ? sums(items.filter(t => t.d >= from && t.d < q.start)).costs : 0;
     const adj = s2.profit + s2.notAllowed, bf = k === 0 ? lossBf : 0;
-    return { start: q.start, end: q.end, turnover: s2.turnover, otherIn: s2.otherIn, costs: s2.costs, notAllowed: s2.notAllowed, equipment: s2.equipment, profit: s2.profit, adjusted: adj, lossBf: bf,
+    return { start: q.start, end: q.end, turnover: s2.turnover, otherIn: s2.otherIn, costs: s2.costs, notAllowed: s2.notAllowed, equipment: s2.equipment, profit: s2.profit, pre, adjusted: adj, lossBf: bf,
       taxable: Math.max(0, adj - bf), lossCf: Math.max(0, bf - Math.max(0, adj)) + Math.max(0, -adj), tax: Math.round(Math.max(0, adj - bf) * 0.19),
       fileBy: addD(addM(q.end, 12), 0), payBy: addD(addM(q.end, 9), 1) };
   });

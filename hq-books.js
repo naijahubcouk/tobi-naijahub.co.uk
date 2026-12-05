@@ -345,13 +345,15 @@
     // CT600
     R.ct.forEach(function (q, k) {
       h += '<div class="ye-h">🏛️ Corporation tax return' + (R.ct.length > 1 ? ' ' + (k + 1) + ' of ' + R.ct.length : '') + ' · ' + ld(q.start) + ' – ' + ld(q.end) + '</div><div class="card"><table class="ye-t">' +
-        row('Turnover', gbpR(q.turnover)) + (q.otherIn ? row('Other income', gbpR(q.otherIn)) : '') + row('Costs', gbpR(-q.costs)) + row(q.profit >= 0 ? 'Profit in the accounts' : 'Loss in the accounts', gbpR(q.profit)) +
+        row('Turnover', gbpR(q.turnover)) + (q.otherIn ? row('Other income', gbpR(q.otherIn)) : '') + row('Costs', gbpR(-q.costs), q.pre ? 'Includes ' + gbpR(q.pre) + ' paid before trading started — HMRC counts it as spent on the first trading day' : '') + row(q.profit >= 0 ? 'Profit in the accounts' : 'Loss in the accounts', gbpR(q.profit)) +
         row('Add back: costs HMRC doesn’t allow', gbpR(q.notAllowed), 'Client entertaining and fines') + (q.equipment ? row('Equipment (Annual Investment Allowance)', gbpR(q.equipment), 'Already counted in costs — claim it as AIA in the software') : '') +
         row('Trading profit (loss) for tax', gbpR(q.adjusted), '', true) + row('Losses brought forward', gbpR(q.lossBf)) + row('Taxable profit', gbpR(q.taxable)) +
         row('Corporation tax (estimate, 19%)', gbpR(q.tax), q.tax ? 'Pay by ' + ld(q.payBy) : 'Nothing to pay', true) + row('Loss carried forward', gbpR(q.lossCf), q.lossCf ? 'Reduces your tax in future years — make sure it’s on the return' : '') + '</table>' +
         '<p class="muted" style="font-size:12.5px;margin-top:8px">File by ' + ld(q.fileBy) + ' using HMRC-recognised software (e.g. a pay-per-file service). It asks for these figures and makes the computation for you.</p></div>';
     });
-    if (R.ct.length > 1) h += '<p class="muted" style="font-size:13px">Why two tax returns? Your first accounts cover more than 12 months, and a tax return can only cover 12. If the business started trading later than it was set up, add the date in ⚙️ Company details.</p>';
+    var c0 = R.company;
+    if (c0.trading && R.period.first && c0.trading > R.period.start) h += '<p class="muted" style="font-size:13px">The company was dormant until ' + ld(c0.trading) + ', so corporation tax starts then — one tax return from that date to the year end. Your accounts for Companies House still cover the whole period from ' + ld(R.period.start) + '. They can’t be dormant accounts, because the company traded during the year.</p>';
+    else if (R.ct.length > 1) h += '<p class="muted" style="font-size:13px">Why two tax returns? Your first accounts cover more than 12 months, and a tax return can only cover 12. If the business started trading later than it was set up, add the date in ⚙️ Company details.</p>';
     h += '<div class="row" style="gap:8px;flex-wrap:wrap;margin-top:14px"><button class="btn primary" id="yeX">📤 Download year-end pack</button><button class="btn ghost" id="yeR">📎 Download all receipts</button></div>';
     h += '<p class="muted" style="font-size:12px;margin-top:16px">I’m not an accountant: these figures come from how your payments are sorted. Check them before you file, and get help if something doesn’t look right.</p></div>';
     $('#view').innerHTML = h; bindModes();
