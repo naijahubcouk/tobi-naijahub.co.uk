@@ -192,6 +192,7 @@ async function undoImport(imp, b) {
   await cas(K(b, 'meta'), x => { x.imports = (x.imports || []).filter(i => i.id !== imp); return x; });
   return { gone };
 }
+function gbp(p) { const v = Math.abs(p) / 100; return (p < 0 ? '−' : '') + '£' + v.toLocaleString('en-GB', { minimumFractionDigits: v % 1 ? 2 : 0, maximumFractionDigits: 2 }); }
 function nextMonth(m) { let [y, mm] = m.split('-').map(Number); mm++; if (mm > 12) { mm = 1; y++; } return `${y}-${String(mm).padStart(2, '0')}`; }
 
 // ask the AI again for the ones still to sort (a batch per call)
@@ -377,11 +378,36 @@ async function yearEnd(idx, b) {
   const reserves = reservesOpen + S.profit - S.dividends - ctDue;
   const shareCap = Math.round(c.shares * 100);
   const accountsDue = p.first ? addM(c.inc, 21) : addM(p.end, 9);
+  // 🔍 why the balance sheet doesn't add up — split the difference into causes the owner can fix
+  const checkV = netAssets - (shareCap + reserves), why = [];
+  if (Math.abs(checkV) >= 100) {
+    const all = (i > 0 ? await between(c.inc, addD(p.start, -1), b) : []).concat(items), A = sums(all);
+    const withBal = all.filter(t => t.bal != null), first = withBal[0];
+    const open0 = lastBal && first ? first.bal - first.amt : 0;
+    const cashAll = A.turnover + A.otherIn - A.costs + A.dirIn - A.dirOut - A.dividends - A.tax + A.transfers + A.unsorted;
+    const stmt = lastBal ? cash - cashAll : 0;
+    if (Math.abs(open0) >= 100) why.push({ k: 'open', amt: open0, d: first.d, txt: 'Your first statement starts with ' + gbp(open0) + ' already in the account (on ' + new Date(first.d + 'T12:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }) + '). That money came in before the statements you uploaded.', fix: 'Upload the earlier Zempler statements (from when the account opened). If it was your own money, it will sort as 💰 Money I put in.' });
+    const breaks = stmt - open0;
+    if (Math.abs(breaks) >= 100) {
+      const ms = [...new Set(all.map(t => t.d.slice(0, 7)))].sort(), gaps = [];
+      for (let m = ms[0]; m && m < ms[ms.length - 1]; m = nextMonth(m)) if (!ms.includes(m)) gaps.push(m);
+      const key = t => t.d + '|' + t.amt + '|' + (t.desc || '') + '|' + (t.bal == null ? '' : t.bal), seenK = {}, dup = [];
+      all.forEach(t => { const kk = key(t); if (seenK[kk]) dup.push(t); seenK[kk] = 1; });
+      why.push({ k: 'gap', amt: breaks, gaps, dups: dup.length, ty: taxYearOf((dup[0] || all[0]).d), txt: 'The bank balance and your payments differ by ' + gbp(breaks) + ' somewhere in the year.' + (gaps.length ? ' No payments at all in ' + gaps.join(', ') + ' — is a statement missing?' : '') + (dup.length ? ' ' + dup.length + ' payment' + (dup.length > 1 ? 's look' : ' looks') + ' uploaded twice.' : ''), fix: gaps.length ? 'Upload the statement for the missing month.' : dup.length ? 'Undo the duplicate upload in 📒 Payments.' : 'Check every month is uploaded once, start to end.' });
+    }
+    if (Math.abs(A.unsorted) >= 1) why.push({ k: 'sort', amt: A.unsorted, n: A.unsortedN, ty: taxYearOf((all.find(t => !CAT[t.cat]) || all[0]).d), txt: A.unsortedN + ' payment' + (A.unsortedN > 1 ? 's have' : ' has') + ' no category (' + gbp(A.unsorted) + ').', fix: 'Give them a category.' });
+    if (Math.abs(A.transfers) >= 1) why.push({ k: 'transfer', amt: A.transfers, ty: taxYearOf((all.find(t => t.cat === 'transfer') || all[0]).d), txt: '🔁 Transfers between my accounts add up to ' + gbp(A.transfers) + ' — money that went to or came from an account that isn’t in the books.', fix: 'If it was your own money going in or out, change them to 💰 Money I put in or 👛 Money I took out.' });
+    if (Math.abs(A.tax) >= 1) why.push({ k: 'tax', amt: -A.tax, txt: 'Tax payments of ' + gbp(A.tax) + ' are in the books but there’s no earlier tax bill for them to pay off.', fix: 'If it was corporation tax for this year, it is still fine — the software will take it off. Otherwise check the category.' });
+    if (unpaid !== shareCap) why.push({ k: 'share', amt: unpaid - shareCap, txt: 'Shares are marked as paid in ⚙️ Company details (' + gbp(shareCap) + ').', fix: 'If you never paid for your share(s), untick “paid”.' });
+    const left = checkV - why.reduce((n, w) => n + w.amt, 0);
+    if (Math.abs(left) >= 100) why.push({ k: 'other', amt: left, txt: gbp(left) + ' isn’t explained by the above.', fix: 'Look for a payment in the wrong category (money in sorted as a cost, or the other way round).' });
+  }
   return {
     company: c, periods: ps.map((q, k) => ({ k, start: q.start, end: q.end })), idx: i, period: p, accountsDue,
     sums: { turnover: S.turnover, otherIn: S.otherIn, costs: S.costs, notAllowed: S.notAllowed, equipment: S.equipment, salary: S.salary, profit: S.profit, dividends: S.dividends, unsortedN: S.unsortedN, unsorted: S.unsorted, by: S.by, n: items.length, first: items[0] ? items[0].d : '', last: items.length ? items[items.length - 1].d : '' },
     loan: { open: dlOpen, in: S.dirIn, out: S.dirOut, close: dl },
     ct: cts, ctDue,
+    why,
     micro: { calledUpUnpaid: unpaid, fixedAssets: 0, currentAssets: curAssets, prepayments: 0, creditorsWithin: creditors, netCurrent: netCur, totalLessCurrent: unpaid + netCur, creditorsAfter: 0, provisions: 0, accruals: 0, netAssets, capitalReserves: netAssets, shareCapital: shareCap, reserves, cash, cashCalc, cashFromStatement: !!lastBal, employees: c.employees, check: netAssets - (shareCap + reserves) },
     deadlines: [
       { k: 'cs', name: 'Confirmation statement (£50, Companies House)', due: c.csDue, link: 'https://www.gov.uk/file-your-confirmation-statement-with-companies-house' },

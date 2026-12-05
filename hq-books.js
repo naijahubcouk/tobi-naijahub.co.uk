@@ -341,7 +341,7 @@
       row('H. Creditors: due after more than one year', gbpR(0)) + row('I. Provisions for liabilities', gbpR(0)) + row('J. Accruals and deferred income', gbpR(0)) +
       row('K. Net assets (liabilities)', gbpR(M.netAssets), 'G − H − I − J', true) + row('L. Capital and reserves', gbpR(M.capitalReserves), 'Share capital ' + gbpR(M.shareCapital) + ' + profit and loss reserve ' + gbpR(M.reserves), true) +
       row('Average number of employees', String(M.employees), 'Directors count — usually 1 for a company run by you alone') + '</table>' +
-      (Math.abs(M.check) > 100 ? '<p class="err" style="margin-top:10px">⚠️ The balance sheet is ' + gbpR(M.check) + ' out. Usually a payment is unsorted or a statement is missing — check 📒 Payments.</p>' : '<p class="muted" style="font-size:13px;margin-top:8px">✓ The balance sheet adds up.</p>') + '</div>';
+      (Math.abs(M.check) > 100 ? '<p class="err" style="margin-top:10px">⚠️ The balance sheet is ' + gbpR(M.check) + ' out. Usually a payment is unsorted or a statement is missing — check 📒 Payments.</p>' + whyBox(R.why || []) : '<p class="muted" style="font-size:13px;margin-top:8px">✓ The balance sheet adds up.</p>') + '</div>';
     // CT600
     R.ct.forEach(function (q, k) {
       h += '<div class="ye-h">🏛️ Corporation tax return' + (R.ct.length > 1 ? ' ' + (k + 1) + ' of ' + R.ct.length : '') + ' · ' + ld(q.start) + ' – ' + ld(q.end) + '</div><div class="card"><table class="ye-t">' +
@@ -359,6 +359,8 @@
     $('#view').innerHTML = h; bindModes();
     $('#yeP').onchange = function () { YI = this.value; loadYe(); };
     $('#yeCo').onclick = coSheet; $('#yeX').onclick = yeCsv; $('#yeR').onclick = receiptsZip;
+    if ($('#yeCo2')) $('#yeCo2').onclick = coSheet;
+    $$('[data-yefix]').forEach(function (b) { b.onclick = function () { MODE = 'pay'; SHOW = b.dataset.yefix; Q = ''; MONTH = ''; if (b.dataset.ty) Y = +b.dataset.ty; view(); }; });
   }
   function coSheet() {
     var c = YE.company;
@@ -437,8 +439,20 @@
       $('#yeGo', el).onclick = function () { MODE = 'ye'; if (X.go) X.go('books'); else location.hash = 'books'; };
     } catch (e) { el.innerHTML = ''; }
   }
+  // 🔍 why the balance sheet doesn't add up — each cause, how much, and a button to the payments
+  function whyBox(why) {
+    if (!why.length) return '';
+    var btn = { sort: ['sort', '❓ Show unsorted payments'], transfer: ['c:transfer', '🔁 Show the transfers'], gap: ['all', '📒 Open Payments'], open: ['all', '📒 Open Payments'] };
+    return '<div class="ye-why"><b>🔍 Why it doesn’t add up</b>' + why.map(function (w) {
+      var b2 = btn[w.k];
+      return '<div class="ye-wrow"><div class="ye-wamt">' + gbpR(w.amt) + '</div><div style="flex:1;min-width:0"><div>' + esc(w.txt) + '</div><div class="muted" style="font-size:13px;margin-top:2px">👉 ' + esc(w.fix) + '</div>' +
+        (b2 ? '<button class="btn ghost sm" style="margin-top:6px" data-yefix="' + b2[0] + '"' + (w.ty ? ' data-ty="' + w.ty + '"' : '') + '>' + b2[1] + '</button>' : '') +
+        (w.k === 'share' ? '<button class="btn ghost sm" style="margin-top:6px" id="yeCo2">⚙️ Company details</button>' : '') + '</div></div>';
+    }).join('') + '<div class="muted" style="font-size:12.5px;margin-top:6px">Fix the biggest one first — the figures update as you sort.</div></div>';
+  }
   function yeCss() {
-    return '<style>.ye-h{font-weight:800;font-size:16px;margin:20px 0 8px;color:#0F1E36}.ye-due{display:flex;justify-content:space-between;gap:10px;align-items:center;background:#fff;border:1px solid #ECEDF1;border-radius:12px;padding:10px 12px;margin-bottom:6px}.ye-due.soon{border:2px solid #FFB81C;background:#FFFBF0}.ye-due.late{border:2px solid #F04438;background:#FFF5F4}' +
+    return '<style>.ye-why{margin-top:10px;background:#FFF8EC;border:1px solid #F3D9A4;border-radius:14px;padding:12px 14px}.ye-wrow{display:flex;gap:12px;padding:10px 0;border-top:1px solid #F1E3C4}.ye-wrow:first-of-type{border-top:0}.ye-wamt{font-weight:800;min-width:74px;white-space:nowrap}' +
+      '.ye-h{font-weight:800;font-size:16px;margin:20px 0 8px;color:#0F1E36}.ye-due{display:flex;justify-content:space-between;gap:10px;align-items:center;background:#fff;border:1px solid #ECEDF1;border-radius:12px;padding:10px 12px;margin-bottom:6px}.ye-due.soon{border:2px solid #FFB81C;background:#FFFBF0}.ye-due.late{border:2px solid #F04438;background:#FFF5F4}' +
       '.ye-pill{display:inline-block;font-size:12px;font-weight:800;padding:3px 9px;border-radius:20px;background:#EEF0F3;color:#0F1E36;white-space:nowrap}.ye-pill.soon{background:#FFB81C}.ye-pill.late{background:#F04438;color:#fff}' +
       '.ye-t{width:100%;border-collapse:collapse;font-size:14px}.ye-t td{padding:8px 4px;border-bottom:1px solid #ECEDF1;vertical-align:top}.ye-t td:last-child{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums;font-weight:700}.ye-t tr.tot td{font-weight:800;border-bottom:2px solid #0F1E36}.ye-tbox{border:1.5px solid #F2D58A;background:#FFFBF0;border-radius:14px;padding:12px 14px;margin-bottom:14px}.ye-tbox .ye-due{margin-top:8px}</style>';
   }
