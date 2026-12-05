@@ -291,7 +291,7 @@ async function stripeFor(id, d, b) {
 
 // ── 🏢 year-end pack (limited company) ──
 //   hq/books/<book>/co  { name, number, inc, yeMonth, trading, shares, sharesPaid, csDue, employees }
-const CO_DEFAULT = { name: 'STKJet Limited', number: '16709695', inc: '2025-09-10', yeMonth: 9, trading: '', shares: 1, sharesPaid: false, csDue: '2026-09-23', employees: 1 };
+const CO_DEFAULT = { name: 'STKJet Limited', number: '16709695', inc: '2025-09-10', yeMonth: 9, trading: '', shares: 1, sharesPaid: false, csDue: '2027-09-23', employees: 1 };
 const NOT_ALLOWED = new Set(['entertain', 'fines']);
 const addM = (d, n) => { const [y, m, dd] = d.split('-').map(Number), t = new Date(Date.UTC(y, m - 1 + n, 1)), last = new Date(Date.UTC(t.getUTCFullYear(), t.getUTCMonth() + 1, 0)).getUTCDate(); return new Date(Date.UTC(t.getUTCFullYear(), t.getUTCMonth(), Math.min(dd, last))).toISOString().slice(0, 10); };
 const addD = (d, n) => new Date(new Date(d + 'T12:00:00Z').getTime() + n * 864e5).toISOString().slice(0, 10);
