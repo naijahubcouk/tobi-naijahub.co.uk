@@ -933,12 +933,12 @@
     ctx.restore();
   }
   // ── 🏁 Auntie Tobi last slide: 3 designs (green follow card, profile card, bold split), every line editable ──
-  var AE = { design: 'green', face: true, heading: 'NIGERIAN LIVING IN THE UK? 👀', body: 'Don’t lose us! Tap **FOLLOW**', aeName: 'Auntie Tobi 💚', aeBtn: 'Follow', aeHandle: '@auntietobi_uk 💚',
+  var AE = { design: 'green', face: true, heading: 'NIGERIAN LIVING IN THE UK? 👀', body: 'Don’t lose us! Tap **FOLLOW**', aeName: 'Auntie Tobi 💚', aeBtn: 'Follow', aeRow: true, aeHs: 100, aeHandle: '@auntietobi_uk 💚',
     aeTopics: 'UK Updates • Opportunities • Businesses • Events', aeActs: '📌 SAVE • 📤 SHARE • 💬 CONNECT', aeApp: '📲 Auntie Tobi App — LINK IN BIO', aeC1: '#057A44', aeC2: '#F2B632', aeC3: '#FBF6EC' };
   var AE_DESIGNS = [['green', '1 · Green follow card'], ['profile', '2 · Profile card'], ['split', '3 · Bold split']];
   function aeSlide() { var o = { kind: 'atend', align: 'center' }; Object.keys(AE).forEach(function (k) { o[k] = AE[k]; }); return o; }
   function aeFill(sl) { Object.keys(AE).forEach(function (k) { if (sl[k] == null || (k !== 'face' && sl[k] === '' && /^(heading|body)$/.test(k))) sl[k] = AE[k]; }); return sl; }
-  function aeOf(sl) { var o = {}; Object.keys(AE).forEach(function (k) { o[k] = sl[k] == null ? AE[k] : sl[k]; }); if (o.face === 'false') o.face = false; return o; }
+  function aeOf(sl) { var o = {}; Object.keys(AE).forEach(function (k) { o[k] = sl[k] == null ? AE[k] : sl[k]; }); if (o.face === 'false') o.face = false; if (o.aeRow === 'false') o.aeRow = false; o.hs = clamp((Number(o.aeHs) || 100) / 100, 0.4, 1.6); return o; }
   var AEF = {};
   function aeFace(sl) {   // Auntie Tobi's face, or the picture uploaded for this slide
     var src = sl.aeImg ? picSrc(sl.aeImg) : '/tobi-face-512.png', p = AEF[src];
@@ -1000,7 +1000,7 @@
     var c1 = d.aeC1, c2 = d.aeC2, ink = aeInk(c1), dark = aeMix(c1, '#000000', 0.35), barH = 150, MW = W - 180, y = 0, cx = W / 2;
     var parts = [], add = function (h, fn) { parts.push({ h: h, fn: fn }); };
     if (d.face) { var r = Math.round(115 * k); add(2 * r + 20 + 56 * k, function (yy) { aeCircle(ctx, sl, cx, yy + r + 10, r, c2, 10); }); }
-    var hf = rtFit(ctx, d.heading, aeF(900), MW, 360 * k, 92 * k, 40, 1.04, false); add(hf.h, function (yy) { aeText(ctx, hf, aeF(900), 90, yy, MW, 'center', ink, c2, aeInk(c2), 'box'); });
+    var hf = rtFit(ctx, d.heading, aeF(900), MW, 360 * k * d.hs, 92 * k * d.hs, Math.min(40, 92 * k * d.hs), 1.04, false); add(hf.h, function (yy) { aeText(ctx, hf, aeF(900), 90, yy, MW, 'center', ink, c2, aeInk(c2), 'box'); });
     if (d.body) { var bf = rtFit(ctx, d.body, aeF(800), MW, 240 * k, 64 * k, 30, 1.2, false); add(40 * k + bf.h, function (yy) { aeText(ctx, bf, aeF(800), 90, yy + 40 * k, MW, 'center', ink, c2, aeInk(c2), 'box'); }); }
     if (d.aeHandle) { var hz = aeOne(ctx, d.aeHandle, aeF(800), MW - 80, 44 * k, 22), ph = hz * 1.75; add(34 * k + ph, function (yy) { aePill(ctx, d.aeHandle, cx, yy + 34 * k, aeF(800), hz, ink, c1, hz * 0.9, ph); }); }
     var tops = aeItems(d.aeTopics); if (tops.length) { var tz = 33 * k; while (tz > 18 && aeDotsW(ctx, tops, aeF(600), tz) > MW) tz -= 1; add(58 * k + tz, function (yy) { aeDots(ctx, tops, cx, yy + 58 * k + tz / 2, aeF(600), tz, ink, c2); }); }
@@ -1019,19 +1019,19 @@
   function aeProfile(ctx, d, sl, k, draw2) {
     var c1 = d.aeC1, c2 = d.aeC2, bg = d.aeC3, ink = aeInk(bg), sub = aeMix(ink, bg, 0.3), MW = W - 160, x0 = 80, cx = W / 2, appH = d.aeApp ? 120 : 0;
     var parts = [], add = function (h, fn) { parts.push({ h: h, fn: fn }); };
-    var hf = rtFit(ctx, d.heading, aeF(900), MW, 330 * k, 88 * k, 40, 1.04, false); add(hf.h, function (yy) { aeText(ctx, hf, aeF(900), x0, yy, MW, 'center', ink, c1, c1, 'color'); });
+    var hf = rtFit(ctx, d.heading, aeF(900), MW, 330 * k * d.hs, 88 * k * d.hs, Math.min(40, 88 * k * d.hs), 1.04, false); add(hf.h, function (yy) { aeText(ctx, hf, aeF(900), x0, yy, MW, 'center', ink, c1, c1, 'color'); });
     // the profile card
-    var r = d.face ? Math.round(85 * k) : 0, nz = aeOne(ctx, d.aeName || ' ', aeF(800), MW - 100 - (r ? 2 * r + 34 : 0), 46 * k, 22), hz = aeOne(ctx, d.aeHandle || ' ', aeF(600), MW - 100 - (r ? 2 * r + 34 : 0), 34 * k, 18);
-    var rowH = Math.max(2 * r + 12, nz * 1.25 + hz * 1.3), btnH = 104 * k, bf = d.body ? rtFit(ctx, d.body, aeF(700), MW - 100, 150 * k, 40 * k, 22, 1.25, false) : null, cardH = 50 * k + rowH + 40 * k + btnH + (bf ? 26 * k + bf.h : 0) + 46 * k;
+    var row = d.aeRow !== false && !!(d.face || d.aeName || d.aeHandle), r = row && d.face ? Math.round(85 * k) : 0, nz = aeOne(ctx, d.aeName || ' ', aeF(800), MW - 100 - (r ? 2 * r + 34 : 0), 46 * k, 22), hz = aeOne(ctx, d.aeHandle || ' ', aeF(600), MW - 100 - (r ? 2 * r + 34 : 0), 34 * k, 18);
+    var rowH = row ? Math.max(2 * r + 12, (d.aeName ? nz * 1.25 : 0) + (d.aeHandle ? hz * 1.3 : 0)) : 0, rowGap = row ? 40 * k : 0, btnH = 104 * k, bf = d.body ? rtFit(ctx, d.body, aeF(700), MW - 100, 150 * k, 40 * k, 22, 1.25, false) : null, cardH = 50 * k + rowH + rowGap + btnH + (bf ? 26 * k + bf.h : 0) + 46 * k;
     add(50 * k + cardH, function (yy) {
       var top = yy + 50 * k; ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.10)'; ctx.shadowBlur = 50; ctx.shadowOffsetY = 18; ctx.fillStyle = '#FFFFFF'; rrect(ctx, x0, top, MW, cardH, 44); ctx.fill(); ctx.restore();
       var iy = top + 50 * k, tx = x0 + 50;
-      if (r) { aeCircle(ctx, sl, x0 + 50 + r + 6, iy + rowH / 2, r, c1, 6); tx = x0 + 50 + 2 * r + 12 + 34; }
+      if (row && r) { aeCircle(ctx, sl, x0 + 50 + r + 6, iy + rowH / 2, r, c1, 6); tx = x0 + 50 + 2 * r + 12 + 34; }
       var nameY = iy + rowH / 2 - (d.aeHandle ? hz * 0.55 : -nz * 0.35); ctx.textAlign = r ? 'left' : 'center'; var tX = r ? tx : cx;
-      if (d.aeName) { ctx.font = aeF(800)(nz); ctx.fillStyle = '#111111'; ctx.fillText(d.aeName, tX, nameY); }
-      if (d.aeHandle) { ctx.font = aeF(600)(hz); ctx.fillStyle = '#6B7178'; ctx.fillText(d.aeHandle, tX, nameY + hz * 1.35); }
+      if (row && d.aeName) { ctx.font = aeF(800)(nz); ctx.fillStyle = '#111111'; ctx.fillText(d.aeName, tX, nameY); }
+      if (row && d.aeHandle) { ctx.font = aeF(600)(hz); ctx.fillStyle = '#6B7178'; ctx.fillText(d.aeHandle, tX, nameY + hz * 1.35); }
       ctx.textAlign = 'left';
-      var by = iy + rowH + 40 * k; ctx.fillStyle = c1; rrect(ctx, x0 + 50, by, MW - 100, btnH, 26); ctx.fill();
+      var by = iy + rowH + rowGap; ctx.fillStyle = c1; rrect(ctx, x0 + 50, by, MW - 100, btnH, 26); ctx.fill();
       var btz = aeOne(ctx, d.aeBtn || ' ', aeF(800), MW - 160, 46 * k, 20); ctx.font = aeF(800)(btz); ctx.fillStyle = aeInk(c1); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; if (d.aeBtn) ctx.fillText(d.aeBtn, cx, by + btnH / 2 + 2); ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
       if (bf) aeText(ctx, bf, aeF(700), x0 + 50, by + btnH + 26 * k, MW - 100, 'center', '#33383F', c1, c1, 'color');
     });
@@ -1048,7 +1048,7 @@
   }
   function aeSplit(ctx, d, sl, k, draw2) {
     var c1 = d.aeC1, c2 = d.aeC2, ink = aeInk(c1), topH = 600, x0 = 80, MW = W - 160, barH = 130, r = d.face ? 110 : 0;
-    var hf = rtFit(ctx, d.heading, aeF(900), MW, topH * 0.82 - 150, 104, 40, 1.0, false);
+    var hf = rtFit(ctx, d.heading, aeF(900), MW, topH * 0.82 - 150, 104 * d.hs, Math.min(40, 104 * d.hs), 1.0, false);
     var parts = [], add = function (h, fn) { parts.push({ h: h, fn: fn }); };
     if (d.body) { var bf = rtFit(ctx, d.body, aeF(900), MW - (r ? 2 * r - 40 : 0), 260 * k, 76 * k, 30, 1.15, false); add(bf.h + 14, function (yy) { aeText(ctx, bf, aeF(900), x0, yy, MW - (r ? 2 * r - 40 : 0), 'left', ink, c2, c2, 'under'); }); }
     if (d.aeHandle) { var hz = aeOne(ctx, d.aeHandle, aeF(700), MW, 44 * k, 20); add(30 * k + hz * 1.2, function (yy) { ctx.font = aeF(700)(hz); ctx.fillStyle = aeMix(ink, c1, 0.2); ctx.fillText(d.aeHandle, x0, yy + 30 * k + hz); }); }
@@ -1369,7 +1369,9 @@
       return '<label>Design</label><div class="chipbar">' + AE_DESIGNS.map(function (o) { return '<button class="chip" data-aed="' + o[0] + '" aria-pressed="' + (d.design === o[0]) + '">' + o[1] + '</button>'; }).join('') + '</div>' +
         '<div class="row" style="gap:10px;align-items:center;flex-wrap:wrap;margin-top:8px"><label class="chk" style="margin:0"><input type="checkbox" data-aeface' + (d.face ? ' checked' : '') + '> 🖼️ Show profile picture</label>' +
           (d.face ? '<label class="btn ghost sm" style="margin:0;cursor:pointer">📷 ' + (sl.aeImg ? 'Change picture' : 'Use my own picture') + '<input type="file" accept="image/png,image/webp,image/jpeg" data-aeup hidden></label>' + (sl.aeImg ? '<button class="btn link" data-aedef>↺ Back to Auntie Tobi</button>' : '') : '') + '</div>' +
+        (d.design === 'profile' ? '<label class="chk" style="margin-top:6px"><input type="checkbox" data-aerow' + (d.aeRow !== false ? ' checked' : '') + '> 👤 Show the profile line (picture, name, handle)</label>' : '') +
         '<label>Headline <span class="muted" style="font-weight:400">— Enter for a gap, **stars** to highlight</span></label><textarea data-f="heading" rows="2" maxlength="240">' + esc(d.heading) + '</textarea>' +
+        '<label>Headline size <span class="muted" data-aehsv>' + Math.round(d.hs * 100) + '%</span></label><input type="range" data-f="aeHs" min="40" max="150" step="5" value="' + Math.round(d.hs * 100) + '">' +
         '<label>Follow line</label><textarea data-f="body" rows="2" maxlength="240">' + esc(d.body) + '</textarea>' +
         (d.design === 'profile' ? inp('aeName', 'Name on the profile card') + inp('aeBtn', 'Button text', 'Follow') : '') + inp('aeHandle', 'Handle', '@auntietobi_uk') +
         inp('aeTopics', 'Topics <span class="muted" style="font-weight:400">— separate with •</span>') + inp('aeActs', 'Buttons <span class="muted" style="font-weight:400">— separate with •</span>') + inp('aeApp', 'Bottom line (app link)') +
@@ -2025,6 +2027,8 @@
         var det = el.querySelector('.sopts'); det.addEventListener('toggle', function () { openOpts[i] = det.open; });
         bindPic(el, i); bindDeco(el, i);
         Array.prototype.forEach.call(el.querySelectorAll('[data-aed]'), function (b) { b.onclick = function () { aeFill(car.slides[i]).design = b.dataset.aed; mark(); paintSlides(); setSel(i); paintThumbs(); }; });
+        if (el.querySelector('[data-aerow]')) el.querySelector('[data-aerow]').onchange = function () { aeFill(car.slides[i]).aeRow = this.checked; mark(); paint(); paintThumbs(); };
+        if (el.querySelector('[data-f="aeHs"]')) el.querySelector('[data-f="aeHs"]').addEventListener('input', function () { var v = el.querySelector('[data-aehsv]'); if (v) v.textContent = this.value + '%'; });
         if (el.querySelector('[data-aeface]')) el.querySelector('[data-aeface]').onchange = function () { aeFill(car.slides[i]).face = this.checked; mark(); paintSlides(); setSel(i); paintThumbs(); };
         if (el.querySelector('[data-aedef]')) el.querySelector('[data-aedef]').onclick = function () { delete car.slides[i].aeImg; mark(); paintSlides(); setSel(i); paintThumbs(); };
         if (el.querySelector('[data-aecol]')) el.querySelector('[data-aecol]').onclick = function () { var s2 = car.slides[i]; s2.aeC1 = AE.aeC1; s2.aeC2 = AE.aeC2; s2.aeC3 = AE.aeC3; mark(); paintSlides(); setSel(i); paintThumbs(); };
