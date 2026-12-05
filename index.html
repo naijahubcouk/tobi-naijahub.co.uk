@@ -5037,6 +5037,8 @@ function showAboutTobi() {
 
 
 function showGroupAdvertising() {
+  // Dec 2026: one Group Advertising page — the website one (kept up to date), so the app never shows old prices
+  window.location.href = '/group-advertising'; return;
   window._currentPage = 'group-advertising';
   window.history.replaceState({}, '', '/group-advertising');
   const messages = document.getElementById('messages');
