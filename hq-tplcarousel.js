@@ -1000,8 +1000,8 @@
     var c1 = d.aeC1, c2 = d.aeC2, ink = aeInk(c1), dark = aeMix(c1, '#000000', 0.35), barH = 150, MW = W - 180, y = 0, cx = W / 2;
     var parts = [], add = function (h, fn) { parts.push({ h: h, fn: fn }); };
     if (d.face) { var r = Math.round(115 * k); add(2 * r + 20 + 56 * k, function (yy) { aeCircle(ctx, sl, cx, yy + r + 10, r, c2, 10); }); }
-    var hf = rtFit(ctx, d.heading, aeF(900), MW, 300 * k, 74 * k, 36, 1.04, false); add(hf.h, function (yy) { aeText(ctx, hf, aeF(900), 90, yy, MW, 'center', ink, c2, aeInk(c2), 'box'); });
-    if (d.body) { var bf = rtFit(ctx, d.body, aeF(800), MW, 240 * k, 64 * k, 30, 1.2, false); add(40 * k + bf.h, function (yy) { aeText(ctx, bf, aeF(800), 90, yy + 40 * k, MW, 'center', ink, c2, aeInk(c2), 'box'); }); }
+    var hf = rtFit(ctx, d.heading, aeF(900), MW, 300 * k * d.hs, 74 * k * d.hs, Math.min(36, 74 * k * d.hs), 1.04, false); add(hf.h, function (yy) { aeText(ctx, hf, aeF(900), 90, yy, MW, 'center', ink, c2, aeInk(c2), 'box'); });
+    if (d.body) { var bf = rtFit(ctx, d.body, aeF(800), MW, 240 * k * d.bs, 64 * k * d.bs, Math.min(30, 64 * k * d.bs), 1.2, false); add(40 * k + bf.h, function (yy) { aeText(ctx, bf, aeF(800), 90, yy + 40 * k, MW, 'center', ink, c2, aeInk(c2), 'box'); }); }
     if (d.aeHandle) { var hz = aeOne(ctx, d.aeHandle, aeF(800), MW - 80, 44 * k, 22), ph = hz * 1.75; add(34 * k + ph, function (yy) { aePill(ctx, d.aeHandle, cx, yy + 34 * k, aeF(800), hz, ink, c1, hz * 0.9, ph); }); }
     var tops = aeItems(d.aeTopics); if (tops.length) { var tz = 33 * k; while (tz > 18 && aeDotsW(ctx, tops, aeF(600), tz) > MW) tz -= 1; add(58 * k + tz, function (yy) { aeDots(ctx, tops, cx, yy + 58 * k + tz / 2, aeF(600), tz, ink, c2); }); }
     var acts = aeItems(d.aeActs); if (acts.length) { var az = aeRow(ctx, acts, aeF(800), MW, 34 * k, 16, 30 * k, 22 * k), ah = az * 2; add(40 * k + ah, function (yy) {
@@ -1019,10 +1019,10 @@
   function aeProfile(ctx, d, sl, k, draw2) {
     var c1 = d.aeC1, c2 = d.aeC2, bg = d.aeC3, ink = aeInk(bg), sub = aeMix(ink, bg, 0.3), MW = W - 160, x0 = 80, cx = W / 2, appH = d.aeApp ? 120 : 0;
     var parts = [], add = function (h, fn) { parts.push({ h: h, fn: fn }); };
-    var hf = rtFit(ctx, d.heading, aeF(900), MW, 280 * k, 70 * k, 36, 1.04, false); add(hf.h, function (yy) { aeText(ctx, hf, aeF(900), x0, yy, MW, 'center', ink, c1, c1, 'color'); });
+    var hf = rtFit(ctx, d.heading, aeF(900), MW, 280 * k * d.hs, 70 * k * d.hs, Math.min(36, 70 * k * d.hs), 1.04, false); add(hf.h, function (yy) { aeText(ctx, hf, aeF(900), x0, yy, MW, 'center', ink, c1, c1, 'color'); });
     // the profile card
     var r = d.face ? Math.round(85 * k) : 0, nz = aeOne(ctx, d.aeName || ' ', aeF(800), MW - 100 - (r ? 2 * r + 34 : 0), 46 * k, 22), hz = aeOne(ctx, d.aeHandle || ' ', aeF(600), MW - 100 - (r ? 2 * r + 34 : 0), 34 * k, 18);
-    var rowH = Math.max(2 * r + 12, nz * 1.25 + hz * 1.3), btnH = 104 * k, bf = d.body ? rtFit(ctx, d.body, aeF(700), MW - 100, 150 * k, 40 * k, 22, 1.25, false) : null, cardH = 50 * k + rowH + 40 * k + btnH + (bf ? 26 * k + bf.h : 0) + 46 * k;
+    var row = !!(r || d.aeName || d.aeHandle), rowH = row ? Math.max(2 * r + 12, (d.aeName ? nz * 1.25 : 0) + (d.aeHandle ? hz * 1.3 : 0)) : 0, rowGap = row ? 40 * k : 0, btnH = 104 * k, bf = d.body ? rtFit(ctx, d.body, aeF(700), MW - 100, 150 * k * d.bs, 40 * k * d.bs, Math.min(22, 40 * k * d.bs), 1.25, false) : null, cardH = 50 * k + rowH + rowGap + btnH + (bf ? 26 * k + bf.h : 0) + 46 * k;
     add(50 * k + cardH, function (yy) {
       var top = yy + 50 * k; ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.10)'; ctx.shadowBlur = 50; ctx.shadowOffsetY = 18; ctx.fillStyle = '#FFFFFF'; rrect(ctx, x0, top, MW, cardH, 44); ctx.fill(); ctx.restore();
       var iy = top + 50 * k, tx = x0 + 50;
@@ -1031,7 +1031,7 @@
       if (d.aeName) { ctx.font = aeF(800)(nz); ctx.fillStyle = '#111111'; ctx.fillText(d.aeName, tX, nameY); }
       if (d.aeHandle) { ctx.font = aeF(600)(hz); ctx.fillStyle = '#6B7178'; ctx.fillText(d.aeHandle, tX, nameY + hz * 1.35); }
       ctx.textAlign = 'left';
-      var by = iy + rowH + 40 * k; ctx.fillStyle = c1; rrect(ctx, x0 + 50, by, MW - 100, btnH, 26); ctx.fill();
+      var by = iy + rowH + rowGap; ctx.fillStyle = c1; rrect(ctx, x0 + 50, by, MW - 100, btnH, 26); ctx.fill();
       var btz = aeOne(ctx, d.aeBtn || ' ', aeF(800), MW - 160, 46 * k, 20); ctx.font = aeF(800)(btz); ctx.fillStyle = aeInk(c1); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; if (d.aeBtn) ctx.fillText(d.aeBtn, cx, by + btnH / 2 + 2); ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
       if (bf) aeText(ctx, bf, aeF(700), x0 + 50, by + btnH + 26 * k, MW - 100, 'center', '#33383F', c1, c1, 'color');
     });
@@ -1048,9 +1048,9 @@
   }
   function aeSplit(ctx, d, sl, k, draw2) {
     var c1 = d.aeC1, c2 = d.aeC2, ink = aeInk(c1), topH = 600, x0 = 80, MW = W - 160, barH = 130, r = d.face ? 110 : 0;
-    var hf = rtFit(ctx, d.heading, aeF(900), MW, topH * 0.82 - 150, 84, 36, 1.0, false);
+    var hf = rtFit(ctx, d.heading, aeF(900), MW, topH * 0.82 - 150, 84 * d.hs, Math.min(36, 84 * d.hs), 1.0, false);
     var parts = [], add = function (h, fn) { parts.push({ h: h, fn: fn }); };
-    if (d.body) { var bf = rtFit(ctx, d.body, aeF(900), MW - (r ? 2 * r - 40 : 0), 260 * k, 76 * k, 30, 1.15, false); add(bf.h + 14, function (yy) { aeText(ctx, bf, aeF(900), x0, yy, MW - (r ? 2 * r - 40 : 0), 'left', ink, c2, c2, 'under'); }); }
+    if (d.body) { var bf = rtFit(ctx, d.body, aeF(900), MW - (r ? 2 * r - 40 : 0), 260 * k * d.bs, 76 * k * d.bs, Math.min(30, 76 * k * d.bs), 1.15, false); add(bf.h + 14, function (yy) { aeText(ctx, bf, aeF(900), x0, yy, MW - (r ? 2 * r - 40 : 0), 'left', ink, c2, c2, 'under'); }); }
     if (d.aeHandle) { var hz = aeOne(ctx, d.aeHandle, aeF(700), MW, 44 * k, 20); add(30 * k + hz * 1.2, function (yy) { ctx.font = aeF(700)(hz); ctx.fillStyle = aeMix(ink, c1, 0.2); ctx.fillText(d.aeHandle, x0, yy + 30 * k + hz); }); }
     var tops = aeItems(d.aeTopics); if (tops.length) { var cols = tops.length > 1 ? 2 : 1, cw = (MW - 18 * (cols - 1)) / cols, rows = Math.ceil(tops.length / cols), tz = 36 * k;
       ctx.font = aeF(700)(tz); while (tz > 16 && tops.some(function (t) { ctx.font = aeF(700)(tz); return ctx.measureText(t).width > cw - 52; })) tz -= 1; var chH = tz * 2.1;
@@ -1066,7 +1066,7 @@
     var y = startY + Math.max(0, (room - total) / 3); parts.forEach(function (p) { p.fn(y); y += p.h; }); return true;
   }
   function drawAtEnd(ctx, car, i) {
-    var sl = car.slides[i], d = aeOf(sl), fn = d.design === 'profile' ? aeProfile : d.design === 'split' ? aeSplit : aeGreen, k = 1;
+    var sl = car.slides[i], d = aeOf(sl); d.hs = clamp(Number(sl.hs) || 1, 0.4, 1.6); d.bs = clamp(Number(sl.bs) || 1, 0.4, 1.6); var fn = d.design === 'profile' ? aeProfile : d.design === 'split' ? aeSplit : aeGreen, k = 1;
     ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, W, H); ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'; if ('letterSpacing' in ctx) ctx.letterSpacing = '0px';
     for (; k > 0.55; k -= 0.04) if (fn(ctx, d, sl, k, false)) break;
     fn(ctx, d, sl, k, true); ctx.restore();
