@@ -933,7 +933,7 @@
     ctx.restore();
   }
   // ── 🏁 Auntie Tobi last slide: 3 designs (green follow card, profile card, bold split), every line editable ──
-  var AE = { design: 'green', face: true, heading: 'NIGERIAN LIVING IN THE UK? 👀', body: 'Don’t lose us! Tap **FOLLOW**', aeName: 'Auntie Tobi 💚', aeHandle: '@auntietobi_uk 💚',
+  var AE = { design: 'green', face: true, heading: 'NIGERIAN LIVING IN THE UK? 👀', body: 'Don’t lose us! Tap **FOLLOW**', aeName: 'Auntie Tobi 💚', aeBtn: 'Follow', aeHandle: '@auntietobi_uk 💚',
     aeTopics: 'UK Updates • Opportunities • Businesses • Events', aeActs: '📌 SAVE • 📤 SHARE • 💬 CONNECT', aeApp: '📲 Auntie Tobi App — LINK IN BIO', aeC1: '#057A44', aeC2: '#F2B632', aeC3: '#FBF6EC' };
   var AE_DESIGNS = [['green', '1 · Green follow card'], ['profile', '2 · Profile card'], ['split', '3 · Bold split']];
   function aeSlide() { var o = { kind: 'atend', align: 'center' }; Object.keys(AE).forEach(function (k) { o[k] = AE[k]; }); return o; }
@@ -1032,7 +1032,7 @@
       if (d.aeHandle) { ctx.font = aeF(600)(hz); ctx.fillStyle = '#6B7178'; ctx.fillText(d.aeHandle, tX, nameY + hz * 1.35); }
       ctx.textAlign = 'left';
       var by = iy + rowH + 40 * k; ctx.fillStyle = c1; rrect(ctx, x0 + 50, by, MW - 100, btnH, 26); ctx.fill();
-      ctx.font = aeF(800)(46 * k); ctx.fillStyle = aeInk(c1); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('Follow', cx, by + btnH / 2 + 2); ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+      var btz = aeOne(ctx, d.aeBtn || ' ', aeF(800), MW - 160, 46 * k, 20); ctx.font = aeF(800)(btz); ctx.fillStyle = aeInk(c1); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; if (d.aeBtn) ctx.fillText(d.aeBtn, cx, by + btnH / 2 + 2); ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
       if (bf) aeText(ctx, bf, aeF(700), x0 + 50, by + btnH + 26 * k, MW - 100, 'center', '#33383F', c1, c1, 'color');
     });
     var tops = aeItems(d.aeTopics); if (tops.length) { var tz = aeRow(ctx, tops, aeF(700), MW, 30 * k, 15, 22 * k, 12 * k), th = tz * 1.9; add(44 * k + th, function (yy) {
@@ -1371,7 +1371,7 @@
           (d.face ? '<label class="btn ghost sm" style="margin:0;cursor:pointer">📷 ' + (sl.aeImg ? 'Change picture' : 'Use my own picture') + '<input type="file" accept="image/png,image/webp,image/jpeg" data-aeup hidden></label>' + (sl.aeImg ? '<button class="btn link" data-aedef>↺ Back to Auntie Tobi</button>' : '') : '') + '</div>' +
         '<label>Headline <span class="muted" style="font-weight:400">— Enter for a gap, **stars** to highlight</span></label><textarea data-f="heading" rows="2" maxlength="240">' + esc(d.heading) + '</textarea>' +
         '<label>Follow line</label><textarea data-f="body" rows="2" maxlength="240">' + esc(d.body) + '</textarea>' +
-        (d.design === 'profile' ? inp('aeName', 'Name on the profile card') : '') + inp('aeHandle', 'Handle', '@auntietobi_uk') +
+        (d.design === 'profile' ? inp('aeName', 'Name on the profile card') + inp('aeBtn', 'Button text', 'Follow') : '') + inp('aeHandle', 'Handle', '@auntietobi_uk') +
         inp('aeTopics', 'Topics <span class="muted" style="font-weight:400">— separate with •</span>') + inp('aeActs', 'Buttons <span class="muted" style="font-weight:400">— separate with •</span>') + inp('aeApp', 'Bottom line (app link)') +
         '<div style="margin-top:10px">' + col('aeC1', 'Main colour') + col('aeC2', 'Accent') + (d.design === 'profile' ? col('aeC3', 'Background') : '') + '<button class="btn link" data-aecol>↺ Auntie Tobi colours</button></div>' +
         '<div class="muted" style="font-size:12.5px;margin-top:4px">Leave a box empty to hide that line.</div>';
