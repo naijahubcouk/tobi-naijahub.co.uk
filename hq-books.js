@@ -7,7 +7,7 @@
  */
 (function () {
   'use strict';
-  var X = null, D = null, Y = 0, MONTH = '', SHOW = 'all', Q = '', busy = false;
+  var X = null, D = null, Y = 0, MONTH = '', SHOW = 'all', Q = '', busy = false, MODE = 'pay', YE = null, YI = '';
   var $ = function (s, r) { return (r || document).querySelector(s); }, $$ = function (s, r) { return [].slice.call((r || document).querySelectorAll(s)); };
   function esc(s) { return X.esc(s == null ? '' : String(s)); }
   function gbp(p, sign) { var v = Math.abs(p) / 100; return (sign && p < 0 ? '−' : sign && p > 0 ? '+' : '') + '£' + v.toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
@@ -27,8 +27,11 @@
     $('#bkUp').onclick = upload;
     if (!Y) Y = thisTaxYear();
     $('#view').innerHTML = '<div class="wrap"><p class="muted">Loading…</p></div>';
+    if (MODE === 'ye') return loadYe();
     await load();
   }
+  function modeTabs() { return '<div class="bk-chips" style="margin:0 0 14px"><button data-mode="pay" class="' + (MODE === 'pay' ? 'on' : '') + '">📒 Payments</button><button data-mode="ye" class="' + (MODE === 'ye' ? 'on' : '') + '">🏢 Year-end pack</button></div>'; }
+  function bindModes() { $$('[data-mode]').forEach(function (b) { b.onclick = function () { MODE = b.dataset.mode; view(); }; }); }
   async function load() {
     try { D = await X.api('bk-year', { year: Y }); } catch (e) { $('#view').innerHTML = '<div class="wrap"><div class="err">' + esc(e.message) + '</div></div>'; return; }
     draw();
@@ -56,7 +59,7 @@
   function draw() {
     var all = D.items, scope = MONTH ? all.filter(function (t) { return bucket(t.d) === MONTH; }) : all, T = totals(scope), profit = T.in + T.out;
     var yrs = D.years.indexOf(Y) < 0 ? D.years.concat([Y]).sort(function (a, b) { return b - a; }) : D.years;
-    var h = '<div class="wrap" style="max-width:980px">' + css();
+    var h = '<div class="wrap" style="max-width:980px">' + css() + modeTabs();
     if (!all.length && !(D.imports || []).length) h += empty();
     if (all.length > 5 && !all.some(function (t) { return t.amt < 0; })) h += '<div class="card" style="border:2px solid #FFB81C;background:#FFFBF0;margin-bottom:12px"><b>⚠️ Every payment is showing as money in.</b><p style="margin:4px 0 0">Your statement gives amounts without minus signs, and an older version of this page read them all as money in. Open <b>📥 Statements uploaded</b> at the bottom, tap <b>↩️ Remove this upload</b>, then upload the same file again — money out will now be read correctly.</p></div>';
     h += '<div class="row" style="gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px"><label style="font-weight:800;margin:0">Tax year</label><select id="bkY" style="width:auto">' + yrs.map(function (y) { return '<option value="' + y + '"' + (y === Y ? ' selected' : '') + '>' + y + '/' + String(y + 1).slice(2) + ' (6 Apr ' + y + ' – 5 Apr ' + (y + 1) + ')</option>'; }).join('') + '</select>' +
@@ -138,6 +141,7 @@
   function find(id) { return D.items.filter(function (t) { return t.id === id; })[0]; }
 
   function bind() {
+    bindModes();
     if ($('#bkUp2')) $('#bkUp2').onclick = upload;
     $('#bkY').onchange = function () { Y = +this.value; MONTH = ''; load(); };
     $('#bkM').onchange = function () { MONTH = this.value; draw(); };
@@ -295,5 +299,147 @@
       '.bk-steps{padding-left:20px;line-height:1.6}.bk-sp{width:100%;border-collapse:collapse;margin:6px 0 10px;font-size:14px}.bk-sp td{padding:6px 4px;border-bottom:1px solid #ECEDF1}.bk-sp td:last-child{text-align:right;white-space:nowrap}.bk-sp tr.tot td{font-weight:800;border-bottom:0}</style>';
   }
 
-  window.HQBooks = { init: function (x) { X = x; }, view: view };
+  // ══ 🏢 Year-end pack (limited company) ══
+  var MN = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+  function ld(d, wd) { return d ? new Date(d + 'T12:00:00Z').toLocaleDateString('en-GB', { weekday: wd ? 'short' : undefined, day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }) : '—'; }
+  function daysTo(d) { var t = new Date(); t = Date.UTC(t.getFullYear(), t.getMonth(), t.getDate()); return Math.round((Date.parse(d + 'T00:00:00Z') - t) / 864e5); }
+  function gbpR(p) { return (p < 0 ? '(' : '') + '£' + Math.round(Math.abs(p) / 100).toLocaleString('en-GB') + (p < 0 ? ')' : ''); }
+  async function loadYe() {
+    try { YE = await X.api('bk-ye', { idx: YI }); } catch (e) { $('#view').innerHTML = '<div class="wrap">' + modeTabs() + '<div class="err">' + esc(e.message) + '</div></div>'; bindModes(); return; }
+    drawYe();
+  }
+  function due(x) {
+    var n = daysTo(x.due), cls = n < 0 ? 'late' : n <= 30 ? 'soon' : '', txt = n < 0 ? Math.abs(n) + ' days overdue' : n === 0 ? 'today' : n + ' days to go';
+    return '<div class="ye-due ' + cls + '"><div><b>' + esc(x.name) + '</b><div class="muted" style="font-size:13px">Due ' + ld(x.due, true) + '</div></div><div style="text-align:right"><span class="ye-pill ' + cls + '">' + txt + '</span><div><a href="' + x.link + '" target="_blank" rel="noopener" style="font-size:13px">How to file →</a></div></div></div>';
+  }
+  function row(label, val, help, strong) { return '<tr' + (strong ? ' class="tot"' : '') + '><td>' + label + (help ? '<div class="muted" style="font-size:12px;font-weight:400">' + help + '</div>' : '') + '</td><td>' + val + '</td></tr>'; }
+  function drawYe() {
+    var R = YE, c = R.company, p = R.period, S = R.sums, L = R.loan, M = R.micro;
+    var h = '<div class="wrap" style="max-width:900px">' + css() + yeCss() + modeTabs();
+    h += '<div class="card"><div class="row" style="justify-content:space-between;align-items:flex-start;gap:8px;flex-wrap:wrap"><div><h2 style="margin:0">🏢 ' + esc(c.name) + '</h2><div class="muted" style="font-size:13px">Company number ' + esc(c.number || '—') + ' · set up ' + ld(c.inc) + ' · year ends ' + MN[c.yeMonth - 1] + '</div></div><button class="btn ghost sm" id="yeCo">⚙️ Company details</button></div>' +
+      '<div class="row" style="gap:8px;align-items:center;flex-wrap:wrap;margin-top:12px"><label style="margin:0;font-weight:800">Accounts year</label><select id="yeP" style="width:auto">' + R.periods.map(function (q) { return '<option value="' + q.k + '"' + (q.k === R.idx ? ' selected' : '') + '>' + ld(q.start) + ' – ' + ld(q.end) + (q.k === 0 ? ' (first year)' : '') + '</option>'; }).join('') + '</select></div></div>';
+    if (S.unsortedN) h += '<div class="card" style="border:2px solid #FFB81C;background:#FFFBF0"><b>⚠️ ' + S.unsortedN + ' payments in this year still need a category.</b> The figures below leave them out until you sort them in 📒 Payments.</div>';
+    if (!S.n) h += '<div class="card" style="border:2px solid #FFB81C;background:#FFFBF0"><b>No payments for this year yet.</b> Upload your Zempler statements from ' + ld(p.start) + ' to ' + ld(p.end) + ' in 📒 Payments.</div>';
+    else if (S.first > p.start.slice(0, 8) + '28' && S.first.slice(0, 7) > p.start.slice(0, 7)) h += '<div class="card" style="border:2px solid #FFB81C;background:#FFFBF0"><b>⚠️ Your statements start on ' + ld(S.first) + '.</b> Upload anything from ' + ld(p.start) + ' too, so nothing is missed.</div>';
+    // deadlines
+    h += '<div class="ye-h">📅 Deadlines</div>' + R.deadlines.filter(function (x) { return x.due; }).sort(function (a, b) { return a.due < b.due ? -1 : 1; }).map(due).join('');
+    // director's loan
+    h += '<div class="ye-h">💰 Director’s loan account</div><div class="card"><table class="ye-t">' + row('Owed to you at the start', gbpR(L.open)) + row('Money you put in', gbpR(L.in), 'Payments sorted as 💰 Money I put in') + row('Money you took out', gbpR(-L.out), 'Payments sorted as 👛 Money I took out') +
+      row(L.close >= 0 ? 'The company owes you' : 'You owe the company', gbpR(Math.abs(L.close)), L.close >= 0 ? 'You can take this back tax-free when the company has the cash' : '⚠️ If you still owe it 9 months after the year end, the company pays extra tax (s455) — ask an accountant', true) + '</table></div>';
+    // profit and loss
+    var byCat = Object.keys(S.by).filter(function (k) { var cc = cat(k); return cc && (cc.kind === 'in' || cc.kind === 'out'); }).sort(function (a, b) { return S.by[b] - S.by[a]; });
+    h += '<div class="ye-h">📊 Profit and loss · ' + ld(p.start) + ' – ' + ld(p.end) + '</div><div class="card"><table class="ye-t">' + row('Turnover (sales)', gbpR(S.turnover)) + (S.otherIn ? row('Other income', gbpR(S.otherIn)) : '') +
+      byCat.filter(function (k) { return cat(k).kind === 'out'; }).map(function (k) { return row('&nbsp;&nbsp;' + esc(cat(k).name), gbpR(S.by[k])); }).join('') +
+      row('Total costs', gbpR(-S.costs)) + row(S.profit >= 0 ? 'Profit' : 'Loss', gbpR(S.profit), '', true) + (S.dividends ? row('Dividends paid', gbpR(-S.dividends)) : '') + '</table></div>';
+    // micro-entity accounts
+    h += '<div class="ye-h">📄 Your accounts for Companies House <span class="muted" style="font-size:13px;font-weight:600">· micro-entity, the same order as the online form</span></div><div class="card"><table class="ye-t">' +
+      row('A. Called up share capital not paid', gbpR(M.calledUpUnpaid), c.sharesPaid ? 'Your shares are paid for' : 'Shares you haven’t paid the company for yet (change in ⚙️ Company details)') +
+      row('B. Fixed assets', gbpR(M.fixedAssets), 'Equipment is counted as a cost here (simplest for a small company). Bigger items may need to go here — check with the software') +
+      row('C. Current assets', gbpR(M.currentAssets), 'Cash in the bank on ' + ld(p.end) + (M.cashFromStatement ? ' (from your statement)' : ' (worked out from your payments)') + (L.close < 0 ? ' + money you owe the company' : '')) +
+      row('D. Prepayments and accrued income', gbpR(0)) + row('E. Creditors: due within one year', gbpR(M.creditorsWithin), 'Director’s loan owed to you' + (R.ctDue ? ' + corporation tax' : '')) +
+      row('F. Net current assets (liabilities)', gbpR(M.netCurrent), 'C + D − E') + row('G. Total assets less current liabilities', gbpR(M.totalLessCurrent), 'A + B + F') +
+      row('H. Creditors: due after more than one year', gbpR(0)) + row('I. Provisions for liabilities', gbpR(0)) + row('J. Accruals and deferred income', gbpR(0)) +
+      row('K. Net assets (liabilities)', gbpR(M.netAssets), 'G − H − I − J', true) + row('L. Capital and reserves', gbpR(M.capitalReserves), 'Share capital ' + gbpR(M.shareCapital) + ' + profit and loss reserve ' + gbpR(M.reserves), true) +
+      row('Average number of employees', String(M.employees), 'Directors count — usually 1 for a company run by you alone') + '</table>' +
+      (Math.abs(M.check) > 100 ? '<p class="err" style="margin-top:10px">⚠️ The balance sheet is ' + gbpR(M.check) + ' out. Usually a payment is unsorted or a statement is missing — check 📒 Payments.</p>' : '<p class="muted" style="font-size:13px;margin-top:8px">✓ The balance sheet adds up.</p>') + '</div>';
+    // CT600
+    R.ct.forEach(function (q, k) {
+      h += '<div class="ye-h">🏛️ Corporation tax return' + (R.ct.length > 1 ? ' ' + (k + 1) + ' of ' + R.ct.length : '') + ' · ' + ld(q.start) + ' – ' + ld(q.end) + '</div><div class="card"><table class="ye-t">' +
+        row('Turnover', gbpR(q.turnover)) + (q.otherIn ? row('Other income', gbpR(q.otherIn)) : '') + row('Costs', gbpR(-q.costs)) + row(q.profit >= 0 ? 'Profit in the accounts' : 'Loss in the accounts', gbpR(q.profit)) +
+        row('Add back: costs HMRC doesn’t allow', gbpR(q.notAllowed), 'Client entertaining and fines') + (q.equipment ? row('Equipment (Annual Investment Allowance)', gbpR(q.equipment), 'Already counted in costs — claim it as AIA in the software') : '') +
+        row('Trading profit (loss) for tax', gbpR(q.adjusted), '', true) + row('Losses brought forward', gbpR(q.lossBf)) + row('Taxable profit', gbpR(q.taxable)) +
+        row('Corporation tax (estimate, 19%)', gbpR(q.tax), q.tax ? 'Pay by ' + ld(q.payBy) : 'Nothing to pay', true) + row('Loss carried forward', gbpR(q.lossCf), q.lossCf ? 'Reduces your tax in future years — make sure it’s on the return' : '') + '</table>' +
+        '<p class="muted" style="font-size:12.5px;margin-top:8px">File by ' + ld(q.fileBy) + ' using HMRC-recognised software (e.g. a pay-per-file service). It asks for these figures and makes the computation for you.</p></div>';
+    });
+    if (R.ct.length > 1) h += '<p class="muted" style="font-size:13px">Why two tax returns? Your first accounts cover more than 12 months, and a tax return can only cover 12. If the business started trading later than it was set up, add the date in ⚙️ Company details.</p>';
+    h += '<div class="row" style="gap:8px;flex-wrap:wrap;margin-top:14px"><button class="btn primary" id="yeX">📤 Download year-end pack</button><button class="btn ghost" id="yeR">📎 Download all receipts</button></div>';
+    h += '<p class="muted" style="font-size:12px;margin-top:16px">I’m not an accountant: these figures come from how your payments are sorted. Check them before you file, and get help if something doesn’t look right.</p></div>';
+    $('#view').innerHTML = h; bindModes();
+    $('#yeP').onchange = function () { YI = this.value; loadYe(); };
+    $('#yeCo').onclick = coSheet; $('#yeX').onclick = yeCsv; $('#yeR').onclick = receiptsZip;
+  }
+  function coSheet() {
+    var c = YE.company;
+    var s = X.sheet('<h3 style="margin-top:0">⚙️ Company details</h3><label>Company name</label><input id="ycN" value="' + esc(c.name) + '"><label>Company number</label><input id="ycNo" value="' + esc(c.number) + '">' +
+      '<label>Set up on (incorporation date)</label><input id="ycI" type="date" value="' + c.inc + '"><label>Year-end month</label><select id="ycM">' + MN.map(function (m, i) { return '<option value="' + (i + 1) + '"' + (c.yeMonth === i + 1 ? ' selected' : '') + '>' + m + '</option>'; }).join('') + '</select>' +
+      '<label>Started trading on <span class="muted">(leave empty if from the start)</span></label><input id="ycT" type="date" value="' + (c.trading || '') + '">' +
+      '<div class="row" style="gap:10px"><div style="flex:1"><label>Number of £1 shares</label><input id="ycS" type="number" min="0" value="' + c.shares + '"></div><div style="flex:1"><label>Paid for?</label><select id="ycSP"><option value="0"' + (c.sharesPaid ? '' : ' selected') + '>Not yet</option><option value="1"' + (c.sharesPaid ? ' selected' : '') + '>Yes</option></select></div></div>' +
+      '<label>Next confirmation statement due</label><input id="ycC" type="date" value="' + (c.csDue || '') + '"><div class="muted" style="font-size:12px">On your Companies House page, under “Confirmation statement → due by”.</div>' +
+      '<label>Average number of employees (including you)</label><input id="ycE" type="number" min="0" value="' + c.employees + '">' +
+      '<div class="row" style="gap:8px;margin-top:12px"><button class="btn primary" id="ycSv">Save</button><button class="btn ghost" id="ycX">Cancel</button></div>');
+    $('#ycX', s).onclick = function () { s.remove(); };
+    $('#ycSv', s).onclick = async function () {
+      var v = function (id) { return $(id, s).value; };
+      try { await X.api('bk-co', { co: { name: v('#ycN'), number: v('#ycNo'), inc: v('#ycI'), yeMonth: v('#ycM'), trading: v('#ycT'), shares: v('#ycS'), sharesPaid: v('#ycSP') === '1', csDue: v('#ycC'), employees: v('#ycE') } }); s.remove(); X.toast('Saved'); loadYe(); } catch (e) { X.toast(e.message); }
+    };
+  }
+  function yeCsv() {
+    var R = YE, p = R.period, M = R.micro, q = function (v) { v = v == null ? '' : String(v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }, n = function (x) { return (x / 100).toFixed(2); }, L = [];
+    var add = function () { L.push([].slice.call(arguments).map(q).join(',')); };
+    add(R.company.name + ' — year-end pack'); add('Company number', R.company.number); add('Accounts year', p.start, p.end); add('');
+    add('DEADLINES'); R.deadlines.forEach(function (x) { add(x.name, x.due); }); add('');
+    add('DIRECTOR\'S LOAN'); add('Owed to you at the start', n(R.loan.open)); add('Money you put in', n(R.loan.in)); add('Money you took out', n(R.loan.out)); add('Owed to you at the end (negative = you owe the company)', n(R.loan.close)); add('');
+    add('PROFIT AND LOSS'); add('Turnover', n(R.sums.turnover)); add('Other income', n(R.sums.otherIn)); Object.keys(R.sums.by).forEach(function (k) { var c = cat(k); if (c && c.kind === 'out') add(c.name.replace(/^\S+\s/, ''), n(-R.sums.by[k])); }); add('Total costs', n(R.sums.costs)); add('Profit (loss)', n(R.sums.profit)); add('Dividends', n(R.sums.dividends)); add('');
+    add('MICRO-ENTITY ACCOUNTS (Companies House)'); [['A. Called up share capital not paid', M.calledUpUnpaid], ['B. Fixed assets', 0], ['C. Current assets', M.currentAssets], ['D. Prepayments and accrued income', 0], ['E. Creditors: due within one year', M.creditorsWithin], ['F. Net current assets (liabilities)', M.netCurrent], ['G. Total assets less current liabilities', M.totalLessCurrent], ['H. Creditors: due after more than one year', 0], ['I. Provisions for liabilities', 0], ['J. Accruals and deferred income', 0], ['K. Net assets (liabilities)', M.netAssets], ['L. Capital and reserves', M.capitalReserves]].forEach(function (r) { add(r[0], n(r[1])); });
+    add('Average number of employees', M.employees); add('');
+    R.ct.forEach(function (c, k) { add('CORPORATION TAX RETURN ' + (k + 1), c.start, c.end); add('Turnover', n(c.turnover)); add('Other income', n(c.otherIn)); add('Costs', n(c.costs)); add('Profit (loss) in accounts', n(c.profit)); add('Costs not allowed (added back)', n(c.notAllowed)); add('Equipment (AIA)', n(c.equipment)); add('Trading profit (loss) for tax', n(c.adjusted)); add('Losses brought forward', n(c.lossBf)); add('Taxable profit', n(c.taxable)); add('Corporation tax estimate (19%)', n(c.tax)); add('Loss carried forward', n(c.lossCf)); add('File by', c.fileBy); add('Pay by', c.payBy); add(''); });
+    X.api('bk-year', { year: +p.start.slice(0, 4) - (p.start.slice(5) < '04-06' ? 1 : 0) }).then(async function () {
+      // every payment in the period
+      var all = []; for (var y = +p.start.slice(0, 4) - 1; y <= +p.end.slice(0, 4); y++) { try { var r = await X.api('bk-year', { year: y }); all = all.concat(r.items); } catch (e) {} }
+      var seen = {}; all = all.filter(function (t) { if (seen[t.id] || t.d < p.start || t.d > p.end) return false; seen[t.id] = 1; return true; }).sort(function (a, b) { return a.d < b.d ? -1 : 1; });
+      add('PAYMENTS'); add('Date', 'Description', 'Money in', 'Money out', 'Category', 'Note', 'Receipt kept');
+      all.forEach(function (t) { var c = cat(t.cat); add(t.d, t.desc, t.amt > 0 ? n(t.amt) : '', t.amt < 0 ? n(-t.amt) : '', c ? c.name.replace(/^\S+\s/, '') : 'Not sorted', t.note || '', t.rc ? 'Yes' : ''); });
+      var blob = new Blob(['﻿' + L.join('\r\n')], { type: 'text/csv;charset=utf-8' }), a = document.createElement('a');
+      a.href = URL.createObjectURL(blob); a.download = R.company.name + ' year-end pack ' + p.start + ' to ' + p.end + '.csv'; document.body.appendChild(a); a.click(); a.remove(); X.toast('📤 Downloaded — opens in Excel or Google Sheets');
+    });
+  }
+  // 📎 every receipt in the period, in one .zip (made here, no extra tools)
+  async function receiptsZip() {
+    var p = YE.period, all = [];
+    X.toast('📎 Gathering receipts…');
+    for (var y = +p.start.slice(0, 4) - 1; y <= +p.end.slice(0, 4); y++) { try { var r = await X.api('bk-year', { year: y }); all = all.concat(r.items); } catch (e) {} }
+    var seen = {}; all = all.filter(function (t) { if (!t.rc || seen[t.id] || t.d < p.start || t.d > p.end) return false; seen[t.id] = 1; return true; });
+    if (!all.length) return X.toast('No receipts attached in this year yet');
+    var files = [];
+    for (var i = 0; i < all.length; i++) {
+      try {
+        var rc = await X.api('bk-rc-get', { id: all[i].id }), m = /^data:([^;]+);base64,(.*)$/.exec(rc.dataUrl), bin = atob(m[2]), u = new Uint8Array(bin.length);
+        for (var j = 0; j < bin.length; j++) u[j] = bin.charCodeAt(j);
+        var ext = /pdf/.test(m[1]) ? 'pdf' : /png/.test(m[1]) ? 'png' : 'jpg';
+        files.push({ name: all[i].d + ' ' + all[i].desc.replace(/[^\w £.-]+/g, ' ').slice(0, 40).trim() + ' ' + (Math.abs(all[i].amt) / 100).toFixed(2) + '.' + ext, data: u });
+      } catch (e) {}
+    }
+    var blob = zip(files), a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'Receipts ' + p.start + ' to ' + p.end + '.zip'; document.body.appendChild(a); a.click(); a.remove();
+    X.toast('📎 ' + files.length + ' receipts downloaded');
+  }
+  var CRC = null; function crc32(u) { if (!CRC) { CRC = []; for (var n = 0; n < 256; n++) { var c = n; for (var k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; CRC[n] = c >>> 0; } } var x = 0xFFFFFFFF; for (var i = 0; i < u.length; i++) x = CRC[(x ^ u[i]) & 255] ^ (x >>> 8); return (x ^ 0xFFFFFFFF) >>> 0; }
+  function zip(files) {
+    var parts = [], cen = [], off = 0, enc = new TextEncoder();
+    var h16 = function (v) { return [v & 255, (v >> 8) & 255]; }, h32 = function (v) { return [v & 255, (v >> 8) & 255, (v >> 16) & 255, (v >>> 24) & 255]; };
+    files.forEach(function (f) {
+      var nm = enc.encode(f.name), c = crc32(f.data), sz = f.data.length;
+      var loc = new Uint8Array([].concat([0x50, 0x4b, 3, 4], h16(20), h16(0x800), h16(0), h16(0), h16(0x21), h32(c), h32(sz), h32(sz), h16(nm.length), h16(0)));
+      parts.push(loc, nm, f.data);
+      cen.push(new Uint8Array([].concat([0x50, 0x4b, 1, 2], h16(20), h16(20), h16(0x800), h16(0), h16(0), h16(0x21), h32(c), h32(sz), h32(sz), h16(nm.length), h16(0), h16(0), h16(0), h16(0), h32(0), h32(off))), nm);
+      off += loc.length + nm.length + sz;
+    });
+    var cl = cen.reduce(function (a, x) { return a + x.length; }, 0);
+    var end = new Uint8Array([].concat([0x50, 0x4b, 5, 6], h16(0), h16(0), h16(files.length), h16(files.length), h32(cl), h32(off), h16(0)));
+    return new Blob(parts.concat(cen, [end]), { type: 'application/zip' });
+  }
+  // the card on 🏠 Today: deadlines in the next 30 days or overdue
+  async function dueBox(el) {
+    try {
+      var r = await X.api('bk-due', {}); if (!r.items.length) { el.innerHTML = ''; return; }
+      el.innerHTML = css() + yeCss() + '<div class="ye-tbox"><b>🏢 Company deadlines</b>' + r.items.map(function (x) { return due(x); }).join('') + '<button class="btn ghost sm" id="yeGo" style="margin-top:6px">Open the year-end pack →</button></div>';
+      $('#yeGo', el).onclick = function () { MODE = 'ye'; if (X.go) X.go('books'); else location.hash = 'books'; };
+    } catch (e) { el.innerHTML = ''; }
+  }
+  function yeCss() {
+    return '<style>.ye-h{font-weight:800;font-size:16px;margin:20px 0 8px;color:#0F1E36}.ye-due{display:flex;justify-content:space-between;gap:10px;align-items:center;background:#fff;border:1px solid #ECEDF1;border-radius:12px;padding:10px 12px;margin-bottom:6px}.ye-due.soon{border:2px solid #FFB81C;background:#FFFBF0}.ye-due.late{border:2px solid #F04438;background:#FFF5F4}' +
+      '.ye-pill{display:inline-block;font-size:12px;font-weight:800;padding:3px 9px;border-radius:20px;background:#EEF0F3;color:#0F1E36;white-space:nowrap}.ye-pill.soon{background:#FFB81C}.ye-pill.late{background:#F04438;color:#fff}' +
+      '.ye-t{width:100%;border-collapse:collapse;font-size:14px}.ye-t td{padding:8px 4px;border-bottom:1px solid #ECEDF1;vertical-align:top}.ye-t td:last-child{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums;font-weight:700}.ye-t tr.tot td{font-weight:800;border-bottom:2px solid #0F1E36}.ye-tbox{border:1.5px solid #F2D58A;background:#FFFBF0;border-radius:14px;padding:12px 14px;margin-bottom:14px}.ye-tbox .ye-due{margin-top:8px}</style>';
+  }
+
+  window.HQBooks = { init: function (x) { X = x; }, view: view, dueBox: dueBox };
 })();

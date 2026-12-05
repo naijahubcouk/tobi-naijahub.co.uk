@@ -20,8 +20,8 @@ const CATS = [
   ['ads', '📣 Advertising & promotion', 'out'], ['fees', '🏦 Bank & payment fees', 'out'], ['freelancers', '🧑🏾‍💻 Freelancers & staff', 'out'],
   ['pro', '📑 Accountant & professional fees', 'out'], ['phone', '📱 Phone & internet', 'out'], ['equipment', '🖥️ Equipment', 'out'],
   ['office', '📎 Office & supplies', 'out'], ['travel', '🚆 Travel', 'out'], ['stock', '📦 Stock & products', 'out'], ['events', '🎉 Events', 'out'],
-  ['training', '🎓 Training & books', 'out'], ['other_out', '🧾 Other business costs', 'out'],
-  ['transfer', '🔁 Transfers between my accounts', 'other'], ['drawings', '👛 Money I took out for me', 'other'], ['capital', '💰 Money I put into the business', 'other'], ['tax', '🏛️ HMRC tax payments', 'other'],
+  ['training', '🎓 Training & books', 'out'], ['salary', '🧑🏾‍💼 Director’s salary', 'out'], ['entertain', '🍽️ Client entertaining (not tax-deductible)', 'out'], ['fines', '🚫 Fines & penalties (not tax-deductible)', 'out'], ['other_out', '🧾 Other business costs', 'out'],
+  ['transfer', '🔁 Transfers between my accounts', 'other'], ['drawings', '👛 Money I took out (director’s loan)', 'other'], ['capital', '💰 Money I put in (director’s loan)', 'other'], ['dividend', '💷 Dividends paid to me', 'other'], ['tax', '🏛️ HMRC tax payments', 'other'],
 ].map(([id, name, kind]) => ({ id, name, kind }));
 const CAT = Object.fromEntries(CATS.map(c => [c.id, c]));
 
@@ -289,4 +289,109 @@ async function stripeFor(id, d, b) {
   return sp;
 }
 
-module.exports = { CATS, parse, payee, builtIn, year, importCsv, undoImport, sortRest, setTx, samePayee, putReceipt, getReceipt, delReceipt, stripeFor, taxYearOf };
+// ── 🏢 year-end pack (limited company) ──
+//   hq/books/<book>/co  { name, number, inc, yeMonth, trading, shares, sharesPaid, csDue, employees }
+const CO_DEFAULT = { name: 'STKJet Limited', number: '16709695', inc: '2025-09-10', yeMonth: 9, trading: '', shares: 1, sharesPaid: false, csDue: '2026-09-23', employees: 1 };
+const NOT_ALLOWED = new Set(['entertain', 'fines']);
+const addM = (d, n) => { const [y, m, dd] = d.split('-').map(Number), t = new Date(Date.UTC(y, m - 1 + n, 1)), last = new Date(Date.UTC(t.getUTCFullYear(), t.getUTCMonth() + 1, 0)).getUTCDate(); return new Date(Date.UTC(t.getUTCFullYear(), t.getUTCMonth(), Math.min(dd, last))).toISOString().slice(0, 10); };
+const addD = (d, n) => new Date(new Date(d + 'T12:00:00Z').getTime() + n * 864e5).toISOString().slice(0, 10);
+const monthEnd = (y, m) => new Date(Date.UTC(y, m, 0)).toISOString().slice(0, 10);
+async function company(b) { return Object.assign({}, CO_DEFAULT, (await getJson(K(b || BOOK, 'co')).catch(() => null)) || {}); }
+async function setCompany(raw, b) {
+  raw = raw || {}; const ok = d => /^\d{4}-\d{2}-\d{2}$/.test(String(d || ''));
+  const c = await company(b);
+  if (raw.name != null) c.name = cleanText(raw.name, 120) || c.name;
+  if (raw.number != null) c.number = cleanText(raw.number, 12);
+  if (raw.inc != null && ok(raw.inc)) c.inc = raw.inc;
+  if (raw.yeMonth != null) c.yeMonth = Math.min(12, Math.max(1, parseInt(raw.yeMonth, 10) || 9));
+  if (raw.trading != null) c.trading = ok(raw.trading) ? raw.trading : '';
+  if (raw.shares != null) c.shares = Math.max(0, Number(raw.shares) || 0);
+  if (raw.sharesPaid != null) c.sharesPaid = !!raw.sharesPaid;
+  if (raw.csDue != null) c.csDue = ok(raw.csDue) ? raw.csDue : '';
+  if (raw.employees != null) c.employees = Math.max(0, parseInt(raw.employees, 10) || 0);
+  await setJson(K(b || BOOK, 'co'), c);
+  return c;
+}
+// the company's accounting periods: the first runs from the start to the year-end month at least 6 months on; then a year each
+function periods(c, upto) {
+  const out = []; let s = c.inc, y = +c.inc.slice(0, 4);
+  let e = monthEnd(y, c.yeMonth); while (e < addM(c.inc, 6) || e <= c.inc) { y++; e = monthEnd(y, c.yeMonth); }
+  while (out.length < 8) { out.push({ start: s, end: e, first: out.length === 0 }); if (e >= upto) break; s = addD(e, 1); y++; e = monthEnd(y, c.yeMonth); }
+  return out;
+}
+// HMRC: a tax return covers at most 12 months; tax starts when trading starts
+function ctPeriods(p, c) {
+  const out = []; let s = p.first && c.trading && c.trading > p.start ? c.trading : p.start;
+  while (s <= p.end) { const e = [addD(addM(s, 12), -1), p.end].sort()[0]; out.push({ start: s, end: e }); s = addD(e, 1); }
+  return out;
+}
+async function between(start, end, b) {
+  const items = []; for (let m = start.slice(0, 7); m <= end.slice(0, 7); m = nextMonth(m)) { const x = await getJson(K(b, 'm-' + m)).catch(() => null); (x && x.items || []).forEach(t => { if (t.d >= start && t.d <= end) items.push(t); }); }
+  return items.sort((a, c) => (a.d < c.d ? -1 : a.d > c.d ? 1 : 0));
+}
+function sums(items) {
+  const by = {}, r = { turnover: 0, otherIn: 0, costs: 0, notAllowed: 0, equipment: 0, salary: 0, dirIn: 0, dirOut: 0, dividends: 0, tax: 0, transfers: 0, unsorted: 0, unsortedN: 0 };
+  items.forEach(t => {
+    const c = CAT[t.cat]; by[t.cat || ''] = (by[t.cat || ''] || 0) + t.amt;
+    if (!c) { r.unsorted += t.amt; r.unsortedN++; return; }
+    if (c.kind === 'in') { if (c.id === 'sales_stripe' || c.id === 'sales_other') r.turnover += t.amt; else r.otherIn += t.amt; }
+    else if (c.kind === 'out') { r.costs += -t.amt; if (NOT_ALLOWED.has(c.id)) r.notAllowed += -t.amt; if (c.id === 'equipment') r.equipment += -t.amt; if (c.id === 'salary') r.salary += -t.amt; }
+    else if (c.id === 'capital') r.dirIn += t.amt; else if (c.id === 'drawings') r.dirOut += -t.amt; else if (c.id === 'dividend') r.dividends += -t.amt; else if (c.id === 'tax') r.tax += -t.amt; else r.transfers += t.amt;
+  });
+  r.by = by; r.profit = r.turnover + r.otherIn - r.costs; return r;
+}
+async function yearEnd(idx, b) {
+  b = b || BOOK;
+  const c = await company(b), today = core.dayKey(), ps = periods(c, today);
+  let lastEnded = 0; ps.forEach((q, k) => { if (q.end < today) lastEnded = k; });   // default: the latest year that has ended
+  const i = Math.max(0, Math.min(ps.length - 1, idx == null || idx === '' ? lastEnded : parseInt(idx, 10)));
+  const p = ps[i];
+  // everything before this period: the director's loan, profits and cash carried in
+  const before = i > 0 ? sums(await between(c.inc, addD(p.start, -1), b)) : null;
+  const items = await between(p.start, p.end, b), S = sums(items);
+  const lossBf = before ? Math.max(0, -(before.profit + before.notAllowed)) : 0;   // rough: losses from earlier years
+  const dlOpen = before ? before.dirIn - before.dirOut : 0, dl = dlOpen + S.dirIn - S.dirOut;
+  const reservesOpen = before ? before.profit - before.dividends : 0;
+  const lastBal = [...items].reverse().find(t => t.bal != null);
+  const cashCalc = (before ? before.turnover + before.otherIn - before.costs + before.dirIn - before.dirOut - before.dividends - before.tax + before.transfers + before.unsorted : 0) + S.turnover + S.otherIn - S.costs + S.dirIn - S.dirOut - S.dividends - S.tax + S.transfers + S.unsorted;
+  const cash = lastBal ? lastBal.bal : cashCalc;
+  // corporation tax for each return (19% small profits rate up to £50k; marginal relief above is left to the software)
+  const cts = ctPeriods(p, c).map((q, k) => {
+    const its = items.filter(t => t.d >= q.start && t.d <= q.end), s2 = sums(its);
+    const adj = s2.profit + s2.notAllowed, bf = k === 0 ? lossBf : 0;
+    return { start: q.start, end: q.end, turnover: s2.turnover, otherIn: s2.otherIn, costs: s2.costs, notAllowed: s2.notAllowed, equipment: s2.equipment, profit: s2.profit, adjusted: adj, lossBf: bf,
+      taxable: Math.max(0, adj - bf), lossCf: Math.max(0, bf - Math.max(0, adj)) + Math.max(0, -adj), tax: Math.round(Math.max(0, adj - bf) * 0.19),
+      fileBy: addD(addM(q.end, 12), 0), payBy: addD(addM(q.end, 9), 1) };
+  });
+  // chain losses between the returns of this period
+  for (let k = 1; k < cts.length; k++) { const q = cts[k]; q.lossBf = cts[k - 1].lossCf; q.taxable = Math.max(0, q.adjusted - q.lossBf); q.lossCf = Math.max(0, q.lossBf - Math.max(0, q.adjusted)) + Math.max(0, -q.adjusted); q.tax = Math.round(q.taxable * 0.19); }
+  const ctDue = cts.reduce((a, q) => a + q.tax, 0);
+  const unpaid = c.sharesPaid ? 0 : Math.round(c.shares * 100);
+  const creditors = Math.max(0, dl) + ctDue, debtorsDl = Math.max(0, -dl);   // a director who owes the company = a debtor
+  const curAssets = cash + debtorsDl;
+  const netCur = curAssets - creditors;
+  const netAssets = unpaid + netCur;
+  const reserves = reservesOpen + S.profit - S.dividends - ctDue;
+  const shareCap = Math.round(c.shares * 100);
+  const accountsDue = p.first ? addM(c.inc, 21) : addM(p.end, 9);
+  return {
+    company: c, periods: ps.map((q, k) => ({ k, start: q.start, end: q.end })), idx: i, period: p, accountsDue,
+    sums: { turnover: S.turnover, otherIn: S.otherIn, costs: S.costs, notAllowed: S.notAllowed, equipment: S.equipment, salary: S.salary, profit: S.profit, dividends: S.dividends, unsortedN: S.unsortedN, unsorted: S.unsorted, by: S.by, n: items.length, first: items[0] ? items[0].d : '', last: items.length ? items[items.length - 1].d : '' },
+    loan: { open: dlOpen, in: S.dirIn, out: S.dirOut, close: dl },
+    ct: cts, ctDue,
+    micro: { calledUpUnpaid: unpaid, fixedAssets: 0, currentAssets: curAssets, prepayments: 0, creditorsWithin: creditors, netCurrent: netCur, totalLessCurrent: unpaid + netCur, creditorsAfter: 0, provisions: 0, accruals: 0, netAssets, capitalReserves: netAssets, shareCapital: shareCap, reserves, cash, cashCalc, cashFromStatement: !!lastBal, employees: c.employees, check: netAssets - (shareCap + reserves) },
+    deadlines: [
+      { k: 'cs', name: 'Confirmation statement (£50, Companies House)', due: c.csDue, link: 'https://www.gov.uk/file-your-confirmation-statement-with-companies-house' },
+      { k: 'acc', name: 'Accounts to Companies House (' + p.start + ' to ' + p.end + ')', due: accountsDue, link: 'https://www.gov.uk/file-your-company-annual-accounts' },
+    ].concat(cts.map((q, k) => ({ k: 'ct' + k, name: 'Corporation tax return ' + (cts.length > 1 ? (k + 1) + ' ' : '') + '(' + q.start + ' to ' + q.end + ')', due: q.fileBy, link: 'https://www.gov.uk/company-tax-returns' })))
+      .concat(ctDue ? cts.filter(q => q.tax).map(q => ({ k: 'pay', name: 'Pay corporation tax (' + q.start + ' to ' + q.end + ')', due: q.payBy, link: 'https://www.gov.uk/pay-corporation-tax' })) : []),
+  };
+}
+// for 🏠 Today: deadlines in the next 30 days or overdue
+async function dueSoon(b) {
+  const r = await yearEnd(null, b).catch(() => null); if (!r) return { items: [] };
+  const today = core.dayKey(), days = d => Math.round((new Date(d + 'T12:00:00Z') - new Date(today + 'T12:00:00Z')) / 864e5);
+  return { items: r.deadlines.filter(x => x.due).map(x => Object.assign({ days: days(x.due) }, x)).filter(x => x.days <= 30).sort((a, c) => a.days - c.days) };
+}
+
+module.exports = { company, setCompany, yearEnd, dueSoon, periods, ctPeriods, CATS, parse, payee, builtIn, year, importCsv, undoImport, sortRest, setTx, samePayee, putReceipt, getReceipt, delReceipt, stripeFor, taxYearOf };

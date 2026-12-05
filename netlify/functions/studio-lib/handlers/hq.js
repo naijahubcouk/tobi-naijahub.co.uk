@@ -358,10 +358,13 @@ exports.handler = handler(async (ctx) => {
     case 'pl-change': return require('../plan').change(String(body.month || ''), String(body.op || ''), body.args, who.email);
     case 'pl-today': return require('../plan').today(String(body.day || core.dayKey()).slice(0, 10), who.isAdmin ? '' : who.email);
     // 💷 Bookkeeping (Auntie Tobi only — the business bank account)
-    case 'bk-year': case 'bk-import': case 'bk-undo': case 'bk-sort': case 'bk-set': case 'bk-same': case 'bk-rc-put': case 'bk-rc-get': case 'bk-rc-del': case 'bk-stripe': {
+    case 'bk-ye': case 'bk-co': case 'bk-due': case 'bk-year': case 'bk-import': case 'bk-undo': case 'bk-sort': case 'bk-set': case 'bk-same': case 'bk-rc-put': case 'bk-rc-get': case 'bk-rc-del': case 'bk-stripe': {
       if (!who.isAdmin) throw new HttpError(403, 'forbidden', 'Only Auntie Tobi can see the bookkeeping.');
       const bk = require('../books'), id = String(body.id || '').slice(0, 40), d = String(body.d || '').slice(0, 10);
       if (body.action === 'bk-year') return bk.year(body.year);
+      if (body.action === 'bk-ye') return bk.yearEnd(body.idx);
+      if (body.action === 'bk-co') return bk.setCompany(body.co);
+      if (body.action === 'bk-due') return bk.dueSoon();
       if (body.action === 'bk-import') { await core.rateLimit('hq-books', who.email, 60, 60 * 60 * 1000); return bk.importCsv(String(body.csv || ''), body.file, who.email); }
       if (body.action === 'bk-undo') return bk.undoImport(id);
       if (body.action === 'bk-sort') { await core.rateLimit('hq-books', who.email, 60, 60 * 60 * 1000); return bk.sortRest(body.year); }
