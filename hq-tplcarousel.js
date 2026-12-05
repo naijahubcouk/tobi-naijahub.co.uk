@@ -47,9 +47,11 @@
     };
   }
 
+  // tidy line breaks: no blank lines at the ends, and several blank lines in a row count as one gap
+  function paras(text) { return String(text || '').replace(/\r/g, '').replace(/^\s+|\s+$/g, '').replace(/\n[ \t]*(\n[ \t]*)+/g, '\n\n'); }
   // ── heading text: **green** words, line breaks kept ──
   function richWords(text, greenLine) {
-    text = String(text || '');
+    text = paras(text);
     if (greenLine && text.indexOf('\n') < 0) { var gi = text.indexOf('**'); if (gi > 0) text = text.slice(0, gi).replace(/\s+$/, '') + '\n' + text.slice(gi); }
     return text.split('\n').map(function (p) {
       var words = [];
@@ -93,6 +95,7 @@
   function layout(ctx, st, paras, maxW, size, greenLine) {
     var lines = [], tooWide = false;
     paras.forEach(function (words, pi) {
+      if (!words.length) { if (pi) lines.push({ words: [], w: 0, size: size, sp: 0, lh: size * st.lh * 0.5 }); return; }   // empty line = half-line gap
       var r = wrapPara(ctx, st, words, maxW, size);
       var shortGreen = greenLine && pi === paras.length - 1 && paras.length > 1 && words.length <= 4 && words.every(function (t) { return t.g; });
       if (shortGreen && r.lines.length > 1) {
@@ -127,7 +130,7 @@
   }
   function wrapPlain(ctx, text, maxW) {
     var lines = [];
-    String(text || '').replace(/\*\*/g, '').split('\n').forEach(function (p) {
+    paras(text).replace(/\*\*/g, '').split('\n').forEach(function (p) {
       var line = '';
       p.split(/\s+/).filter(Boolean).forEach(function (w) {
         var t = line ? line + ' ' + w : w;
@@ -140,9 +143,11 @@
   }
   function fitBody(ctx, text, maxW, maxH, weight, start) {
     var size = Math.round(start), min = Math.min(24, size), lines;
-    for (; size >= min; size -= 2) { setB(ctx, size, weight); lines = wrapPlain(ctx, text, maxW); if (lines.length * size * 1.42 <= maxH) break; }
+    function n(ls) { return ls.reduce(function (a, l) { return a + (l ? 1 : 0.5); }, 0); }   // an empty line is a half-line gap
+    for (; size >= min; size -= 2) { setB(ctx, size, weight); lines = wrapPlain(ctx, text, maxW); if (n(lines) * size * 1.42 <= maxH) break; }
     size = Math.max(size, min); setB(ctx, size, weight); lines = wrapPlain(ctx, text, maxW);
-    return { size: size, lines: lines, lh: size * 1.42, h: lines.length * size * 1.42, over: lines.length * size * 1.42 > maxH + 1, shrunk: size < start - 2 };
+    var ys = [], acc = 0; lines.forEach(function (l) { ys.push(acc); acc += (l ? 1 : 0.5) * size * 1.42; });
+    return { size: size, lines: lines, ys: ys, lh: size * 1.42, h: acc, over: acc > maxH + 1, shrunk: size < start - 2 };
   }
 
   // ── decorations ──
@@ -268,24 +273,26 @@
   }
   // words with **highlights**, wrapped; returns lines of [{w, hl, ww}]
   function rtWrap(ctx, text, maxW, caps) {
-    var toks = []; String(text || '').split('\n').forEach(function (para, pi) {
+    var toks = []; paras(text).split('\n').forEach(function (para, pi) {
       if (pi) toks.push({ br: true });
+      if (!para.trim()) { toks.push({ gap: true }); return; }
       var endSp = true;
       para.split(/(\*\*[^*]+\*\*)/).forEach(function (p) { if (!p) return; var hl = /^\*\*[^*]+\*\*$/.test(p); if (hl) p = p.slice(2, -2); if (caps) p = p.toUpperCase(); var glue = !endSp && !/^\s/.test(p) && toks.length && !toks[toks.length - 1].br; endSp = /\s$/.test(p); p.split(/\s+/).forEach(function (w, wi) { if (w) toks.push({ w: w, hl: hl, join: wi === 0 && glue }); }); });
     });
     var lines = [], line = [], lw = 0, sp = ctx.measureText(' ').width;
-    toks.forEach(function (t) { if (t.br) { lines.push({ t: line, w: lw }); line = []; lw = 0; return; } var w = ctx.measureText(t.w).width; if (line.length && lw + sp + w > maxW) { lines.push({ t: line, w: lw }); line = []; lw = 0; } if (t.join && line.length) { line.push({ w: t.w, hl: t.hl, ww: w, join: true }); lw += w; return; } line.push({ w: t.w, hl: t.hl, ww: w }); lw += (line.length > 1 ? sp : 0) + w; });
+    toks.forEach(function (t) { if (t.gap) { lines.push({ t: [], w: 0, gap: true }); return; } if (t.br) { if (!line.length && lines.length && lines[lines.length - 1].gap) return; lines.push({ t: line, w: lw }); line = []; lw = 0; return; } var w = ctx.measureText(t.w).width; if (line.length && lw + sp + w > maxW) { lines.push({ t: line, w: lw }); line = []; lw = 0; } if (t.join && line.length) { line.push({ w: t.w, hl: t.hl, ww: w, join: true }); lw += w; return; } line.push({ w: t.w, hl: t.hl, ww: w }); lw += (line.length > 1 ? sp : 0) + w; });
     if (line.length) lines.push({ t: line, w: lw });
     return lines;
   }
   // fit text into a box (shrinks until it fits); returns { size, lines, h }
+  function rtN(lines) { return lines.reduce(function (a, l) { return a + (l.gap ? 0.5 : 1); }, 0); }
   function rtFit(ctx, text, font, maxW, maxH, start, min, lh, caps) {
-    var z = start, lines; for (; z > min; z -= 2) { ctx.font = font(z); lines = rtWrap(ctx, text, maxW, caps); if (lines.length * z * lh <= maxH) break; }
-    ctx.font = font(z); lines = rtWrap(ctx, text, maxW, caps); return { size: z, lines: lines, h: lines.length * z * lh, lh: lh };
+    var z = start, lines; for (; z > min; z -= 2) { ctx.font = font(z); lines = rtWrap(ctx, text, maxW, caps); if (rtN(lines) * z * lh <= maxH) break; }
+    ctx.font = font(z); lines = rtWrap(ctx, text, maxW, caps); return { size: z, lines: lines, h: rtN(lines) * z * lh, lh: lh };
   }
   function rtDraw(ctx, f, font, x, y, maxW, align, ink, hl) {
     ctx.font = font(f.size); ctx.textAlign = 'left'; var sp = ctx.measureText(' ').width;
-    f.lines.forEach(function (ln, k) { var xx = align === 'center' ? x + (maxW - ln.w) / 2 : align === 'right' ? x + maxW - ln.w : x, base = y + k * f.size * f.lh + f.size * 0.86; ln.t.forEach(function (t, ti) { ctx.fillStyle = t.hl ? hl : ink; ctx.fillText(t.w, xx, base); xx += t.ww + (ln.t[ti + 1] && ln.t[ti + 1].join ? 0 : sp); }); });
+    var off = 0; f.lines.forEach(function (ln) { var xx = align === 'center' ? x + (maxW - ln.w) / 2 : align === 'right' ? x + maxW - ln.w : x, base = y + off + f.size * 0.86; off += (ln.gap ? 0.5 : 1) * f.size * f.lh; ln.t.forEach(function (t, ti) { ctx.fillStyle = t.hl ? hl : ink; ctx.fillText(t.w, xx, base); xx += t.ww + (ln.t[ti + 1] && ln.t[ti + 1].join ? 0 : sp); }); });
   }
   function pill(ctx, text, x, y, font, bg, ink, padX, h) { ctx.font = font; var w = ctx.measureText(text).width + padX * 2; ctx.fillStyle = bg; rrect(ctx, x, y, w, h, h / 2); ctx.fill(); ctx.fillStyle = ink; ctx.textAlign = 'left'; ctx.fillText(text, x + padX, y + h * 0.68); return w; }
   function itemLines(t) { return String(t || '').split('\n').map(function (x) { return x.replace(/^\s*([-•*✓✔️]|\d+[.)])\s*/, '').trim(); }).filter(Boolean).slice(0, 8); }
@@ -999,7 +1006,7 @@
       y = TOP + Math.max(0, (availH - blockH) / 2);
       if (num) { wordFont(ctx, st.gf ? Object.assign({}, st, { gf: null }) : st, numSize, false); ctx.fillStyle = GREEN; var nw = ctx.measureText(num).width; ctx.fillText(num, align === 'left' ? L - 6 : L + (CW - nw) / 2, y + numSize * 0.8); y += numSize * 0.86 + 22; }
       drawHeading(ctx, st, hr, L, y, align, CW); y += hr.h;
-      if (br) { y += 34; setB(ctx, br.size, 500); ctx.fillStyle = BODY; br.lines.forEach(function (ln, k) { var lw = ctx.measureText(ln).width; ctx.fillText(ln, align === 'left' ? L : L + (CW - lw) / 2, y + k * br.lh + br.size); }); y += br.h; over = over || br.over; }
+      if (br) { y += 34; setB(ctx, br.size, 500); ctx.fillStyle = BODY; br.lines.forEach(function (ln, k) { var lw = ctx.measureText(ln).width; ctx.fillText(ln, align === 'left' ? L : L + (CW - lw) / 2, y + br.ys[k] + br.size); }); y += br.h; over = over || br.over; }
       deco(ctx, e.brush, y + 44, align);
     } else {
       var isEnd = sl.kind === 'end';
@@ -1011,7 +1018,7 @@
       y = TOP + Math.max(0, (availH - blockH) / 2) - (isEnd ? 0 : 20);
       drawHeading(ctx, st, hr, align === 'left' ? L : WL, y, align, align === 'left' ? CW : WCW); y += hr.h;
       if (dh) { deco(ctx, e.brush, y + 40, align); y += 40 + dh; }
-      if (br) { y += 40; setB(ctx, br.size, 700); ctx.fillStyle = isEnd ? GREEN : BODY; br.lines.forEach(function (ln, k) { var lw = ctx.measureText(ln).width; ctx.fillText(ln, align === 'left' ? L : L + (CW - lw) / 2, y + k * br.lh + br.size); }); over = over || br.over; }
+      if (br) { y += 40; setB(ctx, br.size, 700); ctx.fillStyle = isEnd ? GREEN : BODY; br.lines.forEach(function (ln, k) { var lw = ctx.measureText(ln).width; ctx.fillText(ln, align === 'left' ? L : L + (CW - lw) / 2, y + br.ys[k] + br.size); }); over = over || br.over; }
     }
     over = over || hr.over;
     shrunk = (e.hs > 1.02 && hr.size < maxS * 0.97) || (e.bs > 1.02 && br && br.shrunk);

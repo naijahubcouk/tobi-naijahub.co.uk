@@ -42,8 +42,13 @@
   function plain(text) { return String(text || '').replace(/\*\*/g, ''); }
   function wrap(ctx, text, maxW) {
     var lines = [], line = [], lw = 0;
-    tokens(text).forEach(function (tk) {
-      if (tk.w.indexOf('\n') >= 0) { lines.push(line); line = []; lw = 0; return; }
+    tokens(String(text || '').replace(/^\s+|\s+$/g, '')).forEach(function (tk) {
+      if (tk.w.indexOf('\n') >= 0) {
+        while (line.length && line[line.length - 1].sp) line.pop();
+        lines.push(line); line = []; lw = 0;
+        if (tk.w.split('\n').length > 2) { var gap = []; gap.gap = true; lines.push(gap); }   // an empty line = a half-line gap
+        return;
+      }
       var w = ctx.measureText(tk.w).width;
       if (tk.sp) { if (line.length) { line.push({ w: ' ', hl: tk.hl, sp: true, width: w }); lw += w; } return; }
       if (lw + w > maxW && line.length) { while (line.length && line[line.length - 1].sp) { lw -= line.pop().width; } lines.push(line); line = []; lw = 0; }
@@ -52,18 +57,21 @@
     if (line.length) lines.push(line);
     return lines.map(function (l) { while (l.length && l[l.length - 1].sp) l.pop(); return l; });
   }
+  // how many line-heights the lines take (a gap is half a line)
+  function nl(lines) { return lines.reduce(function (n, l) { return n + (l.gap ? 0.5 : 1); }, 0); }
   // Picks the biggest font size (down to min) where the text fits in maxLines.
   function fit(ctx, text, maxW, maxLines, size, min, weight) {
-    for (var s = size; s >= min; s -= 4) { ctx.font = weight + ' ' + s + 'px ' + FONT; var l = wrap(ctx, text, maxW); if (l.length <= maxLines) return { size: s, lines: l }; }
+    for (var s = size; s >= min; s -= 4) { ctx.font = weight + ' ' + s + 'px ' + FONT; var l = wrap(ctx, text, maxW); if (nl(l) <= maxLines) return { size: s, lines: l }; }
     ctx.font = weight + ' ' + min + 'px ' + FONT; return { size: min, lines: wrap(ctx, text, maxW).slice(0, maxLines) };
   }
   // Draws wrapped lines; o: { x, y, lh, color, hl, hlInk, hlP (0..1), chars (typewriter), align: left|center, alpha }
   function drawLines(ctx, lines, o) {
-    var shown = o.chars == null ? Infinity : o.chars, used = 0;
+    var shown = o.chars == null ? Infinity : o.chars, used = 0, off = 0;
     ctx.textBaseline = 'alphabetic';
     lines.forEach(function (line, li) {
       var lw = line.reduce(function (n, t) { return n + t.width; }, 0);
-      var x = o.align === 'center' ? o.x - lw / 2 : o.x, y = o.y + li * o.lh;
+      var x = o.align === 'center' ? o.x - lw / 2 : o.x, y = o.y + off;
+      off += (line.gap ? 0.5 : 1) * o.lh;
       line.forEach(function (tk) {
         if (used >= shown) return;
         var txt = tk.w; if (used + txt.length > shown) txt = txt.slice(0, shown - used);
@@ -169,7 +177,7 @@
       ctx.font = '800 ' + f.size + 'px ' + FONT;
       drawLines(ctx, f.lines, { x: c.L, y: y + f.size, lh: lh, color: c.ink, hl: c.th.hl, hlInk: c.th.hlInk, hlP: hlProgress(c.mode, t, start) });
     });
-    return y + f.size * 0.25 + lh * f.lines.length;
+    return y + f.size * 0.25 + lh * nl(f.lines);
   }
   function bodyText(ctx, text, t, c, y, size, start, maxLines, opts) {
     opts = opts || {};
@@ -181,13 +189,13 @@
       drawLines(ctx, f.lines, { x: opts.center ? W / 2 : c.L + (opts.indent || 0), y: y + f.size, lh: lh, color: opts.color || c.sub, hl: c.th.hl, hlInk: c.th.hlInk, hlP: typed ? (chars >= total ? prog(t, start + total / 34, 0.4) : 0) : hlProgress(c.mode, t, start), chars: chars, align: opts.center ? 'center' : 'left' });
     };
     if (typed) { if (t >= start) draw1(); } else enter(ctx, c.mode, t, start, draw1);
-    return y + lh * f.lines.length;
+    return y + lh * nl(f.lines);
   }
   // heights (same maths as drawing) so each slide's content can be centred
-  function hTitle(ctx, text, c, maxLines, size) { if (!text) return 0; var f = fit(ctx, text, c.MW, maxLines, size, 52, '800'); return f.size * 0.25 + f.size * 1.16 * f.lines.length; }
-  function hBody(ctx, text, c, size, maxLines, indent, weight) { if (!text) return 0; var f = fit(ctx, text, c.MW - (indent || 0), maxLines || 6, size, 34, weight || '600'); return f.size * 1.36 * f.lines.length; }
+  function hTitle(ctx, text, c, maxLines, size) { if (!text) return 0; var f = fit(ctx, text, c.MW, maxLines, size, 52, '800'); return f.size * 0.25 + f.size * 1.16 * nl(f.lines); }
+  function hBody(ctx, text, c, size, maxLines, indent, weight) { if (!text) return 0; var f = fit(ctx, text, c.MW - (indent || 0), maxLines || 6, size, 34, weight || '600'); return f.size * 1.36 * nl(f.lines); }
   function itemsOf(s) { return s.bullets && s.bullets.length ? s.bullets : (s.text ? [s.text] : []); }
-  function itemH(ctx, b, c) { var f = fit(ctx, b, c.MW - 150, 3, 46, 34, '600'); return Math.max(110, f.size * 1.32 * f.lines.length + 52); }
+  function itemH(ctx, b, c) { var f = fit(ctx, b, c.MW - 150, 3, 46, 34, '600'); return Math.max(110, f.size * 1.32 * nl(f.lines) + 52); }
   function startY(h, min) { return Math.max(min || 170, Math.round((H - h) / 2 - 30)); }
   var LAY = {
     cover: function (ctx, s, t, c) {
@@ -226,7 +234,7 @@
           ctx.font = '800 34px ' + FONT; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
           ctx.fillText(steps ? String(i + 1) : '✓', c.L + 62, yy + hgt / 2 + 2); ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
         });
-        var ty = y + (hgt - lh * f.lines.length) / 2 - f.size * 0.18;
+        var ty = y + (hgt - lh * nl(f.lines)) / 2 - f.size * 0.18;
         bodyText(ctx, b, t, c, ty, f.size, st + 0.05, 3, { indent: 130, color: c.ink, weight: '600' });
         y += hgt + gap;
       });
@@ -276,7 +284,7 @@
     cta: function (ctx, s, t, c) {
       var title = s.title || 'Save this for later 💚';
       var f = fit(ctx, title, c.MW, 3, 96, 56, '800'), lh = f.size * 1.15;
-      var h = (s.emoji ? 190 : 0) + lh * f.lines.length + 50 + (s.text ? hBody(ctx, s.text, c, 44, 3) : 0) + 60 + 100;
+      var h = (s.emoji ? 190 : 0) + lh * nl(f.lines) + 50 + (s.text ? hBody(ctx, s.text, c, 44, 3) : 0) + 60 + 100;
       var y = startY(h);
       if (s.emoji) { emojiAt(ctx, s.emoji, W / 2, y + 75, 150, t, 0.05, c.mode); y += 190; }
       var ty = y;
@@ -284,7 +292,7 @@
         ctx.font = '800 ' + f.size + 'px ' + FONT;
         drawLines(ctx, f.lines, { x: W / 2, y: ty + f.size, lh: lh, color: c.ink, hl: c.th.hl, hlInk: c.th.hlInk, hlP: hlProgress(c.mode, t, 0.25), align: 'center' });
       });
-      y += lh * f.lines.length + 50;
+      y += lh * nl(f.lines) + 50;
       if (s.text) y = bodyText(ctx, s.text, t, c, y, 44, 0.7, 3, { center: true, color: c.sub });
       var btns = ['🔖 Save', '📤 Share', '➕ Follow'], bw = 270, gap = 30, x0 = (W - (bw * 3 + gap * 2)) / 2, by = y + 60;
       btns.forEach(function (b, i) {
