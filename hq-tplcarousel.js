@@ -1000,7 +1000,7 @@
     var c1 = d.aeC1, c2 = d.aeC2, ink = aeInk(c1), dark = aeMix(c1, '#000000', 0.35), barH = 150, MW = W - 180, y = 0, cx = W / 2;
     var parts = [], add = function (h, fn) { parts.push({ h: h, fn: fn }); };
     if (d.face) { var r = Math.round(115 * k); add(2 * r + 20 + 56 * k, function (yy) { aeCircle(ctx, sl, cx, yy + r + 10, r, c2, 10); }); }
-    var hf = rtFit(ctx, d.heading, aeF(900), MW, 360 * k, 92 * k, 40, 1.04, false); add(hf.h, function (yy) { aeText(ctx, hf, aeF(900), 90, yy, MW, 'center', ink, c2, aeInk(c2), 'box'); });
+    var hf = rtFit(ctx, d.heading, aeF(900), MW, 300 * k, 74 * k, 36, 1.04, false); add(hf.h, function (yy) { aeText(ctx, hf, aeF(900), 90, yy, MW, 'center', ink, c2, aeInk(c2), 'box'); });
     if (d.body) { var bf = rtFit(ctx, d.body, aeF(800), MW, 240 * k, 64 * k, 30, 1.2, false); add(40 * k + bf.h, function (yy) { aeText(ctx, bf, aeF(800), 90, yy + 40 * k, MW, 'center', ink, c2, aeInk(c2), 'box'); }); }
     if (d.aeHandle) { var hz = aeOne(ctx, d.aeHandle, aeF(800), MW - 80, 44 * k, 22), ph = hz * 1.75; add(34 * k + ph, function (yy) { aePill(ctx, d.aeHandle, cx, yy + 34 * k, aeF(800), hz, ink, c1, hz * 0.9, ph); }); }
     var tops = aeItems(d.aeTopics); if (tops.length) { var tz = 33 * k; while (tz > 18 && aeDotsW(ctx, tops, aeF(600), tz) > MW) tz -= 1; add(58 * k + tz, function (yy) { aeDots(ctx, tops, cx, yy + 58 * k + tz / 2, aeF(600), tz, ink, c2); }); }
@@ -1019,7 +1019,7 @@
   function aeProfile(ctx, d, sl, k, draw2) {
     var c1 = d.aeC1, c2 = d.aeC2, bg = d.aeC3, ink = aeInk(bg), sub = aeMix(ink, bg, 0.3), MW = W - 160, x0 = 80, cx = W / 2, appH = d.aeApp ? 120 : 0;
     var parts = [], add = function (h, fn) { parts.push({ h: h, fn: fn }); };
-    var hf = rtFit(ctx, d.heading, aeF(900), MW, 330 * k, 88 * k, 40, 1.04, false); add(hf.h, function (yy) { aeText(ctx, hf, aeF(900), x0, yy, MW, 'center', ink, c1, c1, 'color'); });
+    var hf = rtFit(ctx, d.heading, aeF(900), MW, 280 * k, 70 * k, 36, 1.04, false); add(hf.h, function (yy) { aeText(ctx, hf, aeF(900), x0, yy, MW, 'center', ink, c1, c1, 'color'); });
     // the profile card
     var r = d.face ? Math.round(85 * k) : 0, nz = aeOne(ctx, d.aeName || ' ', aeF(800), MW - 100 - (r ? 2 * r + 34 : 0), 46 * k, 22), hz = aeOne(ctx, d.aeHandle || ' ', aeF(600), MW - 100 - (r ? 2 * r + 34 : 0), 34 * k, 18);
     var rowH = Math.max(2 * r + 12, nz * 1.25 + hz * 1.3), btnH = 104 * k, bf = d.body ? rtFit(ctx, d.body, aeF(700), MW - 100, 150 * k, 40 * k, 22, 1.25, false) : null, cardH = 50 * k + rowH + 40 * k + btnH + (bf ? 26 * k + bf.h : 0) + 46 * k;
@@ -1027,7 +1027,7 @@
       var top = yy + 50 * k; ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.10)'; ctx.shadowBlur = 50; ctx.shadowOffsetY = 18; ctx.fillStyle = '#FFFFFF'; rrect(ctx, x0, top, MW, cardH, 44); ctx.fill(); ctx.restore();
       var iy = top + 50 * k, tx = x0 + 50;
       if (r) { aeCircle(ctx, sl, x0 + 50 + r + 6, iy + rowH / 2, r, c1, 6); tx = x0 + 50 + 2 * r + 12 + 34; }
-      var nameY = iy + rowH / 2 - (d.aeHandle ? hz * 0.55 : -nz * 0.35); ctx.textAlign = r ? 'left' : 'center'; var tX = r ? tx : cx;
+      var nameY = iy + rowH / 2 - (d.aeHandle ? hz * 0.55 : -nz * 0.35); ctx.textAlign = 'left'; var tX = tx;
       if (d.aeName) { ctx.font = aeF(800)(nz); ctx.fillStyle = '#111111'; ctx.fillText(d.aeName, tX, nameY); }
       if (d.aeHandle) { ctx.font = aeF(600)(hz); ctx.fillStyle = '#6B7178'; ctx.fillText(d.aeHandle, tX, nameY + hz * 1.35); }
       ctx.textAlign = 'left';
@@ -1048,7 +1048,7 @@
   }
   function aeSplit(ctx, d, sl, k, draw2) {
     var c1 = d.aeC1, c2 = d.aeC2, ink = aeInk(c1), topH = 600, x0 = 80, MW = W - 160, barH = 130, r = d.face ? 110 : 0;
-    var hf = rtFit(ctx, d.heading, aeF(900), MW, topH * 0.82 - 150, 104, 40, 1.0, false);
+    var hf = rtFit(ctx, d.heading, aeF(900), MW, topH * 0.82 - 150, 84, 36, 1.0, false);
     var parts = [], add = function (h, fn) { parts.push({ h: h, fn: fn }); };
     if (d.body) { var bf = rtFit(ctx, d.body, aeF(900), MW - (r ? 2 * r - 40 : 0), 260 * k, 76 * k, 30, 1.15, false); add(bf.h + 14, function (yy) { aeText(ctx, bf, aeF(900), x0, yy, MW - (r ? 2 * r - 40 : 0), 'left', ink, c2, c2, 'under'); }); }
     if (d.aeHandle) { var hz = aeOne(ctx, d.aeHandle, aeF(700), MW, 44 * k, 20); add(30 * k + hz * 1.2, function (yy) { ctx.font = aeF(700)(hz); ctx.fillStyle = aeMix(ink, c1, 0.2); ctx.fillText(d.aeHandle, x0, yy + 30 * k + hz); }); }
