@@ -996,15 +996,21 @@
   }
   function aeDotsW(ctx, items, font, z) { ctx.font = font(z); var sw2 = ctx.measureText('  •  ').width; return items.reduce(function (n, t) { return n + ctx.measureText(t).width; }, 0) + sw2 * (items.length - 1); }
 
+  // ✋ every line can be dragged: its offset is kept on the slide (aeOff) and its box is remembered for the editor
+  var AEBOX = typeof WeakMap === 'function' ? new WeakMap() : null;
+  function aeMov(ctx, sl, key, b, fn) {
+    var o = (sl.aeOff && sl.aeOff[key]) || [0, 0]; ctx.save(); ctx.translate(o[0], o[1]); fn(); ctx.restore();
+    var L = AEBOX && AEBOX.get(sl); if (L) L.push({ k: key, x: b[0] + o[0], y: b[1] + o[1], w: b[2], h: b[3] });
+  }
   function aeGreen(ctx, d, sl, k, draw2) {
     var c1 = d.aeC1, c2 = d.aeC2, ink = aeInk(c1), dark = aeMix(c1, '#000000', 0.35), barH = 150, MW = W - 180, y = 0, cx = W / 2;
-    var parts = [], add = function (h, fn) { parts.push({ h: h, fn: fn }); };
-    if (d.face) { var r = Math.round(115 * k); add(2 * r + 20 + 56 * k, function (yy) { aeCircle(ctx, sl, cx, yy + r + 10, r, c2, 10); }); }
-    var hf = rtFit(ctx, d.heading, aeF(900), MW, 300 * k * d.hs, 74 * k * d.hs, Math.min(36, 74 * k * d.hs), 1.04, false); add(hf.h, function (yy) { aeText(ctx, hf, aeF(900), 90, yy, MW, 'center', ink, c2, aeInk(c2), 'box'); });
-    if (d.body) { var bf = rtFit(ctx, d.body, aeF(800), MW, 240 * k * d.bs, 64 * k * d.bs, Math.min(30, 64 * k * d.bs), 1.2, false); add(40 * k + bf.h, function (yy) { aeText(ctx, bf, aeF(800), 90, yy + 40 * k, MW, 'center', ink, c2, aeInk(c2), 'box'); }); }
-    if (d.aeHandle) { var hz = aeOne(ctx, d.aeHandle, aeF(800), MW - 80, 44 * k, 22), ph = hz * 1.75; add(34 * k + ph, function (yy) { aePill(ctx, d.aeHandle, cx, yy + 34 * k, aeF(800), hz, ink, c1, hz * 0.9, ph); }); }
-    var tops = aeItems(d.aeTopics); if (tops.length) { var tz = 33 * k; while (tz > 18 && aeDotsW(ctx, tops, aeF(600), tz) > MW) tz -= 1; add(58 * k + tz, function (yy) { aeDots(ctx, tops, cx, yy + 58 * k + tz / 2, aeF(600), tz, ink, c2); }); }
-    var acts = aeItems(d.aeActs); if (acts.length) { var az = aeRow(ctx, acts, aeF(800), MW, 34 * k, 16, 30 * k, 22 * k), ah = az * 2; add(40 * k + ah, function (yy) {
+    var parts = [], add = function (key, h, fn) { parts.push({ key: key, h: h, fn: fn }); };
+    if (d.face) { var r = Math.round(115 * k); add('face', 2 * r + 20 + 56 * k, function (yy) { aeCircle(ctx, sl, cx, yy + r + 10, r, c2, 10); }); }
+    var hf = rtFit(ctx, d.heading, aeF(900), MW, 300 * k * d.hs, 74 * k * d.hs, Math.min(36, 74 * k * d.hs), 1.04, false); add('heading', hf.h, function (yy) { aeText(ctx, hf, aeF(900), 90, yy, MW, 'center', ink, c2, aeInk(c2), 'box'); });
+    if (d.body) { var bf = rtFit(ctx, d.body, aeF(800), MW, 240 * k * d.bs, 64 * k * d.bs, Math.min(30, 64 * k * d.bs), 1.2, false); add('body', 40 * k + bf.h, function (yy) { aeText(ctx, bf, aeF(800), 90, yy + 40 * k, MW, 'center', ink, c2, aeInk(c2), 'box'); }); }
+    if (d.aeHandle) { var hz = aeOne(ctx, d.aeHandle, aeF(800), MW - 80, 44 * k, 22), ph = hz * 1.75; add('handle', 34 * k + ph, function (yy) { aePill(ctx, d.aeHandle, cx, yy + 34 * k, aeF(800), hz, ink, c1, hz * 0.9, ph); }); }
+    var tops = aeItems(d.aeTopics); if (tops.length) { var tz = 33 * k; while (tz > 18 && aeDotsW(ctx, tops, aeF(600), tz) > MW) tz -= 1; add('topics', 58 * k + tz, function (yy) { aeDots(ctx, tops, cx, yy + 58 * k + tz / 2, aeF(600), tz, ink, c2); }); }
+    var acts = aeItems(d.aeActs); if (acts.length) { var az = aeRow(ctx, acts, aeF(800), MW, 34 * k, 16, 30 * k, 22 * k), ah = az * 2; add('acts', 40 * k + ah, function (yy) {
       ctx.font = aeF(800)(az); var ws = acts.map(function (t) { return ctx.measureText(t).width + 60 * k; }), tw = ws.reduce(function (a, b) { return a + b; }, 0) + 22 * k * (acts.length - 1), x = cx - tw / 2;
       acts.forEach(function (t, j) { aePill(ctx, t, x + ws[j] / 2, yy + 40 * k, aeF(800), az, aeMix(ink, c1, 0.4), ink, 30 * k, ah, true); x += ws[j] + 22 * k; }); }); }
     var total = parts.reduce(function (n, p) { return n + p.h; }, 0), room = H - barH - 30 - 150;
@@ -1013,17 +1019,17 @@
     ctx.fillStyle = aeInk(c1) === '#FFFFFF' ? 'rgba(255,255,255,.07)' : 'rgba(0,0,0,.05)'; [[-60, 80, 300], [W + 40, 700, 220]].forEach(function (b) { ctx.beginPath(); ctx.arc(b[0], b[1], b[2], 0, 7); ctx.fill(); });
     ctx.save(); ctx.globalAlpha = 0.55; ctx.fillStyle = c2; for (var dx = 30; dx < W; dx += 60) { ctx.beginPath(); ctx.arc(dx, H - barH - 16, 7, 0, 7); ctx.fill(); } ctx.restore();
     ctx.fillStyle = c2; ctx.fillRect(0, H - barH, W, barH);
-    if (d.aeApp) { var appz = aeOne(ctx, d.aeApp, aeF(900), W - 120, 46, 22); ctx.font = aeF(900)(appz); ctx.fillStyle = aeInk(c2) === '#111111' ? aeMix(c1, '#000000', 0.55) : '#FFFFFF'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(d.aeApp, cx, H - barH / 2 + 2); ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'; }
-    y = Math.max(90, 75 + (room - total) / 2); parts.forEach(function (p) { p.fn(y); y += p.h; }); return true;
+    if (d.aeApp) aeMov(ctx, sl, 'app', [40, H - barH, W - 80, barH], function () { var appz = aeOne(ctx, d.aeApp, aeF(900), W - 120, 46, 22); ctx.font = aeF(900)(appz); ctx.fillStyle = aeInk(c2) === '#111111' ? aeMix(c1, '#000000', 0.55) : '#FFFFFF'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(d.aeApp, cx, H - barH / 2 + 2); ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'; });
+    y = Math.max(90, 75 + (room - total) / 2); parts.forEach(function (p) { var y1 = y; aeMov(ctx, sl, p.key, [40, y1, W - 80, p.h], function () { p.fn(y1); }); y += p.h; }); return true;
   }
   function aeProfile(ctx, d, sl, k, draw2) {
     var c1 = d.aeC1, c2 = d.aeC2, bg = d.aeC3, ink = aeInk(bg), sub = aeMix(ink, bg, 0.3), MW = W - 160, x0 = 80, cx = W / 2, appH = d.aeApp ? 120 : 0;
-    var parts = [], add = function (h, fn) { parts.push({ h: h, fn: fn }); };
-    var hf = rtFit(ctx, d.heading, aeF(900), MW, 280 * k * d.hs, 70 * k * d.hs, Math.min(36, 70 * k * d.hs), 1.04, false); add(hf.h, function (yy) { aeText(ctx, hf, aeF(900), x0, yy, MW, 'center', ink, c1, c1, 'color'); });
+    var parts = [], add = function (key, h, fn) { parts.push({ key: key, h: h, fn: fn }); };
+    var hf = rtFit(ctx, d.heading, aeF(900), MW, 280 * k * d.hs, 70 * k * d.hs, Math.min(36, 70 * k * d.hs), 1.04, false); add('heading', hf.h, function (yy) { aeText(ctx, hf, aeF(900), x0, yy, MW, 'center', ink, c1, c1, 'color'); });
     // the profile card
     var r = d.face ? Math.round(85 * k) : 0, nz = aeOne(ctx, d.aeName || ' ', aeF(800), MW - 100 - (r ? 2 * r + 34 : 0), 46 * k, 22), hz = aeOne(ctx, d.aeHandle || ' ', aeF(600), MW - 100 - (r ? 2 * r + 34 : 0), 34 * k, 18);
     var row = !!(r || d.aeName || d.aeHandle), rowH = row ? Math.max(2 * r + 12, (d.aeName ? nz * 1.25 : 0) + (d.aeHandle ? hz * 1.3 : 0)) : 0, rowGap = row ? 40 * k : 0, btnH = 104 * k, bf = d.body ? rtFit(ctx, d.body, aeF(700), MW - 100, 150 * k * d.bs, 40 * k * d.bs, Math.min(22, 40 * k * d.bs), 1.25, false) : null, cardH = 50 * k + rowH + rowGap + btnH + (bf ? 26 * k + bf.h : 0) + 46 * k;
-    add(50 * k + cardH, function (yy) {
+    add('card', 50 * k + cardH, function (yy) {
       var top = yy + 50 * k; ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.10)'; ctx.shadowBlur = 50; ctx.shadowOffsetY = 18; ctx.fillStyle = '#FFFFFF'; rrect(ctx, x0, top, MW, cardH, 44); ctx.fill(); ctx.restore();
       var iy = top + 50 * k, tx = x0 + 50;
       if (r) { aeCircle(ctx, sl, x0 + 50 + r + 6, iy + rowH / 2, r, c1, 6); tx = x0 + 50 + 2 * r + 12 + 34; }
@@ -1035,41 +1041,41 @@
       var btz = aeOne(ctx, d.aeBtn || ' ', aeF(800), MW - 160, 46 * k, 20); ctx.font = aeF(800)(btz); ctx.fillStyle = aeInk(c1); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; if (d.aeBtn) ctx.fillText(d.aeBtn, cx, by + btnH / 2 + 2); ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
       if (bf) aeText(ctx, bf, aeF(700), x0 + 50, by + btnH + 26 * k, MW - 100, 'center', '#33383F', c1, c1, 'color');
     });
-    var tops = aeItems(d.aeTopics); if (tops.length) { var tz = aeRow(ctx, tops, aeF(700), MW, 30 * k, 15, 22 * k, 12 * k), th = tz * 1.9; add(44 * k + th, function (yy) {
+    var tops = aeItems(d.aeTopics); if (tops.length) { var tz = aeRow(ctx, tops, aeF(700), MW, 30 * k, 15, 22 * k, 12 * k), th = tz * 1.9; add('topics', 44 * k + th, function (yy) {
       ctx.font = aeF(700)(tz); var ws = tops.map(function (t) { return ctx.measureText(t).width + 44 * k; }), tw = ws.reduce(function (a, b) { return a + b; }, 0) + 12 * k * (tops.length - 1), x = cx - tw / 2;
       tops.forEach(function (t, j) { aePill(ctx, t, x + ws[j] / 2, yy + 44 * k, aeF(700), tz, aeMix(c1, '#FFFFFF', 0.88), aeMix(c1, '#000000', 0.3), 22 * k, th); x += ws[j] + 12 * k; }); }); }
-    var acts = aeItems(d.aeActs); if (acts.length) { var az = 38 * k; while (az > 18 && aeDotsW(ctx, acts, aeF(800), az) > MW) az -= 1; add(44 * k + az, function (yy) { aeDots(ctx, acts, cx, yy + 44 * k + az / 2, aeF(800), az, ink, c2); }); }
+    var acts = aeItems(d.aeActs); if (acts.length) { var az = 38 * k; while (az > 18 && aeDotsW(ctx, acts, aeF(800), az) > MW) az -= 1; add('acts', 44 * k + az, function (yy) { aeDots(ctx, acts, cx, yy + 44 * k + az / 2, aeF(800), az, ink, c2); }); }
     var total = parts.reduce(function (n, p) { return n + p.h; }, 0), room = H - 90 - (appH ? appH + 70 + 30 : 60);
     if (!draw2) return total <= room;
     ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
-    if (d.aeApp) { var bx = 80, bw = W - 160, byy = H - 70 - appH; ctx.save(); ctx.setLineDash([12, 9]); ctx.strokeStyle = c1; ctx.lineWidth = 4; rrect(ctx, bx, byy, bw, appH, 30); ctx.stroke(); ctx.restore();
-      var appz = aeOne(ctx, d.aeApp, aeF(800), bw - 60, 42, 20); ctx.font = aeF(800)(appz); ctx.fillStyle = c1; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(d.aeApp, W / 2, byy + appH / 2 + 2); ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'; }
-    var y = Math.max(90, 90 + (room - total) / 2); parts.forEach(function (p) { p.fn(y); y += p.h; }); return true;
+    if (d.aeApp) aeMov(ctx, sl, 'app', [80, H - 70 - appH, W - 160, appH], function () { var bx = 80, bw = W - 160, byy = H - 70 - appH; ctx.save(); ctx.setLineDash([12, 9]); ctx.strokeStyle = c1; ctx.lineWidth = 4; rrect(ctx, bx, byy, bw, appH, 30); ctx.stroke(); ctx.restore();
+      var appz = aeOne(ctx, d.aeApp, aeF(800), bw - 60, 42, 20); ctx.font = aeF(800)(appz); ctx.fillStyle = c1; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(d.aeApp, W / 2, byy + appH / 2 + 2); ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'; });
+    var y = Math.max(90, 90 + (room - total) / 2); parts.forEach(function (p) { var y1 = y; aeMov(ctx, sl, p.key, [40, y1, W - 80, p.h], function () { p.fn(y1); }); y += p.h; }); return true;
   }
   function aeSplit(ctx, d, sl, k, draw2) {
     var c1 = d.aeC1, c2 = d.aeC2, ink = aeInk(c1), topH = 600, x0 = 80, MW = W - 160, barH = 130, r = d.face ? 110 : 0;
     var hf = rtFit(ctx, d.heading, aeF(900), MW, topH * 0.82 - 150, 84 * d.hs, Math.min(36, 84 * d.hs), 1.0, false);
-    var parts = [], add = function (h, fn) { parts.push({ h: h, fn: fn }); };
-    if (d.body) { var bf = rtFit(ctx, d.body, aeF(900), MW - (r ? 2 * r - 40 : 0), 260 * k * d.bs, 76 * k * d.bs, Math.min(30, 76 * k * d.bs), 1.15, false); add(bf.h + 14, function (yy) { aeText(ctx, bf, aeF(900), x0, yy, MW - (r ? 2 * r - 40 : 0), 'left', ink, c2, c2, 'under'); }); }
-    if (d.aeHandle) { var hz = aeOne(ctx, d.aeHandle, aeF(700), MW, 44 * k, 20); add(30 * k + hz * 1.2, function (yy) { ctx.font = aeF(700)(hz); ctx.fillStyle = aeMix(ink, c1, 0.2); ctx.fillText(d.aeHandle, x0, yy + 30 * k + hz); }); }
+    var parts = [], add = function (key, h, fn) { parts.push({ key: key, h: h, fn: fn }); };
+    if (d.body) { var bf = rtFit(ctx, d.body, aeF(900), MW - (r ? 2 * r - 40 : 0), 260 * k * d.bs, 76 * k * d.bs, Math.min(30, 76 * k * d.bs), 1.15, false); add('body', bf.h + 14, function (yy) { aeText(ctx, bf, aeF(900), x0, yy, MW - (r ? 2 * r - 40 : 0), 'left', ink, c2, c2, 'under'); }); }
+    if (d.aeHandle) { var hz = aeOne(ctx, d.aeHandle, aeF(700), MW, 44 * k, 20); add('handle', 30 * k + hz * 1.2, function (yy) { ctx.font = aeF(700)(hz); ctx.fillStyle = aeMix(ink, c1, 0.2); ctx.fillText(d.aeHandle, x0, yy + 30 * k + hz); }); }
     var tops = aeItems(d.aeTopics); if (tops.length) { var cols = tops.length > 1 ? 2 : 1, cw = (MW - 18 * (cols - 1)) / cols, rows = Math.ceil(tops.length / cols), tz = 36 * k;
       ctx.font = aeF(700)(tz); while (tz > 16 && tops.some(function (t) { ctx.font = aeF(700)(tz); return ctx.measureText(t).width > cw - 52; })) tz -= 1; var chH = tz * 2.1;
-      add(50 * k + rows * chH + (rows - 1) * 18, function (yy) { tops.forEach(function (t, j) { var cx0 = x0 + (j % cols) * (cw + 18), cy0 = yy + 50 * k + Math.floor(j / cols) * (chH + 18); ctx.fillStyle = ink === '#FFFFFF' ? 'rgba(255,255,255,.13)' : 'rgba(0,0,0,.07)'; rrect(ctx, cx0, cy0, cw, chH, 20); ctx.fill(); ctx.font = aeF(700)(tz); ctx.fillStyle = ink; ctx.textBaseline = 'middle'; ctx.fillText(t, cx0 + 26, cy0 + chH / 2 + 2); ctx.textBaseline = 'alphabetic'; }); }); }
-    var acts = aeItems(d.aeActs); if (acts.length) { var az = 38 * k; while (az > 18 && aeDotsW(ctx, acts, aeF(800), az) > MW) az -= 1; add(46 * k + az, function (yy) { var w = aeDotsW(ctx, acts, aeF(800), az); aeDots(ctx, acts, x0 + w / 2, yy + 46 * k + az / 2, aeF(800), az, c2, c2); }); }
+      add('topics', 50 * k + rows * chH + (rows - 1) * 18, function (yy) { tops.forEach(function (t, j) { var cx0 = x0 + (j % cols) * (cw + 18), cy0 = yy + 50 * k + Math.floor(j / cols) * (chH + 18); ctx.fillStyle = ink === '#FFFFFF' ? 'rgba(255,255,255,.13)' : 'rgba(0,0,0,.07)'; rrect(ctx, cx0, cy0, cw, chH, 20); ctx.fill(); ctx.font = aeF(700)(tz); ctx.fillStyle = ink; ctx.textBaseline = 'middle'; ctx.fillText(t, cx0 + 26, cy0 + chH / 2 + 2); ctx.textBaseline = 'alphabetic'; }); }); }
+    var acts = aeItems(d.aeActs); if (acts.length) { var az = 38 * k; while (az > 18 && aeDotsW(ctx, acts, aeF(800), az) > MW) az -= 1; add('acts', 46 * k + az, function (yy) { var w = aeDotsW(ctx, acts, aeF(800), az); aeDots(ctx, acts, x0 + w / 2, yy + 46 * k + az / 2, aeF(800), az, c2, c2); }); }
     var startY = topH + 30, total = parts.reduce(function (n, p) { return n + p.h; }, 0), room = H - (d.aeApp ? barH : 0) - 36 - startY;
     if (!draw2) return total <= room;
     ctx.fillStyle = c1; ctx.fillRect(0, 0, W, H);
     ctx.fillStyle = c2; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(W, 0); ctx.lineTo(W, topH * 0.82); ctx.lineTo(0, topH); ctx.closePath(); ctx.fill();
-    aeText(ctx, hf, aeF(900), x0, 110 + Math.max(0, (topH * 0.82 - 150 - hf.h) / 2), MW, 'left', aeInk(c2), c1, aeInk(c1), 'box');
-    if (r) aeCircle(ctx, sl, W - 90 - r, 470 + r, r, '#FFFFFF', 10);
-    if (d.aeApp) { ctx.fillStyle = aeMix(c1, '#000000', 0.55); ctx.fillRect(0, H - barH, W, barH); var appz = aeOne(ctx, d.aeApp, aeF(800), W - 100, 44, 20); ctx.font = aeF(800)(appz); ctx.fillStyle = '#FFFFFF'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(d.aeApp, W / 2, H - barH / 2 + 2); ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'; }
-    var y = startY + Math.max(0, (room - total) / 3); parts.forEach(function (p) { p.fn(y); y += p.h; }); return true;
+    var hy = 110 + Math.max(0, (topH * 0.82 - 150 - hf.h) / 2); aeMov(ctx, sl, 'heading', [x0 - 20, hy - 10, MW + 40, hf.h + 20], function () { aeText(ctx, hf, aeF(900), x0, hy, MW, 'left', aeInk(c2), c1, aeInk(c1), 'box'); });
+    if (r) aeMov(ctx, sl, 'face', [W - 90 - 2 * r - 10, 460, 2 * r + 20, 2 * r + 20], function () { aeCircle(ctx, sl, W - 90 - r, 470 + r, r, '#FFFFFF', 10); });
+    if (d.aeApp) { ctx.fillStyle = aeMix(c1, '#000000', 0.55); ctx.fillRect(0, H - barH, W, barH); aeMov(ctx, sl, 'app', [40, H - barH, W - 80, barH], function () { var appz = aeOne(ctx, d.aeApp, aeF(800), W - 100, 44, 20); ctx.font = aeF(800)(appz); ctx.fillStyle = '#FFFFFF'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(d.aeApp, W / 2, H - barH / 2 + 2); ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'; }); }
+    var y = startY + Math.max(0, (room - total) / 3); parts.forEach(function (p) { var y1 = y; aeMov(ctx, sl, p.key, [40, y1, W - 80, p.h], function () { p.fn(y1); }); y += p.h; }); return true;
   }
   function drawAtEnd(ctx, car, i) {
     var sl = car.slides[i], d = aeOf(sl); d.hs = clamp(Number(sl.hs) || 1, 0.4, 1.6); d.bs = clamp(Number(sl.bs) || 1, 0.4, 1.6); var fn = d.design === 'profile' ? aeProfile : d.design === 'split' ? aeSplit : aeGreen, k = 1;
     ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, W, H); ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'; if ('letterSpacing' in ctx) ctx.letterSpacing = '0px';
     for (; k > 0.55; k -= 0.04) if (fn(ctx, d, sl, k, false)) break;
-    fn(ctx, d, sl, k, true); ctx.restore();
+    if (AEBOX) AEBOX.set(sl, []); fn(ctx, d, sl, k, true); ctx.restore();
     return { over: k <= 0.55, shrunk: k < 0.88 };
   }
   function draw(ctx, car0, i, wt) {
@@ -1374,7 +1380,8 @@
         (d.design === 'profile' ? inp('aeName', 'Name on the profile card') + inp('aeBtn', 'Button text', 'Follow') : '') + inp('aeHandle', 'Handle', '@auntietobi_uk') +
         inp('aeTopics', 'Topics <span class="muted" style="font-weight:400">— separate with •</span>') + inp('aeActs', 'Buttons <span class="muted" style="font-weight:400">— separate with •</span>') + inp('aeApp', 'Bottom line (app link)') +
         '<div style="margin-top:10px">' + col('aeC1', 'Main colour') + col('aeC2', 'Accent') + (d.design === 'profile' ? col('aeC3', 'Background') : '') + '<button class="btn link" data-aecol>↺ Auntie Tobi colours</button></div>' +
-        '<div class="muted" style="font-size:12.5px;margin-top:4px">Leave a box empty to hide that line.</div>';
+        '<div class="muted" style="font-size:12.5px;margin-top:4px">Leave a box empty to hide that line. ✋ Drag any line on the big preview to move it.</div>' +
+        (sl.aeOff && Object.keys(sl.aeOff).length ? '<button class="btn link" data-aeoff>↺ Put everything back in place</button>' : '');
     }
     function slideHtml(sl, i) {
       var kinds = Object.keys(KINDS).map(function (k) { return '<option value="' + k + '"' + (sl.kind === k ? ' selected' : '') + '>' + KINDS[k] + '</option>'; }).join('');
@@ -1577,13 +1584,16 @@
           if (Math.hypot(X0 - hx, Y0 - hy) < 40) return { b: b, resize: true };
           if (X0 > b.x + b.w * 0.12 && X0 < b.x + b.w * 0.88 && Y0 > b.y && Y0 < b.y + b.h) return { b: b, resize: false }; }
         return null; };
+      var aeHit = function (p) { var s2 = car.slides[sel], L = s2 && s2.kind === 'atend' && AEBOX ? AEBOX.get(s2) || [] : [], X0 = p.x * W, Y0 = p.y * H; for (var j = L.length - 1; j >= 0; j--) { var b = L[j]; if (X0 >= b.x && X0 <= b.x + b.w && Y0 >= b.y && Y0 <= b.y + b.h) return b; } return null; };
       var hitPhoto = function (p) { var pc = boxPic(car.slides[sel]); if (!pc || !picImg(pc.img)) return null; if (pc.mode === 'bg') return pc; var bx = picBox(pc), X0 = p.x * W, Y0 = p.y * H; return X0 > bx.x && X0 < bx.x + bx.w && Y0 > bx.y && Y0 < bx.y + bx.h ? pc : null; };
       var sync = function (k) { var el = ov.querySelector('.cslide[data-i="' + k + '"]'), pc = car.slides[k].pic; if (!el || !pc) return; ['size', 'fx', 'fy'].forEach(function (f) { var inp = el.querySelector('[data-p="' + f + '"]'), pv = el.querySelector('[data-ppv="' + f + '"]'); if (inp && pc[f] != null) { inp.value = Math.round(pc[f] * 100); if (pv) pv.textContent = inp.value + (f === 'size' ? '%' : ''); } }); };
       cv.addEventListener('pointerdown', function (e) {
         var p = at(e), k = hit(p), hp, ph;
         var fd = null, fe = null;
         if (k < 0) { ftlDots().forEach(function (d) { if (Math.hypot(d.x - p.x * W, d.y - p.y * H) < 34) fd = d; }); if (!fd) fe = ftlEmojiHit(p); }
+        var aeh = k < 0 ? aeHit(p) : null;
         if (k >= 0) { var d = car.slides[sel].deco[k]; drag = { t: 'deco', k: k, dx: p.x - d.x, dy: p.y - d.y }; }
+        else if (aeh) { var so = car.slides[sel].aeOff || {}; drag = { t: 'ae', key: aeh.k, x0: p.x * W, y0: p.y * H, o: (so[aeh.k] || [0, 0]).slice() }; }
         else if (fd) { drag = { t: 'fpt', line: fd.k, ix: fd.ix, edge: fd.edge, gx: fd.x + sel * W }; LASTK = fd.k; }
         else if (fe) { drag = { t: 'femo', slide: fe.slide, cover: fe.cover }; }
         else if ((hp = hitPerson(p))) { var b = hp.b, pc = b.p, g = cutGeom(pc, picImg(pc.img)); if (pc.px == null || pc.py == null) { pc.px = (g.x + g.w / 2) / W; pc.py = (g.y + g.h) / H; pc.spill = false; }
@@ -1594,9 +1604,11 @@
       });
       cv.addEventListener('pointermove', function (e) {
         var p = at(e);
+        if (!drag && hit(p) < 0 && aeHit(p)) { cv.style.cursor = 'move'; return; }
         if (!drag && hit(p) < 0 && (ftlDots().some(function (d) { return Math.hypot(d.x - p.x * W, d.y - p.y * H) < 34; }) || ftlEmojiHit(p))) { cv.style.cursor = 'grab'; return; }
         if (!drag) { var hp = hit(p) >= 0 ? null : hitPerson(p), was = hov; hov = hp ? hp.b : null; cv.style.cursor = hit(p) >= 0 ? 'move' : hp ? (hp.resize ? 'nwse-resize' : 'grab') : hitPhoto(p) ? 'grab' : ''; if (was !== hov && (was || hov)) paint(); return; }
         if (drag.t === 'deco') { var d = car.slides[sel].deco[drag.k]; d.x = clamp(p.x - drag.dx, 0, 1); d.y = clamp(p.y - drag.dy, 0, 1); }
+        else if (drag.t === 'ae') { var s3 = car.slides[sel]; s3.aeOff = Object.assign({}, s3.aeOff || {}); s3.aeOff[drag.key] = [Math.round(drag.o[0] + p.x * W - drag.x0), Math.round(drag.o[1] + p.y * H - drag.y0)]; cv.style.cursor = 'grabbing'; }
         else if (drag.t === 'fpt') { var F2 = car.look.ftl = Object.assign({}, FTL, car.look.ftl || {}); F2.adj = Object.assign({}, F2.adj || {}); var L2 = F2.adj[drag.line] = Object.assign({}, F2.adj[drag.line] || {});
           L2[drag.ix] = [drag.edge ? drag.gx : sel * W + clamp(p.x, -0.1, 1.1) * W, clamp(p.y, 0.01, 0.99) * H]; cv.style.cursor = 'grabbing'; }
         else if (drag.t === 'femo') { var es = car.slides[drag.slide]; if (drag.cover) { es.cvx = clamp(p.x, 0.08, 0.95); es.cvy = clamp(p.y, 0.05, 0.95); } else { es.ex = clamp(p.x, 0.08, 0.92); es.ey = clamp(p.y, 0.06, 0.94); } cv.style.cursor = 'grabbing'; }
@@ -1605,7 +1617,7 @@
         else if (drag.t === 'photo') { drag.ph.fx = clamp(drag.fx - (p.x * W - drag.x0) / drag.ex, 0, 1); drag.ph.fy = clamp(drag.fy - (p.y * H - drag.y0) / drag.ey, 0, 1); cv.style.cursor = 'grabbing'; }
         paint();
       });
-      var end = function () { if (!drag) return; var wasF = drag.t === 'fpt'; var k = drag.k == null || drag.t === 'fpt' ? sel : drag.k; drag = null; mark(); if (car.slides[k] && car.slides[k].pic) sync(k); paintThumbs(); paint(); if (wasF && isFtl(car)) renderLook(); };
+      var end = function () { if (!drag) return; var wasF = drag.t === 'fpt', wasAe = drag.t === 'ae'; var k = drag.k == null || drag.t === 'fpt' ? sel : drag.k; drag = null; mark(); if (car.slides[k] && car.slides[k].pic) sync(k); paintThumbs(); paint(); if (wasF && isFtl(car)) renderLook(); if (wasAe && !ov.querySelector('.cslide[data-i="' + sel + '"] [data-aeoff]')) { paintSlides(); setSel(sel); } };
       cv.addEventListener('pointerup', end); cv.addEventListener('pointercancel', end);
       cv.addEventListener('pointerleave', function () { if (!drag && hov) { hov = null; paint(); } });
       cv.style.touchAction = 'none';
@@ -2025,6 +2037,7 @@
         var det = el.querySelector('.sopts'); det.addEventListener('toggle', function () { openOpts[i] = det.open; });
         bindPic(el, i); bindDeco(el, i);
         Array.prototype.forEach.call(el.querySelectorAll('[data-aed]'), function (b) { b.onclick = function () { aeFill(car.slides[i]).design = b.dataset.aed; mark(); paintSlides(); setSel(i); paintThumbs(); }; });
+        if (el.querySelector('[data-aeoff]')) el.querySelector('[data-aeoff]').onclick = function () { delete car.slides[i].aeOff; mark(); paintSlides(); setSel(i); paintThumbs(); };
         if (el.querySelector('[data-aeface]')) el.querySelector('[data-aeface]').onchange = function () { aeFill(car.slides[i]).face = this.checked; mark(); paintSlides(); setSel(i); paintThumbs(); };
         if (el.querySelector('[data-aedef]')) el.querySelector('[data-aedef]').onclick = function () { delete car.slides[i].aeImg; mark(); paintSlides(); setSel(i); paintThumbs(); };
         if (el.querySelector('[data-aecol]')) el.querySelector('[data-aecol]').onclick = function () { var s2 = car.slides[i]; s2.aeC1 = AE.aeC1; s2.aeC2 = AE.aeC2; s2.aeC3 = AE.aeC3; mark(); paintSlides(); setSel(i); paintThumbs(); };
