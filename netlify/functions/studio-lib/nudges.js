@@ -58,6 +58,7 @@ async function forMember(email, access) {
   const reminders = (await money.reminders(email)).filter(r => !(r.kind === 'quote' && linked.has(r.doc.id))).slice(0, 4);
   return {
     installDone: !!pr.installDone,
+    emailAsked: !!pr.emailAsked, weeklyOn: !!pr.weeklyOn, replyEmail: !!pr.replyEmail,
     setup: { steps, done: doneN, total: steps.length, hidden: !!pr.setupHidden || doneN === steps.length },
     lesson,
     reminders,

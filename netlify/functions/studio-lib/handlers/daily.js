@@ -112,7 +112,7 @@ async function sendWeeklyEmails(started) {
     if (!acc.canCreate) continue;
     checked++;
     const pr = await prefs.get(member.email);
-    if (pr.weeklyEmail === false) continue;
+    if (!pr.weeklyEmail) continue;   // opt-in only
     if (pr.lastDigestAt && Date.now() - Date.parse(pr.lastDigestAt) < 6 * core.DAY) continue;
     try {
       const d = await buildDigest(member, acc);

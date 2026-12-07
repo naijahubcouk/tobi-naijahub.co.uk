@@ -27,6 +27,7 @@ async function run() {
     const st = await messages.staleUnread(email, AFTER_MS);
     if (!st) continue;
     if (st.last.auto || isWelcome(st.last.text)) { await messages.markEmailed(email, st.last.id).catch(() => {}); continue; }
+    if (!(await require('../prefs').get(email)).replyEmail) { await messages.markEmailed(email, st.last.id).catch(() => {}); continue; }   // opt-in only
     const link = `${core.appUrl()}#messages`;
     const preview = st.last.text.length > 400 ? st.last.text.slice(0, 400) + '…' : st.last.text;
     const mail = require('../msg-email').build({ text: preview, intro: 'Auntie Tobi replied to your message in Business Studio:', link, button: 'Read and reply →' });

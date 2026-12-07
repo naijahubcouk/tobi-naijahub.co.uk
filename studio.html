@@ -4033,6 +4033,8 @@ input[type=color]{width:64px;height:40px;padding:2px;border:1.5px solid var(--li
         }).join('') + '</div></section>';
     }
     html += sharedCard(n.shared);
+    // 📬 Emails are opt-in — ask once, nothing is sent unless they say yes
+    if (!n.emailAsked && !n.weeklyOn && !n.replyEmail) html += '<section class="note stack" id="emailAsk"><b>📬 Would you like emails from Auntie Tobi?</b><div class="hint">A short round-up every Monday, and an email when Auntie Tobi replies to your message. You can change this any time in Account.</div><div class="row" style="gap:8px;margin-top:6px"><button class="btn small primary" id="emailYes">✅ Yes please</button><button class="btn small ghost" id="emailNo">No thanks</button></div></section>';
     html += '<section class="card stack mtcard" id="todoCard"><b>📋 My to-do list</b><div class="typing"><i></i><i></i><i></i></div></section>';
     html += prioritiesCard(n.priorities);
     // Install as an app
@@ -4063,6 +4065,9 @@ input[type=color]{width:64px;height:40px;padding:2px;border:1.5px solid var(--li
       bottom.innerHTML = '<h2>A lesson for you</h2><button class="li" data-lesson="' + esc(n.lesson.id) + '" style="border-color:#CFEBDB;background:#F2FBF6"><span class="ldot" aria-hidden="true">📚</span><div class="t"><b>' + esc(n.lesson.title) + '</b><small>' + esc(n.lesson.reason) + ' · ' + (n.lesson.readMins || 3) + ' min read</small></div><span aria-hidden="true">→</span></button>';
       bindLessonRows(bottom, showHome);
     }
+    var ey = $('#emailYes'), en = $('#emailNo');
+    if (ey) ey.onclick = function () { ey.disabled = en.disabled = true; api('studio-extras', 'prefs-save', { prefs: { weeklyEmail: true, replyEmail: true, emailAsked: true } }).then(function () { n.emailAsked = n.weeklyOn = n.replyEmail = true; var c = $('#emailAsk'); if (c) c.remove(); toast('Lovely — emails are on 💚'); }).catch(function (x) { ey.disabled = en.disabled = false; toast(x.message); }); };
+    if (en) en.onclick = function () { api('studio-extras', 'prefs-save', { prefs: { emailAsked: true } }).catch(function () {}); n.emailAsked = true; var c = $('#emailAsk'); if (c) c.remove(); toast('No problem — no emails. You can turn them on in Account.'); };
     var sh = $('#setupHide'); if (sh) sh.onclick = function () { api('studio-extras', 'prefs-save', { prefs: { setupHidden: true } }).catch(function () {}); n.setup.hidden = true; loadNudgesRender(); };
     $$('[data-step]', top).forEach(function (b) { b.onclick = function () { goStep(b.dataset.step); }; });
     var ib = $('#instBtn'); if (ib) ib.onclick = installApp;
@@ -4140,6 +4145,7 @@ input[type=color]{width:64px;height:40px;padding:2px;border:1.5px solid var(--li
   // ───────────── Account: app, reminders, weekly email ─────────────
   function extrasAccountHtml() {
     return '<h2>Phone app &amp; reminders</h2><div class="card stack" id="exCard"><div class="toggle"><span id="lb_wk">Weekly round-up email (Monday morning)</span><button type="button" class="switch" role="switch" aria-labelledby="lb_wk" id="wkSw" aria-checked="false" disabled></button></div>' +
+      '<div class="toggle"><span id="lb_re">Email me when Auntie Tobi replies to my message</span><button type="button" class="switch" role="switch" aria-labelledby="lb_re" id="reSw" aria-checked="false" disabled></button></div>' +
       (S.boot.addon ? '<div class="toggle"><span id="lb_rr">Remind me before each payment</span><button type="button" class="switch" role="switch" aria-labelledby="lb_rr" id="rrSw" aria-checked="true" disabled></button></div>' : '') +
       '<div class="toggle"><span id="lb_rm">Daily reminder notification (about 8am)</span><button type="button" class="switch" role="switch" aria-labelledby="lb_rm" id="rmSw" aria-checked="false" disabled></button></div>' +
       '<p class="hint" style="margin:0">The reminder is sent to this phone or computer. On iPhone, add Business Studio to your home screen first.</p>' +
@@ -4155,7 +4161,12 @@ input[type=color]{width:64px;height:40px;padding:2px;border:1.5px solid var(--li
     var am = $('#acMkt'); if (am) am.onclick = function () { showMarket(showAccount); };
     var ai = $('#acInst'); if (ai) ai.onclick = installApp;
     var p; try { p = (await api('studio-extras', 'prefs-get')).prefs; } catch (x) { return; }
-    wk.setAttribute('aria-checked', p.weeklyEmail !== false); rm.setAttribute('aria-checked', !!p.remindersOn); wk.disabled = false; rm.disabled = false;
+    wk.setAttribute('aria-checked', !!p.weeklyEmail); rm.setAttribute('aria-checked', !!p.remindersOn); wk.disabled = false; rm.disabled = false;
+    var re = $('#reSw'); if (re) { re.setAttribute('aria-checked', !!p.replyEmail); re.disabled = false; re.onclick = async function () {
+      var on = re.getAttribute('aria-checked') !== 'true'; re.disabled = true;
+      try { await api('studio-extras', 'prefs-save', { prefs: { replyEmail: on } }); re.setAttribute('aria-checked', on); toast(on ? 'We’ll email you when Auntie Tobi replies' : 'Reply emails off'); } catch (x) { toast(x.message); }
+      re.disabled = false;
+    }; }
     var rr = $('#rrSw'); if (rr) { rr.setAttribute('aria-checked', p.renewalReminders !== false); rr.disabled = false; rr.onclick = async function () {
       var on = rr.getAttribute('aria-checked') !== 'true'; rr.disabled = true;
       try { await api('studio-extras', 'prefs-save', { prefs: { renewalReminders: on } }); rr.setAttribute('aria-checked', on); toast(on ? 'We’ll remind you before each payment' : 'Payment reminders off'); } catch (x) { toast(x.message); }

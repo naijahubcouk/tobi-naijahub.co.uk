@@ -6,11 +6,14 @@
 const core = require('./core');
 const { HttpError, cas, getJson, enc, cleanText } = core;
 
-const DEFAULTS = { setupHidden: false, installDone: false, weeklyEmail: true, welcomeEmail: true, renewalReminders: true, reviewLink: '', reviewLabel: '', remindersOn: false, lastDigestAt: '' };
+// Emails are opt-in (Dec 2026): weeklyOn / replyEmail stay off until the member switches them on themselves.
+// (weeklyEmail is kept for the screens and is worked out from weeklyOn.)
+const DEFAULTS = { setupHidden: false, installDone: false, weeklyEmail: false, weeklyOn: false, replyEmail: false, emailAsked: '', welcomeEmail: true, renewalReminders: true, reviewLink: '', reviewLabel: '', remindersOn: false, lastDigestAt: '' };
 const REVIEW_LABELS = ['Google', 'Auntie Tobi listing', 'Facebook', 'Trustpilot', 'Website', 'Other'];
 const key = email => `prefs/${enc(email)}`;
 
-async function get(email) { return { ...DEFAULTS, ...((await getJson(key(email))) || {}) }; }
+function shape(r) { r.weeklyEmail = !!r.weeklyOn; r.replyEmail = !!r.replyEmail; return r; }
+async function get(email) { return shape({ ...DEFAULTS, ...((await getJson(key(email))) || {}) }); }
 
 function validLink(v) {
   const s = String(v || '').trim();
@@ -24,7 +27,9 @@ async function update(email, raw) {
   raw = raw && typeof raw === 'object' ? raw : {};
   const patch = {};
   if ('setupHidden' in raw) patch.setupHidden = !!raw.setupHidden;
-  if ('weeklyEmail' in raw) patch.weeklyEmail = !!raw.weeklyEmail;
+  if ('weeklyEmail' in raw) patch.weeklyOn = !!raw.weeklyEmail;   // only the member's own choice turns it on
+  if ('replyEmail' in raw) patch.replyEmail = !!raw.replyEmail;
+  if ('emailAsked' in raw) patch.emailAsked = core.nowIso();
   if ('welcomeEmail' in raw) patch.welcomeEmail = !!raw.welcomeEmail;
   if ('remindersOn' in raw) patch.remindersOn = !!raw.remindersOn;
   if ('renewalReminders' in raw) patch.renewalReminders = !!raw.renewalReminders;
@@ -35,7 +40,7 @@ async function update(email, raw) {
   if ('fuKeepKind' in raw) patch.fuKeepKind = raw.fuKeepKind === 'rebook' ? 'rebook' : 'ideas';
   if ('reviewLabel' in raw) patch.reviewLabel = REVIEW_LABELS.includes(raw.reviewLabel) ? raw.reviewLabel : 'Other';
   const next = await cas(key(email), cur => ({ ...DEFAULTS, ...(cur || {}), ...patch, updatedAt: core.nowIso() }));
-  return { ...DEFAULTS, ...next };
+  return shape({ ...DEFAULTS, ...next });
 }
 
 async function markBenefitsSeen(email) { await cas(key(email), cur => ({ ...DEFAULTS, ...(cur || {}), benefitsSeenAt: core.nowIso() })); }
