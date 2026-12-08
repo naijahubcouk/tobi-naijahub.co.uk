@@ -227,6 +227,7 @@
     { id: 'ftl', name: '🧵 Follow the line', ftl: true },
     { id: 'walk', name: '🚶 Walk-through', walk: true },
     { id: 'photo', name: '📸 Photo + text boxes', photo: true },
+    { id: 'share', name: '🇳🇬 Nigerians share', share: true },
     { id: 'green', name: 'Auntie Tobi Green', spec: baseSpec({ bg: { type: 'gradient', c1: '#057A44', c2: '#03532E' }, ink: '#FFFFFF', sub: '#E6F4EC', accent: '#FFB81C', hl: '#FFB81C', hlInk: '#0F1E36', font: { head: 'poppins' }, hlStyle: 'bar', shapes: 'circles' }) },
     { id: 'yellow', name: 'Bold Yellow', spec: baseSpec({ bg: { c1: '#FFC928' }, ink: '#111111', sub: '#2B2B2B', accent: '#111111', hl: '#FFFFFF', hlInk: '#111111', font: { head: 'archivo', caps: true }, hlStyle: 'bar', frame: { on: true, color: '#111111', width: 8, inset: 30, radius: 18 }, numbers: 'pill', shapes: 'dots' }) },
     { id: 'cream', name: 'Soft Cream', spec: baseSpec({ bg: { c1: '#F7F1E6' }, ink: '#2B2118', sub: '#5C4F42', accent: '#C2652A', hl: '#C2652A', font: { head: 'playfair', body: 'dmsans' }, hlStyle: 'color', align: 'center', shapes: 'blob', numbers: 'big' }) },
@@ -758,6 +759,64 @@
   // 👉 the Swipe sign — one setting for every look: cover only / every slide but the last / off
 
   // ── 📸 Photo + text boxes: one person photo on every slide; words sit in "sticker" boxes (the cover: a title box + a coloured subtitle box) ──
+  // ── 🇳🇬 Nigerians share: a photo cover with a white headline band, then one framed quote per slide (title, what they said, their name) ──
+  var SHARE = { frame: '#0B7A43', gold: '#D9B13B', ink: '#111111', band: '#FFFFFF' };
+  function isShare(car) { return !!(car.look && car.look.kind === 'share'); }
+  function shOf(car) { return Object.assign({}, SHARE, (car.look && car.look.share) || {}); }
+  function shF(w) { return function (z) { return w + ' ' + Math.round(z) + 'px "Open Sans", "DM Sans", Inter, Arial, sans-serif'; }; }
+  function shBrush(ctx, x, y, w, col) {   // a gold brush stroke under the name
+    ctx.save(); ctx.fillStyle = col;
+    ctx.beginPath(); ctx.moveTo(x, y + 2); ctx.bezierCurveTo(x + w * 0.35, y - 6, x + w * 0.7, y - 5, x + w, y + 1); ctx.lineTo(x + w * 1.04, y + 6); ctx.bezierCurveTo(x + w * 0.7, y + 4, x + w * 0.35, y + 6, x + 6, y + 9); ctx.closePath(); ctx.fill();
+    ctx.globalAlpha = 0.55; for (var k = 0; k < 3; k++) { ctx.fillRect(x + 10 + k * 14, y + 10 + k * 3, w * (0.86 - k * 0.12), 2); }
+    ctx.restore();
+  }
+  function drawShare(ctx, car, i) {
+    var sl = car.slides[i], F = shOf(car), hs = clamp((Number(sl.hs) || 1) * (Number(car.hs) || 1), 0.5, 1.8), bs = clamp((Number(sl.bs) || 1) * (Number(car.bs) || 1), 0.5, 1.8);
+    ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.textBaseline = 'alphabetic'; ctx.textAlign = 'left'; if ('letterSpacing' in ctx) ctx.letterSpacing = '0px';
+    if (sl.kind === 'cover') {
+      var bandY = 905, barY = H - 62, bandH = barY - bandY;
+      ctx.fillStyle = '#E8EFE9'; ctx.fillRect(0, 0, W, bandY);
+      if (sl.pic && sl.pic.img && picImg(sl.pic.img)) picDraw(ctx, Object.assign({}, sl.pic, { fade: 0 }), 0, 0, W, bandY, 0);
+      else { ctx.fillStyle = '#9BB3A2'; ctx.font = shF(700)(40); ctx.textAlign = 'center'; ctx.fillText('🖼️ Add a photo — open “Picture” below', W / 2, bandY / 2); ctx.textAlign = 'left'; }
+      ctx.fillStyle = F.band; ctx.fillRect(0, bandY, W, bandH);
+      ctx.fillStyle = F.frame; ctx.fillRect(0, bandY, W, 7); ctx.fillRect(0, barY, W, H - barY);
+      ctx.fillStyle = F.frame; ctx.fillRect(0, barY - 6, W, 6);
+      ctx.save(); ctx.globalAlpha = 0.35; ctx.fillStyle = '#FFFFFF'; ctx.beginPath(); ctx.moveTo(W - 210, H); ctx.lineTo(W - 150, barY); ctx.lineTo(W - 120, barY); ctx.lineTo(W - 180, H); ctx.closePath(); ctx.fill(); ctx.restore();
+      var text = [sl.heading, sl.body].filter(function (t) { return String(t || '').trim(); }).join('\n'), f = rtFit(ctx, text, shF(800), W - 120, bandH - 70, 56 * hs, Math.min(30, 56 * hs), 1.18, false);
+      var y0 = bandY + (bandH - f.h) / 2 + 4;
+      rtDraw(ctx, f, shF(800), 60, y0, W - 120, 'center', F.ink, F.frame);
+      if (car.handle !== false && sl.handle !== false) { ctx.font = shF(700)(24); ctx.fillStyle = 'rgba(255,255,255,.9)'; ctx.fillText('@auntietobi_uk', 40, barY + 40); }
+      ctx.restore(); return { over: false, shrunk: f.size < 56 * hs - 8 };
+    }
+    // a share (or a plain end slide): white, a thin frame, title + what they said in the middle, the name bottom right
+    ctx.fillStyle = '#FFFFFF'; ctx.fillRect(0, 0, W, H);
+    var fx = 66, fy = 140, fw = W - 132, fh = H - 140 - 92; ctx.strokeStyle = F.frame; ctx.lineWidth = 6; ctx.strokeRect(fx, fy, fw, fh);
+    var MW = fw - 150, tx = fx + 75, who = String(sl.who || '').trim(), nameZ = 52 * bs, roomBot = who ? fy + fh - 150 : fy + fh - 80;
+    var tf = String(sl.heading || '').trim() ? rtFit(ctx, sl.heading, shF(800), MW, 280, 54 * hs, Math.min(26, 54 * hs), 1.2, false) : null;
+    var bf = String(sl.body || '').trim() ? rtFit(ctx, sl.body, shF(400), MW + 40, roomBot - fy - 120 - (tf ? tf.h + 60 : 0), 60 * bs, Math.min(24, 60 * bs), 1.3, false) : null;
+    var total = (tf ? tf.h : 0) + (tf && bf ? 56 : 0) + (bf ? bf.h : 0), y = fy + 60 + Math.max(0, (roomBot - fy - 60 - total) / 2);
+    if (tf) { rtDraw(ctx, tf, shF(800), tx, y, MW, 'center', F.ink, F.frame); y += tf.h + 56; }
+    if (bf) rtDraw(ctx, bf, shF(400), tx - 20, y, MW + 40, 'center', F.ink, F.frame);
+    if (who) {
+      ctx.font = shF(400)(nameZ); var nw = ctx.measureText(who).width, nx = fx + fw - 60 - nw, ny = fy + fh - 66;
+      ctx.fillStyle = F.ink; ctx.fillText(who, nx, ny);
+      shBrush(ctx, nx - 6, ny + 18, Math.min(fx + fw - nx + 8, nw + 70), F.gold);
+    }
+    if (car.handle !== false && sl.handle !== false) { ctx.font = shF(600)(24); ctx.fillStyle = '#8A9096'; ctx.textAlign = 'center'; ctx.fillText('@auntietobi_uk', W / 2, H - 38); ctx.textAlign = 'left'; }
+    ctx.restore();
+    return { over: (bf && bf.size <= Math.min(24, 60 * bs) + 0.5 && bf.h > roomBot - fy - 120) || false, shrunk: !!(bf && bf.size < 60 * bs - 8) };
+  }
+  function shareStarter(text, addEnd) {
+    var lines = String(text || '').replace(/\r/g, '').split('\n').map(function (l) { return l.trim(); }).filter(Boolean), slides = [];
+    var head = []; while (lines.length && lines[0].indexOf('|') < 0) head.push(lines.shift());   // every line before the first “|” is the cover
+    var cover = head.length ? head.join(' ') : '🇳🇬 NIGERIANS IN THE UK SHARE 🇬🇧 APPS WE WISH WE DISCOVERED SOONER!';
+    slides.push({ kind: 'cover', heading: cover, body: '', align: 'center' });
+    var rows = lines.length ? lines : ['NHS App | I don’t need to call my GP every time I need my repeat prescription. I can request it through the app. | Yetunde', 'SpareRoom | If you’re new to the UK and looking for a room to rent, don’t sleep on SpareRoom. | Aisha', 'TopCashback | Before I buy anything online, I check TopCashback. If I can get some money back, why not? | Solomon'];
+    rows.slice(0, 8).forEach(function (l) { var p = l.split('|').map(function (x) { return x.trim(); }); slides.push({ kind: 'tip', heading: p[0] || '', body: p[1] || '', who: p[2] || '', align: 'center' }); });
+    if (addEnd !== false) slides.push(endSlide());
+    return { title: cover.replace(/\*\*/g, '').replace(/\n/g, ' ').slice(0, 140), numbers: false, handle: false, swipe: false, swipeMode: 'off', caption: 'Which app do you wish you found sooner? Tell us below 👇🏾💚', hashtags: '#NigeriansInUK #AuntieTobi #NigeriansShare',
+      look: { kind: 'share', id: 'share', name: 'Nigerians share', share: Object.assign({}, SHARE) }, slides: slides };
+  }
   function isPhoto(car) { return !!(car.look && car.look.kind === 'photo'); }
   var PHOTO = { bg: '', z: 1, fx: 0.5, fy: 0.25, box: '#FFFFFF', sub: '#E1251B', ypos: 0.9, bang: true, gap: 0, fade: 0, fadeCol: '#FFFFFF',
     who: 'a confident Nigerian woman in her 30s with a tall golden-blonde afro puff, wearing a navy blazer over a light blue shirt and small stud earrings' };
@@ -1082,7 +1141,7 @@
     // the looks' own swipe text is switched off — drawSwipe draws the one the user chose
     var car = Object.assign({}, car0, { swipe: false });
     if (isSpec(car0)) car.look = Object.assign({}, car0.look, { spec: Object.assign({}, car0.look.spec, { swipe: false }) });
-    var sl0 = car.slides[i], r = sl0 && sl0.kind === 'atend' ? drawAtEnd(ctx, car, i) : isPhoto(car) ? drawPhoto(ctx, car, i) : isWalk(car) ? drawWalk(ctx, car, i, wt) : isFtl(car) ? drawFtl(ctx, car, i) : sl0 && NEWK[sl0.kind] ? drawLayout(ctx, car, i) : isPurple(car) ? drawPurple(ctx, car, i) : isSpec(car) ? drawSpec(ctx, car, i) : drawWhite(ctx, car, i), sl = sl0;
+    var sl0 = car.slides[i], r = sl0 && sl0.kind === 'atend' ? drawAtEnd(ctx, car, i) : isShare(car) ? drawShare(ctx, car, i) : isPhoto(car) ? drawPhoto(ctx, car, i) : isWalk(car) ? drawWalk(ctx, car, i, wt) : isFtl(car) ? drawFtl(ctx, car, i) : sl0 && NEWK[sl0.kind] ? drawLayout(ctx, car, i) : isPurple(car) ? drawPurple(ctx, car, i) : isSpec(car) ? drawSpec(ctx, car, i) : drawWhite(ctx, car, i), sl = sl0;
     if (!(sl0 && sl0.kind === 'atend')) drawSwipe(ctx, car0, i);
     if (sl && sl.deco && sl.deco.length) { ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); sl.deco.forEach(function (d) { drawDeco(ctx, d); }); ctx.restore(); }
     return r;
@@ -1178,7 +1237,7 @@
 
   function fontsReady() {
     if (!document.fonts || !document.fonts.load) return Promise.resolve();
-    return Promise.all(['900 100px "Inter Tight"', '500 40px Inter', '700 30px Inter', '400 100px Anton', '800 100px Poppins', '900 100px "Playfair Display"', 'italic 900 100px "Playfair Display"', '400 100px "Archivo Black"', '700 100px Caveat', '700 60px "DM Sans"', '500 30px "DM Sans"', '400 30px "DM Sans"', '700 60px Fraunces', '600 30px "DM Sans"', '900 60px "Londrina Solid"', '400 60px "Permanent Marker"', '400 60px "Kaushan Script"', '400 60px "Great Vibes"'].map(function (f) { return document.fonts.load(f).catch(function () {}); }));
+    return Promise.all(['400 50px "Open Sans"', '800 50px "Open Sans"', '900 100px "Inter Tight"', '500 40px Inter', '700 30px Inter', '400 100px Anton', '800 100px Poppins', '900 100px "Playfair Display"', 'italic 900 100px "Playfair Display"', '400 100px "Archivo Black"', '700 100px Caveat', '700 60px "DM Sans"', '500 30px "DM Sans"', '400 30px "DM Sans"', '700 60px Fraunces', '600 30px "DM Sans"', '900 60px "Londrina Solid"', '400 60px "Permanent Marker"', '400 60px "Kaushan Script"', '400 60px "Great Vibes"'].map(function (f) { return document.fonts.load(f).catch(function () {}); }));
   }
   async function pngOf(car, i) {
     await loadPics(car);
@@ -1267,7 +1326,7 @@
         '<textarea id="tnP" rows="9" placeholder="5 small ways to make life in the UK feel **less stressful!**\nPlan your **week on Sunday** | Check your shifts, bills and appointments for the week ahead.\nSet up **direct debits** | Never miss a bill again.\n..."></textarea></div>' +
       '<label class="chk" style="margin-top:10px"><input type="checkbox" id="tnE" checked> Add a “Save &amp; share” last slide</label>' +
       '<div class="err hidden" id="tnErr"></div>' +
-      '<div class="row" style="justify-content:flex-end;gap:8px;margin-top:14px;flex-wrap:wrap"><button class="btn ghost" id="tnX">Cancel</button><button class="btn ghost" id="tnFtl">🧵 Follow the line</button><button class="btn ghost" id="tnPh">📸 Photo + text boxes</button><button class="btn ghost" id="tnWalk">🚶 Walk-through</button><button class="btn ghost" id="tnBlank">Start blank</button><button class="btn primary" id="tnGo">✨ Write the slides</button></div>');
+      '<div class="row" style="justify-content:flex-end;gap:8px;margin-top:14px;flex-wrap:wrap"><button class="btn ghost" id="tnX">Cancel</button><button class="btn ghost" id="tnShare">🇳🇬 Nigerians share</button><button class="btn ghost" id="tnFtl">🧵 Follow the line</button><button class="btn ghost" id="tnPh">📸 Photo + text boxes</button><button class="btn ghost" id="tnWalk">🚶 Walk-through</button><button class="btn ghost" id="tnBlank">Start blank</button><button class="btn primary" id="tnGo">✨ Write the slides</button></div>');
     var mode = 'ai', $ = function (q) { return s.querySelector(q); };
     Array.prototype.forEach.call(s.querySelectorAll('#tnTab [data-v]'), function (b) {
       b.onclick = function () {
@@ -1279,6 +1338,7 @@
     });
     $('#tnX').onclick = function () { s.remove(); };
     $('#tnFtl').onclick = function () { s.remove(); editor(ftlStarter(), true); };
+    $('#tnShare').onclick = function () { var t = $('#tnP').value.trim(); s.remove(); editor(shareStarter(t, $('#tnE').checked), true); };
     $('#tnWalk').onclick = function () { s.remove(); editor(wkStarter(), true); };
     $('#tnPh').onclick = function () { var t = $('#tnP').value.trim(), sl = t ? (photoPaste(t, $('#tnE').checked) || fromPaste(t, $('#tnE').checked)) : null; s.remove(); editor(phStarter(sl && sl.length ? sl : null), true); };
     $('#tnBlank').onclick = function () {
@@ -1369,6 +1429,11 @@
         });
       }, 250);
     }
+    function shareHtml(sl) {
+      return '<label>Title <span class="muted" style="font-weight:400">— the app, business or topic</span></label><textarea data-f="heading" rows="1" maxlength="160">' + esc(sl.heading) + '</textarea>' +
+        '<label>What they said</label><textarea data-f="body" rows="4" maxlength="600">' + esc(sl.body) + '</textarea>' +
+        '<label>Name</label><input data-f="who" value="' + esc(sl.who || '') + '" maxlength="60" placeholder="e.g. Yetunde">';
+    }
     function aeHtml(sl) {
       var d = aeOf(sl), inp = function (k, lbl, ph) { return '<label>' + lbl + '</label><input data-f="' + k + '" value="' + esc(d[k]) + '" maxlength="120"' + (ph ? ' placeholder="' + ph + '"' : '') + '>'; };
       var col = function (k, lbl) { return '<label class="sccol" style="display:inline-flex;align-items:center;gap:6px;margin-right:14px"><input type="color" data-f="' + k + '" value="' + esc(d[k]) + '" style="width:44px;height:36px;padding:0"><span>' + lbl + '</span></label>'; };
@@ -1390,7 +1455,7 @@
         '<select data-f="kind" style="width:auto;flex:1;min-width:140px">' + kinds + '</select>' +
         '<select data-f="align" style="width:auto"><option value="center"' + (sl.align !== 'left' ? ' selected' : '') + '>Centre</option><option value="left"' + (sl.align === 'left' ? ' selected' : '') + '>Left</option></select>' +
         '<span class="cbtns"><button class="btn link" data-mv="-1" title="Move up">▲</button><button class="btn link" data-mv="1" title="Move down">▼</button><button class="btn link" data-dup title="Duplicate">⧉</button><button class="btn link" data-del title="Delete" style="color:#B42318">✕</button></span></div>' +
-        (sl.kind === 'atend' ? aeHtml(sl) : '<label>' + (LBL[sl.kind] || LBL.tip)[0] + '</label><textarea data-f="heading" rows="2" maxlength="240">' + esc(sl.heading) + '</textarea>' +
+        (sl.kind === 'atend' ? aeHtml(sl) : isShare(car) && sl.kind !== 'cover' && sl.kind !== 'end' ? shareHtml(sl) : '<label>' + (LBL[sl.kind] || LBL.tip)[0] + '</label><textarea data-f="heading" rows="2" maxlength="240">' + esc(sl.heading) + '</textarea>' +
         '<label>' + (LBL[sl.kind] || LBL.tip)[1] + '</label><textarea data-f="body" rows="' + (/check|steps|question/.test(sl.kind) ? 5 : sl.kind === 'ftlt' ? 1 : 3) + '" maxlength="600">' + esc(sl.body) + '</textarea>') +
         (isFtl(car) && ftlKind(sl) === 'ftlp' ? '<div class="row" style="gap:10px;align-items:flex-end;flex-wrap:wrap;margin-top:6px"><div><label>Emoji</label><input data-f="emo" value="' + esc(sl.emo || '') + '" maxlength="8" style="width:86px;font-size:24px;text-align:center"></div>' +
           '<div><label>Line colour</label><input type="color" data-f="lc" value="' + esc(sl.lc || FTL_COLS[0]) + '" style="width:54px;height:40px;padding:0"></div>' +
@@ -1413,7 +1478,7 @@
           '<button class="btn link" data-reset style="margin-top:4px">↺ Reset this slide’s options</button></details>' + picHtml(sl, i) + decoHtml(sl, i) + '</div>';
     }
     // ── 🎨 the look of the whole carousel ──
-    function sw(l) { var s = l.spec; if (l.purple) return 'linear-gradient(135deg,#fff 0 55%,#4B14A6 55%)'; if (l.ftl) return 'linear-gradient(135deg,#F2C6C9 0 55%,#5B4A8A 55%)'; if (l.walk) return 'linear-gradient(180deg,#9DB8C8 0 60%,#B9A27E 60%)'; if (l.photo) return 'linear-gradient(135deg,#8A8D91 0 55%,#E1251B 55%)'; return s ? 'linear-gradient(135deg,' + s.bg.c1 + ' 0 55%,' + s.accent + ' 55%)' : 'linear-gradient(135deg,#fff 0 55%,#057A44 55%)'; }
+    function sw(l) { var s = l.spec; if (l.share) return 'linear-gradient(180deg,#9CC9A5 0 58%,#0B7A43 58% 62%,#fff 62%)'; if (l.purple) return 'linear-gradient(135deg,#fff 0 55%,#4B14A6 55%)'; if (l.ftl) return 'linear-gradient(135deg,#F2C6C9 0 55%,#5B4A8A 55%)'; if (l.walk) return 'linear-gradient(180deg,#9DB8C8 0 60%,#B9A27E 60%)'; if (l.photo) return 'linear-gradient(135deg,#8A8D91 0 55%,#E1251B 55%)'; return s ? 'linear-gradient(135deg,' + s.bg.c1 + ' 0 55%,' + s.accent + ' 55%)' : 'linear-gradient(135deg,#fff 0 55%,#057A44 55%)'; }
     function whitePanel() {
       return '<div class="row" style="gap:16px;flex-wrap:wrap;margin-top:10px"><label class="chk"><input type="checkbox" id="teN"' + (car.numbers !== false ? ' checked' : '') + '> Number the tips (01, 02…)</label>' +
         '<label class="chk"><input type="checkbox" id="teH"' + (car.handle !== false ? ' checked' : '') + '> Show @auntietobi_uk</label>' +
@@ -1458,13 +1523,13 @@
           '<div class="lbl">Where</div>' + g('pos', [['br', '↘ Bottom right'], ['bc', '↓ Bottom centre'], ['mr', '→ Middle right edge']])) +
         '<div class="muted" style="font-size:12.5px;margin-top:4px">Never shows on the last slide.</div></details>';
     }
-    function lookName() { return isSpec(car) ? car.look.name : isPurple(car) ? 'Bold Purple Pro' : isFtl(car) ? 'Follow the line' : isWalk(car) ? 'Walk-through' : isPhoto(car) ? 'Photo + text boxes' : 'Auntie Tobi White'; }
+    function lookName() { return isSpec(car) ? car.look.name : isPurple(car) ? 'Bold Purple Pro' : isFtl(car) ? 'Follow the line' : isWalk(car) ? 'Walk-through' : isPhoto(car) ? 'Photo + text boxes' : isShare(car) ? 'Nigerians share' : 'Auntie Tobi White'; }
     function renderLook() {
-      var curId = isSpec(car) ? (car.look.id || '') : isPurple(car) ? 'purple' : isFtl(car) ? 'ftl' : isWalk(car) ? 'walk' : isPhoto(car) ? 'photo' : 'white', box = $('#teLook'), opn = {}; Array.prototype.forEach.call(box.querySelectorAll('.lsec'), function (d) { var t = d.querySelector('summary'); if (t) opn[t.textContent.slice(0, 8)] = d.open; });
+      var curId = isSpec(car) ? (car.look.id || '') : isPurple(car) ? 'purple' : isFtl(car) ? 'ftl' : isWalk(car) ? 'walk' : isPhoto(car) ? 'photo' : isShare(car) ? 'share' : 'white', box = $('#teLook'), opn = {}; Array.prototype.forEach.call(box.querySelectorAll('.lsec'), function (d) { var t = d.querySelector('summary'); if (t) opn[t.textContent.slice(0, 8)] = d.open; });
       box.innerHTML = '<div class="row" style="gap:8px;align-items:center;flex-wrap:wrap"><b>🎨 Look</b><span class="muted" style="font-size:13px">— now: <b>' + X.esc(lookName()) + '</b></span></div>' +
         '<div class="chipbar" style="margin-top:8px">' + LOOKS.map(function (l) { return '<button class="chip" data-look="' + l.id + '" aria-pressed="' + (curId === l.id) + '"><i class="lsw" style="background:' + sw(l) + '"></i>' + l.name + '</button>'; }).join('') +
         '<button class="chip" id="teMy">⭐ My styles</button><label class="chip" style="cursor:pointer;margin:0">🎨 Match a style…<input type="file" id="teRef" accept="image/jpeg,image/png,image/webp" multiple hidden></label>' + (isSpec(car) ? '<button class="chip" id="teSaveLook">💾 Save this look</button>' : '') + '</div>' +
-        '<div class="muted" id="teLookMsg" style="font-size:12.5px;margin-top:4px"></div>' + (isSpec(car) ? specPanel() : isPurple(car) ? purplePanel() : isFtl(car) ? ftlPanel() : isWalk(car) ? walkPanel() : isPhoto(car) ? photoPanel() : whitePanel()) + swipePanel() +
+        '<div class="muted" id="teLookMsg" style="font-size:12.5px;margin-top:4px"></div>' + (isSpec(car) ? specPanel() : isPurple(car) ? purplePanel() : isFtl(car) ? ftlPanel() : isWalk(car) ? walkPanel() : isShare(car) ? sharePanel() : isPhoto(car) ? photoPanel() : whitePanel()) + swipePanel() +
         '<div class="muted" style="font-size:12.5px;margin-top:8px">Put highlighted words in <b>**double stars**</b>. Press Enter in a heading to choose where a line breaks.</div>';
       Array.prototype.forEach.call(box.querySelectorAll('.lsec'), function (d) { var t = d.querySelector('summary'), k = t ? t.textContent.slice(0, 8) : ''; if (opn[k] !== undefined) d.open = opn[k]; });
       bindLook(); var tv = $('#teVid'); if (tv) tv.classList.toggle('hidden', !isWalk(car));
@@ -1472,8 +1537,10 @@
     function lookChanged(full) { mark(); if (full) renderLook(); fontsReady().then(function () { paint(); paintThumbs(); }); paint(); paintThumbs(); }
     function bindLook() {
       var box = $('#teLook'), q = function (s) { return box.querySelector(s); }, qa = function (s) { return Array.prototype.slice.call(box.querySelectorAll(s)); };
-      qa('[data-look]').forEach(function (b) { b.onclick = function () { var l = LOOKS.filter(function (x) { return x.id === b.dataset.look; })[0]; if (l.ftl) { toFtl(); lookChanged(true); paintSlides(); setSel(0); paintThumbs(); return; } if (l.walk) { toWalk(); lookChanged(true); paintSlides(); setSel(0); paintThumbs(); return; } if (l.photo) { toPhoto(); lookChanged(true); paintSlides(); setSel(0); paintThumbs(); return; } car.look = l.purple ? { kind: 'purple', id: 'purple', name: 'Bold Purple Pro', purple: Object.assign({}, PURPLE) } : l.spec ? { kind: 'spec', id: l.id, name: l.name, styleId: '', spec: JSON.parse(JSON.stringify(l.spec)) } : null; lookChanged(true); paintSlides(); setSel(Math.min(sel, car.slides.length - 1)); }; });
+      qa('[data-look]').forEach(function (b) { b.onclick = function () { var l = LOOKS.filter(function (x) { return x.id === b.dataset.look; })[0]; if (l.ftl) { toFtl(); lookChanged(true); paintSlides(); setSel(0); paintThumbs(); return; } if (l.walk) { toWalk(); lookChanged(true); paintSlides(); setSel(0); paintThumbs(); return; } if (l.photo) { toPhoto(); lookChanged(true); paintSlides(); setSel(0); paintThumbs(); return; } if (l.share) { toShare(); lookChanged(true); paintSlides(); setSel(0); paintThumbs(); return; } car.look = l.purple ? { kind: 'purple', id: 'purple', name: 'Bold Purple Pro', purple: Object.assign({}, PURPLE) } : l.spec ? { kind: 'spec', id: l.id, name: l.name, styleId: '', spec: JSON.parse(JSON.stringify(l.spec)) } : null; lookChanged(true); paintSlides(); setSel(Math.min(sel, car.slides.length - 1)); }; });
       q('#teMy').onclick = mySheet;
+      qa('[data-shc]').forEach(function (inp) { inp.oninput = function () { car.look.share = Object.assign({}, shOf(car)); car.look.share[inp.dataset.shc] = inp.value; lookChanged(); }; });
+      if (q('[data-shreset]')) q('[data-shreset]').onclick = function () { car.look.share = Object.assign({}, SHARE); lookChanged(true); };
       qa('[data-swp]').forEach(function (b) { b.onclick = function () { var o = swipeOf(car), k = b.dataset.swp; car.swipeMode = o.mode; car.swipeStyle = o.style; car.swipePos = o.pos; car['swipe' + k.charAt(0).toUpperCase() + k.slice(1)] = b.dataset.v; if (k === 'mode') car.swipe = b.dataset.v !== 'off'; lookChanged(true); }; });
       q('#teRef').onchange = async function () {
         var fs = [].slice.call(this.files || []).slice(0, 3), imgs = [], m = q('#teLookMsg'); if (!fs.length) return;
@@ -1858,6 +1925,15 @@
       await enc.flush(); enc.close(); mux.finalize(); URL.revokeObjectURL(v.src);
       return new Blob([mux.target.buffer], { type: 'video/mp4' });
     }
+    function toShare() { car.look = { kind: 'share', id: 'share', name: 'Nigerians share', share: Object.assign({}, SHARE, (car.look && car.look.share) || {}) }; car.swipeMode = 'off'; car.swipe = false; car.numbers = false; car.slides.forEach(function (x) { if (x.kind !== 'cover' && x.kind !== 'end' && x.kind !== 'atend') { x.kind = 'tip'; x.align = 'center'; } }); }
+    function sharePanel() {
+      var F = shOf(car), col = function (k, lbl) { return '<label style="display:inline-flex;align-items:center;gap:6px;margin:6px 14px 0 0"><input type="color" data-shc="' + k + '" value="' + F[k] + '" style="width:44px;height:34px;padding:0"><span>' + lbl + '</span></label>'; };
+      return '<div class="lsec" style="margin-top:10px"><b style="font-size:14px">🇳🇬 Nigerians share</b><div class="muted" style="font-size:12.5px;margin:2px 0 4px">Cover: add the photo in the cover slide’s 🖼️ Picture. Each share slide has a Title, what they said, and their Name.</div>' +
+        col('frame', 'Frame & lines') + col('gold', 'Name underline') + col('ink', 'Text') + '<button class="btn link" data-shreset>↺ Original colours</button>' +
+        '<div class="f2" style="margin-top:6px"><div><div class="lbl">Heading size <span id="teHsV"></span></div><input type="range" id="teHs" min="60" max="140" step="5"></div>' +
+        '<div><div class="lbl">Body text size <span id="teBsV"></span></div><input type="range" id="teBs" min="60" max="140" step="5"></div></div>' +
+        '<div style="margin-top:6px"><label class="chk"><input type="checkbox" id="teH"' + (car.handle !== false ? ' checked' : '') + '> Show @auntietobi_uk</label></div></div>';
+    }
     function toPhoto() { car.look = { kind: 'photo', id: 'photo', name: 'Photo + text boxes', photo: Object.assign({}, PHOTO, (car.look && car.look.photo) || {}) }; car.swipeMode = 'off'; car.swipe = false; car.slides.forEach(function (x) { if (x.kind === 'tip') x.align = 'center'; }); }
     function photoPanel() {
       var F = phOf(car), cols = function (k, l) {
@@ -2054,7 +2130,7 @@
     $('#teAdd').onclick = function () {
       if (car.slides.length >= 10) return X.toast('Instagram allows up to 10 slides');
       var last = car.slides[car.slides.length - 1], at = last && (last.kind === 'end' || last.kind === 'atend') ? car.slides.length - 1 : car.slides.length;
-      car.slides.splice(at, 0, { kind: 'tip', heading: 'New **tip**', body: '', align: 'left' }); mark(); paintSlides(); setSel(at); paintThumbs();
+      car.slides.splice(at, 0, isShare(car) ? { kind: 'tip', heading: 'App or business name', body: 'What they said about it…', who: 'Name', align: 'center' } : { kind: 'tip', heading: 'New **tip**', body: '', align: 'left' }); mark(); paintSlides(); setSel(at); paintThumbs();
       var el = ov.querySelectorAll('.cslide')[at]; if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
     };
     $('#tePrev').onclick = function () { setSel(sel - 1); };
