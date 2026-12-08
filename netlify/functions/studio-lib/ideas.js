@@ -19,14 +19,14 @@ const multi = (s, n) => String(s || '').replace(/\r/g, '').trim().slice(0, n);
 
 // Auntie Tobi's weekly plan (Nov 2026). The ones marked ✨ are extra suggestions — delete them in HQ if not wanted.
 // 📣 promoting Auntie Tobi itself: the app, Business Club, Marketplace and new features (added Nov 2026)
-const PROMO = {"mon": "📲 Auntie Tobi app — what it can do for you", "tue": "💚 My Plan in the Auntie Tobi app — bills, birthdays & shopping", "wed": "🆕 New on Auntie Tobi — feature spotlight", "thu": "🛍️ Shop the Auntie Tobi Marketplace", "fri": "🤝 Join the Auntie Tobi Business Club", "sat": "🏪 List your business free on Auntie Tobi", "sun": "📰 Get Auntie Tobi’s Sunday Update (free)"};
+const PROMO = {"mon": "📲 Auntie Tobi app — what it can do for you", "tue": "🏪 List your business free on Auntie Tobi", "wed": "🆕 New on Auntie Tobi — feature spotlight", "thu": "🛍️ Shop the Auntie Tobi Marketplace", "fri": "🤝 Join the Auntie Tobi Business Club", "sat": "💚 My Plan in the Auntie Tobi app — bills, birthdays & shopping", "sun": "📰 Get Auntie Tobi’s Sunday Update (free)"};
 const DEFAULT_DAYS = {
   mon: { theme: 'Opportunities & New Week', series: ['💼 Job / career blog', '💼 Sponsored Jobs This Week — UK jobs & opportunities', '☕ Monday Check-In', '💚 Monday Motivation', '🚨 Opportunity of the Week (value carousel)', '🔎 Help Me Find It', '💚 Nigerian Business of the Week (discovery carousel / Reel)', '🛍 Monday conversation', '🩳 Nigerians in [UK city] recommend', '✅ Promote a business', '📱 Tweets', '📲 Auntie Tobi app — what it can do for you'] },
-  tue: { theme: 'Family & Everyday Life', series: ['🇳🇬 Nigerians Share', '📍 Family Finds', '🛍️ Business engagement series', '💬 Parents, Let’s Talk', '🛒 Marketplace product / service', '🈺️ Nigerians in [city], recommend ONE business', '✔️ Family blog', '✔️ Housing blog', '💚 My Plan in the Auntie Tobi app — bills, birthdays & shopping'] },
+  tue: { theme: 'Opportunities & Community Discovery', series: ['📌 Save This UK Guide (evergreen carousel)', '🎯 Verified Opportunity', '🇳🇬 Nigerian Business or Place of the Week', '📸 Show Us What You Sell', '👨‍👩‍👧 UK Family Series', '💚 It’s Giving Time / Community Kindness', '✔️ Health blog', '✔️ Education blog', '✨ Behind the business (Reel)', '🏪 List your business free on Auntie Tobi'] },
   wed: { theme: 'UK Life & Community Help', series: ['🔎 Help Me Find It 👀📍', '👀 From the Comments', '🇬🇧 UK Life Explained', '💼 Opportunity of the Week', '🎯 Tag a Nigerian UK business', '🤝 Nigerians Help Nigerians (advice thread)', '💬 Midweek Gist', '✅ Promote a business', '✔️ Lifestyle', '✔️ Did you know', '✔️ Travel', '✨ This or That poll (Story)', '🆕 New on Auntie Tobi — feature spotlight'] },
   thu: { theme: 'Money & Marketplace', series: ['💚 Value post', '🛍️ What Can £20 Get You? (business discovery carousel)', '🔥 Business Support', '🔎 Help Me Find It', '🍚 Naija Food Finds', '📄 Tweets', '✅ What would you advise?', '✔️ Money blog', '✨ Deal / money-saving tip of the week', '🛍️ Shop the Auntie Tobi Marketplace'] },
   fri: { theme: 'Weekend', series: ['📍 Nigerians in [city] recommended these businesses (discovery carousel)', '🙌🏾 Business Win of the Week', '🎉 Friday Check-In', '💚 Friday Reminder — Auntie Tobi Says', '✔️ Business blog', '✨ Weekend events round-up', '✨ Naija humour — relatable moment (Reel)', '🤝 Join the Auntie Tobi Business Club'] },
-  sat: { theme: 'Opportunities & Community Discovery', series: ['📌 Save This UK Guide (evergreen carousel)', '🎯 Verified Opportunity', '🇳🇬 Nigerian Business or Place of the Week', '📸 Show Us What You Sell', '👨‍👩‍👧 UK Family Series', '💚 It’s Giving Time / Community Kindness', '✔️ Health blog', '✔️ Education blog', '✨ Behind the business (Reel)', '🏪 List your business free on Auntie Tobi'] },
+  sat: { theme: 'Family & Everyday Life', series: ['🇳🇬 Nigerians Share', '📍 Family Finds', '🛍️ Business engagement series', '💬 Parents, Let’s Talk', '🛒 Marketplace product / service', '🈺️ Nigerians in [city], recommend ONE business', '✔️ Family blog', '✔️ Housing blog', '💚 My Plan in the Auntie Tobi app — bills, birthdays & shopping'] },
   sun: { theme: 'Week Update, Kindness, Categories & Reflection', series: ['📰 7 UK Updates You May Have Missed This Week', '🙏 Sunday faith stories', '📍 Nigerian [Category] Businesses in the UK — Pt X', '🤝 Business Owners, Introduce Yourself', '💬 Sunday Community Question', '💚 Auntie Tobi Says', '✔️ Food blog', '📰 Get Auntie Tobi’s Sunday Update (free)'] },
 };
 
@@ -47,12 +47,21 @@ async function cfg() {
   DAYS.forEach(d => { const x = (c.days && c.days[d]) || DEFAULT_DAYS[d]; days[d] = { theme: cleanText(x.theme, 80) || DEFAULT_DAYS[d].theme, series: (Array.isArray(x.series) ? x.series : []).map(s => cleanText(s, 120)).filter(Boolean).slice(0, 30) }; });
   // one-time: add the 📣 promo series to themes saved before they existed
   if (c.days && !c.promo1) { DAYS.forEach(d => { if (!days[d].series.includes(PROMO[d])) days[d].series.push(PROMO[d]); }); await setJson('hq/ideas/cfg', Object.assign({}, c, { days, promo1: true })).catch(() => {}); }
+  // one-time (Dec 2026): Tuesday and Saturday swap themes, series and the ideas waiting on those days
+  if (!c.swapTS1) {
+    let did = false;
+    await cas('hq/ideas/cfg', x => { did = false; if (x && x.swapTS1) return x; did = true; return Object.assign({}, x || {}, c.days ? { days: Object.assign({}, days, { tue: days.sat, sat: days.tue }) } : {}, { swapTS1: true }); }).catch(() => { did = false; });
+    if (did) {
+      if (c.days) { const t = days.tue; days.tue = days.sat; days.sat = t; }
+      await cas(POOL, x => { if (!x || !x.days) return x; const t = x.days.tue; x.days.tue = x.days.sat || []; x.days.sat = t || []; return x; }).catch(() => {});
+    } else if (c.days) { const c2 = await getJson('hq/ideas/cfg').catch(() => null); if (c2 && c2.swapTS1) return cfg(); }
+  }
   return { days, perDay: c.perDay === undefined || c.perDayV2 === undefined ? 0 : Math.max(0, Math.min(6, Number(c.perDay) || 0)), news: typeof c.news === 'string' && c.news.trim() ? c.news : DEFAULT_NEWS };
 }
 async function saveCfg(raw, who) {
   const days = {};
   DAYS.forEach(d => { const x = (raw && raw.days && raw.days[d]) || {}; days[d] = { theme: cleanText(x.theme, 80) || DEFAULT_DAYS[d].theme, series: (Array.isArray(x.series) ? x.series : String(x.series || '').split('\n')).map(s => cleanText(s, 120)).filter(Boolean).slice(0, 30) }; });
-  await setJson('hq/ideas/cfg', { days, perDay: Math.max(0, Math.min(6, Number(raw && raw.perDay) || 0)), perDayV2: true, news: String((raw && raw.news) || '').replace(/\r/g, '').trim().slice(0, 6000), promo1: true, at: core.nowIso(), by: who });
+  await setJson('hq/ideas/cfg', { days, swapTS1: true, perDay: Math.max(0, Math.min(6, Number(raw && raw.perDay) || 0)), perDayV2: true, news: String((raw && raw.news) || '').replace(/\r/g, '').trim().slice(0, 6000), promo1: true, at: core.nowIso(), by: who });
   return cfg();
 }
 
@@ -227,6 +236,7 @@ async function act(mon, day, id, what, who) {
   return week(mon);
 }
 async function week(mon) {
+  const c = await cfg();
   const w = await getPool();
   // kept ideas → where the Board card is now; once it's posted, gone, or its day has passed, it leaves the pool (used)
   const cards = {}; (await require('./hq').list().catch(() => [])).forEach(k => { cards[k.id] = k; });
@@ -238,7 +248,6 @@ async function week(mon) {
     else i.board = { planDate: k.planDate || '', status: k.status, carriedFrom: k.carriedFrom || '' };
   }));
   if (used.length) { await cas(POOL, x => { if (!x) return x; DAYS.forEach(d => { x.days[d] = (x.days[d] || []).filter(i => !used.includes(i.id)); }); return x; }); DAYS.forEach(d => { w.days[d] = (w.days[d] || []).filter(i => !used.includes(i.id)); }); }
-  const c = await cfg();
   return { monday: mon, dates: Object.fromEntries(DAYS.map(d => [d, nextDate(d)])), days: Object.fromEntries(DAYS.map(d => [d, w.days[d] || []])), cfg: c, at: w.at || '' };
 }
 // ✏️ edit an idea's words (before it's kept)
