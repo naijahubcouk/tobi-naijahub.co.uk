@@ -812,7 +812,7 @@
     var cover = head.length ? head.join(' ') : '🇳🇬 NIGERIANS IN THE UK SHARE 🇬🇧 APPS WE WISH WE DISCOVERED SOONER!';
     slides.push({ kind: 'cover', heading: cover, body: '', align: 'center' });
     var rows = lines.length ? lines : ['NHS App | I don’t need to call my GP every time I need my repeat prescription. I can request it through the app. | Yetunde', 'SpareRoom | If you’re new to the UK and looking for a room to rent, don’t sleep on SpareRoom. | Aisha', 'TopCashback | Before I buy anything online, I check TopCashback. If I can get some money back, why not? | Solomon'];
-    rows.slice(0, 8).forEach(function (l) { var p = l.split('|').map(function (x) { return x.trim(); }); slides.push({ kind: 'tip', heading: p[0] || '', body: p[1] || '', who: p[2] || '', align: 'center' }); });
+    rows.slice(0, 38).forEach(function (l) { var p = l.split('|').map(function (x) { return x.trim(); }); slides.push({ kind: 'tip', heading: p[0] || '', body: p[1] || '', who: p[2] || '', align: 'center' }); });
     if (addEnd !== false) slides.push(endSlide());
     return { title: cover.replace(/\*\*/g, '').replace(/\n/g, ' ').slice(0, 140), numbers: false, handle: false, swipe: false, swipeMode: 'off', caption: 'Which app do you wish you found sooner? Tell us below 👇🏾💚', hashtags: '#NigeriansInUK #AuntieTobi #NigeriansShare',
       look: { kind: 'share', id: 'share', name: 'Nigerians share', share: Object.assign({}, SHARE) }, slides: slides };
@@ -1270,7 +1270,7 @@
   function endSlide() { return aeSlide(); }
   function endSlideOld() { return { kind: 'end', heading: 'Save this & share with **someone who needs it!**', body: 'Follow @auntietobi_uk for more', align: 'center' }; }
   function fromPaste(text, addEnd) {
-    var lines = String(text || '').split('\n').map(function (x) { return x.trim(); }).filter(Boolean).slice(0, addEnd ? 9 : 10);
+    var lines = String(text || '').split('\n').map(function (x) { return x.trim(); }).filter(Boolean).slice(0, 40);
     var slides = lines.map(function (ln, i) {
       var p = ln.split('|'), head = p[0].trim(), body = p.slice(1).join('|').trim();
       head = head.replace(/^(\d+[.)]|[-•*])\s+/, '');
@@ -2055,7 +2055,7 @@
         if (!tips.length) tips = [['Saves you **time**', 'Explain the first reason in one or two short sentences.'], ['Builds **trust**', 'Explain the second reason here.'], ['Saves you **money**', 'Explain the third reason here.'], ['Less **stress**', 'Explain the fourth reason here.'], ['Better **results**', 'Explain the fifth reason here.']].map(function (t) { return { kind: 'tip', heading: t[0], body: t[1] }; });
         var nb = [cover || { kind: 'cover', heading: 'Why you need **this**', body: '' }, { kind: 'stat', heading: String(tips.length), body: 'Here are the **reasons**' }].concat(tips,
           [{ kind: 'tip', num: 'off', heading: 'Does this **sound like you?**', body: 'Tell Auntie Tobi in the comments 👇🏾' }, end || { kind: 'end', heading: 'Ready to **start?**', body: 'Follow for more **UK tips**' }]);
-        car.slides = nb.slice(0, 10); mark(); paintSlides(); setSel(0); paintThumbs(); renderLook(); X.toast('📋 Slides arranged like the sample');
+        car.slides = nb.slice(0, 40); mark(); paintSlides(); setSel(0); paintThumbs(); renderLook(); X.toast('📋 Slides arranged like the sample');
       };
     }
     function setPic(i, img) { var sl = car.slides[i], old = sl.pic || {}; sl.pic = Object.assign({ mode: 'bg', fade: 0.7, size: 0.3, z: 1, fx: 0.5, fy: 0.5 }, old.img && old.mode !== 'cut' ? old : {}, { img: img }); delete sl.pic.copied; openPic[i] = true; mark(); paintSlides(); setSel(i); paintThumbs(); }
@@ -2119,7 +2119,7 @@
         if (el.querySelector('[data-aecol]')) el.querySelector('[data-aecol]').onclick = function () { var s2 = car.slides[i]; s2.aeC1 = AE.aeC1; s2.aeC2 = AE.aeC2; s2.aeC3 = AE.aeC3; mark(); paintSlides(); setSel(i); paintThumbs(); };
         if (el.querySelector('[data-aeup]')) el.querySelector('[data-aeup]').onchange = function () { var f = this.files && this.files[0]; if (!f) return; X.toast('Adding the picture…'); shrinkPic(f, 700).then(function (d) { return X.api('img', { dataUrl: d }); }).then(function (r) { car.slides[i].aeImg = r.id; mark(); paintSlides(); setSel(i); paintThumbs(); }).catch(function (e) { X.toast(e.message || 'Couldn’t add that picture'); }); };
         el.querySelector('[data-reset]').onclick = function () { var sl = car.slides[i]; delete sl.style; delete sl.hs; delete sl.bs; delete sl.brush; delete sl.num; mark(); paintSlides(); setSel(i); paintThumbs(); };
-        el.querySelector('[data-dup]').onclick = function () { if (car.slides.length >= 10) return X.toast('Instagram allows up to 10 slides'); car.slides.splice(i + 1, 0, JSON.parse(JSON.stringify(car.slides[i]))); mark(); paintSlides(); setSel(i + 1); paintThumbs(); };
+        el.querySelector('[data-dup]').onclick = function () { if (car.slides.length >= 40) return X.toast('That’s 40 slides — the most one carousel can hold'); car.slides.splice(i + 1, 0, JSON.parse(JSON.stringify(car.slides[i]))); mark(); paintSlides(); setSel(i + 1); paintThumbs(); };
         el.querySelector('[data-del]').onclick = function () { if (car.slides.length <= 1) return; if (!confirm('Delete slide ' + (i + 1) + '?')) return; car.slides.splice(i, 1); mark(); paintSlides(); setSel(Math.min(i, car.slides.length - 1)); paintThumbs(); };
       });
     }
@@ -2128,7 +2128,7 @@
     $('#teTags').oninput = function () { car.hashtags = this.value; mark(); };
     $('#teCopy').onclick = function () { var txt = $('#teCap').value + '\n\n' + $('#teTags').value; (navigator.clipboard ? navigator.clipboard.writeText(txt) : Promise.reject()).then(function () { X.toast('Copied ✅'); }, function () { X.toast('Couldn’t copy — select the text instead'); }); };
     $('#teAdd').onclick = function () {
-      if (car.slides.length >= 10) return X.toast('Instagram allows up to 10 slides');
+      if (car.slides.length >= 40) return X.toast('That’s 40 slides — the most one carousel can hold');
       var last = car.slides[car.slides.length - 1], at = last && (last.kind === 'end' || last.kind === 'atend') ? car.slides.length - 1 : car.slides.length;
       car.slides.splice(at, 0, isShare(car) ? { kind: 'tip', heading: 'App or business name', body: 'What they said about it…', who: 'Name', align: 'center' } : { kind: 'tip', heading: 'New **tip**', body: '', align: 'left' }); mark(); paintSlides(); setSel(at); paintThumbs();
       var el = ov.querySelectorAll('.cslide')[at]; if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });

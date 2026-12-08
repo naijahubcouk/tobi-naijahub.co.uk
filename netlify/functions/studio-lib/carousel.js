@@ -37,7 +37,7 @@ function cleanSlide(x) {
 }
 function clean(raw, prev) {
   raw = raw && typeof raw === 'object' ? raw : {};
-  const slides = (Array.isArray(raw.slides) ? raw.slides : []).slice(0, 10).map(cleanSlide);
+  const slides = (Array.isArray(raw.slides) ? raw.slides : []).slice(0, 40).map(cleanSlide);
   if (!slides.length) throw new HttpError(400, 'no_slides', 'Add at least one slide.');
   return {
     title: cleanText(raw.title, 140) || slides[0].title.slice(0, 140) || 'Untitled carousel',

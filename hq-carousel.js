@@ -573,7 +573,7 @@
         });
         el.querySelector('[data-mv="-1"]').onclick = function () { if (i > 0) { var a = car.slides.splice(i, 1)[0]; car.slides.splice(i - 1, 0, a); sel = i - 1; mark(); paintSlides(); setSel(sel); } };
         el.querySelector('[data-mv="1"]').onclick = function () { if (i < car.slides.length - 1) { var a = car.slides.splice(i, 1)[0]; car.slides.splice(i + 1, 0, a); sel = i + 1; mark(); paintSlides(); setSel(sel); } };
-        el.querySelector('[data-dup]').onclick = function () { if (car.slides.length >= 10) return X.toast('Instagram allows up to 10 slides'); car.slides.splice(i + 1, 0, JSON.parse(JSON.stringify(car.slides[i]))); mark(); paintSlides(); setSel(i + 1); };
+        el.querySelector('[data-dup]').onclick = function () { if (car.slides.length >= 40) return X.toast('That’s 40 slides — the most one carousel can hold'); car.slides.splice(i + 1, 0, JSON.parse(JSON.stringify(car.slides[i]))); mark(); paintSlides(); setSel(i + 1); };
         el.querySelector('[data-del]').onclick = function () { if (car.slides.length <= 1) return; if (!confirm('Delete slide ' + (i + 1) + '?')) return; car.slides.splice(i, 1); mark(); paintSlides(); setSel(Math.min(i, car.slides.length - 1)); };
       });
     }
@@ -604,7 +604,7 @@
     $('#ceCap').oninput = function () { car.caption = this.value; mark(); };
     $('#ceTags').oninput = function () { car.hashtags = this.value; mark(); };
     $('#ceCopy').onclick = function () { var txt = $('#ceCap').value + '\n\n' + $('#ceTags').value; (navigator.clipboard ? navigator.clipboard.writeText(txt) : Promise.reject()).then(function () { X.toast('Copied ✅'); }, function () { X.toast('Couldn’t copy — select the text and copy it'); }); };
-    $('#ceAdd').onclick = function () { if (car.slides.length >= 10) return X.toast('Instagram allows up to 10 slides'); var at = Math.max(1, car.slides.length - (car.slides[car.slides.length - 1].layout === 'cta' ? 1 : 0)); car.slides.splice(at, 0, { layout: 'points', title: 'New slide', text: '', bullets: ['A point'], emoji: '📌', stat: { value: 0, prefix: '', suffix: '', label: '' } }); mark(); paintSlides(); setSel(at); };
+    $('#ceAdd').onclick = function () { if (car.slides.length >= 40) return X.toast('That’s 40 slides — the most one carousel can hold'); var at = Math.max(1, car.slides.length - (car.slides[car.slides.length - 1].layout === 'cta' ? 1 : 0)); car.slides.splice(at, 0, { layout: 'points', title: 'New slide', text: '', bullets: ['A point'], emoji: '📌', stat: { value: 0, prefix: '', suffix: '', label: '' } }); mark(); paintSlides(); setSel(at); };
     $('#cePrev').onclick = function () { setSel(sel - 1); };
     $('#ceNext').onclick = function () { setSel(sel + 1); };
     $('#cePlay').onclick = function () { playing = !playing; this.textContent = playing ? '⏸ Pause' : '▶ Play'; restart(); };

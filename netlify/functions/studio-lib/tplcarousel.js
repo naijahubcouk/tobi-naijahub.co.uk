@@ -18,7 +18,7 @@ const gen = require('./generate');
 
 const KEY = 'hq/tplcars';
 const MAX = 300;
-const KINDS = ['cover', 'tip', 'end', 'quote', 'check', 'stat', 'myth', 'question', 'steps', 'ftlt', 'ftlp'];
+const KINDS = ['cover', 'tip', 'end', 'quote', 'check', 'stat', 'myth', 'question', 'steps', 'ftlt', 'ftlp', 'atend'];
 const STYLES = ['classic', 'condensed', 'friendly', 'elegant', 'hand'];
 const scale = (v, lo, hi) => { const n = Number(v); return Number.isFinite(n) && n > 0 ? Math.round(Math.min(hi, Math.max(lo, n)) * 100) / 100 : 1; };
 const multi = (s, n) => String(s == null ? '' : s).replace(/\r/g, '').replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, '').trim().slice(0, n);
@@ -54,7 +54,20 @@ function cleanSlide(x) {
     ...(['up', 'as', 'title'].includes(x.caps) ? { caps: x.caps } : {}),
     ...(x.nowalk === true ? { nowalk: true } : {}),   // 🚶 no walker on this slide
     ...(cleanDeco(x.deco).length ? { deco: cleanDeco(x.deco) } : {}),
+    // 🇳🇬 Nigerians share: the person's name under the quote
+    ...(typeof x.who === 'string' && x.who.trim() ? { who: cleanText(x.who, 60) } : {}),
+    // 🏁 Auntie Tobi last slide: design, picture, every line, colours and where each line was dragged
+    ...(x.kind === 'atend' ? cleanAtEnd(x) : {}),
   };
+}
+function cleanAtEnd(x) {
+  const hex = (v, d) => /^#[0-9a-f]{6}$/i.test(String(v || '')) ? v : d, o = {
+    design: ['green', 'profile', 'split'].includes(x.design) ? x.design : 'green', face: x.face !== false && x.face !== 'false',
+    aeC1: hex(x.aeC1, '#057A44'), aeC2: hex(x.aeC2, '#F2B632'), aeC3: hex(x.aeC3, '#FBF6EC') };
+  [['aeName', 120], ['aeBtn', 120], ['aeHandle', 120], ['aeTopics', 160], ['aeActs', 160], ['aeApp', 160]].forEach(([k, n]) => { if (typeof x[k] === 'string') o[k] = cleanText(x[k], n); });   // missing = the default line; '' = hidden
+  if (/^i[a-z0-9]{6,30}$/.test(String(x.aeImg || ''))) o.aeImg = x.aeImg;
+  if (x.aeOff && typeof x.aeOff === 'object') { const off = {}; ['face', 'heading', 'body', 'handle', 'topics', 'acts', 'app', 'card'].forEach(k => { const v = x.aeOff[k]; if (Array.isArray(v) && v.length === 2 && v.every(n => Number.isFinite(Number(n)))) off[k] = v.map(n => Math.max(-1350, Math.min(1350, Math.round(Number(n))))); }); if (Object.keys(off).length) o.aeOff = off; }
+  return o;
 }
 // 🖼️ a picture on the slide: full background or a photo box (top/bottom), with transparency, zoom and position
 function cleanPic(p) {
@@ -105,6 +118,10 @@ function cleanLook(l) {
       box: hex(F.box, '#FFFFFF'), sub: hex(F.sub, '#E1251B'), ypos: num(F.ypos, 0.35, 0.97, 0.9), bang: F.bang !== false, gap: Math.round(num(F.gap, 0, 3, 0)),
       fade: num(F.fade, 0, 0.9, 0), fadeCol: hex(F.fadeCol, '#FFFFFF'), who: cleanText(F.who, 300) } };
   }
+  if (l && typeof l === 'object' && l.kind === 'share') {   // 🇳🇬 Nigerians share
+    const F = l.share && typeof l.share === 'object' ? l.share : {}, hex = (v, d) => /^#[0-9a-f]{6}$/i.test(String(v || '')) ? v : d;
+    return { kind: 'share', id: 'share', name: 'Nigerians share', share: { frame: hex(F.frame, '#0B7A43'), gold: hex(F.gold, '#D9B13B'), ink: hex(F.ink, '#111111'), band: hex(F.band, '#FFFFFF') } };
+  }
   if (l && typeof l === 'object' && l.kind === 'ftl') {   // 🧵 Follow the line
     const F = l.ftl && typeof l.ftl === 'object' ? l.ftl : {}, hex = (v, d) => /^#[0-9a-f]{6}$/i.test(String(v || '')) ? v : d, num = (v, lo, hi, d) => { const x = Number(v); return Number.isFinite(x) ? Math.max(lo, Math.min(hi, x)) : d; };
     return { kind: 'ftl', id: 'ftl', name: 'Follow the line', ftl: { bg: hex(F.bg, '#F2C6C9'), ink: hex(F.ink, '#4A1525'), hl: hex(F.hl, '#C8553D'), sub: hex(F.sub, '#3A2A2E'),
@@ -117,7 +134,7 @@ function cleanLook(l) {
 }
 function clean(raw, prev) {
   raw = raw && typeof raw === 'object' ? raw : {};
-  const slides = (Array.isArray(raw.slides) ? raw.slides : []).slice(0, 10).map(cleanSlide);
+  const slides = (Array.isArray(raw.slides) ? raw.slides : []).slice(0, 40).map(cleanSlide);   // no practical limit (40 keeps a carousel a sensible size)
   if (!slides.length) throw new HttpError(400, 'no_slides', 'Add at least one slide.');
   return {
     title: cleanText(raw.title, 140) || slides[0].heading.replace(/\*\*/g, '').slice(0, 140) || 'Untitled carousel',
