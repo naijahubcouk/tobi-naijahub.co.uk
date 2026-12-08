@@ -228,6 +228,7 @@
     { id: 'walk', name: '🚶 Walk-through', walk: true },
     { id: 'photo', name: '📸 Photo + text boxes', photo: true },
     { id: 'share', name: '🇳🇬 Nigerians share', share: true },
+    { id: 'news', name: '📰 News', news: true },
     { id: 'green', name: 'Auntie Tobi Green', spec: baseSpec({ bg: { type: 'gradient', c1: '#057A44', c2: '#03532E' }, ink: '#FFFFFF', sub: '#E6F4EC', accent: '#FFB81C', hl: '#FFB81C', hlInk: '#0F1E36', font: { head: 'poppins' }, hlStyle: 'bar', shapes: 'circles' }) },
     { id: 'yellow', name: 'Bold Yellow', spec: baseSpec({ bg: { c1: '#FFC928' }, ink: '#111111', sub: '#2B2B2B', accent: '#111111', hl: '#FFFFFF', hlInk: '#111111', font: { head: 'archivo', caps: true }, hlStyle: 'bar', frame: { on: true, color: '#111111', width: 8, inset: 30, radius: 18 }, numbers: 'pill', shapes: 'dots' }) },
     { id: 'cream', name: 'Soft Cream', spec: baseSpec({ bg: { c1: '#F7F1E6' }, ink: '#2B2118', sub: '#5C4F42', accent: '#C2652A', hl: '#C2652A', font: { head: 'playfair', body: 'dmsans' }, hlStyle: 'color', align: 'center', shapes: 'blob', numbers: 'big' }) },
@@ -817,6 +818,43 @@
     return { title: cover.replace(/\*\*/g, '').replace(/\n/g, ' ').slice(0, 140), numbers: false, handle: false, swipe: false, swipeMode: 'off', caption: 'Which app do you wish you found sooner? Tell us below 👇🏾💚', hashtags: '#NigeriansInUK #AuntieTobi #NigeriansShare',
       look: { kind: 'share', id: 'share', name: 'Nigerians share', share: Object.assign({}, SHARE) }, slides: slides };
   }
+  // ── 📰 News: one story per slide — a full photo fading to black, a tall capitals headline with **highlighted** words, Auntie Tobi's badge ──
+  var NEWS = { hl: '#FFE01B', ink: '#FFFFFF', fade: 0.85, badge: true };
+  function isNews(car) { return !!(car.look && car.look.kind === 'news'); }
+  function nwOf(car) { return Object.assign({}, NEWS, (car.look && car.look.news) || {}); }
+  function nwF(z) { return Math.round(z) + 'px "Bebas Neue", Anton, "Archivo Black", Impact, sans-serif'; }
+  function drawNews(ctx, car, i) {
+    var sl = car.slides[i], F = nwOf(car), hs = clamp((Number(sl.hs) || 1) * (Number(car.hs) || 1), 0.5, 1.8), pos = sl.vpos || 'bottom';
+    ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.textBaseline = 'alphabetic'; ctx.textAlign = 'left'; if ('letterSpacing' in ctx) ctx.letterSpacing = '0px';
+    ctx.fillStyle = '#111111'; ctx.fillRect(0, 0, W, H);
+    if (sl.pic && sl.pic.img && picImg(sl.pic.img)) picDraw(ctx, Object.assign({}, sl.pic, { fade: 0 }), 0, 0, W, H, 0);
+    else { var g0 = ctx.createLinearGradient(0, 0, 0, H); g0.addColorStop(0, '#C9C9CF'); g0.addColorStop(1, '#6E6E76'); ctx.fillStyle = g0; ctx.fillRect(0, 0, W, H);
+      ctx.fillStyle = 'rgba(255,255,255,.85)'; ctx.font = '700 40px Poppins, Arial, sans-serif'; ctx.textAlign = 'center'; ctx.fillText('🖼️ Add the photo — open “Picture” below', W / 2, H * 0.32); ctx.textAlign = 'left'; }
+    var text = [sl.heading, sl.body].filter(function (t) { return String(t || '').trim(); }).join('\n') || 'YOUR **HEADLINE** HERE';
+    var MW = W - 90, f = rtFit(ctx, text, nwF, MW, H * 0.46, 104 * hs, Math.min(44, 104 * hs), 1.1, true), pad = 44;
+    var y0 = pos === 'top' ? pad + 6 : pos === 'middle' ? (H - f.h) / 2 : H - pad - f.h, fa = clamp(Number(F.fade), 0, 1);
+    // the fade to black behind the words
+    var g, a = function (t) { return 'rgba(0,0,0,' + (t * fa).toFixed(3) + ')'; };
+    if (pos === 'top') { g = ctx.createLinearGradient(0, y0 + f.h + 260, 0, 0); g.addColorStop(0, a(0)); g.addColorStop(0.45, a(0.85)); g.addColorStop(0.6, '#000'); g.addColorStop(1, '#000'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, y0 + f.h + 260); }
+    else if (pos === 'middle') { ctx.fillStyle = a(0.7); ctx.fillRect(0, y0 - 40, W, f.h + 80); }
+    else { var top = Math.max(0, y0 - 330); g = ctx.createLinearGradient(0, top, 0, y0 - 10); g.addColorStop(0, a(0)); g.addColorStop(0.7, a(0.8)); g.addColorStop(1, '#000'); ctx.fillStyle = g; ctx.fillRect(0, top, W, y0 - 10 - top); ctx.fillStyle = '#000'; ctx.fillRect(0, y0 - 10, W, H - y0 + 10); }   // solid black behind the words, like a news card
+    rtDraw(ctx, f, nwF, 45, y0, MW, 'center', F.ink, F.hl);
+    if (F.badge !== false && !sl.nob) {   // Auntie Tobi's face in the corner
+      var r = 46, cx = 26 + r, cy = H - 34 - r; aeCircle(ctx, {}, cx, cy, r, F.hl, 5);
+      ctx.font = '800 20px Poppins, Arial, sans-serif'; ctx.fillStyle = F.hl; ctx.textAlign = 'center'; ctx.fillText('auntietobi', cx, H - 10); ctx.textAlign = 'left';
+    }
+    if (car.handle !== false && sl.handle !== false) { ctx.font = '700 24px Poppins, Arial, sans-serif'; ctx.fillStyle = 'rgba(255,255,255,.85)'; ctx.textAlign = 'right'; ctx.fillText('@auntietobi_uk', W - 30, pos === 'top' ? H - 30 : 50); ctx.textAlign = 'left'; }
+    ctx.restore();
+    return { over: f.size <= Math.min(44, 104 * hs) + 0.5 && f.h > H * 0.46, shrunk: f.size < 104 * hs - 30 };
+  }
+  function newsStarter(text, addEnd) {
+    var rows = String(text || '').replace(/\r/g, '').split('\n').map(function (l) { return l.trim(); }).filter(Boolean).slice(0, 39), slides = [];
+    if (!rows.length) rows = ['YOUR **NEWS HEADLINE** GOES HERE — PUT **STARS AROUND WORDS** TO MAKE THEM YELLOW', 'ADD THE **PHOTO** IN “PICTURE” BELOW — **ZOOM AND MOVE IT** SO THE FACE SITS RIGHT', 'ONE STORY PER SLIDE — **TAP + ADD A SLIDE** FOR THE NEXT ONE'];
+    rows.forEach(function (l, k) { slides.push({ kind: k ? 'tip' : 'cover', heading: l, body: '', align: 'center' }); });
+    if (addEnd !== false) slides.push(endSlide());
+    return { title: rows[0].replace(/\*\*/g, '').slice(0, 140), numbers: false, handle: false, swipe: false, swipeMode: 'off', caption: 'What do you think? Tell us below 👇🏾', hashtags: '#NigeriansInUK #AuntieTobi #NaijaNews',
+      look: { kind: 'news', id: 'news', name: 'News', news: Object.assign({}, NEWS) }, slides: slides };
+  }
   function isPhoto(car) { return !!(car.look && car.look.kind === 'photo'); }
   var PHOTO = { bg: '', z: 1, fx: 0.5, fy: 0.25, box: '#FFFFFF', sub: '#E1251B', ypos: 0.9, bang: true, gap: 0, fade: 0, fadeCol: '#FFFFFF',
     who: 'a confident Nigerian woman in her 30s with a tall golden-blonde afro puff, wearing a navy blazer over a light blue shirt and small stud earrings' };
@@ -1141,7 +1179,7 @@
     // the looks' own swipe text is switched off — drawSwipe draws the one the user chose
     var car = Object.assign({}, car0, { swipe: false });
     if (isSpec(car0)) car.look = Object.assign({}, car0.look, { spec: Object.assign({}, car0.look.spec, { swipe: false }) });
-    var sl0 = car.slides[i], r = sl0 && sl0.kind === 'atend' ? drawAtEnd(ctx, car, i) : isShare(car) ? drawShare(ctx, car, i) : isPhoto(car) ? drawPhoto(ctx, car, i) : isWalk(car) ? drawWalk(ctx, car, i, wt) : isFtl(car) ? drawFtl(ctx, car, i) : sl0 && NEWK[sl0.kind] ? drawLayout(ctx, car, i) : isPurple(car) ? drawPurple(ctx, car, i) : isSpec(car) ? drawSpec(ctx, car, i) : drawWhite(ctx, car, i), sl = sl0;
+    var sl0 = car.slides[i], r = sl0 && sl0.kind === 'atend' ? drawAtEnd(ctx, car, i) : isShare(car) ? drawShare(ctx, car, i) : isNews(car) ? drawNews(ctx, car, i) : isPhoto(car) ? drawPhoto(ctx, car, i) : isWalk(car) ? drawWalk(ctx, car, i, wt) : isFtl(car) ? drawFtl(ctx, car, i) : sl0 && NEWK[sl0.kind] ? drawLayout(ctx, car, i) : isPurple(car) ? drawPurple(ctx, car, i) : isSpec(car) ? drawSpec(ctx, car, i) : drawWhite(ctx, car, i), sl = sl0;
     if (!(sl0 && sl0.kind === 'atend')) drawSwipe(ctx, car0, i);
     if (sl && sl.deco && sl.deco.length) { ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); sl.deco.forEach(function (d) { drawDeco(ctx, d); }); ctx.restore(); }
     return r;
@@ -1237,7 +1275,7 @@
 
   function fontsReady() {
     if (!document.fonts || !document.fonts.load) return Promise.resolve();
-    return Promise.all(['400 50px "Open Sans"', '800 50px "Open Sans"', '900 100px "Inter Tight"', '500 40px Inter', '700 30px Inter', '400 100px Anton', '800 100px Poppins', '900 100px "Playfair Display"', 'italic 900 100px "Playfair Display"', '400 100px "Archivo Black"', '700 100px Caveat', '700 60px "DM Sans"', '500 30px "DM Sans"', '400 30px "DM Sans"', '700 60px Fraunces', '600 30px "DM Sans"', '900 60px "Londrina Solid"', '400 60px "Permanent Marker"', '400 60px "Kaushan Script"', '400 60px "Great Vibes"'].map(function (f) { return document.fonts.load(f).catch(function () {}); }));
+    return Promise.all(['400 80px "Bebas Neue"', '400 50px "Open Sans"', '800 50px "Open Sans"', '900 100px "Inter Tight"', '500 40px Inter', '700 30px Inter', '400 100px Anton', '800 100px Poppins', '900 100px "Playfair Display"', 'italic 900 100px "Playfair Display"', '400 100px "Archivo Black"', '700 100px Caveat', '700 60px "DM Sans"', '500 30px "DM Sans"', '400 30px "DM Sans"', '700 60px Fraunces', '600 30px "DM Sans"', '900 60px "Londrina Solid"', '400 60px "Permanent Marker"', '400 60px "Kaushan Script"', '400 60px "Great Vibes"'].map(function (f) { return document.fonts.load(f).catch(function () {}); }));
   }
   async function pngOf(car, i) {
     await loadPics(car);
@@ -1326,7 +1364,7 @@
         '<textarea id="tnP" rows="9" placeholder="5 small ways to make life in the UK feel **less stressful!**\nPlan your **week on Sunday** | Check your shifts, bills and appointments for the week ahead.\nSet up **direct debits** | Never miss a bill again.\n..."></textarea></div>' +
       '<label class="chk" style="margin-top:10px"><input type="checkbox" id="tnE" checked> Add a “Save &amp; share” last slide</label>' +
       '<div class="err hidden" id="tnErr"></div>' +
-      '<div class="row" style="justify-content:flex-end;gap:8px;margin-top:14px;flex-wrap:wrap"><button class="btn ghost" id="tnX">Cancel</button><button class="btn ghost" id="tnShare">🇳🇬 Nigerians share</button><button class="btn ghost" id="tnFtl">🧵 Follow the line</button><button class="btn ghost" id="tnPh">📸 Photo + text boxes</button><button class="btn ghost" id="tnWalk">🚶 Walk-through</button><button class="btn ghost" id="tnBlank">Start blank</button><button class="btn primary" id="tnGo">✨ Write the slides</button></div>');
+      '<div class="row" style="justify-content:flex-end;gap:8px;margin-top:14px;flex-wrap:wrap"><button class="btn ghost" id="tnX">Cancel</button><button class="btn ghost" id="tnShare">🇳🇬 Nigerians share</button><button class="btn ghost" id="tnNews">📰 News</button><button class="btn ghost" id="tnFtl">🧵 Follow the line</button><button class="btn ghost" id="tnPh">📸 Photo + text boxes</button><button class="btn ghost" id="tnWalk">🚶 Walk-through</button><button class="btn ghost" id="tnBlank">Start blank</button><button class="btn primary" id="tnGo">✨ Write the slides</button></div>');
     var mode = 'ai', $ = function (q) { return s.querySelector(q); };
     Array.prototype.forEach.call(s.querySelectorAll('#tnTab [data-v]'), function (b) {
       b.onclick = function () {
@@ -1338,6 +1376,7 @@
     });
     $('#tnX').onclick = function () { s.remove(); };
     $('#tnFtl').onclick = function () { s.remove(); editor(ftlStarter(), true); };
+    $('#tnNews').onclick = function () { var t = $('#tnP').value.trim(); s.remove(); editor(newsStarter(t, $('#tnE').checked), true); };
     $('#tnShare').onclick = function () { var t = $('#tnP').value.trim(); s.remove(); editor(shareStarter(t, $('#tnE').checked), true); };
     $('#tnWalk').onclick = function () { s.remove(); editor(wkStarter(), true); };
     $('#tnPh').onclick = function () { var t = $('#tnP').value.trim(), sl = t ? (photoPaste(t, $('#tnE').checked) || fromPaste(t, $('#tnE').checked)) : null; s.remove(); editor(phStarter(sl && sl.length ? sl : null), true); };
@@ -1429,6 +1468,12 @@
         });
       }, 250);
     }
+    function newsHtml(sl) {
+      var vp = sl.vpos || 'bottom';
+      return '<label>Headline <span class="muted" style="font-weight:400">— **stars** make words yellow, Enter for a gap</span></label><textarea data-f="heading" rows="3" maxlength="240">' + esc(sl.heading) + '</textarea>' +
+        '<div class="row" style="gap:10px;align-items:center;flex-wrap:wrap;margin-top:8px"><label style="margin:0">Text sits</label><select data-f="vpos" style="width:auto">' + [['bottom', 'At the bottom'], ['middle', 'In the middle'], ['top', 'At the top']].map(function (o) { return '<option value="' + o[0] + '"' + (vp === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select>' +
+        '<label class="chk" style="margin:0"><input type="checkbox" data-nwnob' + (sl.nob ? '' : ' checked') + '> Auntie Tobi badge</label></div>';
+    }
     function shareHtml(sl) {
       return '<label>Title <span class="muted" style="font-weight:400">— the app, business or topic</span></label><textarea data-f="heading" rows="1" maxlength="160">' + esc(sl.heading) + '</textarea>' +
         '<label>What they said</label><textarea data-f="body" rows="4" maxlength="600">' + esc(sl.body) + '</textarea>' +
@@ -1455,7 +1500,7 @@
         '<select data-f="kind" style="width:auto;flex:1;min-width:140px">' + kinds + '</select>' +
         '<select data-f="align" style="width:auto"><option value="center"' + (sl.align !== 'left' ? ' selected' : '') + '>Centre</option><option value="left"' + (sl.align === 'left' ? ' selected' : '') + '>Left</option></select>' +
         '<span class="cbtns"><button class="btn link" data-mv="-1" title="Move up">▲</button><button class="btn link" data-mv="1" title="Move down">▼</button><button class="btn link" data-dup title="Duplicate">⧉</button><button class="btn link" data-del title="Delete" style="color:#B42318">✕</button></span></div>' +
-        (sl.kind === 'atend' ? aeHtml(sl) : isShare(car) && sl.kind !== 'cover' && sl.kind !== 'end' ? shareHtml(sl) : '<label>' + (LBL[sl.kind] || LBL.tip)[0] + '</label><textarea data-f="heading" rows="2" maxlength="240">' + esc(sl.heading) + '</textarea>' +
+        (sl.kind === 'atend' ? aeHtml(sl) : isShare(car) && sl.kind !== 'cover' && sl.kind !== 'end' ? shareHtml(sl) : isNews(car) ? newsHtml(sl) : '<label>' + (LBL[sl.kind] || LBL.tip)[0] + '</label><textarea data-f="heading" rows="2" maxlength="240">' + esc(sl.heading) + '</textarea>' +
         '<label>' + (LBL[sl.kind] || LBL.tip)[1] + '</label><textarea data-f="body" rows="' + (/check|steps|question/.test(sl.kind) ? 5 : sl.kind === 'ftlt' ? 1 : 3) + '" maxlength="600">' + esc(sl.body) + '</textarea>') +
         (isFtl(car) && ftlKind(sl) === 'ftlp' ? '<div class="row" style="gap:10px;align-items:flex-end;flex-wrap:wrap;margin-top:6px"><div><label>Emoji</label><input data-f="emo" value="' + esc(sl.emo || '') + '" maxlength="8" style="width:86px;font-size:24px;text-align:center"></div>' +
           '<div><label>Line colour</label><input type="color" data-f="lc" value="' + esc(sl.lc || FTL_COLS[0]) + '" style="width:54px;height:40px;padding:0"></div>' +
@@ -1478,7 +1523,7 @@
           '<button class="btn link" data-reset style="margin-top:4px">↺ Reset this slide’s options</button></details>' + picHtml(sl, i) + decoHtml(sl, i) + '</div>';
     }
     // ── 🎨 the look of the whole carousel ──
-    function sw(l) { var s = l.spec; if (l.share) return 'linear-gradient(180deg,#9CC9A5 0 58%,#0B7A43 58% 62%,#fff 62%)'; if (l.purple) return 'linear-gradient(135deg,#fff 0 55%,#4B14A6 55%)'; if (l.ftl) return 'linear-gradient(135deg,#F2C6C9 0 55%,#5B4A8A 55%)'; if (l.walk) return 'linear-gradient(180deg,#9DB8C8 0 60%,#B9A27E 60%)'; if (l.photo) return 'linear-gradient(135deg,#8A8D91 0 55%,#E1251B 55%)'; return s ? 'linear-gradient(135deg,' + s.bg.c1 + ' 0 55%,' + s.accent + ' 55%)' : 'linear-gradient(135deg,#fff 0 55%,#057A44 55%)'; }
+    function sw(l) { var s = l.spec; if (l.news) return 'linear-gradient(180deg,#A9A9B0 0 45%,#111 70%)'; if (l.share) return 'linear-gradient(180deg,#9CC9A5 0 58%,#0B7A43 58% 62%,#fff 62%)'; if (l.purple) return 'linear-gradient(135deg,#fff 0 55%,#4B14A6 55%)'; if (l.ftl) return 'linear-gradient(135deg,#F2C6C9 0 55%,#5B4A8A 55%)'; if (l.walk) return 'linear-gradient(180deg,#9DB8C8 0 60%,#B9A27E 60%)'; if (l.photo) return 'linear-gradient(135deg,#8A8D91 0 55%,#E1251B 55%)'; return s ? 'linear-gradient(135deg,' + s.bg.c1 + ' 0 55%,' + s.accent + ' 55%)' : 'linear-gradient(135deg,#fff 0 55%,#057A44 55%)'; }
     function whitePanel() {
       return '<div class="row" style="gap:16px;flex-wrap:wrap;margin-top:10px"><label class="chk"><input type="checkbox" id="teN"' + (car.numbers !== false ? ' checked' : '') + '> Number the tips (01, 02…)</label>' +
         '<label class="chk"><input type="checkbox" id="teH"' + (car.handle !== false ? ' checked' : '') + '> Show @auntietobi_uk</label>' +
@@ -1523,13 +1568,13 @@
           '<div class="lbl">Where</div>' + g('pos', [['br', '↘ Bottom right'], ['bc', '↓ Bottom centre'], ['mr', '→ Middle right edge']])) +
         '<div class="muted" style="font-size:12.5px;margin-top:4px">Never shows on the last slide.</div></details>';
     }
-    function lookName() { return isSpec(car) ? car.look.name : isPurple(car) ? 'Bold Purple Pro' : isFtl(car) ? 'Follow the line' : isWalk(car) ? 'Walk-through' : isPhoto(car) ? 'Photo + text boxes' : isShare(car) ? 'Nigerians share' : 'Auntie Tobi White'; }
+    function lookName() { return isSpec(car) ? car.look.name : isPurple(car) ? 'Bold Purple Pro' : isFtl(car) ? 'Follow the line' : isWalk(car) ? 'Walk-through' : isPhoto(car) ? 'Photo + text boxes' : isShare(car) ? 'Nigerians share' : isNews(car) ? 'News' : 'Auntie Tobi White'; }
     function renderLook() {
-      var curId = isSpec(car) ? (car.look.id || '') : isPurple(car) ? 'purple' : isFtl(car) ? 'ftl' : isWalk(car) ? 'walk' : isPhoto(car) ? 'photo' : isShare(car) ? 'share' : 'white', box = $('#teLook'), opn = {}; Array.prototype.forEach.call(box.querySelectorAll('.lsec'), function (d) { var t = d.querySelector('summary'); if (t) opn[t.textContent.slice(0, 8)] = d.open; });
+      var curId = isSpec(car) ? (car.look.id || '') : isPurple(car) ? 'purple' : isFtl(car) ? 'ftl' : isWalk(car) ? 'walk' : isPhoto(car) ? 'photo' : isShare(car) ? 'share' : isNews(car) ? 'news' : 'white', box = $('#teLook'), opn = {}; Array.prototype.forEach.call(box.querySelectorAll('.lsec'), function (d) { var t = d.querySelector('summary'); if (t) opn[t.textContent.slice(0, 8)] = d.open; });
       box.innerHTML = '<div class="row" style="gap:8px;align-items:center;flex-wrap:wrap"><b>🎨 Look</b><span class="muted" style="font-size:13px">— now: <b>' + X.esc(lookName()) + '</b></span></div>' +
         '<div class="chipbar" style="margin-top:8px">' + LOOKS.map(function (l) { return '<button class="chip" data-look="' + l.id + '" aria-pressed="' + (curId === l.id) + '"><i class="lsw" style="background:' + sw(l) + '"></i>' + l.name + '</button>'; }).join('') +
         '<button class="chip" id="teMy">⭐ My styles</button><label class="chip" style="cursor:pointer;margin:0">🎨 Match a style…<input type="file" id="teRef" accept="image/jpeg,image/png,image/webp" multiple hidden></label>' + (isSpec(car) ? '<button class="chip" id="teSaveLook">💾 Save this look</button>' : '') + '</div>' +
-        '<div class="muted" id="teLookMsg" style="font-size:12.5px;margin-top:4px"></div>' + (isSpec(car) ? specPanel() : isPurple(car) ? purplePanel() : isFtl(car) ? ftlPanel() : isWalk(car) ? walkPanel() : isShare(car) ? sharePanel() : isPhoto(car) ? photoPanel() : whitePanel()) + swipePanel() +
+        '<div class="muted" id="teLookMsg" style="font-size:12.5px;margin-top:4px"></div>' + (isSpec(car) ? specPanel() : isPurple(car) ? purplePanel() : isFtl(car) ? ftlPanel() : isWalk(car) ? walkPanel() : isShare(car) ? sharePanel() : isNews(car) ? newsPanel() : isPhoto(car) ? photoPanel() : whitePanel()) + swipePanel() +
         '<div class="muted" style="font-size:12.5px;margin-top:8px">Put highlighted words in <b>**double stars**</b>. Press Enter in a heading to choose where a line breaks.</div>';
       Array.prototype.forEach.call(box.querySelectorAll('.lsec'), function (d) { var t = d.querySelector('summary'), k = t ? t.textContent.slice(0, 8) : ''; if (opn[k] !== undefined) d.open = opn[k]; });
       bindLook(); var tv = $('#teVid'); if (tv) tv.classList.toggle('hidden', !isWalk(car));
@@ -1537,8 +1582,12 @@
     function lookChanged(full) { mark(); if (full) renderLook(); fontsReady().then(function () { paint(); paintThumbs(); }); paint(); paintThumbs(); }
     function bindLook() {
       var box = $('#teLook'), q = function (s) { return box.querySelector(s); }, qa = function (s) { return Array.prototype.slice.call(box.querySelectorAll(s)); };
-      qa('[data-look]').forEach(function (b) { b.onclick = function () { var l = LOOKS.filter(function (x) { return x.id === b.dataset.look; })[0]; if (l.ftl) { toFtl(); lookChanged(true); paintSlides(); setSel(0); paintThumbs(); return; } if (l.walk) { toWalk(); lookChanged(true); paintSlides(); setSel(0); paintThumbs(); return; } if (l.photo) { toPhoto(); lookChanged(true); paintSlides(); setSel(0); paintThumbs(); return; } if (l.share) { toShare(); lookChanged(true); paintSlides(); setSel(0); paintThumbs(); return; } car.look = l.purple ? { kind: 'purple', id: 'purple', name: 'Bold Purple Pro', purple: Object.assign({}, PURPLE) } : l.spec ? { kind: 'spec', id: l.id, name: l.name, styleId: '', spec: JSON.parse(JSON.stringify(l.spec)) } : null; lookChanged(true); paintSlides(); setSel(Math.min(sel, car.slides.length - 1)); }; });
+      qa('[data-look]').forEach(function (b) { b.onclick = function () { var l = LOOKS.filter(function (x) { return x.id === b.dataset.look; })[0]; if (l.ftl) { toFtl(); lookChanged(true); paintSlides(); setSel(0); paintThumbs(); return; } if (l.walk) { toWalk(); lookChanged(true); paintSlides(); setSel(0); paintThumbs(); return; } if (l.photo) { toPhoto(); lookChanged(true); paintSlides(); setSel(0); paintThumbs(); return; } if (l.share) { toShare(); lookChanged(true); paintSlides(); setSel(0); paintThumbs(); return; } if (l.news) { toNews(); lookChanged(true); paintSlides(); setSel(0); paintThumbs(); return; } car.look = l.purple ? { kind: 'purple', id: 'purple', name: 'Bold Purple Pro', purple: Object.assign({}, PURPLE) } : l.spec ? { kind: 'spec', id: l.id, name: l.name, styleId: '', spec: JSON.parse(JSON.stringify(l.spec)) } : null; lookChanged(true); paintSlides(); setSel(Math.min(sel, car.slides.length - 1)); }; });
       q('#teMy').onclick = mySheet;
+      qa('[data-nwhl]').forEach(function (b) { b.onclick = function () { car.look.news = Object.assign({}, nwOf(car), { hl: b.dataset.nwhl }); lookChanged(true); }; });
+      if (q('[data-nwc]')) q('[data-nwc]').oninput = function () { car.look.news = Object.assign({}, nwOf(car), { hl: this.value }); lookChanged(); };
+      if (q('[data-nwfade]')) q('[data-nwfade]').oninput = function () { car.look.news = Object.assign({}, nwOf(car), { fade: Number(this.value) / 100 }); var v = q('[data-nwfv]'); if (v) v.textContent = this.value + '%'; lookChanged(); };
+      if (q('[data-nwbadge]')) q('[data-nwbadge]').onchange = function () { car.look.news = Object.assign({}, nwOf(car), { badge: this.checked }); lookChanged(); };
       qa('[data-shc]').forEach(function (inp) { inp.oninput = function () { car.look.share = Object.assign({}, shOf(car)); car.look.share[inp.dataset.shc] = inp.value; lookChanged(); }; });
       if (q('[data-shreset]')) q('[data-shreset]').onclick = function () { car.look.share = Object.assign({}, SHARE); lookChanged(true); };
       qa('[data-swp]').forEach(function (b) { b.onclick = function () { var o = swipeOf(car), k = b.dataset.swp; car.swipeMode = o.mode; car.swipeStyle = o.style; car.swipePos = o.pos; car['swipe' + k.charAt(0).toUpperCase() + k.slice(1)] = b.dataset.v; if (k === 'mode') car.swipe = b.dataset.v !== 'off'; lookChanged(true); }; });
@@ -1926,6 +1975,17 @@
       return new Blob([mux.target.buffer], { type: 'video/mp4' });
     }
     function toShare() { car.look = { kind: 'share', id: 'share', name: 'Nigerians share', share: Object.assign({}, SHARE, (car.look && car.look.share) || {}) }; car.swipeMode = 'off'; car.swipe = false; car.numbers = false; car.slides.forEach(function (x) { if (x.kind !== 'cover' && x.kind !== 'end' && x.kind !== 'atend') { x.kind = 'tip'; x.align = 'center'; } }); }
+    function toNews() { car.look = { kind: 'news', id: 'news', name: 'News', news: Object.assign({}, NEWS, (car.look && car.look.news) || {}) }; car.swipeMode = 'off'; car.swipe = false; car.numbers = false; }
+    function newsPanel() {
+      var F = nwOf(car), chips = [['#FFE01B', 'Yellow'], ['#2BD27A', 'Green'], ['#F2B632', 'Gold'], ['#FF5A5F', 'Red']];
+      return '<div class="lsec" style="margin-top:10px"><b style="font-size:14px">📰 News</b><div class="muted" style="font-size:12.5px;margin:2px 0 6px">Add each story’s photo in that slide’s 🖼️ Picture. Put **stars** around the words you want highlighted.</div>' +
+        '<div class="lbl">Highlight colour</div><div class="chipbar">' + chips.map(function (c) { return '<button class="chip" data-nwhl="' + c[0] + '" aria-pressed="' + (F.hl.toUpperCase() === c[0]) + '"><span style="display:inline-block;width:12px;height:12px;border-radius:3px;background:' + c[0] + ';vertical-align:-1px;margin-right:4px"></span>' + c[1] + '</button>'; }).join('') +
+        '<input type="color" data-nwc="hl" value="' + F.hl + '" style="width:40px;height:32px;padding:0;vertical-align:middle"></div>' +
+        '<div class="lbl" style="margin-top:8px">How dark the fade is <span class="muted" data-nwfv>' + Math.round(F.fade * 100) + '%</span></div><input type="range" data-nwfade min="30" max="100" step="5" value="' + Math.round(F.fade * 100) + '">' +
+        '<div class="f2" style="margin-top:6px"><div><div class="lbl">Headline size <span id="teHsV"></span></div><input type="range" id="teHs" min="60" max="140" step="5"></div>' +
+        '<div><div class="lbl">Body text size <span id="teBsV"></span></div><input type="range" id="teBs" min="60" max="140" step="5"></div></div>' +
+        '<div style="margin-top:6px"><label class="chk"><input type="checkbox" data-nwbadge' + (F.badge !== false ? ' checked' : '') + '> Auntie Tobi badge in the corner</label> <label class="chk"><input type="checkbox" id="teH"' + (car.handle !== false ? ' checked' : '') + '> Show @auntietobi_uk</label></div></div>';
+    }
     function sharePanel() {
       var F = shOf(car), col = function (k, lbl) { return '<label style="display:inline-flex;align-items:center;gap:6px;margin:6px 14px 0 0"><input type="color" data-shc="' + k + '" value="' + F[k] + '" style="width:44px;height:34px;padding:0"><span>' + lbl + '</span></label>'; };
       return '<div class="lsec" style="margin-top:10px"><b style="font-size:14px">🇳🇬 Nigerians share</b><div class="muted" style="font-size:12.5px;margin:2px 0 4px">Cover: add the photo in the cover slide’s 🖼️ Picture. Each share slide has a Title, what they said, and their Name.</div>' +
@@ -2113,6 +2173,7 @@
         var det = el.querySelector('.sopts'); det.addEventListener('toggle', function () { openOpts[i] = det.open; });
         bindPic(el, i); bindDeco(el, i);
         Array.prototype.forEach.call(el.querySelectorAll('[data-aed]'), function (b) { b.onclick = function () { aeFill(car.slides[i]).design = b.dataset.aed; mark(); paintSlides(); setSel(i); paintThumbs(); }; });
+        if (el.querySelector('[data-nwnob]')) el.querySelector('[data-nwnob]').onchange = function () { if (this.checked) delete car.slides[i].nob; else car.slides[i].nob = true; mark(); paint(); paintThumbs(); };
         if (el.querySelector('[data-aeoff]')) el.querySelector('[data-aeoff]').onclick = function () { delete car.slides[i].aeOff; mark(); paintSlides(); setSel(i); paintThumbs(); };
         if (el.querySelector('[data-aeface]')) el.querySelector('[data-aeface]').onchange = function () { aeFill(car.slides[i]).face = this.checked; mark(); paintSlides(); setSel(i); paintThumbs(); };
         if (el.querySelector('[data-aedef]')) el.querySelector('[data-aedef]').onclick = function () { delete car.slides[i].aeImg; mark(); paintSlides(); setSel(i); paintThumbs(); };
@@ -2130,7 +2191,7 @@
     $('#teAdd').onclick = function () {
       if (car.slides.length >= 40) return X.toast('That’s 40 slides — the most one carousel can hold');
       var last = car.slides[car.slides.length - 1], at = last && (last.kind === 'end' || last.kind === 'atend') ? car.slides.length - 1 : car.slides.length;
-      car.slides.splice(at, 0, isShare(car) ? { kind: 'tip', heading: 'App or business name', body: 'What they said about it…', who: 'Name', align: 'center' } : { kind: 'tip', heading: 'New **tip**', body: '', align: 'left' }); mark(); paintSlides(); setSel(at); paintThumbs();
+      car.slides.splice(at, 0, isShare(car) ? { kind: 'tip', heading: 'App or business name', body: 'What they said about it…', who: 'Name', align: 'center' } : isNews(car) ? { kind: 'tip', heading: 'YOUR NEXT **HEADLINE** HERE', body: '', align: 'center' } : { kind: 'tip', heading: 'New **tip**', body: '', align: 'left' }); mark(); paintSlides(); setSel(at); paintThumbs();
       var el = ov.querySelectorAll('.cslide')[at]; if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
     };
     $('#tePrev').onclick = function () { setSel(sel - 1); };

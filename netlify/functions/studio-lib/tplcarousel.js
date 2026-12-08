@@ -56,6 +56,7 @@ function cleanSlide(x) {
     ...(cleanDeco(x.deco).length ? { deco: cleanDeco(x.deco) } : {}),
     // 🇳🇬 Nigerians share: the person's name under the quote
     ...(typeof x.who === 'string' && x.who.trim() ? { who: cleanText(x.who, 60) } : {}),
+    ...(x.nob === true ? { nob: true } : {}),   // 📰 News: no Auntie Tobi badge on this slide
     // 🏁 Auntie Tobi last slide: design, picture, every line, colours and where each line was dragged
     ...(x.kind === 'atend' ? cleanAtEnd(x) : {}),
   };
@@ -117,6 +118,10 @@ function cleanLook(l) {
     return { kind: 'photo', id: 'photo', name: 'Photo + text boxes', photo: { bg: /^i[a-z0-9]{6,30}$/.test(String(F.bg || '')) ? F.bg : '', z: num(F.z, 1, 2.5, 1), fx: num(F.fx, 0, 1, 0.5), fy: num(F.fy, 0, 1, 0.25),
       box: hex(F.box, '#FFFFFF'), sub: hex(F.sub, '#E1251B'), ypos: num(F.ypos, 0.35, 0.97, 0.9), bang: F.bang !== false, gap: Math.round(num(F.gap, 0, 3, 0)),
       fade: num(F.fade, 0, 0.9, 0), fadeCol: hex(F.fadeCol, '#FFFFFF'), who: cleanText(F.who, 300) } };
+  }
+  if (l && typeof l === 'object' && l.kind === 'news') {   // 📰 News
+    const F = l.news && typeof l.news === 'object' ? l.news : {}, hex = (v, d) => /^#[0-9a-f]{6}$/i.test(String(v || '')) ? v : d, f = Number(F.fade);
+    return { kind: 'news', id: 'news', name: 'News', news: { hl: hex(F.hl, '#FFE01B'), ink: hex(F.ink, '#FFFFFF'), fade: Number.isFinite(f) ? Math.max(0.3, Math.min(1, f)) : 0.85, badge: F.badge !== false } };
   }
   if (l && typeof l === 'object' && l.kind === 'share') {   // 🇳🇬 Nigerians share
     const F = l.share && typeof l.share === 'object' ? l.share : {}, hex = (v, d) => /^#[0-9a-f]{6}$/i.test(String(v || '')) ? v : d;
