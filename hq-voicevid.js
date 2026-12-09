@@ -316,9 +316,126 @@
     var run = runOf(a.i, TL), same = a.i > 0 && bgKey(V.scenes[a.i - 1]) === bgKey(sc) && bgKey(sc);
     bgDraw(cx, sc, M[a.i], T - run.s, run.d, live, run.j);
     if (a.i > 0 && a.lt < 0.25 && !same) { cx.save(); cx.globalAlpha = 1 - a.lt / 0.25; var pv = V.scenes[a.i - 1]; bgDraw(cx, pv, M[a.i - 1], TL.parts[a.i - 1].d, TL.parts[a.i - 1].d, live, a.i - 1); cx.restore(); }
+    if (prayOn()) { prayDraw(cx, T, TL); return; }   // 🙏 the whole prayer, lighting up
     var vt = V.vt, n = a.i + 1, inRange = vt && vt.on && (vt.t || '').trim() && n >= (vt.from || 1) && (!vt.to || n <= vt.to), own = (sc.title || '').trim();
     if (inRange && !(own && vt.mode === 'replace')) { var first = TL.parts[(vt.from || 1) - 1]; drawTitle(cx, vt.t, vt, T - (first ? first.s : 0)); }   // 📌 stays put for the whole video
     title(cx, sc, a.lt); captions(cx, a.p, a.lt);
+  }
+
+  // ───── 🙏 Pray This: the whole prayer on screen in a soft card, each word lighting up as it's prayed ─────
+  var PFONT = {
+    serif: ['Elegant serif', function (z, b) { return (b ? '700 ' : '500 ') + Math.round(z) + 'px "Playfair Display", Georgia, serif'; }],
+    clean: ['Clean', function (z, b) { return (b ? '800 ' : '500 ') + Math.round(z) + 'px Montserrat, Poppins, Arial, sans-serif'; }],
+    hand: ['Handwritten', function (z, b) { return (b ? '700 ' : '400 ') + Math.round(z * 1.15) + 'px Caveat, "Kaushan Script", cursive'; }]
+  };
+  var PHL = [['#F2C14E', '🟡 Gold'], ['#FFFFFF', '⚪ White'], ['#3DDC84', '🟢 Green']];
+  function PRAY() {
+    var d = { on: true, title: 'PRAY THIS 🙏', foot: 'Save this and pray it daily 🙏', hl: '#F2C14E', mode: 'word', size: 58, font: 'serif', bg: '#1E2B3C', brk: [] };
+    try { var s = JSON.parse(localStorage.getItem('hq-pray') || 'null'); if (s) ['title', 'foot', 'hl', 'mode', 'size', 'font', 'bg'].forEach(function (k) { if (s[k] != null) d[k] = s[k]; }); } catch (e) {}
+    return d;
+  }
+  function prayKeep() { try { var P = V.pray, o = {}; ['title', 'foot', 'hl', 'mode', 'size', 'font', 'bg'].forEach(function (k) { o[k] = P[k]; }); localStorage.setItem('hq-pray', JSON.stringify(o)); } catch (e) {} }
+  function prayOn() { return !!(V && V.pray && V.pray.on); }
+  function prayWords(TL) {   // every word of the prayer with its time in the video
+    var out = []; TL = TL || timeline();
+    V.scenes.forEach(function (sc, i) { var p = TL.parts[i]; if (!p) return; p.words.forEach(function (w) { out.push([w[0], p.s + LEAD + w[1], p.s + LEAD + w[2]]); }); });
+    return out;
+  }
+  var PL = null;
+  function prayLayout(cx, ws) {
+    cx.save(); cx.font = (PFONT[V.pray.font] || PFONT.serif)[1](50, true); var probe = Math.round(cx.measureText('Lord, peace and love').width); cx.restore();   // changes once the font has loaded → measure again
+    var P = V.pray, f = PFONT[P.font] || PFONT.serif, z0 = +P.size || 58, key = [probe, z0, P.font, (P.brk || []).join(','), ws.map(function (w) { return w[0]; }).join(' ')].join('|');
+    if (PL && PL.key === key) return PL;
+    var L = null; for (var z = z0; z >= z0 * 0.72; z -= 2) { L = prayLines(cx, ws, z, f); if (L.pages.length === 1) break; }   // a little smaller rather than a second page with two lines
+    L.key = key; PL = L; return PL;
+  }
+  function prayLines(cx, ws, z, f) {
+    var P = V.pray, maxW = 940 - 110, lh = z * (P.font === 'hand' ? 1.3 : 1.48), room = 1140 - 110, brk = {}; (P.brk || []).forEach(function (b) { brk[b] = 1; });
+    cx.save(); cx.font = f[1](z, true); var sp = cx.measureText(' ').width, lines = [], cur = { w: 0, items: [], gap: false };
+    ws.forEach(function (w, i) {
+      var ww = cx.measureText(w[0]).width;
+      if (i && brk[i] && cur.items.length) { lines.push(cur); cur = { w: 0, items: [], gap: true }; }
+      if (cur.items.length && cur.w + sp + ww > maxW) { lines.push(cur); cur = { w: 0, items: [], gap: false }; }
+      var x = cur.items.length ? cur.w + sp : 0; cur.items.push({ i: i, x: x, w: ww }); cur.w = x + ww;
+    });
+    if (cur.items.length) lines.push(cur); cx.restore();
+    var pages = [], pg = null;   // as many lines as fit in the card; a long prayer moves on a page at a time
+    lines.forEach(function (ln) { var h = lh + (ln.gap ? lh * 0.45 : 0); if (!pg || (pg.h + h > room && pg.lines.length)) { pg = { lines: [], h: 0, i0: ln.items[0].i }; pages.push(pg); h = lh; } pg.lines.push(ln); pg.h += h; });
+    return { pages: pages, lh: lh, z: z };
+  }
+  function prayDraw(cx, T, TL) {
+    var P = V.pray, f = PFONT[P.font] || PFONT.serif, ws = prayWords(TL), z;
+    cx.fillStyle = 'rgba(0,0,0,0.22)'; cx.fillRect(0, 0, W, H);
+    cx.save(); cx.textAlign = 'center'; cx.textBaseline = 'alphabetic';
+    if ((P.title || '').trim()) { var tz = 84; cx.font = f[1](tz, true); while (tz > 40 && cx.measureText(P.title).width > W - 120) { tz -= 2; cx.font = f[1](tz, true); }
+      cx.shadowColor = 'rgba(0,0,0,.55)'; cx.shadowBlur = 20; cx.fillStyle = '#FFFFFF'; cx.fillText(P.title, W / 2, 300); cx.shadowBlur = 0; cx.fillStyle = P.hl; rr(cx, W / 2 - 70, 334, 140, 7, 4); cx.fill(); }
+    cx.restore();
+    var X0 = 70, Y0 = 410, CW = 940, CH = 1140;
+    cx.save(); cx.fillStyle = 'rgba(8,14,24,0.58)'; rr(cx, X0, Y0, CW, CH, 44); cx.fill(); cx.strokeStyle = 'rgba(255,255,255,0.10)'; cx.lineWidth = 2; cx.stroke(); cx.restore();
+    if (ws.length) {
+      var k = -1; for (var i = 0; i < ws.length; i++) { if (ws[i][1] <= T) k = i; else break; }
+      var L = prayLayout(cx, ws), pgI = 0; z = L.z; for (var p = 0; p < L.pages.length; p++) if (k >= L.pages[p].i0) pgI = p;
+      var page = L.pages[pgI], pStart = pgI ? ws[page.i0][1] - 0.15 : -1, fade = Math.min(1, Math.max(0, (T - pStart) / 0.35));
+      var end = /[.!?…]["”’)]*$/, s0 = k, s1 = k;
+      if (P.mode === 'sentence' && k >= 0) { while (s0 > 0 && !end.test(ws[s0 - 1][0])) s0--; while (s1 < ws.length - 1 && !end.test(ws[s1][0])) s1++; }
+      cx.save(); cx.globalAlpha = fade; cx.textAlign = 'left'; cx.textBaseline = 'alphabetic';
+      var y = Y0 + (CH - page.h) / 2;
+      page.lines.forEach(function (ln, li) {
+        if (ln.gap && li) y += L.lh * 0.45;
+        var x0 = X0 + (CW - ln.w) / 2, base = y + L.lh * 0.74;
+        ln.items.forEach(function (it) {
+          var w = ws[it.i], lit = k >= 0 && (P.mode === 'sentence' ? it.i >= s0 && it.i <= s1 : it.i === k), said = it.i < (P.mode === 'sentence' ? s0 : k);
+          cx.font = f[1](z, true); cx.fillStyle = lit ? P.hl : said ? '#FFFFFF' : 'rgba(255,255,255,0.42)';
+          cx.shadowColor = lit ? P.hl : 'transparent'; cx.shadowBlur = lit ? 16 : 0;
+          if (lit && /^amen[.!]*$/i.test(w[0])) {   // 🙏 a gentle pop on "Amen"
+            var a = Math.min(1, Math.max(0, (T - w[1]) / 0.45)), s = 1 + 0.12 * (1 - Math.pow(1 - a, 3));
+            cx.save(); cx.translate(x0 + it.x + it.w / 2, base - z * 0.32); cx.scale(s, s); cx.fillText(w[0], -it.w / 2, z * 0.32); cx.restore();
+          } else cx.fillText(w[0], x0 + it.x, base);
+        });
+        y += L.lh;
+      });
+      cx.restore();
+      if (L.pages.length > 1) { cx.save(); for (var d = 0; d < L.pages.length; d++) { cx.beginPath(); cx.arc(W / 2 + (d - (L.pages.length - 1) / 2) * 26, Y0 + CH - 36, 6, 0, 7); cx.fillStyle = d === pgI ? P.hl : 'rgba(255,255,255,.3)'; cx.fill(); } cx.restore(); }
+    }
+    cx.save(); cx.textAlign = 'center';
+    if ((P.foot || '').trim()) { var fz = 44; cx.font = f[1](fz, true); while (fz > 24 && cx.measureText(P.foot).width > W - 140) { fz -= 2; cx.font = f[1](fz, true); } cx.shadowColor = 'rgba(0,0,0,.5)'; cx.shadowBlur = 12; cx.fillStyle = '#FFFFFF'; cx.fillText(P.foot, W / 2, 1680); cx.shadowBlur = 0; }
+    cx.font = '700 32px Poppins, Arial, sans-serif'; cx.fillStyle = P.hl; cx.fillText('@auntietobi_uk', W / 2, 1752); cx.restore();
+  }
+  function prayHtml() {
+    var P = V.pray;
+    return '<div class="card"><b>4 · 🙏 Pray This</b><div class="muted" style="font-size:12.5px;margin:2px 0 8px">The whole prayer stays on screen and lights up as you pray it. Fix any word in the scenes above — the timing stays.</div>' +
+      '<div class="row" style="gap:10px;flex-wrap:wrap;align-items:flex-end"><label style="flex:1;min-width:220px;margin:0">Title at the top<input id="vpT" value="' + esc(P.title) + '" maxlength="60" placeholder="e.g. Pray this over your home 🙏"></label>' +
+      '<label style="flex:1;min-width:220px;margin:0">Line at the bottom<input id="vpF" value="' + esc(P.foot) + '" maxlength="70"></label></div>' +
+      '<div class="row" style="gap:10px;flex-wrap:wrap;margin-top:10px;align-items:center">' +
+        '<select id="vpHl">' + PHL.map(function (o) { return '<option value="' + o[0] + '"' + (P.hl === o[0] ? ' selected' : '') + '>' + o[1] + ' highlight</option>'; }).join('') + '</select>' +
+        '<select id="vpM"><option value="word"' + (P.mode !== 'sentence' ? ' selected' : '') + '>Light up word by word</option><option value="sentence"' + (P.mode === 'sentence' ? ' selected' : '') + '>Light up a sentence at a time</option></select>' +
+        '<select id="vpFo">' + Object.keys(PFONT).map(function (k) { return '<option value="' + k + '"' + (P.font === k ? ' selected' : '') + '>' + PFONT[k][0] + '</option>'; }).join('') + '</select>' +
+        '<label style="margin:0">Text size <input type="range" id="vpS" min="40" max="80" step="2" value="' + P.size + '"></label>' +
+        '<label style="margin:0;display:flex;gap:6px;align-items:center">Background colour <input type="color" id="vpBg" value="' + esc(P.bg || '#1E2B3C') + '" style="width:44px;height:34px;padding:0"></label></div>' +
+      '<div class="muted" style="font-size:12.5px;margin-top:6px">Want a photo or video behind it instead? Add it to scene 1 and tap 📋 Use on all scenes.</div>' +
+      '<label style="display:flex;gap:6px;align-items:center;margin-top:8px"><input type="checkbox" id="vpOn" checked> 🙏 Pray This layout (untick for normal captions)</label></div>';
+  }
+  function prayBind() {
+    if (!$('#vpT')) return;
+    var up = function () { prayKeep(); thumbs(); };
+    $('#vpT').oninput = function () { V.pray.title = this.value; up(); };
+    $('#vpF').oninput = function () { V.pray.foot = this.value; up(); };
+    $('#vpHl').onchange = function () { V.pray.hl = this.value; up(); };
+    $('#vpM').onchange = function () { V.pray.mode = this.value; up(); };
+    $('#vpFo').onchange = function () { V.pray.font = this.value; up(); };
+    $('#vpS').oninput = function () { V.pray.size = +this.value; up(); };
+    $('#vpBg').oninput = function () { var c = this.value; V.pray.bg = c; V.scenes.forEach(function (s) { if (s.media === 'color') s.color = c; }); up(); };
+    $('#vpOn').onchange = function () { V.pray.on = this.checked; if (!this.checked) V.cap.on = true; draw(); };
+  }
+  // 🙏 start one: your recording + the prayer as you wrote it
+  async function prayStart(file, text) {
+    text = String(text || '').replace(/\r/g, '').trim(); if (!text) throw new Error('Paste the prayer first.');
+    await fromAudio(file, 'eleven', 'en', text);
+    var P = PRAY(), brk = [], n = 0; text.split(/\n+/).forEach(function (ln, li) { var c = ln.split(/\s+/).filter(Boolean).length; if (li && c) brk.push(n); n += c; });
+    P.brk = brk; V.pray = P; V.cap.on = false; V.vt = Object.assign(V.vt || {}, { on: false });
+    V.scenes.forEach(function (s) { s.media = 'color'; s.color = P.bg; });
+    if (!V.caption) V.caption = 'Pray this with me 🙏🏾 Type AMEN if you’re receiving it. Save it and pray it daily 💚';
+    PL = null;
   }
 
   // ───── page ─────
@@ -355,7 +472,11 @@
       // 1 · script
       '<div class="card"><b>1 · Script</b>' +
       (V.scenes.length ? '<div class="muted" style="font-size:13px;margin-top:4px">' + (V.audio ? 'Each scene follows your audio. Fix any misheard word in the scenes below — the timing stays.' : 'Each line is a scene. Edit the words in the scenes below — only the lines you change are voiced again.') + '</div>' :
-        '<div class="muted" style="font-size:13px;margin:4px 0 8px">Paste or type your script — each sentence (or each line) becomes a scene. Or let the AI write a first draft.</div>' +
+        '<div style="margin:8px 0 14px;padding:12px;border:2px solid #F2C14E;border-radius:12px;background:#FFFBEF"><b>🙏 Pray This</b><div class="muted" style="font-size:12.5px;margin:2px 0 8px">Upload your recording of the prayer and paste the prayer as you wrote it. The whole prayer shows on screen and each word lights up as you pray it. Put a paragraph on its own line to keep your paragraphs.</div>' +
+          '<div class="row" style="gap:8px;flex-wrap:wrap;align-items:center"><label class="btn ghost" style="margin:0;cursor:pointer">🎧 Choose the recording<input type="file" accept="audio/*,video/*,.mp3,.m4a,.wav,.ogg,.opus,.aac" id="vpAud" hidden></label><span class="muted" id="vpAudN" style="font-size:13px"></span></div>' +
+          '<textarea id="vpTxt" rows="5" style="margin-top:8px" placeholder="Lord, let my home be filled with peace, understanding and love…"></textarea>' +
+          '<div class="row" style="gap:8px;margin-top:8px;align-items:center"><button class="btn primary" id="vpGo">🙏 Make my Pray This video</button><span class="muted" id="vpMsg" style="font-size:13px"></span></div></div>' +
+        '<div class="muted" style="font-size:13px;margin:4px 0 8px">Or paste or type your script — each sentence (or each line) becomes a scene. Or let the AI write a first draft.</div>' +
         '<textarea id="vvScript" rows="7" placeholder="e.g. Moving to the UK? Here are three things nobody tells you about council tax…"></textarea>' +
         '<div class="row" style="gap:8px;margin-top:8px;flex-wrap:wrap"><button class="btn primary" id="vvSplit">➡️ Use this script</button></div>' +
         '<div style="margin-top:14px;padding:10px;border:1px solid #EEE9DD;border-radius:10px"><b>✨ Write it for me</b><div class="row" style="gap:8px;margin-top:8px;flex-wrap:wrap;align-items:center"><input id="vvTopic" placeholder="Topic, e.g. 3 things to know before renting your first flat in the UK" value="' + esc(V.topic) + '" style="flex:1;min-width:260px">' +
@@ -387,10 +508,10 @@
         '<label style="display:flex;gap:6px;align-items:center;margin:0 0 0 auto"><input type="checkbox" id="vvKb"' + (V.kb ? ' checked' : '') + '> Slow zoom on pictures</label><label style="margin:0">Darken <b id="vvDimV">' + Math.round(V.dim * 100) + '%</b><input type="range" id="vvDim" min="0" max="50" step="5" value="' + Math.round(V.dim * 100) + '"></label></div></div>' +
         vtHtml() +
         // 4 · captions
-        '<div class="card"><b>4 · Captions</b><div class="row" style="gap:10px;flex-wrap:wrap;margin-top:8px;align-items:center"><label style="display:flex;gap:6px;align-items:center;margin:0"><input type="checkbox" id="vvCapOn"' + (V.cap.on ? ' checked' : '') + '> Show captions (words light up as they’re said)</label>' +
+        (prayOn() ? prayHtml() : '<div class="card"><b>4 · Captions</b><div class="row" style="gap:10px;flex-wrap:wrap;margin-top:8px;align-items:center"><label style="display:flex;gap:6px;align-items:center;margin:0"><input type="checkbox" id="vvCapOn"' + (V.cap.on ? ' checked' : '') + '> Show captions (words light up as they’re said)</label>' +
         '<select id="vvCapSt">' + Object.keys(CAPS).map(function (k) { return '<option value="' + k + '"' + (k === V.cap.style ? ' selected' : '') + '>' + CAPS[k] + '</option>'; }).join('') + '</select>' +
         '<label style="margin:0">Up / down <input type="range" id="vvCapY" min="15" max="90" value="' + Math.round(V.cap.y * 100) + '"></label><label style="margin:0">Size <input type="range" id="vvCapS" min="50" max="110" value="' + V.cap.size + '"></label></div>' +
-        '<div class="muted" style="font-size:12.5px;margin-top:4px">Most people watch Reels with the sound off, so captions are on by default.</div></div>' +
+        '<div class="muted" style="font-size:12.5px;margin-top:4px">Most people watch Reels with the sound off, so captions are on by default.</div></div>') +
         // 5 · music + make
         '<div class="card"><b>5 · Music</b><div class="row" style="gap:8px;flex-wrap:wrap;margin-top:8px;align-items:center"><select id="vvMus" style="flex:1;min-width:200px">' + MUS.map(function (m) { return '<option value="' + m[0] + '"' + (m[0] === V.music ? ' selected' : '') + '>' + m[1] + '</option>'; }).join('') + '</select>' +
         '<label class="btn ghost sm" style="margin:0;cursor:pointer">🎵 Upload my music<input type="file" accept="audio/*,.mp3,.m4a,.wav" id="vvMusUp" hidden></label><label style="margin:0;min-width:200px">🎵 Music volume <b id="vvMusV">' + V.musicVol + '%</b><input type="range" id="vvMusVol" min="0" max="100" step="5" value="' + V.musicVol + '" style="width:100%"></label></div>' +
@@ -491,6 +612,16 @@
       var b = this; b.disabled = true; prog('✨ Writing your script… (about 15 seconds)');
       X.api('vv-script', { topic: tp, secs: V.secs }).then(function (r) { V.scenes = r.lines.map(function (x) { return sc0(x.t, x.want); }); V.caption = r.caption || ''; if (!V.name) V.name = r.name || ''; prog(''); draw(); X.toast('✨ Script written — read it through and change anything'); }).catch(function (e) { prog(''); b.disabled = false; X.toast(e.message); });
     };
+    if ($('#vpAud')) {   // 🙏 Pray This
+      var PF = null;
+      $('#vpAud').onchange = function () { PF = this.files && this.files[0]; $('#vpAudN').textContent = PF ? '✅ ' + PF.name : ''; };
+      $('#vpGo').onclick = function () {
+        var m = $('#vpMsg'), b = this; if (!PF) { m.textContent = '⬆️ Choose your recording first.'; return; } if (!$('#vpTxt').value.trim()) { m.textContent = '📝 Paste the prayer first.'; return; }
+        b.disabled = true; m.style.color = ''; m.textContent = '🎧 Listening to your prayer…';
+        prayStart(PF, $('#vpTxt').value).then(function () { draw(); X.toast('🙏 Your prayer is lined up with your voice — choose a background, then 👀 preview'); })
+          .catch(function (e) { prog(''); b.disabled = false; m.style.color = '#B42318'; m.textContent = '⚠️ ' + e.message; });
+      };
+    }
     if ($('#vvAud')) {
       var AF = null;
       var lbl = function () { $('#vvListen').textContent = $('#vvPaste').value.trim() ? '📝 Match my words to the audio' : '🎧 Write down the words'; };
@@ -523,10 +654,13 @@
     $('#vvAllPics').onclick = allPics;
     $('#vvKb').onchange = function () { V.kb = this.checked; thumbs(); };
     $('#vvDim').oninput = function () { V.dim = this.value / 100; $('#vvDimV').textContent = this.value + '%'; thumbs(); };
-    $('#vvCapOn').onchange = function () { V.cap.on = this.checked; thumbs(); };
-    $('#vvCapSt').onchange = function () { V.cap.style = this.value; thumbs(); };
-    $('#vvCapY').oninput = function () { V.cap.y = this.value / 100; thumbs(); };
-    $('#vvCapS').oninput = function () { V.cap.size = +this.value; thumbs(); };
+    if ($('#vvCapOn')) {
+      $('#vvCapOn').onchange = function () { V.cap.on = this.checked; thumbs(); };
+      $('#vvCapSt').onchange = function () { V.cap.style = this.value; thumbs(); };
+      $('#vvCapY').oninput = function () { V.cap.y = this.value / 100; thumbs(); };
+      $('#vvCapS').oninput = function () { V.cap.size = +this.value; thumbs(); };
+    }
+    prayBind();
     $('#vvMus').onchange = function () { V.music = this.value; draw(); };
     $('#vvMusVol').oninput = function () { V.musicVol = +this.value; $('#vvMusV').textContent = this.value + '%'; };
     $('#vvMusUp').onchange = function () { var f = this.files && this.files[0]; if (!f) return; f.arrayBuffer().then(function (b) { return ac().decodeAudioData(b); }).then(function (buf) { OWN = buf; OWNNAME = f.name; V.music = 'own'; draw(); }).catch(function () { X.toast('That file didn’t play — try an MP3.'); }); };
@@ -740,7 +874,7 @@
   }
 
   // ───── 💾 save / open ─────
-  function snap() { var d = clone({ name: V.name, topic: V.topic, voice: V.voice, model: V.model, speed: V.speed, cap: V.cap, music: V.music, musicVol: V.musicVol, voiceVol: V.voiceVol, kb: V.kb, dim: V.dim, caption: V.caption, audio: V.audio, vt: V.vt, scenes: V.scenes.map(function (s) { return { a0: s.a0, a1: s.a1, words: s.words, t: s.t, gap: s.gap, media: s.media === 'video' && !s.clip ? 'photo' : s.media, color: s.color, want: s.want, title: s.title, ts: s.ts, img: s.img, clip: s.clip, chars: s.chars }; }) }); return d; }
+  function snap() { var d = clone({ name: V.name, topic: V.topic, voice: V.voice, model: V.model, speed: V.speed, cap: V.cap, music: V.music, musicVol: V.musicVol, voiceVol: V.voiceVol, kb: V.kb, dim: V.dim, caption: V.caption, audio: V.audio, vt: V.vt, pray: V.pray, scenes: V.scenes.map(function (s) { return { a0: s.a0, a1: s.a1, words: s.words, t: s.t, gap: s.gap, media: s.media === 'video' && !s.clip ? 'photo' : s.media, color: s.color, want: s.want, title: s.title, ts: s.ts, img: s.img, clip: s.clip, chars: s.chars }; }) }); return d; }
   function doSave(name, asNew, quiet) { var d = snap(), j = JSON.stringify(d); return X.api('vv-save', { id: asNew ? '' : V.savedId, name: name, data: d }).then(function (r) { V.savedId = r.id; V.savedName = r.name; V.name = r.name; V._last = j; if (F()) F().lastDraft('vv', r.id); if ($('#vvRoot')) $('#ttl').textContent = 'Voiceover Video · ' + r.name; if (!quiet) X.toast('💾 Saved — find it in 📂 My videos'); }); }
   // 💾 auto-save: a few seconds after any change, while this page is open
   var asvBusy = false;

@@ -165,6 +165,9 @@ function clean(v) {
     audio: v.audio && /^a[a-f0-9]{12}$/.test(String(v.audio.id || '')) ? { id: v.audio.id, name: str(v.audio.name, 120), dur: num(v.audio.dur, 0, 3600, 0), trimS: num(v.audio.trimS, 0, 3600, 0), trimE: num(v.audio.trimE, 0, 3600, 0), vol: num(v.audio.vol, 0, 150, 100), parts: num(v.audio.parts, 1, 40, 1) } : null,
     vt: (t => (t && typeof t === 'object' ? { on: !!t.on, t: str(t.t, 160), size: num(t.size, 50, 170, 92), y: num(t.y, 0.06, 0.94, 0.12), x: num(t.x, 0.15, 0.85, 0.5), look: ['outline', 'whitebox', 'blackbox', 'yellow', 'green'].includes(t.look) ? t.look : 'outline', font: ['heavy', 'serif', 'script', 'sans'].includes(t.font) ? t.font : 'heavy', anim: ['pop', 'fade', 'slide', 'none'].includes(t.anim) ? t.anim : 'pop', caps: t.caps !== false, from: Math.round(num(t.from, 1, 40, 1)), to: Math.round(num(t.to, 0, 40, 0)), mode: t.mode === 'both' ? 'both' : 'replace' } : null))(v.vt),
     kb: v.kb !== false, dim: num(v.dim, 0, 0.6, 0.15), caption: str(v.caption, 2200),
+    // 🙏 Pray This: the whole prayer on screen, lighting up as it's prayed
+    ...(v.pray && typeof v.pray === 'object' ? { pray: { on: v.pray.on !== false, title: str(v.pray.title, 60), foot: str(v.pray.foot, 70), hl: hex(v.pray.hl, '#F2C14E'), mode: v.pray.mode === 'sentence' ? 'sentence' : 'word',
+      size: num(v.pray.size, 40, 80, 58), font: ['serif', 'clean', 'hand'].includes(v.pray.font) ? v.pray.font : 'serif', bg: hex(v.pray.bg, '#1E2B3C'), brk: (Array.isArray(v.pray.brk) ? v.pray.brk : []).slice(0, 100).map(n => Math.max(0, Math.min(5000, Math.floor(Number(n) || 0)))) } } : {}),
   };
 }
 async function save(b, email) {
