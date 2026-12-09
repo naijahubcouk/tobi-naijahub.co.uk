@@ -208,6 +208,38 @@ async function submitLipsync({ videoUrl, audioUrl, seconds }) {
     return { requestId: r.request_id, statusUrl: r.status_url, responseUrl: r.response_url, model: s.models.lipsync, gbp };
   } catch (e) { await refund(gbp); throw e; }
 }
+// 💃 Dance video: Wan 2.2 Animate puts a character into a dance video (fal.ai)
+const DANCE = { replace: 'fal-ai/wan/v2.2-14b/animate/replace', move: 'fal-ai/wan/v2.2-14b/animate/move' }, DANCE_USD = { '480p': 0.04, '580p': 0.06, '720p': 0.08 };
+const okFalFile = u => /^https:\/\/([A-Za-z0-9-]+\.)*fal\.media\/[^\s"'<>]{3,600}$/.test(String(u || ''));
+// the browser uploads the video straight to fal's storage; the key stays here
+async function uploadStart({ name, type }) {
+  const s = await needKey(), ct = /^video\/(mp4|quicktime|webm|x-m4v)$|^image\/(jpeg|png|webp)$/.test(String(type || '')) ? type : 'video/mp4';
+  const fn = String(name || 'dance.mp4').replace(/[^A-Za-z0-9._-]+/g, '-').slice(-80) || 'dance.mp4';
+  let r = null, last = null;
+  for (const base of ['https://rest.alpha.fal.ai', 'https://rest.fal.ai']) {
+    try { r = await falFetch(`${base}/storage/upload/initiate?storage_type=fal-cdn-v3`, { method: 'POST', body: { content_type: ct, file_name: fn }, timeout: 9000 }, s.falKey); if (r) break; } catch (e) { last = e; }
+  }
+  const up = r && r.upload_url, file = r && r.file_url;
+  if (!/^https:\/\/[A-Za-z0-9.-]+\/[^\s"'<>]{3,2000}$/.test(String(up || '')) || !/(^|\.)(fal\.media|storage\.googleapis\.com)$/.test(new URL(up).hostname) || !okFalFile(file)) throw last || new HttpError(502, 'fal_error', 'fal.ai didn’t give an upload link — please try again.');
+  return { uploadUrl: up, fileUrl: file, type: ct };
+}
+async function submitDance({ videoUrl, imgId, imageUrl, mode, res, seconds, fps }) {
+  const s = await needKey();
+  if (!okFalFile(videoUrl)) throw new HttpError(400, 'no_video', 'Upload the dance video first.');
+  let image = null;
+  if (imgId === 'tobi') image = 'https://auntietobi.co.uk/tobi-avatar.png';
+  else if (/^i[a-z0-9]{6,30}$/.test(String(imgId || ''))) { const im = await require('./hq').getImage(imgId); image = im && im.dataUrl; }
+  else if (okFalFile(imageUrl)) image = imageUrl;
+  if (!image) throw new HttpError(400, 'no_image', 'Choose who should dance — Auntie Tobi, a character or a picture.');
+  const r2 = DANCE_USD[res] ? res : '480p', secs = Math.max(2, Math.min(30, Number(seconds) || 10)), f = Math.max(15, Math.min(60, Number(fps) || 30));
+  const gbp = Math.round(secs * f / 16 * DANCE_USD[r2] * USD_GBP * 100) / 100, model = DANCE[mode === 'move' ? 'move' : 'replace'];
+  await charge(gbp, 'dance video');
+  try {
+    const r = await falFetch(`https://queue.fal.run/${model}`, { method: 'POST', body: { video_url: videoUrl, image_url: image, resolution: r2 }, timeout: 9000 }, s.falKey);
+    if (!r || !isQueueUrl(r.status_url) || !isQueueUrl(r.response_url)) throw new HttpError(502, 'fal_error', 'fal.ai didn’t start the dance video — please try again.');
+    return { requestId: r.request_id, statusUrl: r.status_url, responseUrl: r.response_url, model, gbp };
+  } catch (e) { await refund(gbp); throw e; }
+}
 // 🔊 One sound effect
 async function submitSfx({ text, seconds }) {
   const s = await needKey();
@@ -230,4 +262,4 @@ async function saveFinalPart(fid, idx, b64) {
 async function getFinalPart(fid, idx) { return /^f[a-z0-9]{8,30}$/.test(String(fid)) && /^\d{1,2}$/.test(String(idx)) ? getJson(`hq/vfinal/${fid}/${idx}`) : null; }
 async function deleteFinal(fid, parts) { if (!/^f[a-z0-9]{8,30}$/.test(String(fid))) return; for (let i = 0; i < Math.min(80, Number(parts) || 0); i++) await core.del(`hq/vfinal/${fid}/${i}`).catch(() => {}); }
 
-module.exports = { falFetch, savedVoices, saveVoice, deleteVoice, settings, DRAMA_MODEL, claudeConfig, addCost, submitLipsync, submitSfx, saveFinalPart, getFinalPart, deleteFinal, saveAudio, getAudio, publicSettings, saveSettings, submitClip, submitMusic, status, tts, spent, TIERS, VOICES, clipLength };
+module.exports = { uploadStart, submitDance, falFetch, savedVoices, saveVoice, deleteVoice, settings, DRAMA_MODEL, claudeConfig, addCost, submitLipsync, submitSfx, saveFinalPart, getFinalPart, deleteFinal, saveAudio, getAudio, publicSettings, saveSettings, submitClip, submitMusic, status, tts, spent, TIERS, VOICES, clipLength };
