@@ -11,7 +11,7 @@ const crypto = require('crypto');
 const core = require('./core');
 const { HttpError, getJson, setJson, cas } = core;
 
-const LIST = 'hq/fin/list', TOOLS = { vv: '🎙️ Voiceover Video', rx: '🎞️ Video Remix', qv: '🎬 Quiz videos' };
+const LIST = 'hq/fin/list', TOOLS = { vv: '🎙️ Voiceover Video', rx: '🎞️ Video Remix', qv: '🎬 Quiz videos', dn: '💃 Dance video' };
 const MAX_PARTS = 240, PART_B64 = 2000000;   // ≈ 1.5 MB per piece, up to ≈ 350 MB per video
 const okId = id => /^n[a-f0-9]{12}$/.test(String(id || ''));
 const str = (v, n) => String(v == null ? '' : v).slice(0, n);

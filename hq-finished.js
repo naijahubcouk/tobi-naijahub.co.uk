@@ -12,7 +12,7 @@
  */
 (function () {
   'use strict';
-  var X = null, PART = 1490000, URLS = {}, TOOLS = { vv: ['🎙️', 'Voiceover Video', 'vvid', 'HQVoice'], rx: ['🎞️', 'Video Remix', 'rmx', 'HQRemix'], qv: ['🎬', 'Quiz videos', 'qvid', 'HQQuizVid'] };
+  var X = null, PART = 1490000, URLS = {}, TOOLS = { vv: ['🎙️', 'Voiceover Video', 'vvid', 'HQVoice'], rx: ['🎞️', 'Video Remix', 'rmx', 'HQRemix'], qv: ['🎬', 'Quiz videos', 'qvid', 'HQQuizVid'], dn: ['💃', 'Dance video', 'dance', 'HQDance'] };
   function $(s, r) { return (r || document).querySelector(s); }
   function $$(s, r) { return [].slice.call((r || document).querySelectorAll(s)); }
   function esc(s) { return X.esc(s); }
