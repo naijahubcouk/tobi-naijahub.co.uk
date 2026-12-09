@@ -334,10 +334,10 @@
   var PHL = [['#F2C14E', '🟡 Gold'], ['#FFFFFF', '⚪ White'], ['#3DDC84', '🟢 Green']];
   function PRAY() {
     var d = { on: true, card: '#080E18', cardOp: 0.58, tsize: 84, tcol: '#FFFFFF', title: 'PRAY THIS 🙏', foot: 'Save this and pray it daily 🙏', hl: '#F2C14E', mode: 'word', size: 58, font: 'serif', bg: '#1E2B3C', brk: [] };
-    try { var s = JSON.parse(localStorage.getItem('hq-pray') || 'null'); if (s) ['title', 'foot', 'hl', 'mode', 'size', 'font', 'bg', 'tsize', 'tcol', 'shape', 'card', 'cardOp'].forEach(function (k) { if (s[k] != null) d[k] = s[k]; }); } catch (e) {}
+    try { var s = JSON.parse(localStorage.getItem('hq-pray') || 'null'); if (s) ['title', 'foot', 'hl', 'mode', 'size', 'font', 'bg', 'tsize', 'tcol', 'shape', 'card', 'cardOp', 'handle'].forEach(function (k) { if (s[k] != null) d[k] = s[k]; }); } catch (e) {}
     return d;
   }
-  function prayKeep() { try { var P = V.pray, o = {}; ['title', 'foot', 'hl', 'mode', 'size', 'font', 'bg', 'tsize', 'tcol', 'card', 'cardOp'].forEach(function (k) { o[k] = P[k]; }); o.shape = V.shape; localStorage.setItem('hq-pray', JSON.stringify(o)); } catch (e) {} }
+  function prayKeep() { try { var P = V.pray, o = {}; ['title', 'foot', 'hl', 'mode', 'size', 'font', 'bg', 'tsize', 'tcol', 'card', 'cardOp', 'handle'].forEach(function (k) { o[k] = P[k]; }); o.shape = V.shape; localStorage.setItem('hq-pray', JSON.stringify(o)); } catch (e) {} }
   function prayOn() { return !!(V && V.pray && V.pray.on); }
   function prayWords(TL) {   // every word of the prayer with its time in the video
     var out = []; TL = TL || timeline();
@@ -369,15 +369,18 @@
   }
   function prayDraw(cx, T, TL) {
     var P = V.pray, f = PFONT[P.font] || PFONT.serif, ws = prayWords(TL), z;
-    cx.fillStyle = 'rgba(0,0,0,0.22)'; cx.fillRect(0, 0, W, H);
+    // a plain colour background stays exactly that colour; photos and videos get a soft darkening so the words read well
+    var solid = V.scenes.every(function (x) { return x.media === 'color'; }), bgc = String(P.bg || '#1E2B3C'), bgL = solid && (function () { var r = [1, 3, 5].map(function (k) { return parseInt(bgc.substr(k, 2), 16) || 0; }); return (0.2126 * r[0] + 0.7152 * r[1] + 0.0722 * r[2]) / 255 > 0.6; })();
+    if (!solid) { cx.fillStyle = 'rgba(0,0,0,0.22)'; cx.fillRect(0, 0, W, H); }
+    var OUT = bgL ? '#1B1B1B' : '#FFFFFF';   // words outside the card: dark on a light background
     cx.save(); cx.textAlign = 'center'; cx.textBaseline = 'alphabetic';
     var B = prayBox();
     if ((P.title || '').trim()) { var tz = +P.tsize || 84; cx.font = f[1](tz, true); while (tz > 36 && cx.measureText(P.title).width > W - 120) { tz -= 2; cx.font = f[1](tz, true); }
-      cx.shadowColor = 'rgba(0,0,0,.55)'; cx.shadowBlur = 20; cx.fillStyle = P.tcol || '#FFFFFF'; cx.fillText(P.title, W / 2, B.t); cx.shadowBlur = 0; cx.fillStyle = P.hl; rr(cx, W / 2 - 70, B.line, 140, 7, 4); cx.fill(); }
+      cx.shadowColor = bgL ? 'transparent' : 'rgba(0,0,0,.55)'; cx.shadowBlur = bgL ? 0 : 20; cx.fillStyle = bgL && /^#f{6}$/i.test(P.tcol || '#FFFFFF') ? OUT : (P.tcol || '#FFFFFF'); cx.fillText(P.title, W / 2, B.t); cx.shadowBlur = 0; cx.fillStyle = P.hl; rr(cx, W / 2 - 70, B.line, 140, 7, 4); cx.fill(); }
     cx.restore();
     var X0 = 70, Y0 = B.y, CW = 940, CH = B.h;
     var cc = String(P.card || '#080E18'), op = P.cardOp == null ? 0.58 : +P.cardOp, rgb = [1, 3, 5].map(function (k) { return parseInt(cc.substr(k, 2), 16) || 0; });
-    var light = op >= 0.45 && (0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2]) / 255 > 0.6, INK = light ? '#1B1B1B' : '#FFFFFF', DIM = light ? 'rgba(0,0,0,0.38)' : 'rgba(255,255,255,0.42)';
+    var light = op >= 0.45 ? (0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2]) / 255 > 0.6 : bgL, INK = light ? '#1B1B1B' : '#FFFFFF', DIM = light ? 'rgba(0,0,0,0.38)' : 'rgba(255,255,255,0.42)';
     var HL = !light ? P.hl : /^#f{6}$/i.test(P.hl) ? '#0B7A43' : '#' + [1, 3, 5].map(function (k) { return ('0' + Math.round((parseInt(P.hl.substr(k, 2), 16) || 0) * 0.62).toString(16)).slice(-2); }).join('');   // a deeper shade so it shows on a light background
     if (op > 0) { cx.save(); cx.fillStyle = 'rgba(' + rgb.join(',') + ',' + op + ')'; rr(cx, X0, Y0, CW, CH, 44); cx.fill(); if (!light) { cx.strokeStyle = 'rgba(255,255,255,0.10)'; cx.lineWidth = 2; cx.stroke(); } cx.restore(); }
     if (ws.length) {
@@ -394,7 +397,7 @@
         ln.items.forEach(function (it) {
           var w = ws[it.i], lit = k >= 0 && (P.mode === 'sentence' ? it.i >= s0 && it.i <= s1 : it.i === k), said = it.i < (P.mode === 'sentence' ? s0 : k);
           cx.font = f[1](z, true); cx.fillStyle = lit ? HL : said ? INK : DIM;
-          cx.shadowColor = lit && !light ? P.hl : op < 0.25 ? 'rgba(0,0,0,.6)' : 'transparent'; cx.shadowBlur = lit && !light ? 16 : op < 0.25 ? 10 : 0;
+          var shd = op < 0.25 && !light; cx.shadowColor = lit && !light ? P.hl : shd ? 'rgba(0,0,0,.6)' : 'transparent'; cx.shadowBlur = lit && !light ? 16 : shd ? 10 : 0;
           if (lit && /^amen[.!]*$/i.test(w[0])) {   // 🙏 a gentle pop on "Amen"
             var a = Math.min(1, Math.max(0, (T - w[1]) / 0.45)), s = 1 + 0.12 * (1 - Math.pow(1 - a, 3));
             cx.save(); cx.translate(x0 + it.x + it.w / 2, base - z * 0.32); cx.scale(s, s); cx.fillText(w[0], -it.w / 2, z * 0.32); cx.restore();
@@ -406,8 +409,9 @@
       if (L.pages.length > 1) { cx.save(); for (var d = 0; d < L.pages.length; d++) { cx.beginPath(); cx.arc(W / 2 + (d - (L.pages.length - 1) / 2) * 26, Y0 + CH - 36, 6, 0, 7); cx.fillStyle = d === pgI ? P.hl : 'rgba(255,255,255,.3)'; cx.fill(); } cx.restore(); }
     }
     cx.save(); cx.textAlign = 'center';
-    if ((P.foot || '').trim()) { var fz = 44; cx.font = f[1](fz, true); while (fz > 24 && cx.measureText(P.foot).width > W - 140) { fz -= 2; cx.font = f[1](fz, true); } cx.shadowColor = 'rgba(0,0,0,.5)'; cx.shadowBlur = 12; cx.fillStyle = '#FFFFFF'; cx.fillText(P.foot, W / 2, B.foot); cx.shadowBlur = 0; }
-    cx.font = '700 32px Poppins, Arial, sans-serif'; cx.fillStyle = P.hl; cx.fillText('@auntietobi_uk', W / 2, B.hd); cx.restore();
+    if ((P.foot || '').trim()) { var fz = 44; cx.font = f[1](fz, true); while (fz > 24 && cx.measureText(P.foot).width > W - 140) { fz -= 2; cx.font = f[1](fz, true); } cx.shadowColor = bgL ? 'transparent' : 'rgba(0,0,0,.5)'; cx.shadowBlur = bgL ? 0 : 12; cx.fillStyle = OUT; cx.fillText(P.foot, W / 2, B.foot); cx.shadowBlur = 0; }
+    if (P.handle !== false) { cx.font = '700 32px Poppins, Arial, sans-serif'; cx.fillStyle = bgL && /^#f{6}$/i.test(P.hl) ? '#0B7A43' : P.hl; cx.fillText('@auntietobi_uk', W / 2, B.hd); }
+    cx.restore();
   }
   function prayHtml() {
     var P = V.pray;
@@ -424,11 +428,12 @@
         '<label style="margin:0">Text size <input type="range" id="vpS" min="40" max="80" step="2" value="' + P.size + '"></label>' +
         '<label style="margin:0;display:flex;gap:6px;align-items:center">Background colour <input type="color" id="vpBg" value="' + esc(P.bg || '#1E2B3C') + '" style="width:44px;height:34px;padding:0"></label></div>' +
       '<div style="margin-top:12px;padding:10px;border:1px solid #EEE9DD;border-radius:10px"><b style="font-size:14px">🟫 Background behind the words</b><div class="row" style="gap:6px;flex-wrap:wrap;margin-top:6px;align-items:center">' +
-        [['#080E18', 0.58, '⬛ Dark'], ['#000000', 0.85, '⚫ Black'], ['#FFFFFF', 0.9, '⬜ White'], ['#FBF3E0', 0.92, '🟨 Cream'], ['#0B5D34', 0.85, '🟩 Green'], ['#000000', 0, '🚫 None']].map(function (o) { return '<button class="btn ghost sm" data-pcard="' + o[0] + '|' + o[1] + '">' + o[2] + '</button>'; }).join('') +
+        [['#080E18', 0.58, '⬛ Dark'], ['#000000', 0.85, '⚫ Black'], ['#FFFFFF', 1, '⬜ White'], ['#FBF3E0', 1, '🟨 Cream'], ['#0B5D34', 0.85, '🟩 Green'], ['#000000', 0, '🚫 None']].map(function (o) { return '<button class="btn ghost sm" data-pcard="' + o[0] + '|' + o[1] + '">' + o[2] + '</button>'; }).join('') +
         '<label style="margin:0 0 0 6px;display:flex;gap:6px;align-items:center">Colour <input type="color" id="vpCc" value="' + esc(P.card || '#080E18') + '" style="width:44px;height:34px;padding:0"></label>' +
         '<label style="margin:0">See-through <b id="vpCoV">' + Math.round((1 - (P.cardOp == null ? 0.58 : P.cardOp)) * 100) + '%</b><input type="range" id="vpCo" min="0" max="100" step="5" value="' + Math.round((P.cardOp == null ? 0.58 : P.cardOp) * 100) + '"></label></div>' +
         '<div class="muted" style="font-size:12px;margin-top:4px">On a light background the words turn dark so they stay easy to read.</div></div>' +
       '<div class="muted" style="font-size:12.5px;margin-top:6px">Want a photo or video behind it all? Add it to scene 1 and tap 📋 Use on all scenes.</div>' +
+      '<label style="display:flex;gap:6px;align-items:center;margin-top:8px"><input type="checkbox" id="vpHd"' + (P.handle !== false ? ' checked' : '') + '> Show @auntietobi_uk at the bottom</label>' +
       '<label style="display:flex;gap:6px;align-items:center;margin-top:8px"><input type="checkbox" id="vpOn" checked> 🙏 Pray This layout (untick for normal captions)</label></div>';
   }
   function prayBind() {
@@ -437,6 +442,7 @@
     $('#vpT').oninput = function () { V.pray.title = this.value; up(); };
     $('#vpF').oninput = function () { V.pray.foot = this.value; up(); };
     $('#vpTs').oninput = function () { V.pray.tsize = +this.value; up(); };
+    $('#vpHd').onchange = function () { V.pray.handle = this.checked; up(); };
     $$('[data-pcard]').forEach(function (b) { b.onclick = function () { var p = b.dataset.pcard.split('|'); V.pray.card = p[0]; V.pray.cardOp = +p[1]; $('#vpCc').value = p[0]; $('#vpCo').value = Math.round(+p[1] * 100); $('#vpCoV').textContent = Math.round((1 - p[1]) * 100) + '%'; up(); }; });
     $('#vpCc').oninput = function () { V.pray.card = this.value; if (!(V.pray.cardOp > 0)) { V.pray.cardOp = 0.6; $('#vpCo').value = 60; $('#vpCoV').textContent = '40%'; } up(); };
     $('#vpCo').oninput = function () { V.pray.cardOp = this.value / 100; $('#vpCoV').textContent = (100 - this.value) + '%'; up(); };
