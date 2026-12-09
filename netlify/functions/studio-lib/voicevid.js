@@ -167,7 +167,7 @@ function clean(v) {
     kb: v.kb !== false, dim: num(v.dim, 0, 0.6, 0.15), caption: str(v.caption, 2200),
     shape: v.shape === '34' ? '34' : '916',   // 📐 3:4 portrait or 9:16
     // 🙏 Pray This: the whole prayer on screen, lighting up as it's prayed
-    ...(v.pray && typeof v.pray === 'object' ? { pray: { on: v.pray.on !== false, title: str(v.pray.title, 60), tsize: num(v.pray.tsize, 40, 130, 84), tcol: hex(v.pray.tcol, '#FFFFFF'), foot: str(v.pray.foot, 70), hl: hex(v.pray.hl, '#F2C14E'), mode: v.pray.mode === 'sentence' ? 'sentence' : 'word',
+    ...(v.pray && typeof v.pray === 'object' ? { pray: { on: v.pray.on !== false, title: str(v.pray.title, 60), tsize: num(v.pray.tsize, 40, 130, 84), tcol: hex(v.pray.tcol, '#FFFFFF'), card: hex(v.pray.card, '#080E18'), cardOp: num(v.pray.cardOp, 0, 1, 0.58), foot: str(v.pray.foot, 70), hl: hex(v.pray.hl, '#F2C14E'), mode: v.pray.mode === 'sentence' ? 'sentence' : 'word',
       size: num(v.pray.size, 40, 80, 58), font: ['serif', 'clean', 'hand'].includes(v.pray.font) ? v.pray.font : 'serif', bg: hex(v.pray.bg, '#1E2B3C'), brk: (Array.isArray(v.pray.brk) ? v.pray.brk : []).slice(0, 100).map(n => Math.max(0, Math.min(5000, Math.floor(Number(n) || 0)))) } } : {}),
   };
 }

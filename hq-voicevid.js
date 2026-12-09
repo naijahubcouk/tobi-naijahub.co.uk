@@ -333,11 +333,11 @@
   };
   var PHL = [['#F2C14E', '🟡 Gold'], ['#FFFFFF', '⚪ White'], ['#3DDC84', '🟢 Green']];
   function PRAY() {
-    var d = { on: true, tsize: 84, tcol: '#FFFFFF', title: 'PRAY THIS 🙏', foot: 'Save this and pray it daily 🙏', hl: '#F2C14E', mode: 'word', size: 58, font: 'serif', bg: '#1E2B3C', brk: [] };
-    try { var s = JSON.parse(localStorage.getItem('hq-pray') || 'null'); if (s) ['title', 'foot', 'hl', 'mode', 'size', 'font', 'bg', 'tsize', 'tcol', 'shape'].forEach(function (k) { if (s[k] != null) d[k] = s[k]; }); } catch (e) {}
+    var d = { on: true, card: '#080E18', cardOp: 0.58, tsize: 84, tcol: '#FFFFFF', title: 'PRAY THIS 🙏', foot: 'Save this and pray it daily 🙏', hl: '#F2C14E', mode: 'word', size: 58, font: 'serif', bg: '#1E2B3C', brk: [] };
+    try { var s = JSON.parse(localStorage.getItem('hq-pray') || 'null'); if (s) ['title', 'foot', 'hl', 'mode', 'size', 'font', 'bg', 'tsize', 'tcol', 'shape', 'card', 'cardOp'].forEach(function (k) { if (s[k] != null) d[k] = s[k]; }); } catch (e) {}
     return d;
   }
-  function prayKeep() { try { var P = V.pray, o = {}; ['title', 'foot', 'hl', 'mode', 'size', 'font', 'bg', 'tsize', 'tcol'].forEach(function (k) { o[k] = P[k]; }); o.shape = V.shape; localStorage.setItem('hq-pray', JSON.stringify(o)); } catch (e) {} }
+  function prayKeep() { try { var P = V.pray, o = {}; ['title', 'foot', 'hl', 'mode', 'size', 'font', 'bg', 'tsize', 'tcol', 'card', 'cardOp'].forEach(function (k) { o[k] = P[k]; }); o.shape = V.shape; localStorage.setItem('hq-pray', JSON.stringify(o)); } catch (e) {} }
   function prayOn() { return !!(V && V.pray && V.pray.on); }
   function prayWords(TL) {   // every word of the prayer with its time in the video
     var out = []; TL = TL || timeline();
@@ -376,7 +376,10 @@
       cx.shadowColor = 'rgba(0,0,0,.55)'; cx.shadowBlur = 20; cx.fillStyle = P.tcol || '#FFFFFF'; cx.fillText(P.title, W / 2, B.t); cx.shadowBlur = 0; cx.fillStyle = P.hl; rr(cx, W / 2 - 70, B.line, 140, 7, 4); cx.fill(); }
     cx.restore();
     var X0 = 70, Y0 = B.y, CW = 940, CH = B.h;
-    cx.save(); cx.fillStyle = 'rgba(8,14,24,0.58)'; rr(cx, X0, Y0, CW, CH, 44); cx.fill(); cx.strokeStyle = 'rgba(255,255,255,0.10)'; cx.lineWidth = 2; cx.stroke(); cx.restore();
+    var cc = String(P.card || '#080E18'), op = P.cardOp == null ? 0.58 : +P.cardOp, rgb = [1, 3, 5].map(function (k) { return parseInt(cc.substr(k, 2), 16) || 0; });
+    var light = op >= 0.45 && (0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2]) / 255 > 0.6, INK = light ? '#1B1B1B' : '#FFFFFF', DIM = light ? 'rgba(0,0,0,0.38)' : 'rgba(255,255,255,0.42)';
+    var HL = !light ? P.hl : /^#f{6}$/i.test(P.hl) ? '#0B7A43' : '#' + [1, 3, 5].map(function (k) { return ('0' + Math.round((parseInt(P.hl.substr(k, 2), 16) || 0) * 0.62).toString(16)).slice(-2); }).join('');   // a deeper shade so it shows on a light background
+    if (op > 0) { cx.save(); cx.fillStyle = 'rgba(' + rgb.join(',') + ',' + op + ')'; rr(cx, X0, Y0, CW, CH, 44); cx.fill(); if (!light) { cx.strokeStyle = 'rgba(255,255,255,0.10)'; cx.lineWidth = 2; cx.stroke(); } cx.restore(); }
     if (ws.length) {
       var k = -1; for (var i = 0; i < ws.length; i++) { if (ws[i][1] <= T) k = i; else break; }
       var L = prayLayout(cx, ws), pgI = 0; z = L.z; for (var p = 0; p < L.pages.length; p++) if (k >= L.pages[p].i0) pgI = p;
@@ -390,8 +393,8 @@
         var x0 = X0 + (CW - ln.w) / 2, base = y + L.lh * 0.74;
         ln.items.forEach(function (it) {
           var w = ws[it.i], lit = k >= 0 && (P.mode === 'sentence' ? it.i >= s0 && it.i <= s1 : it.i === k), said = it.i < (P.mode === 'sentence' ? s0 : k);
-          cx.font = f[1](z, true); cx.fillStyle = lit ? P.hl : said ? '#FFFFFF' : 'rgba(255,255,255,0.42)';
-          cx.shadowColor = lit ? P.hl : 'transparent'; cx.shadowBlur = lit ? 16 : 0;
+          cx.font = f[1](z, true); cx.fillStyle = lit ? HL : said ? INK : DIM;
+          cx.shadowColor = lit && !light ? P.hl : op < 0.25 ? 'rgba(0,0,0,.6)' : 'transparent'; cx.shadowBlur = lit && !light ? 16 : op < 0.25 ? 10 : 0;
           if (lit && /^amen[.!]*$/i.test(w[0])) {   // 🙏 a gentle pop on "Amen"
             var a = Math.min(1, Math.max(0, (T - w[1]) / 0.45)), s = 1 + 0.12 * (1 - Math.pow(1 - a, 3));
             cx.save(); cx.translate(x0 + it.x + it.w / 2, base - z * 0.32); cx.scale(s, s); cx.fillText(w[0], -it.w / 2, z * 0.32); cx.restore();
@@ -420,7 +423,12 @@
         '<select id="vpFo">' + Object.keys(PFONT).map(function (k) { return '<option value="' + k + '"' + (P.font === k ? ' selected' : '') + '>' + PFONT[k][0] + '</option>'; }).join('') + '</select>' +
         '<label style="margin:0">Text size <input type="range" id="vpS" min="40" max="80" step="2" value="' + P.size + '"></label>' +
         '<label style="margin:0;display:flex;gap:6px;align-items:center">Background colour <input type="color" id="vpBg" value="' + esc(P.bg || '#1E2B3C') + '" style="width:44px;height:34px;padding:0"></label></div>' +
-      '<div class="muted" style="font-size:12.5px;margin-top:6px">Want a photo or video behind it instead? Add it to scene 1 and tap 📋 Use on all scenes.</div>' +
+      '<div style="margin-top:12px;padding:10px;border:1px solid #EEE9DD;border-radius:10px"><b style="font-size:14px">🟫 Background behind the words</b><div class="row" style="gap:6px;flex-wrap:wrap;margin-top:6px;align-items:center">' +
+        [['#080E18', 0.58, '⬛ Dark'], ['#000000', 0.85, '⚫ Black'], ['#FFFFFF', 0.9, '⬜ White'], ['#FBF3E0', 0.92, '🟨 Cream'], ['#0B5D34', 0.85, '🟩 Green'], ['#000000', 0, '🚫 None']].map(function (o) { return '<button class="btn ghost sm" data-pcard="' + o[0] + '|' + o[1] + '">' + o[2] + '</button>'; }).join('') +
+        '<label style="margin:0 0 0 6px;display:flex;gap:6px;align-items:center">Colour <input type="color" id="vpCc" value="' + esc(P.card || '#080E18') + '" style="width:44px;height:34px;padding:0"></label>' +
+        '<label style="margin:0">See-through <b id="vpCoV">' + Math.round((1 - (P.cardOp == null ? 0.58 : P.cardOp)) * 100) + '%</b><input type="range" id="vpCo" min="0" max="100" step="5" value="' + Math.round((P.cardOp == null ? 0.58 : P.cardOp) * 100) + '"></label></div>' +
+        '<div class="muted" style="font-size:12px;margin-top:4px">On a light background the words turn dark so they stay easy to read.</div></div>' +
+      '<div class="muted" style="font-size:12.5px;margin-top:6px">Want a photo or video behind it all? Add it to scene 1 and tap 📋 Use on all scenes.</div>' +
       '<label style="display:flex;gap:6px;align-items:center;margin-top:8px"><input type="checkbox" id="vpOn" checked> 🙏 Pray This layout (untick for normal captions)</label></div>';
   }
   function prayBind() {
@@ -429,6 +437,9 @@
     $('#vpT').oninput = function () { V.pray.title = this.value; up(); };
     $('#vpF').oninput = function () { V.pray.foot = this.value; up(); };
     $('#vpTs').oninput = function () { V.pray.tsize = +this.value; up(); };
+    $$('[data-pcard]').forEach(function (b) { b.onclick = function () { var p = b.dataset.pcard.split('|'); V.pray.card = p[0]; V.pray.cardOp = +p[1]; $('#vpCc').value = p[0]; $('#vpCo').value = Math.round(+p[1] * 100); $('#vpCoV').textContent = Math.round((1 - p[1]) * 100) + '%'; up(); }; });
+    $('#vpCc').oninput = function () { V.pray.card = this.value; if (!(V.pray.cardOp > 0)) { V.pray.cardOp = 0.6; $('#vpCo').value = 60; $('#vpCoV').textContent = '40%'; } up(); };
+    $('#vpCo').oninput = function () { V.pray.cardOp = this.value / 100; $('#vpCoV').textContent = (100 - this.value) + '%'; up(); };
     $('#vpTc').oninput = function () { V.pray.tcol = this.value; up(); };
     $('#vpSh').onchange = function () { V.shape = this.value; PL = null; prayKeep(); draw(); };
     $('#vpHl').onchange = function () { V.pray.hl = this.value; up(); };
@@ -436,7 +447,7 @@
     $('#vpFo').onchange = function () { V.pray.font = this.value; up(); };
     $('#vpS').oninput = function () { V.pray.size = +this.value; up(); };
     $('#vpBg').oninput = function () { var c = this.value; V.pray.bg = c; V.scenes.forEach(function (s) { if (s.media === 'color') s.color = c; }); up(); };
-    $('#vpOn').onchange = function () { V.pray.on = this.checked; if (!this.checked) V.cap.on = true; draw(); };
+    $('#vpOn').onchange = function () { V.pray.on = this.checked; if (!this.checked) V.cap.on = true; draw(); X.toast(this.checked ? '🙏 Pray This layout' : 'Normal captions — tick “Use the Pray This layout again” in section 4 to go back'); };
   }
   // 🙏 start one: your recording + the prayer as you wrote it
   async function prayStart(file, text, title) {
@@ -524,7 +535,7 @@
         (prayOn() ? prayHtml() : '<div class="card"><b>4 · Captions</b><div class="row" style="gap:10px;flex-wrap:wrap;margin-top:8px;align-items:center"><label style="display:flex;gap:6px;align-items:center;margin:0"><input type="checkbox" id="vvCapOn"' + (V.cap.on ? ' checked' : '') + '> Show captions (words light up as they’re said)</label>' +
         '<select id="vvCapSt">' + Object.keys(CAPS).map(function (k) { return '<option value="' + k + '"' + (k === V.cap.style ? ' selected' : '') + '>' + CAPS[k] + '</option>'; }).join('') + '</select>' +
         '<label style="margin:0">Up / down <input type="range" id="vvCapY" min="15" max="90" value="' + Math.round(V.cap.y * 100) + '"></label><label style="margin:0">Size <input type="range" id="vvCapS" min="50" max="110" value="' + V.cap.size + '"></label></div>' +
-        '<div class="muted" style="font-size:12.5px;margin-top:4px">Most people watch Reels with the sound off, so captions are on by default.</div></div>') +
+        '<div class="muted" style="font-size:12.5px;margin-top:4px">Most people watch Reels with the sound off, so captions are on by default.</div>' + (V.pray ? '<label style="display:flex;gap:6px;align-items:center;margin-top:10px;padding:8px 10px;background:#FFFBEF;border:1px solid #F2C14E;border-radius:10px"><input type="checkbox" id="vpBack"> 🙏 Use the Pray This layout again</label>' : '') + '</div>') +
         // 5 · music + make
         '<div class="card"><b>5 · Music</b><div class="row" style="gap:8px;flex-wrap:wrap;margin-top:8px;align-items:center"><select id="vvMus" style="flex:1;min-width:200px">' + MUS.map(function (m) { return '<option value="' + m[0] + '"' + (m[0] === V.music ? ' selected' : '') + '>' + m[1] + '</option>'; }).join('') + '</select>' +
         '<label class="btn ghost sm" style="margin:0;cursor:pointer">🎵 Upload my music<input type="file" accept="audio/*,.mp3,.m4a,.wav" id="vvMusUp" hidden></label><label style="margin:0;min-width:200px">🎵 Music volume <b id="vvMusV">' + V.musicVol + '%</b><input type="range" id="vvMusVol" min="0" max="100" step="5" value="' + V.musicVol + '" style="width:100%"></label></div>' +
@@ -674,6 +685,7 @@
       $('#vvCapS').oninput = function () { V.cap.size = +this.value; thumbs(); };
     }
     prayBind();
+    if ($('#vpBack')) $('#vpBack').onchange = function () { if (this.checked) { V.pray.on = true; V.cap.on = false; PL = null; draw(); } };
     $('#vvMus').onchange = function () { V.music = this.value; draw(); };
     $('#vvMusVol').oninput = function () { V.musicVol = +this.value; $('#vvMusV').textContent = this.value + '%'; };
     $('#vvMusUp').onchange = function () { var f = this.files && this.files[0]; if (!f) return; f.arrayBuffer().then(function (b) { return ac().decodeAudioData(b); }).then(function (buf) { OWN = buf; OWNNAME = f.name; V.music = 'own'; draw(); }).catch(function () { X.toast('That file didn’t play — try an MP3.'); }); };
