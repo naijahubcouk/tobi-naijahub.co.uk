@@ -38,7 +38,8 @@ function synToken(id) { return ((Number(id) / 1e15) * Math.PI).toString(36).repl
 async function fromSyndication(id) {
   const r = await getJsonUrl(`https://cdn.syndication.twimg.com/tweet-result?id=${id}&lang=en&token=${synToken(id)}`);
   const j = r.json; if (!j || !j.user || j.__typename === 'TweetTombstone') return null;
-  let text = j.note_tweet && j.note_tweet.note_tweet_results && j.note_tweet.note_tweet_results.result && j.note_tweet.note_tweet_results.result.text || j.text || '';
+  const note = j.note_tweet && j.note_tweet.note_tweet_results && j.note_tweet.note_tweet_results.result && j.note_tweet.note_tweet_results.result.text || '';
+  let text = note || j.text || '';
   const urls = (j.entities && j.entities.urls) || [];
   urls.forEach(u => { if (u.url && u.expanded_url) text = text.split(u.url).join(u.display_url || u.expanded_url); });
   const media = (j.mediaDetails || []);
@@ -48,7 +49,7 @@ async function fromSyndication(id) {
   return {
     name: j.user.name || '', handle: j.user.screen_name || '', verified: !!(j.user.is_blue_verified || j.user.verified),
     date: j.created_at || '', text: decode(text).trim(), avatar: (j.user.profile_image_url_https || '').replace('_normal.', '_400x400.'),
-    photos, video: media.some(m => m.type === 'video' || m.type === 'animated_gif'), truncated: !j.note_tweet && /…$/.test(j.text || ''), src: 'x',
+    photos, video: media.some(m => m.type === 'video' || m.type === 'animated_gif'), truncated: !note && (!!j.note_tweet || /…\s*(https:\/\/t\.co\/\w+\s*)*$/.test(j.text || '') || String(j.text || '').length >= 270), src: 'x',   // a long post: X's embed only gives the first part
   };
 }
 // 2 · FxTwitter's free public reader (used if X's embed service doesn't answer)
@@ -58,9 +59,18 @@ async function fromFx(id) {
   const ph = ((t.media && t.media.photos) || []).map(p => p.url).filter(Boolean);
   return {
     name: t.author.name || '', handle: t.author.screen_name || '', verified: !!(t.author.verification && t.author.verification.verified),
-    date: t.created_at || '', text: decode((t.raw_text && t.raw_text.text) || t.text || '').replace(/\s*https:\/\/t\.co\/\w+\s*$/g, '').trim(),
+    date: t.created_at || '', text: decode(t.text || (t.raw_text && t.raw_text.text) || '').replace(/\s*https:\/\/t\.co\/\w+\s*$/g, '').trim(),
     avatar: (t.author.avatar_url || '').replace('_normal.', '_400x400.'), photos: ph, video: !!(t.media && t.media.videos && t.media.videos.length), src: 'fx',
   };
+}
+
+// 3 · vxTwitter's free public reader (a second try for long posts)
+async function fromVx(id) {
+  const r = await getJsonUrl(`https://api.vxtwitter.com/Twitter/status/${id}`);
+  const t = r.json; if (!t || !t.user_screen_name) return null;
+  return { name: t.user_name || '', handle: t.user_screen_name || '', verified: false, date: t.date_epoch ? new Date(t.date_epoch * 1000).toISOString() : '',
+    text: decode(t.text || '').replace(/\s*https:\/\/t\.co\/\w+\s*$/g, '').trim(), avatar: (t.user_profile_image_url || '').replace('_normal.', '_400x400.'),
+    photos: (t.media_extended || []).filter(m => m.type === 'image').map(m => m.url), video: (t.media_extended || []).some(m => m.type !== 'image'), src: 'vx' };
 }
 
 // copy a picture into HQ's image store (returns '' if it can't be fetched)
@@ -85,14 +95,21 @@ async function keepPic(u, big) {
 async function get(body) {
   const id = idOf(body && body.url);
   let t = await fromSyndication(id);
-  if (!t || !t.text || t.truncated) { const f = await fromFx(id); if (f && (f.text || !t)) t = Object.assign({}, t || {}, f, { photos: (f.photos.length ? f.photos : (t && t.photos) || []) }); }
+  if (!t || !t.text || t.truncated) {   // long post (or X said no): ask the free readers and keep the longest words
+    const more = (await Promise.all([fromFx(id), fromVx(id)])).filter(Boolean);
+    more.forEach(f => {
+      if (!t) { t = f; return; }
+      if (f.text && f.text.replace(/…$/, '').length > t.text.replace(/…$/, '').length + 10) { t = Object.assign({}, t, { text: f.text, truncated: false, src: f.src }); }
+      if (!t.photos.length && f.photos.length) t.photos = f.photos;
+    });
+  }
   if (!t) throw new HttpError(502, 'tweet_unavailable', 'X didn’t let us read that post (it may be private, deleted or age-restricted). Paste the words instead.');
   const photos = (t.photos || []).slice(0, 4), want = body && body.pics === false ? [] : photos;
   const [avatar, ...pics] = await Promise.all([keepPic(t.avatar, false), ...want.map(p => keepPic(p, true))]);
   return {
     id, url: `https://x.com/${t.handle || 'i'}/status/${id}`, name: String(t.name).slice(0, 80), handle: String(t.handle).slice(0, 40), verified: !!t.verified,
     date: t.date ? new Date(t.date).toISOString() : '', text: String(t.text || '').slice(0, 6000), avatar: avatar || '', photos: pics.filter(Boolean),
-    missedPhotos: want.length - pics.filter(Boolean).length, video: !!t.video, src: t.src,
+    missedPhotos: want.length - pics.filter(Boolean).length, video: !!t.video, src: t.src, truncated: !!t.truncated,
   };
 }
 

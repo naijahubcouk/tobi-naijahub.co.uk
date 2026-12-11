@@ -1486,6 +1486,13 @@
       b.disabled = true; b.textContent = '🐦 Reading the post…';
       try {
         var d = await X.api('tc-tweet', { url: u, pics: $('#twPics').checked });
+        if (d.truncated) {   // a long post X only gave us the start of — let her paste the whole thing, keeping the picture and photos
+          twGot = d; b.disabled = false; b.textContent = '🐦 Make the carousel';
+          $('#twN').value = d.name || ''; $('#twH').value = d.handle || ''; $('#twT').value = (d.text || '').replace(/…\s*$/, '');
+          $('#twPaste').classList.remove('hidden');
+          twErr('✂️ This is a long post and X only shared the first part. Open the post, copy ALL the words, paste them in the box below (replace what’s there), then press Make the carousel.');
+          return;
+        }
         s.remove(); editor(tweetStarter(d, $('#tnE').checked), true);
         if (d.video) X.toast('🎥 That post has a video — carousels can’t hold video, so add a still in 🖼️ Picture if you want one.');
         else if (d.missedPhotos) X.toast('⚠️ ' + d.missedPhotos + ' photo(s) couldn’t be copied — add them in 🖼️ Picture.');
@@ -1496,10 +1503,11 @@
         var m = u.match(/\.com\/([A-Za-z0-9_]{1,30})\/status/i); if (m && !$('#twH').value) $('#twH').value = m[1];
       }
     };
+    var twGot = null;
     $('#twPasteGo').onclick = function () {
       var t = $('#twT').value.trim(); if (t.length < 2) return twErr('Paste the post’s words first.');
       var u = $('#twU').value.trim(), id = (u.match(/status(?:es)?\/(\d+)/) || [])[1], h = $('#twH').value.trim().replace(/^@/, '');
-      s.remove(); editor(tweetStarter({ text: t, name: $('#twN').value.trim(), handle: h, url: id && h ? 'https://x.com/' + h + '/status/' + id : '' }, $('#tnE').checked), true);
+      s.remove(); editor(tweetStarter(Object.assign({}, twGot || {}, { text: t, name: $('#twN').value.trim(), handle: h, url: (twGot && twGot.url) || (id && h ? 'https://x.com/' + h + '/status/' + id : '') }), $('#tnE').checked), true);
     };
     $('#tnFtl').onclick = function () { s.remove(); editor(ftlStarter(), true); };
     $('#tnNews').onclick = function () { var t = $('#tnP').value.trim(); s.remove(); editor(newsStarter(t, $('#tnE').checked), true); };
