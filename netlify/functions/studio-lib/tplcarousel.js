@@ -57,7 +57,10 @@ function cleanSlide(x) {
     // 🇳🇬 Nigerians share: the person's name under the quote
     ...(typeof x.who === 'string' && x.who.trim() ? { who: cleanText(x.who, 60) } : {}),
     ...(x.nob === true ? { nob: true } : {}),
-    ...(Number.isFinite(Number(x.nwy)) && Number(x.nwy) ? { nwy: Math.max(-0.6, Math.min(0.4, Math.round(Number(x.nwy) * 100) / 100)) } : {}),   // 📰 News: photo moved up/down   // 📰 News: no Auntie Tobi badge on this slide
+    // 📰 News: photo moved (fractions of the slide) and zoomed
+    ...(Number.isFinite(Number(x.nwy)) && Number(x.nwy) ? { nwy: Math.max(-0.8, Math.min(0.8, Math.round(Number(x.nwy) * 1000) / 1000)) } : {}),
+    ...(Number.isFinite(Number(x.nwx)) && Number(x.nwx) ? { nwx: Math.max(-0.8, Math.min(0.8, Math.round(Number(x.nwx) * 1000) / 1000)) } : {}),
+    ...(Number.isFinite(Number(x.nwz)) && Number(x.nwz) && Number(x.nwz) !== 1 ? { nwz: Math.max(0.4, Math.min(3, Math.round(Number(x.nwz) * 100) / 100)) } : {}),   // 📰 News: no Auntie Tobi badge on this slide
     // 🏁 Auntie Tobi last slide: design, picture, every line, colours and where each line was dragged
     ...(x.kind === 'atend' ? cleanAtEnd(x) : {}),
   };

@@ -827,8 +827,9 @@
     var sl = car.slides[i], F = nwOf(car), hs = clamp((Number(sl.hs) || 1) * (Number(car.hs) || 1), 0.5, 1.8), pos = sl.vpos || 'bottom';
     ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.textBaseline = 'alphabetic'; ctx.textAlign = 'left'; if ('letterSpacing' in ctx) ctx.letterSpacing = '0px';
     ctx.fillStyle = '#111111'; ctx.fillRect(0, 0, W, H);
-    var ny = clamp(Number(sl.nwy) || 0, -0.6, 0.4) * H;   // ↕ move the photo up (minus) or down
-    if (sl.pic && sl.pic.img && picImg(sl.pic.img)) picDraw(ctx, Object.assign({}, sl.pic, { fade: 0 }), 0, ny, W, H, 0);
+    // ✋ the photo can be moved anywhere and zoomed in or out; the space it leaves is black
+    var nz = clamp(Number(sl.nwz) || 1, 0.4, 3), nw2 = W * nz, nh2 = H * nz, nx = (W - nw2) / 2 + clamp(Number(sl.nwx) || 0, -0.8, 0.8) * W, ny = (H - nh2) / 2 + clamp(Number(sl.nwy) || 0, -0.8, 0.8) * H;
+    if (sl.pic && sl.pic.img && picImg(sl.pic.img)) picDraw(ctx, Object.assign({}, sl.pic, { fade: 0 }), nx, ny, nw2, nh2, 0);
     else { var g0 = ctx.createLinearGradient(0, 0, 0, H); g0.addColorStop(0, '#C9C9CF'); g0.addColorStop(1, '#6E6E76'); ctx.fillStyle = g0; ctx.fillRect(0, 0, W, H);
       ctx.fillStyle = 'rgba(255,255,255,.85)'; ctx.font = '700 40px Poppins, Arial, sans-serif'; ctx.textAlign = 'center'; ctx.fillText('🖼️ Add the photo — open “Picture” below', W / 2, H * 0.32); ctx.textAlign = 'left'; }
     var text = [sl.heading, sl.body].filter(function (t) { return String(t || '').trim(); }).join('\n') || 'YOUR **HEADLINE** HERE';
@@ -1469,15 +1470,17 @@
         });
       }, 250);
     }
+    function nwRow(k, ic, a, b, mn, mx, v) { return '<div class="row" style="gap:8px;align-items:center;margin-top:6px"><span style="width:18px">' + ic + '</span><span class="muted" style="font-size:12px;width:52px">' + a + '</span><input type="range" data-nwk="' + k + '" min="' + mn + '" max="' + mx + '" step="1" value="' + v + '" style="flex:1"><span class="muted" style="font-size:12px;width:52px;text-align:right">' + b + '</span></div>'; }
     function nwyTxt(v) { v = Math.round((Number(v) || 0) * 100); return v < 0 ? 'up ' + (-v) + '%' : v > 0 ? 'down ' + v + '%' : 'centred'; }
+    function nwSync(i) { var c = ov.querySelector('.cslide[data-i="' + i + '"]'); if (!c) return; var s2 = car.slides[i]; Array.prototype.forEach.call(c.querySelectorAll('[data-nwk]'), function (r) { var k = r.dataset.nwk; r.value = Math.round((Number(s2[k]) || (k === 'nwz' ? 1 : 0)) * 100); }); }
     function newsHtml(sl) {
       var vp = sl.vpos || 'bottom';
       return '<label>Headline <span class="muted" style="font-weight:400">— **stars** make words yellow, Enter for a gap</span></label><textarea data-f="heading" rows="3" maxlength="240">' + esc(sl.heading) + '</textarea>' +
         '<div class="row" style="gap:10px;align-items:center;flex-wrap:wrap;margin-top:8px"><label style="margin:0">Text sits</label><select data-f="vpos" style="width:auto">' + [['bottom', 'At the bottom'], ['middle', 'In the middle'], ['top', 'At the top']].map(function (o) { return '<option value="' + o[0] + '"' + (vp === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select>' +
         '<label class="chk" style="margin:0"><input type="checkbox" data-nwnob' + (sl.nob ? '' : ' checked') + '> Auntie Tobi badge</label></div>' +
-        '<label style="margin-top:10px">↕ Move the picture up or down <span class="muted" style="font-weight:400" data-nwyv>' + nwyTxt(sl.nwy) + '</span></label>' +
-        '<div class="row" style="gap:8px;align-items:center"><span class="muted" style="font-size:12px">⬆️ Up</span><input type="range" data-nwy min="-60" max="40" step="1" value="' + Math.round((Number(sl.nwy) || 0) * 100) + '" style="flex:1"><span class="muted" style="font-size:12px">⬇️ Down</span><button class="btn link" data-nwy0>↺</button></div>' +
-        '<div class="muted" style="font-size:12px">Move it up so faces aren’t hidden behind the headline. Zoom is in 🖼️ Picture.</div>';
+        '<div style="margin-top:10px;padding:10px;border:1px solid #EEE9DD;border-radius:10px"><b style="font-size:13.5px">✋ Picture position</b> <span class="muted" style="font-size:12px">— or drag the picture on the big preview; scroll or pinch to zoom</span>' +
+        nwRow('nwy', '↕', '⬆️ Up', '⬇️ Down', -80, 80, Math.round((Number(sl.nwy) || 0) * 100)) + nwRow('nwx', '↔', '⬅️ Left', 'Right ➡️', -80, 80, Math.round((Number(sl.nwx) || 0) * 100)) + nwRow('nwz', '🔍', 'Smaller', 'Bigger', 40, 300, Math.round((Number(sl.nwz) || 1) * 100)) +
+        '<button class="btn link" data-nw0>↺ Put the picture back</button></div>';
     }
     function shareHtml(sl) {
       return '<label>Title <span class="muted" style="font-weight:400">— the app, business or topic</span></label><textarea data-f="heading" rows="1" maxlength="160">' + esc(sl.heading) + '</textarea>' +
@@ -1708,7 +1711,14 @@
       var aeHit = function (p) { var s2 = car.slides[sel], L = s2 && s2.kind === 'atend' && AEBOX ? AEBOX.get(s2) || [] : [], X0 = p.x * W, Y0 = p.y * H; for (var j = L.length - 1; j >= 0; j--) { var b = L[j]; if (X0 >= b.x && X0 <= b.x + b.w && Y0 >= b.y && Y0 <= b.y + b.h) return b; } return null; };
       var hitPhoto = function (p) { var pc = boxPic(car.slides[sel]); if (!pc || !picImg(pc.img)) return null; if (pc.mode === 'bg') return pc; var bx = picBox(pc), X0 = p.x * W, Y0 = p.y * H; return X0 > bx.x && X0 < bx.x + bx.w && Y0 > bx.y && Y0 < bx.y + bx.h ? pc : null; };
       var sync = function (k) { var el = ov.querySelector('.cslide[data-i="' + k + '"]'), pc = car.slides[k].pic; if (!el || !pc) return; ['size', 'fx', 'fy'].forEach(function (f) { var inp = el.querySelector('[data-p="' + f + '"]'), pv = el.querySelector('[data-ppv="' + f + '"]'); if (inp && pc[f] != null) { inp.value = Math.round(pc[f] * 100); if (pv) pv.textContent = inp.value + (f === 'size' ? '%' : ''); } }); };
+      var PTS = {}, pinch = null, nwPic = function () { var s2 = car.slides[sel]; return isNews(car) && s2 && s2.pic && s2.pic.img; }, zoomTo = function (z) { var s2 = car.slides[sel]; z = clamp(z, 0.4, 3); if (Math.abs(z - 1) < 0.01) delete s2.nwz; else s2.nwz = Math.round(z * 100) / 100; nwSync(sel); paint(); };
+      var zt = null; cv.addEventListener('wheel', function (e) { if (!nwPic()) return; e.preventDefault(); zoomTo((Number(car.slides[sel].nwz) || 1) * Math.exp(-e.deltaY * 0.0015)); clearTimeout(zt); zt = setTimeout(function () { mark(); paintThumbs(); }, 400); }, { passive: false });
+      cv.addEventListener('pointerdown', function (e) { PTS[e.pointerId] = [e.clientX, e.clientY]; var ids = Object.keys(PTS); if (ids.length === 2 && nwPic()) { var a = PTS[ids[0]], b2 = PTS[ids[1]]; pinch = { d0: Math.hypot(a[0] - b2[0], a[1] - b2[1]) || 1, z0: Number(car.slides[sel].nwz) || 1 }; drag = null; } });
+      cv.addEventListener('pointermove', function (e) { if (!PTS[e.pointerId]) return; PTS[e.pointerId] = [e.clientX, e.clientY]; var ids = Object.keys(PTS); if (pinch && ids.length === 2) { var a = PTS[ids[0]], b2 = PTS[ids[1]]; zoomTo(pinch.z0 * Math.hypot(a[0] - b2[0], a[1] - b2[1]) / pinch.d0); } });
+      var unp = function (e) { delete PTS[e.pointerId]; if (pinch && Object.keys(PTS).length < 2) { pinch = null; mark(); paintThumbs(); } };
+      cv.addEventListener('pointerup', unp); cv.addEventListener('pointercancel', unp);
       cv.addEventListener('pointerdown', function (e) {
+        if (pinch) return;
         var p = at(e), k = hit(p), hp, ph;
         var fd = null, fe = null;
         if (k < 0) { ftlDots().forEach(function (d) { if (Math.hypot(d.x - p.x * W, d.y - p.y * H) < 34) fd = d; }); if (!fd) fe = ftlEmojiHit(p); }
@@ -1717,6 +1727,7 @@
         else if (aeh) { var so = car.slides[sel].aeOff || {}; drag = { t: 'ae', key: aeh.k, x0: p.x * W, y0: p.y * H, o: (so[aeh.k] || [0, 0]).slice() }; }
         else if (fd) { drag = { t: 'fpt', line: fd.k, ix: fd.ix, edge: fd.edge, gx: fd.x + sel * W }; LASTK = fd.k; }
         else if (fe) { drag = { t: 'femo', slide: fe.slide, cover: fe.cover }; }
+        else if (nwPic()) { var sN = car.slides[sel]; drag = { t: 'nw', x0: p.x * W, y0: p.y * H, ox: Number(sN.nwx) || 0, oy: Number(sN.nwy) || 0 }; }
         else if ((hp = hitPerson(p))) { var b = hp.b, pc = b.p, g = cutGeom(pc, picImg(pc.img)); if (pc.px == null || pc.py == null) { pc.px = (g.x + g.w / 2) / W; pc.py = (g.y + g.h) / H; pc.spill = false; }
           drag = { t: hp.resize ? 'size' : 'person', k: b.k, dx: b.dx, ox: p.x * W - (pc.px * W + b.dx), oy: p.y * H - pc.py * H, s0: pc.size, y0: p.y * H, feet: pc.py * H }; }
         else if ((ph = hitPhoto(p))) { var im = picImg(ph.img), bb = ph.mode === 'bg' ? { w: W, h: H } : picBox(ph), sc = Math.max(bb.w / im.naturalWidth, bb.h / im.naturalHeight) * clamp(Number(ph.z) || 1, 1, 2.5);
@@ -1727,6 +1738,8 @@
         var p = at(e);
         if (!drag && hit(p) < 0 && aeHit(p)) { cv.style.cursor = 'move'; return; }
         if (!drag && hit(p) < 0 && (ftlDots().some(function (d) { return Math.hypot(d.x - p.x * W, d.y - p.y * H) < 34; }) || ftlEmojiHit(p))) { cv.style.cursor = 'grab'; return; }
+        if (pinch) return;
+        if (!drag && hit(p) < 0 && nwPic()) { cv.style.cursor = 'grab'; return; }
         if (!drag) { var hp = hit(p) >= 0 ? null : hitPerson(p), was = hov; hov = hp ? hp.b : null; cv.style.cursor = hit(p) >= 0 ? 'move' : hp ? (hp.resize ? 'nwse-resize' : 'grab') : hitPhoto(p) ? 'grab' : ''; if (was !== hov && (was || hov)) paint(); return; }
         if (drag.t === 'deco') { var d = car.slides[sel].deco[drag.k]; d.x = clamp(p.x - drag.dx, 0, 1); d.y = clamp(p.y - drag.dy, 0, 1); }
         else if (drag.t === 'ae') { var s3 = car.slides[sel]; s3.aeOff = Object.assign({}, s3.aeOff || {}); s3.aeOff[drag.key] = [Math.round(drag.o[0] + p.x * W - drag.x0), Math.round(drag.o[1] + p.y * H - drag.y0)]; cv.style.cursor = 'grabbing'; }
@@ -1735,6 +1748,7 @@
         else if (drag.t === 'femo') { var es = car.slides[drag.slide]; if (drag.cover) { es.cvx = clamp(p.x, 0.08, 0.95); es.cvy = clamp(p.y, 0.05, 0.95); } else { es.ex = clamp(p.x, 0.08, 0.92); es.ey = clamp(p.y, 0.06, 0.94); } cv.style.cursor = 'grabbing'; }
         else if (drag.t === 'person') { var pc = car.slides[drag.k].pic; pc.px = clamp((p.x * W - drag.ox - drag.dx) / W, -0.45, 1.45); pc.py = clamp((p.y * H - drag.oy) / H, 0.3, 1.5); hov = personBox(sel, 0) && drag.k === sel ? personBox(sel, 0) : personBox(drag.k, drag.dx); cv.style.cursor = 'grabbing'; }
         else if (drag.t === 'size') { var pc2 = car.slides[drag.k].pic; pc2.size = clamp(drag.s0 * (drag.feet - p.y * H) / Math.max(40, drag.feet - drag.y0), 0.3, 1.3); hov = personBox(drag.k, drag.dx); }
+        else if (drag.t === 'nw') { var sN2 = car.slides[sel]; sN2.nwx = clamp(drag.ox + (p.x * W - drag.x0) / W, -0.8, 0.8); sN2.nwy = clamp(drag.oy + (p.y * H - drag.y0) / H, -0.8, 0.8); nwSync(sel); cv.style.cursor = 'grabbing'; }
         else if (drag.t === 'photo') { drag.ph.fx = clamp(drag.fx - (p.x * W - drag.x0) / drag.ex, 0, 1); drag.ph.fy = clamp(drag.fy - (p.y * H - drag.y0) / drag.ey, 0, 1); cv.style.cursor = 'grabbing'; }
         paint();
       });
@@ -2178,8 +2192,8 @@
         var det = el.querySelector('.sopts'); det.addEventListener('toggle', function () { openOpts[i] = det.open; });
         bindPic(el, i); bindDeco(el, i);
         Array.prototype.forEach.call(el.querySelectorAll('[data-aed]'), function (b) { b.onclick = function () { aeFill(car.slides[i]).design = b.dataset.aed; mark(); paintSlides(); setSel(i); paintThumbs(); }; });
-        if (el.querySelector('[data-nwy]')) { el.querySelector('[data-nwy]').oninput = function () { var v = Number(this.value) / 100; if (v) car.slides[i].nwy = v; else delete car.slides[i].nwy; var t = el.querySelector('[data-nwyv]'); if (t) t.textContent = nwyTxt(v); mark(); paint(); paintThumbs(); };
-          el.querySelector('[data-nwy0]').onclick = function () { delete car.slides[i].nwy; el.querySelector('[data-nwy]').value = 0; var t = el.querySelector('[data-nwyv]'); if (t) t.textContent = nwyTxt(0); mark(); paint(); paintThumbs(); }; }
+        Array.prototype.forEach.call(el.querySelectorAll('[data-nwk]'), function (r) { r.oninput = function () { var k = r.dataset.nwk, v = Number(r.value) / 100; if (k === 'nwz' ? v === 1 : !v) delete car.slides[i][k]; else car.slides[i][k] = v; setSel(i); paint(); }; r.onchange = function () { mark(); paintThumbs(); }; });
+        if (el.querySelector('[data-nw0]')) el.querySelector('[data-nw0]').onclick = function () { ['nwx', 'nwy', 'nwz'].forEach(function (k) { delete car.slides[i][k]; }); nwSync(i); mark(); paint(); paintThumbs(); };
         if (el.querySelector('[data-nwnob]')) el.querySelector('[data-nwnob]').onchange = function () { if (this.checked) delete car.slides[i].nob; else car.slides[i].nob = true; mark(); paint(); paintThumbs(); };
         if (el.querySelector('[data-aeoff]')) el.querySelector('[data-aeoff]').onclick = function () { delete car.slides[i].aeOff; mark(); paintSlides(); setSel(i); paintThumbs(); };
         if (el.querySelector('[data-aeface]')) el.querySelector('[data-aeface]').onchange = function () { aeFill(car.slides[i]).face = this.checked; mark(); paintSlides(); setSel(i); paintThumbs(); };
