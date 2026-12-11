@@ -827,12 +827,13 @@
     var sl = car.slides[i], F = nwOf(car), hs = clamp((Number(sl.hs) || 1) * (Number(car.hs) || 1), 0.5, 1.8), pos = sl.vpos || 'bottom';
     ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.textBaseline = 'alphabetic'; ctx.textAlign = 'left'; if ('letterSpacing' in ctx) ctx.letterSpacing = '0px';
     ctx.fillStyle = '#111111'; ctx.fillRect(0, 0, W, H);
-    if (sl.pic && sl.pic.img && picImg(sl.pic.img)) picDraw(ctx, Object.assign({}, sl.pic, { fade: 0 }), 0, 0, W, H, 0);
+    var ny = clamp(Number(sl.nwy) || 0, -0.6, 0.4) * H;   // ↕ move the photo up (minus) or down
+    if (sl.pic && sl.pic.img && picImg(sl.pic.img)) picDraw(ctx, Object.assign({}, sl.pic, { fade: 0 }), 0, ny, W, H, 0);
     else { var g0 = ctx.createLinearGradient(0, 0, 0, H); g0.addColorStop(0, '#C9C9CF'); g0.addColorStop(1, '#6E6E76'); ctx.fillStyle = g0; ctx.fillRect(0, 0, W, H);
       ctx.fillStyle = 'rgba(255,255,255,.85)'; ctx.font = '700 40px Poppins, Arial, sans-serif'; ctx.textAlign = 'center'; ctx.fillText('🖼️ Add the photo — open “Picture” below', W / 2, H * 0.32); ctx.textAlign = 'left'; }
     var text = [sl.heading, sl.body].filter(function (t) { return String(t || '').trim(); }).join('\n') || 'YOUR **HEADLINE** HERE';
     var MW = W - 90, f = rtFit(ctx, text, nwF, MW, H * 0.46, 104 * hs, Math.min(44, 104 * hs), 1.1, true), pad = 44;
-    var y0 = pos === 'top' ? pad + 6 : pos === 'middle' ? (H - f.h) / 2 : H - pad - f.h, fa = clamp(Number(F.fade), 0, 1);
+    var badge = F.badge !== false && !sl.nob, y0 = pos === 'top' ? pad + 6 : pos === 'middle' ? (H - f.h) / 2 : H - (badge ? 132 : pad) - f.h, fa = clamp(Number(F.fade), 0, 1);   // keep the words clear of the badge
     // the fade to black behind the words
     var g, a = function (t) { return 'rgba(0,0,0,' + (t * fa).toFixed(3) + ')'; };
     if (pos === 'top') { g = ctx.createLinearGradient(0, y0 + f.h + 260, 0, 0); g.addColorStop(0, a(0)); g.addColorStop(0.45, a(0.85)); g.addColorStop(0.6, '#000'); g.addColorStop(1, '#000'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, y0 + f.h + 260); }
@@ -1468,11 +1469,15 @@
         });
       }, 250);
     }
+    function nwyTxt(v) { v = Math.round((Number(v) || 0) * 100); return v < 0 ? 'up ' + (-v) + '%' : v > 0 ? 'down ' + v + '%' : 'centred'; }
     function newsHtml(sl) {
       var vp = sl.vpos || 'bottom';
       return '<label>Headline <span class="muted" style="font-weight:400">— **stars** make words yellow, Enter for a gap</span></label><textarea data-f="heading" rows="3" maxlength="240">' + esc(sl.heading) + '</textarea>' +
         '<div class="row" style="gap:10px;align-items:center;flex-wrap:wrap;margin-top:8px"><label style="margin:0">Text sits</label><select data-f="vpos" style="width:auto">' + [['bottom', 'At the bottom'], ['middle', 'In the middle'], ['top', 'At the top']].map(function (o) { return '<option value="' + o[0] + '"' + (vp === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select>' +
-        '<label class="chk" style="margin:0"><input type="checkbox" data-nwnob' + (sl.nob ? '' : ' checked') + '> Auntie Tobi badge</label></div>';
+        '<label class="chk" style="margin:0"><input type="checkbox" data-nwnob' + (sl.nob ? '' : ' checked') + '> Auntie Tobi badge</label></div>' +
+        '<label style="margin-top:10px">↕ Move the picture up or down <span class="muted" style="font-weight:400" data-nwyv>' + nwyTxt(sl.nwy) + '</span></label>' +
+        '<div class="row" style="gap:8px;align-items:center"><span class="muted" style="font-size:12px">⬆️ Up</span><input type="range" data-nwy min="-60" max="40" step="1" value="' + Math.round((Number(sl.nwy) || 0) * 100) + '" style="flex:1"><span class="muted" style="font-size:12px">⬇️ Down</span><button class="btn link" data-nwy0>↺</button></div>' +
+        '<div class="muted" style="font-size:12px">Move it up so faces aren’t hidden behind the headline. Zoom is in 🖼️ Picture.</div>';
     }
     function shareHtml(sl) {
       return '<label>Title <span class="muted" style="font-weight:400">— the app, business or topic</span></label><textarea data-f="heading" rows="1" maxlength="160">' + esc(sl.heading) + '</textarea>' +
@@ -2173,6 +2178,8 @@
         var det = el.querySelector('.sopts'); det.addEventListener('toggle', function () { openOpts[i] = det.open; });
         bindPic(el, i); bindDeco(el, i);
         Array.prototype.forEach.call(el.querySelectorAll('[data-aed]'), function (b) { b.onclick = function () { aeFill(car.slides[i]).design = b.dataset.aed; mark(); paintSlides(); setSel(i); paintThumbs(); }; });
+        if (el.querySelector('[data-nwy]')) { el.querySelector('[data-nwy]').oninput = function () { var v = Number(this.value) / 100; if (v) car.slides[i].nwy = v; else delete car.slides[i].nwy; var t = el.querySelector('[data-nwyv]'); if (t) t.textContent = nwyTxt(v); mark(); paint(); paintThumbs(); };
+          el.querySelector('[data-nwy0]').onclick = function () { delete car.slides[i].nwy; el.querySelector('[data-nwy]').value = 0; var t = el.querySelector('[data-nwyv]'); if (t) t.textContent = nwyTxt(0); mark(); paint(); paintThumbs(); }; }
         if (el.querySelector('[data-nwnob]')) el.querySelector('[data-nwnob]').onchange = function () { if (this.checked) delete car.slides[i].nob; else car.slides[i].nob = true; mark(); paint(); paintThumbs(); };
         if (el.querySelector('[data-aeoff]')) el.querySelector('[data-aeoff]').onclick = function () { delete car.slides[i].aeOff; mark(); paintSlides(); setSel(i); paintThumbs(); };
         if (el.querySelector('[data-aeface]')) el.querySelector('[data-aeface]').onchange = function () { aeFill(car.slides[i]).face = this.checked; mark(); paintSlides(); setSel(i); paintThumbs(); };
