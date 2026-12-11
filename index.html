@@ -3650,6 +3650,7 @@ window._renderAllNewsBatch = function(from) {
   const news = window._allNewsData || [];
   const isEvents = news.length > 0 && news[0].label === 'Events';
   const batch = news.slice(from, from + 6);
+  if (from === 0 && !isEvents && tobiSavedList().length) addTipMessage('<div class="suggestions" style="margin:0 0 4px;"><button class="suggestion-btn" onclick="showSavedReads()">🔖 Saved (<span data-savedcount>' + tobiSavedList().length + '</span>)</button></div>');
   batch.forEach(item => {
     const badgeColor = _allNewsCategoryColors[item.label] || '#057A44';
     const catEmojis = _allNewsCategoryEmojis;
@@ -3673,6 +3674,7 @@ window._renderAllNewsBatch = function(from) {
         <div style="font-size:14px;color:#444;line-height:1.6;margin-bottom:8px;">${item.summary}</div>
         <div style="clear:both;border-top:1px solid #f0f0f0;padding-top:8px;display:flex;align-items:center;gap:8px;">
           <a href="javascript:void(0)" data-blogurl="${encodeURIComponent(item.url)}" data-title="${(item.title||'').replace(/"/g,'&quot;')}" data-summary="${(item.summary||'').replace(/"/g,'&quot;')}" class="blog-read-more" style="font-size:14px;color:#057A44;text-decoration:none;font-weight:700;flex:1;">🔗 ${isEvents ? 'Event Details' : 'Read More'}</a>
+          ${isEvents ? '' : tobiSaveBtn(item.url, item.title, item.summary)}
           <button data-share-title="${(item.title||'').replace(/"/g,'&quot;').substring(0,80)}" data-share-desc="${(item.summary||'').replace(/"/g,'&quot;').substring(0,120)}" data-share-url="${(item.appUrl || 'https://auntietobi.co.uk/blog/' + (item.key||item.slug||'')).replace(/"/g,'&quot;')}" onclick="tobiShare(this.dataset.shareTitle,this.dataset.shareDesc,this.dataset.shareUrl)" style="background:#057A44;color:white;border:none;border-radius:50px;padding:6px 14px;font-size:14px;font-weight:700;cursor:pointer;font-family:inherit;">📤 Share</button>
         </div>
       </div>
@@ -3848,6 +3850,65 @@ function igOS(section, os) {
 
 
 
+// 🔖 Save to read later — kept on this phone (localStorage), newest first, max 100
+function tobiSavedList() { try { var l = JSON.parse(localStorage.getItem('tobi_saved_reads') || '[]'); return Array.isArray(l) ? l : []; } catch (e) { return []; } }
+function tobiSavedPut(l) { try { localStorage.setItem('tobi_saved_reads', JSON.stringify(l.slice(0, 100))); } catch (e) {} }
+function tobiIsSaved(url) { return !!url && tobiSavedList().some(function (x) { return x.url === url; }); }
+function tobiSaveBtn(url, title, summary, small) {
+  var on = tobiIsSaved(url), q = function (t) { return String(t || '').replace(/<[^>]*>/g, '').replace(/&/g, '&amp;').replace(/"/g, '&quot;'); };
+  return '<button data-savelater="' + encodeURIComponent(url || '') + '" data-title="' + q(title).substring(0, 160) + '" data-summary="' + q(summary).substring(0, 200) + '" data-small="' + (small ? 1 : '') + '" style="' + tobiSaveStyle(on, small) + '">' + (on ? '✅ Saved' : '🔖 Save') + '</button>';
+}
+function tobiSaveStyle(on, small) {
+  return small ? 'background:none;border:none;color:' + (on ? '#057A44' : '#9CA3AF') + ';font-size:11px;font-weight:' + (on ? 700 : 400) + ';cursor:pointer;font-family:inherit;padding:0;'
+    : 'background:' + (on ? '#E8F5EE' : 'white') + ';color:#057A44;border:1.5px solid #057A44;border-radius:50px;padding:5px 12px;font-size:13px;font-weight:700;cursor:pointer;font-family:inherit;white-space:nowrap;';
+}
+function tobiToggleSave(url, title, summary) {
+  if (!url) return false;
+  var l = tobiSavedList(), i = -1;
+  l.forEach(function (x, k) { if (x.url === url) i = k; });
+  if (i >= 0) { l.splice(i, 1); tobiSavedPut(l); tobiSaveToast('Removed from Saved'); }
+  else { l.unshift({ url: url, title: title || 'Article', summary: summary || '', at: new Date().toISOString().slice(0, 10) }); tobiSavedPut(l); tobiSaveToast('🔖 Saved — find it in More → Saved'); try { if (typeof gtag === 'function') gtag('event', 'save_read', { title: (title || '').slice(0, 80) }); } catch (e) {} }
+  tobiSaveRefresh();
+  return i < 0;
+}
+function tobiSaveRefresh() {   // keep every 🔖 button on screen in step
+  document.querySelectorAll('[data-savelater]').forEach(function (b) { var on = tobiIsSaved(decodeURIComponent(b.dataset.savelater)); b.textContent = on ? '✅ Saved' : '🔖 Save'; b.style.cssText = tobiSaveStyle(on, !!b.dataset.small); });
+  var sb = document.getElementById('blogSheetSaveBtn'); if (sb) { var on2 = tobiIsSaved(_blogUrl); sb.textContent = on2 ? '✅ Saved' : '🔖 Save'; sb.style.background = on2 ? '#E8F5EE' : 'white'; }
+  var n = tobiSavedList().length; document.querySelectorAll('[data-savedcount]').forEach(function (e) { e.textContent = n; });
+}
+function tobiSaveToast(t) {
+  var o = document.getElementById('tobi-save-toast'); if (o) o.remove();
+  o = document.createElement('div'); o.id = 'tobi-save-toast'; o.textContent = t;
+  o.style.cssText = 'position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#0F1E36;color:white;padding:10px 16px;border-radius:999px;font-size:13px;font-weight:700;z-index:100000;box-shadow:0 4px 14px rgba(0,0,0,.25);max-width:90vw;text-align:center;';
+  document.body.appendChild(o); setTimeout(function () { if (o.parentNode) o.remove(); }, 2200);
+}
+function showSavedReads() {
+  var ex = document.getElementById('saved-reads-overlay'); if (ex) ex.remove();
+  var ov = document.createElement('div'); ov.id = 'saved-reads-overlay';
+  ov.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.5);z-index:999;display:flex;align-items:flex-end;justify-content:center;';
+  ov.onclick = function (e) { if (e.target === ov) ov.remove(); };
+  var esc = function (t) { return String(t || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;'); };
+  var fmt = function (d) { try { return new Date(d + 'T12:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }); } catch (e) { return ''; } };
+  function draw() {
+    var l = tobiSavedList();
+    sh.innerHTML = '<div style="width:40px;height:4px;background:#e0e0e0;border-radius:2px;margin:0 auto 14px;"></div>' +
+      '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px;"><div style="font-size:16px;font-weight:800;color:#0F1E36;">🔖 Saved to read</div><button data-sv-x style="background:#f0f2f5;border:none;width:30px;height:30px;border-radius:50%;font-size:18px;cursor:pointer;">×</button></div>' +
+      '<div style="font-size:12px;color:#6B7280;margin-bottom:12px;">Kept on this phone. Tap one to read it.</div>' +
+      (l.length ? l.map(function (x, i) {
+        return '<div style="display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-top:1px solid #f0f0f0;"><div data-sv-open="' + i + '" style="flex:1;cursor:pointer;min-width:0;"><div style="font-size:14px;font-weight:700;color:#0F1E36;line-height:1.35;">' + esc(x.title) + '</div>' +
+          (x.summary ? '<div style="font-size:12px;color:#555;line-height:1.45;margin-top:2px;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;">' + esc(x.summary) + '</div>' : '') +
+          '<div style="font-size:11px;color:#9CA3AF;margin-top:3px;">Saved ' + fmt(x.at) + '</div></div><button data-sv-del="' + i + '" aria-label="Remove" style="background:none;border:none;color:#9CA3AF;font-size:18px;cursor:pointer;padding:2px 4px;">✕</button></div>';
+      }).join('') : '<div style="text-align:center;padding:26px 10px;color:#6B7280;font-size:14px;line-height:1.6;">Nothing saved yet.<br>Tap <b>🔖 Save</b> on any news or article to read it later.</div><button data-sv-news style="display:block;width:100%;background:#057A44;color:white;border:none;border-radius:10px;padding:12px;font-size:14px;font-weight:700;cursor:pointer;font-family:inherit;">📰 Browse News</button>');
+    sh.querySelector('[data-sv-x]').onclick = function () { ov.remove(); };
+    var nb = sh.querySelector('[data-sv-news]'); if (nb) nb.onclick = function () { ov.remove(); showAllNews(); };
+    sh.querySelectorAll('[data-sv-open]').forEach(function (b) { b.onclick = function () { var x = l[+b.dataset.svOpen]; ov.remove(); openBlogSheet(x.url, x.title, x.summary); }; });
+    sh.querySelectorAll('[data-sv-del]').forEach(function (b) { b.onclick = function () { var x = l[+b.dataset.svDel]; l.splice(+b.dataset.svDel, 1); tobiSavedPut(l); tobiSaveRefresh(); draw(); }; });
+  }
+  var sh = document.createElement('div');
+  sh.style.cssText = 'background:white;border-radius:20px 20px 0 0;padding:16px 16px 40px;width:100%;max-width:480px;max-height:82vh;overflow-y:auto;';
+  ov.appendChild(sh); document.body.appendChild(ov); draw();
+}
+
 function showMoreSheet() {
   var existing = document.getElementById('more-sheet-overlay');
   if (existing) { existing.remove(); return; }
@@ -3863,6 +3924,7 @@ function showMoreSheet() {
     {ico:'🚗', label:'Driving Theory', fn: function(){ clearExamState(); if (window.DriveTest) window.DriveTest.open(); else quickAsk('Help me prepare for my UK driving theory test'); }},
     {ico:'🇬🇧', label:'Life in UK Test', fn: function(){ overlay.remove(); clearExamState(); if (window.LifeUK) window.LifeUK.open(); else quickAsk('Help me prepare for my Life in UK test'); }},
     {ico:'🇬🇧', label:'Japa Guide', fn: function(){ showJapaGuide(); }},
+    {ico:'🔖', label:'Saved', fn: function(){ showSavedReads(); }},
     {ico:'🔍', label:'Request', fn: function(){ showRequestOptions(); }},
     {ico:'📝', label:'Feedback', fn: function(){ showFeedbackForm(); }},
     {ico:'💬', label:'WhatsApp Us', fn: function(){ window.open('https://wa.me/447594674940','_blank'); }},
@@ -4209,6 +4271,7 @@ function buildLiveNewsHTML(articles, showAll) {
       ${a.summary ? `<div style="font-size:12px;color:#555;line-height:1.5;margin-bottom:4px;">${a.summary}</div>` : ''}
       <div style="display:flex;align-items:center;gap:8px;">
         <a href="javascript:void(0)" data-blogurl="${encodeURIComponent(a.url)}" class="blog-read-more" style="font-size:12px;color:#057A44;text-decoration:none;font-weight:700;">🔗 Read More</a>
+        ${tobiSaveBtn(a.url, a.title, a.summary, 1)}
         <button data-share-title="${(a.title||'').replace(/"/g,'&quot;').substring(0,80)}" data-share-desc="${(a.summary||'').replace(/"/g,'&quot;').substring(0,120)}" data-share-url="${(a.appUrl || 'https://auntietobi.co.uk/blog/' + (a.key||a.slug||'')).replace(/"/g,'&quot;')}" onclick="tobiShare(this.dataset.shareTitle,this.dataset.shareDesc,this.dataset.shareUrl)" style="background:none;border:none;color:#9CA3AF;font-size:11px;cursor:pointer;font-family:inherit;padding:0;">📤 Share</button>
       </div>
     </div>`;
@@ -4275,6 +4338,7 @@ function showMoreLiveNews() {
         ${a.summary ? `<div style="font-size:12px;color:#555;line-height:1.5;margin-bottom:4px;">${a.summary}</div>` : ''}
         <div style="display:flex;align-items:center;gap:8px;">
           <a href="javascript:void(0)" data-blogurl="${encodeURIComponent(a.url)}" class="blog-read-more" style="font-size:12px;color:#057A44;text-decoration:none;font-weight:700;">🔗 Read More</a>
+          ${tobiSaveBtn(a.url, a.title, a.summary, 1)}
           <button onclick="shareBlogUrl('${a.title.replace(/'/g,"\\'").substring(0,50)}','${a.summary.replace(/'/g,"\\'").substring(0,80)}','${a.url}')" style="background:none;border:none;color:#9CA3AF;font-size:11px;cursor:pointer;font-family:inherit;padding:0;">📤 Share</button>
         </div>
       </div>`;
@@ -4367,6 +4431,7 @@ function showNewsCard() {
       <div style="font-size:13px;color:#555;line-height:1.6;margin-bottom:8px;">${(item.summary||item.description||'').substring(0,120)}...</div>
       <div style="border-top:1px solid #f0f0f0;padding-top:8px;display:flex;align-items:center;gap:8px;">
         <a href="javascript:void(0)" data-blogurl="${encodeURIComponent(item.url)}" class="blog-read-more" style="font-size:13px;color:#057A44;text-decoration:none;font-weight:700;flex:1;">🔗 Read More</a>
+        ${tobiSaveBtn(item.url, item.title, item.summary || item.description)}
         <button
           data-share-title="${(item.title||'').replace(/"/g,'&quot;').substring(0,80)}"
           data-share-desc="${(item.summary||item.description||'').replace(/"/g,'&quot;').substring(0,120)}"
@@ -5738,7 +5803,7 @@ function buildProductCard(p, compact) {
 // ✅ Verified by Auntie Tobi: what was checked, and when (set in HQ → Spotlight)
 var TOBI_VCHK = { ch: 'Registered with Companies House', sole: 'Sole trader', council: 'Registered with the council', trading: 'Trading now', contact: 'Contact confirmed' };
 function tobiTrustLines(b) { var v = (b && b.vchk) || {}; return ['ch', 'council', 'trading', 'contact'].filter(function (k) { return v[k]; }).map(function (k) { return TOBI_VCHK[k]; }); }
-function tobiCheckedWhen(b) { if (!b || !/^\d{4}-\d{2}/.test(b.vAt || '')) return ''; var m = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][Number(b.vAt.slice(5, 7)) - 1]; return 'Checked ' + m + ' ' + b.vAt.slice(0, 4); }
+function tobiCheckedWhen(b) { if (!b || !/^\d{4}-\d{2}/.test(b.vAt || '')) return ''; var d = new Date(), m = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][d.getMonth()]; return 'Checked ' + m + ' ' + d.getFullYear(); }   // rolls to the current month by itself (HQ keeps the real date + a re-check reminder)
 // the navy trust strip on a Verified business's page
 function tobiTrust(b, round) {
   if (!b || !b.verified) return '';
@@ -6726,6 +6791,9 @@ window.shareTipOfDay = function() {
 
 // Force ALL external links to open in device browser
 document.addEventListener('click', function(e) {
+  // 0. 🔖 Save to read later
+  const saveBtn = e.target.closest('[data-savelater]');
+  if (saveBtn) { e.preventDefault(); e.stopPropagation(); tobiToggleSave(decodeURIComponent(saveBtn.dataset.savelater), saveBtn.dataset.title, saveBtn.dataset.summary); return; }
   // 1. Blog read more — highest priority
   const blogLink = e.target.closest('.blog-read-more');
   if (blogLink) {
@@ -9014,6 +9082,7 @@ function openBlogSheet(url, title, summary) {
   document.getElementById('blogSheetExternal').style.display = '';
   sheet.style.display = 'flex';
   document.body.style.overflow = 'hidden';
+  tobiSaveRefresh();
 
   // Posts published from Auntie Tobi HQ live in the app itself, not on the blog
   if (/\/blog\/at-[a-z0-9-]+/.test(url)) { tobiShowHqInSheet(url); return; }
@@ -10250,6 +10319,7 @@ window.addEventListener('pageshow', function(e) {
     <!-- Footer -->
     <div id="blogSheetFooter" style="padding:8px 14px;border-top:1px solid #f0f0f0;display:flex;gap:8px;flex-shrink:0;background:white;">
       <button onclick="shareBlogPost()" style="flex:1;background:#FFB81C;color:#0F1E36;border:none;border-radius:8px;padding:10px;font-size:13px;font-weight:700;cursor:pointer;font-family:inherit;">📤 Share</button>
+      <button id="blogSheetSaveBtn" onclick="tobiToggleSave(_blogUrl, document.getElementById('blogSheetTitle').textContent || _blogTitle, _blogSummary)" style="flex:1;background:white;color:#057A44;border:1.5px solid #057A44;border-radius:8px;padding:10px;font-size:13px;font-weight:700;cursor:pointer;font-family:inherit;">🔖 Save</button>
       <a id="blogSheetOpenBtn" href="#" target="_blank" style="flex:1;background:#f0faf5;color:#057A44;text-decoration:none;font-size:13px;font-weight:700;padding:10px;border-radius:8px;text-align:center;font-family:inherit;">📖 Learn More</a>
     </div>
   </div>
