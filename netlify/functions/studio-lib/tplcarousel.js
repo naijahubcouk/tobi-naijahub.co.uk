@@ -28,7 +28,7 @@ function cleanSlide(x) {
   return {
     kind: KINDS.includes(x.kind) ? x.kind : 'tip',
     heading: multi(x.heading, 240),
-    body: multi(x.body, 600),
+    body: multi(x.body, 2000),   // 🐦 a whole X post can sit on one slide
     align: x.align === 'left' ? 'left' : 'center',
     // per-slide options ('' / 1 = same as the carousel)
     style: STYLES.includes(x.style) ? x.style : '',
