@@ -127,6 +127,12 @@ function cleanLook(l) {
     const F = l.news && typeof l.news === 'object' ? l.news : {}, hex = (v, d) => /^#[0-9a-f]{6}$/i.test(String(v || '')) ? v : d, f = Number(F.fade);
     return { kind: 'news', id: 'news', name: 'News', news: { hl: hex(F.hl, '#FFE01B'), ink: hex(F.ink, '#FFFFFF'), fade: Number.isFinite(f) ? Math.max(0.3, Math.min(1, f)) : 0.85, badge: F.badge !== false } };
   }
+  if (l && typeof l === 'object' && l.kind === 'tweet') {   // 🐦 Tweet → Carousel
+    const F = l.tweet && typeof l.tweet === 'object' ? l.tweet : {}, hex = (v, d) => /^#[0-9a-f]{6}$/i.test(String(v || '')) ? v : d;
+    return { kind: 'tweet', id: 'tweet', name: 'Tweet', tweet: { theme: ['light', 'dim', 'black', 'green'].includes(F.theme) ? F.theme : 'light', name: cleanText(F.name, 80), handle: cleanText(F.handle, 40).replace(/^@/, ''),
+      verified: !!F.verified, date: /^\d{4}-\d{2}-\d{2}T[\d:.]+Z$/.test(String(F.date || '')) ? F.date : '', avatar: /^i[a-z0-9]{6,30}$/.test(String(F.avatar || '')) ? F.avatar : '',
+      showAv: F.showAv !== false, showDate: F.showDate !== false, via: F.via !== false, hl: hex(F.hl, '#1D9BF0'), url: /^https:\/\/x\.com\/[\w/]{1,80}$/.test(String(F.url || '')) ? F.url : '' } };
+  }
   if (l && typeof l === 'object' && l.kind === 'share') {   // 🇳🇬 Nigerians share
     const F = l.share && typeof l.share === 'object' ? l.share : {}, hex = (v, d) => /^#[0-9a-f]{6}$/i.test(String(v || '')) ? v : d;
     return { kind: 'share', id: 'share', name: 'Nigerians share', share: { frame: hex(F.frame, '#0B7A43'), gold: hex(F.gold, '#D9B13B'), ink: hex(F.ink, '#111111'), band: hex(F.band, '#FFFFFF') } };

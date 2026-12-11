@@ -196,8 +196,9 @@
     var wkw = isWalk(car) && wkOf(car).walker && WKF[wkOf(car).walker] ? [WKF[wkOf(car).walker].p.catch(function () {})] : [];
     var stick = car.slides.filter(function (sl) { return sl.emoImg; }).map(function (sl) { return new Promise(function (ok) { if (picImg(sl.emoImg)) return ok(); var p = PIC[sl.emoImg]; p.im.addEventListener('load', ok, { once: true }); p.im.addEventListener('error', ok, { once: true }); setTimeout(ok, 15000); }); });
     var wbg = isWalk(car) && wkOf(car).bg ? [new Promise(function (ok) { if (picImg(wkOf(car).bg)) return ok(); var p = PIC[wkOf(car).bg]; p.im.addEventListener('load', ok, { once: true }); p.im.addEventListener('error', ok, { once: true }); setTimeout(ok, 15000); })] : [];
+    var twa = isTweet(car) && twOf(car).avatar ? [new Promise(function (ok) { if (picImg(twOf(car).avatar)) return ok(); var p = PIC[twOf(car).avatar]; p.im.addEventListener('load', ok, { once: true }); p.im.addEventListener('error', ok, { once: true }); setTimeout(ok, 15000); })] : [];
     var phb = isPhoto(car) && phOf(car).bg ? [new Promise(function (ok) { if (picImg(phOf(car).bg)) return ok(); var p = PIC[phOf(car).bg]; p.im.addEventListener('load', ok, { once: true }); p.im.addEventListener('error', ok, { once: true }); setTimeout(ok, 15000); })] : [];
-    return Promise.all([bgp, aeWait(car)].concat(stick).concat(wkw).concat(wbg).concat(phb).concat(car.slides.map(function (sl) { return new Promise(function (ok) { if (!sl.pic || !sl.pic.img) return ok(); var im = picImg(sl.pic.img); if (im) return ok(); var p = PIC[sl.pic.img]; p.im.addEventListener('load', ok, { once: true }); p.im.addEventListener('error', ok, { once: true }); setTimeout(ok, 15000); }); }))); }
+    return Promise.all([bgp, aeWait(car)].concat(stick).concat(wkw).concat(wbg).concat(phb).concat(twa).concat(car.slides.map(function (sl) { return new Promise(function (ok) { if (!sl.pic || !sl.pic.img) return ok(); var im = picImg(sl.pic.img); if (im) return ok(); var p = PIC[sl.pic.img]; p.im.addEventListener('load', ok, { once: true }); p.im.addEventListener('error', ok, { once: true }); setTimeout(ok, 15000); }); }))); }
   function picDraw(ctx, pic, x, y, w, h, radius) {
     var im = picImg(pic.img); if (!im) return;
     var z = clamp(Number(pic.z) || 1, 1, 2.5), s = Math.max(w / im.naturalWidth, h / im.naturalHeight) * z, dw = im.naturalWidth * s, dh = im.naturalHeight * s;
@@ -229,6 +230,7 @@
     { id: 'photo', name: '📸 Photo + text boxes', photo: true },
     { id: 'share', name: '🇳🇬 Nigerians share', share: true },
     { id: 'news', name: '📰 News', news: true },
+    { id: 'tweet', name: '🐦 Tweet', tweet: true },
     { id: 'green', name: 'Auntie Tobi Green', spec: baseSpec({ bg: { type: 'gradient', c1: '#057A44', c2: '#03532E' }, ink: '#FFFFFF', sub: '#E6F4EC', accent: '#FFB81C', hl: '#FFB81C', hlInk: '#0F1E36', font: { head: 'poppins' }, hlStyle: 'bar', shapes: 'circles' }) },
     { id: 'yellow', name: 'Bold Yellow', spec: baseSpec({ bg: { c1: '#FFC928' }, ink: '#111111', sub: '#2B2B2B', accent: '#111111', hl: '#FFFFFF', hlInk: '#111111', font: { head: 'archivo', caps: true }, hlStyle: 'bar', frame: { on: true, color: '#111111', width: 8, inset: 30, radius: 18 }, numbers: 'pill', shapes: 'dots' }) },
     { id: 'cream', name: 'Soft Cream', spec: baseSpec({ bg: { c1: '#F7F1E6' }, ink: '#2B2118', sub: '#5C4F42', accent: '#C2652A', hl: '#C2652A', font: { head: 'playfair', body: 'dmsans' }, hlStyle: 'color', align: 'center', shapes: 'blob', numbers: 'big' }) },
@@ -857,6 +859,97 @@
     return { title: rows[0].replace(/\*\*/g, '').slice(0, 140), numbers: false, handle: false, swipe: false, swipeMode: 'off', caption: 'What do you think? Tell us below 👇🏾', hashtags: '#NigeriansInUK #AuntieTobi #NaijaNews',
       look: { kind: 'news', id: 'news', name: 'News', news: Object.assign({}, NEWS) }, slides: slides };
   }
+  // ── 🐦 Tweet: an X post drawn like the real thing — profile picture, name, @handle, the words, its photo, the date ──
+  var TWEET = { theme: 'light', hl: '#1D9BF0', showAv: true, showDate: true, via: true, name: '', handle: '', verified: false, date: '', avatar: '', url: '' };
+  var TW_THEMES = { light: { bg: '#FFFFFF', ink: '#0F1419', sub: '#536471', line: '#EFF3F4' }, dim: { bg: '#15202B', ink: '#F7F9F9', sub: '#8B98A5', line: '#38444D' },
+    black: { bg: '#000000', ink: '#E7E9EA', sub: '#71767B', line: '#2F3336' }, green: { bg: '#057A44', ink: '#0F1419', sub: '#536471', line: '#EFF3F4', card: '#FFFFFF' } };
+  function isTweet(car) { return !!(car.look && car.look.kind === 'tweet'); }
+  function twOf(car) { return Object.assign({}, TWEET, (car.look && car.look.tweet) || {}); }
+  function twF(w) { return function (z) { return w + ' ' + Math.round(z) + 'px Inter, "Helvetica Neue", Arial, sans-serif'; }; }
+  function twDate(iso) {
+    if (!iso) return ''; var d = new Date(iso); if (isNaN(d)) return '';
+    return d.toLocaleTimeString('en-GB', { hour: 'numeric', minute: '2-digit', hour12: true, timeZone: 'Europe/London' }).replace(' ', ' ').toUpperCase().replace(' ', ' ') + ' · ' + d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Europe/London' });
+  }
+  function twTick(ctx, x, cy, r) {   // the blue verified badge
+    ctx.save(); ctx.fillStyle = '#1D9BF0'; ctx.beginPath();
+    for (var k = 0; k < 16; k++) { var a = k / 16 * Math.PI * 2, rr = k % 2 ? r * 0.86 : r; ctx.lineTo(x + r + Math.cos(a) * rr, cy + Math.sin(a) * rr); }
+    ctx.closePath(); ctx.fill(); ctx.strokeStyle = '#FFFFFF'; ctx.lineWidth = r * 0.22; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    ctx.beginPath(); ctx.moveTo(x + r * 0.55, cy + r * 0.02); ctx.lineTo(x + r * 0.88, cy + r * 0.34); ctx.lineTo(x + r * 1.48, cy - r * 0.32); ctx.stroke(); ctx.restore();
+  }
+  function drawTweet(ctx, car, i) {
+    var sl = car.slides[i], F = twOf(car), T = TW_THEMES[F.theme] || TW_THEMES.light, hs = clamp((Number(sl.hs) || 1) * (Number(car.hs) || 1), 0.5, 1.8), bs = clamp((Number(sl.bs) || 1) * (Number(car.bs) || 1), 0.5, 1.8);
+    ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.textBaseline = 'alphabetic'; ctx.textAlign = 'left'; if ('letterSpacing' in ctx) ctx.letterSpacing = '0px';
+    var card = F.theme === 'green', handleOn = car.handle !== false && sl.handle !== false;
+    if (card) { var g = ctx.createLinearGradient(0, 0, W * 0.4, H); g.addColorStop(0, '#068A4D'); g.addColorStop(1, '#03532E'); ctx.fillStyle = g; } else ctx.fillStyle = T.bg;
+    ctx.fillRect(0, 0, W, H);
+    var x0 = card ? 120 : 84, cw = W - x0 * 2, top = card ? 130 : 96, bot = H - (handleOn ? 120 : 84) - (card ? 40 : 0);
+    var pic = sl.pic && sl.pic.img && picImg(sl.pic.img) ? sl.pic : null, im = pic ? picImg(pic.img) : null;
+    var name = String(F.name || '').trim() || 'Name', handle = String(F.handle || '').trim().replace(/^@/, ''), avZ = 116, headH = F.showAv !== false || handle ? avZ : 0;
+    var dateTxt = F.showDate !== false ? twDate(F.date) : '', foot = [dateTxt, F.via !== false ? 'via X' : ''].filter(Boolean).join(' · '), footH = foot ? 78 : 0;
+    var head = String(sl.heading || '').trim(), body = String(sl.body || '').trim(), avail = bot - top - headH - (headH ? 44 : 0) - footH;
+    var hf = head ? rtFit(ctx, head, twF(800), cw, avail * (pic ? 0.3 : 0.4), 60 * hs, Math.min(30, 60 * hs), 1.2, false) : null, hfH = hf ? hf.h + (body ? 26 : 0) : 0;
+    var room = avail - hfH, tf = body ? rtFit(ctx, body, twF(400), cw, room * (pic ? 0.5 : 1), (pic ? 50 : 64) * bs, Math.min(24, 48 * bs), 1.32, false) : null;
+    var tH = hfH + (tf ? tf.h : 0), ph = 0;
+    if (pic) { var left = avail - tH - (tH ? 36 : 0); ph = Math.max(220, Math.min(left, cw * im.naturalHeight / im.naturalWidth, cw * 1.25)); }
+    var total = headH + (headH ? 44 : 0) + tH + (pic ? (tH ? 36 : 0) + ph : 0) + footH, y = top + Math.max(0, (bot - top - total) / 2);
+    if (card) { ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.28)'; ctx.shadowBlur = 40; ctx.shadowOffsetY = 14; ctx.fillStyle = T.card; rrect(ctx, 60, y - 64, W - 120, total + 128, 40); ctx.fill(); ctx.restore(); }
+    if (headH) {
+      var tx = x0;
+      if (F.showAv !== false) {
+        if (F.avatar && picImg(F.avatar)) picDraw(ctx, { img: F.avatar }, x0, y, avZ, avZ, avZ / 2);
+        else { ctx.fillStyle = '#CFD9DE'; ctx.beginPath(); ctx.arc(x0 + avZ / 2, y + avZ / 2, avZ / 2, 0, Math.PI * 2); ctx.fill(); ctx.fillStyle = '#FFFFFF'; ctx.font = twF(700)(52); ctx.textAlign = 'center'; ctx.fillText(name.charAt(0).toUpperCase(), x0 + avZ / 2, y + avZ / 2 + 19); ctx.textAlign = 'left'; }
+        tx = x0 + avZ + 26;
+      }
+      var nz = 44, maxNW = W - tx - x0 - (F.verified ? 60 : 0); ctx.font = twF(700)(nz); while (ctx.measureText(name).width > maxNW && nz > 26) { nz -= 2; ctx.font = twF(700)(nz); }
+      var nm = name; while (ctx.measureText(nm).width > maxNW && nm.length > 3) nm = nm.slice(0, -2) + '…';
+      ctx.fillStyle = T.ink; ctx.fillText(nm, tx, y + (handle ? 50 : 72));
+      if (F.verified) twTick(ctx, tx + ctx.measureText(nm).width + 10, y + (handle ? 50 : 72) - nz * 0.36, nz * 0.44);
+      if (handle) { ctx.font = twF(400)(36); ctx.fillStyle = T.sub; ctx.fillText('@' + handle, tx, y + 102); }
+      y += headH + 44;
+    }
+    if (hf) { rtDraw(ctx, hf, twF(800), x0, y, cw, 'left', T.ink, F.hl); y += hfH; }
+    if (tf) { rtDraw(ctx, tf, twF(400), x0, y, cw, 'left', T.ink, F.hl); y += tf.h; }
+    if (pic) {
+      if (tH) y += 36;
+      picDraw(ctx, Object.assign({}, pic, { fade: 0 }), x0, y, cw, ph, 28);
+      ctx.save(); ctx.strokeStyle = T.line; ctx.lineWidth = 2; rrect(ctx, x0, y, cw, ph, 28); ctx.stroke(); ctx.restore(); y += ph;
+    }
+    if (foot) { ctx.font = twF(400)(32); ctx.fillStyle = T.sub; ctx.fillText(foot, x0, y + 62); }
+    if (handleOn) { ctx.font = twF(700)(28); ctx.fillStyle = card ? 'rgba(255,255,255,.92)' : T.sub; ctx.textAlign = 'center'; ctx.fillText('@auntietobi_uk', W / 2, H - 52); ctx.textAlign = 'left'; }
+    ctx.restore();
+    var minB = Math.min(24, 48 * bs);
+    return { over: !!(tf && tf.size <= minB + 0.5 && tf.h > room * (pic ? 0.5 : 1)), shrunk: !!(tf && tf.size < (pic ? 50 : 64) * bs - 14) };
+  }
+  // split the post into slides: by paragraph, then sentence, then word — about 300 letters a slide
+  function twChunks(text, max) {
+    max = max || 300; var out = [], cur = '';
+    var push = function () { if (cur.trim()) out.push(cur.trim()); cur = ''; };
+    String(text || '').replace(/\r/g, '').split(/\n{2,}/).forEach(function (para) {
+      para = para.trim(); if (!para) return;
+      var bits = para.length <= max ? [para] : para.match(/[^.!?\n]+[.!?]*["”’)]*\s*|\n/g) || [para];
+      bits.forEach(function (b) {
+        if (b.length > max) { b.split(/\s+/).forEach(function (w) { if ((cur + ' ' + w).length > max) push(); cur += (cur ? ' ' : '') + w; }); return; }
+        var sep = !cur ? '' : bits.length > 1 && bits.indexOf(b) > 0 ? '' : '\n\n';
+        if ((cur + sep + b).length > max) { push(); sep = ''; }
+        cur += sep + b;
+      });
+    });
+    push(); return out.map(function (t) { return t.replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').slice(0, 590); });
+  }
+  function tweetStarter(d, addEnd) {
+    d = d || {}; var chunks = twChunks(d.text), photos = (d.photos || []).slice(0, 4), slides = [];
+    var n = Math.max(chunks.length, photos.length, 1);
+    for (var k = 0; k < n && k < 39; k++) {
+      var s = { kind: k ? 'tip' : 'cover', heading: '', body: chunks[k] || (k ? '' : 'Paste or type the post here…'), align: 'left' };
+      if (photos[k]) s.pic = { img: photos[k], mode: 'top', fade: 0, size: 0.4, z: 1, fx: 0.5, fy: 0.5 };
+      slides.push(s);
+    }
+    if (addEnd !== false) slides.push(endSlide());
+    var h = String(d.handle || '').replace(/^@/, '');
+    return { title: (String(d.text || '').replace(/\*\*/g, '').replace(/\s+/g, ' ').slice(0, 120) || 'X post'), numbers: false, handle: true, swipe: false, swipeMode: 'off',
+      caption: (h ? 'Via @' + h + ' on X. ' : '') + 'What do you think? Tell us below 👇🏾', hashtags: '#NigeriansInUK #AuntieTobi',
+      look: { kind: 'tweet', id: 'tweet', name: 'Tweet', tweet: Object.assign({}, TWEET, { name: d.name || '', handle: h, verified: !!d.verified, date: d.date || '', avatar: d.avatar || '', url: d.url || '' }) }, slides: slides };
+  }
   function isPhoto(car) { return !!(car.look && car.look.kind === 'photo'); }
   var PHOTO = { bg: '', z: 1, fx: 0.5, fy: 0.25, box: '#FFFFFF', sub: '#E1251B', ypos: 0.9, bang: true, gap: 0, fade: 0, fadeCol: '#FFFFFF',
     who: 'a confident Nigerian woman in her 30s with a tall golden-blonde afro puff, wearing a navy blazer over a light blue shirt and small stud earrings' };
@@ -1181,7 +1274,7 @@
     // the looks' own swipe text is switched off — drawSwipe draws the one the user chose
     var car = Object.assign({}, car0, { swipe: false });
     if (isSpec(car0)) car.look = Object.assign({}, car0.look, { spec: Object.assign({}, car0.look.spec, { swipe: false }) });
-    var sl0 = car.slides[i], r = sl0 && sl0.kind === 'atend' ? drawAtEnd(ctx, car, i) : isShare(car) ? drawShare(ctx, car, i) : isNews(car) ? drawNews(ctx, car, i) : isPhoto(car) ? drawPhoto(ctx, car, i) : isWalk(car) ? drawWalk(ctx, car, i, wt) : isFtl(car) ? drawFtl(ctx, car, i) : sl0 && NEWK[sl0.kind] ? drawLayout(ctx, car, i) : isPurple(car) ? drawPurple(ctx, car, i) : isSpec(car) ? drawSpec(ctx, car, i) : drawWhite(ctx, car, i), sl = sl0;
+    var sl0 = car.slides[i], r = sl0 && sl0.kind === 'atend' ? drawAtEnd(ctx, car, i) : isShare(car) ? drawShare(ctx, car, i) : isNews(car) ? drawNews(ctx, car, i) : isTweet(car) ? drawTweet(ctx, car, i) : isPhoto(car) ? drawPhoto(ctx, car, i) : isWalk(car) ? drawWalk(ctx, car, i, wt) : isFtl(car) ? drawFtl(ctx, car, i) : sl0 && NEWK[sl0.kind] ? drawLayout(ctx, car, i) : isPurple(car) ? drawPurple(ctx, car, i) : isSpec(car) ? drawSpec(ctx, car, i) : drawWhite(ctx, car, i), sl = sl0;
     if (!(sl0 && sl0.kind === 'atend')) drawSwipe(ctx, car0, i);
     if (sl && sl.deco && sl.deco.length) { ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); sl.deco.forEach(function (d) { drawDeco(ctx, d); }); ctx.restore(); }
     return r;
@@ -1357,7 +1450,15 @@
 
   function newSheet() {
     var s = X.sheet('<h2>📝 New template carousel</h2>' +
-      '<div class="chipbar" id="tnTab" style="margin:8px 0 12px"><button class="chip" data-v="ai" aria-pressed="true">✨ Write with AI</button><button class="chip" data-v="paste" aria-pressed="false">📋 Quick paste</button></div>' +
+      '<div class="chipbar" id="tnTab" style="margin:8px 0 12px"><button class="chip" data-v="ai" aria-pressed="true">✨ Write with AI</button><button class="chip" data-v="paste" aria-pressed="false">📋 Quick paste</button><button class="chip" data-v="x" aria-pressed="false">🐦 From an X post</button></div>' +
+      '<div id="tnXp" class="hidden"><p class="muted" style="margin:0 0 10px">Paste the link to a post on X (Twitter). We bring in the words, the name, @handle, profile picture and photos, and lay it out like the post — one part per slide.</p>' +
+        '<label for="twU">🔗 X post link</label><input id="twU" placeholder="https://x.com/name/status/…" inputmode="url">' +
+        '<label class="chk" style="margin-top:8px"><input type="checkbox" id="twPics" checked> Bring in the post’s photos</label>' +
+        '<div class="row" style="gap:8px;margin-top:10px;flex-wrap:wrap"><button class="btn primary" id="twGo">🐦 Make the carousel</button><button class="btn link" id="twPasteOpen">No link? Paste the words instead</button></div>' +
+        '<div id="twPaste" class="hidden" style="margin-top:12px;padding:10px;border:1px solid #EEE9DD;border-radius:10px"><b style="font-size:13.5px">📋 Paste the post</b>' +
+          '<div class="f2" style="margin-top:6px"><div><label for="twN">Name</label><input id="twN" maxlength="80" placeholder="e.g. Nigerian Immigration"></div><div><label for="twH">@handle</label><input id="twH" maxlength="40" placeholder="e.g. nigimmigration"></div></div>' +
+          '<label for="twT">The post’s words</label><textarea id="twT" rows="6" placeholder="Copy the words from the post on X and paste them here"></textarea>' +
+          '<button class="btn primary" id="twPasteGo" style="margin-top:8px">➡️ Make the carousel</button></div></div>' +
       '<div id="tnAi"><p class="muted" style="margin:0 0 10px">Paste notes, a rough idea or a link — AI writes the cover, every tip and the last slide in Auntie Tobi’s voice.</p>' +
         '<label for="tnU">🔗 Link <span class="muted" style="font-weight:400">(optional)</span></label><input id="tnU" placeholder="https://">' +
         '<label for="tnN" style="margin-top:10px">Your notes or idea</label><textarea id="tnN" rows="7" placeholder="e.g. 5 small ways to make life in the UK feel less stressful"></textarea>' +
@@ -1372,11 +1473,34 @@
       b.onclick = function () {
         mode = b.dataset.v;
         Array.prototype.forEach.call(s.querySelectorAll('#tnTab [data-v]'), function (x) { x.setAttribute('aria-pressed', x === b); });
-        $('#tnAi').classList.toggle('hidden', mode !== 'ai'); $('#tnPaste').classList.toggle('hidden', mode !== 'paste');
+        $('#tnAi').classList.toggle('hidden', mode !== 'ai'); $('#tnPaste').classList.toggle('hidden', mode !== 'paste'); $('#tnXp').classList.toggle('hidden', mode !== 'x'); $('#tnGo').classList.toggle('hidden', mode === 'x');
         $('#tnGo').textContent = mode === 'ai' ? '✨ Write the slides' : '➡️ Make the slides';
       };
     });
     $('#tnX').onclick = function () { s.remove(); };
+    var twErr = function (t) { var e = $('#tnErr'); e.textContent = t || ''; e.classList.toggle('hidden', !t); };
+    $('#twPasteOpen').onclick = function () { $('#twPaste').classList.remove('hidden'); $('#twT').focus(); };
+    $('#twGo').onclick = async function () {
+      var b = this, u = $('#twU').value.trim(); twErr('');
+      if (!/(x|twitter)\.com\/.+\/status(es)?\/\d+/i.test(u)) return twErr('Paste a link to one post — it looks like https://x.com/name/status/123…');
+      b.disabled = true; b.textContent = '🐦 Reading the post…';
+      try {
+        var d = await X.api('tc-tweet', { url: u, pics: $('#twPics').checked });
+        s.remove(); editor(tweetStarter(d, $('#tnE').checked), true);
+        if (d.video) X.toast('🎥 That post has a video — carousels can’t hold video, so add a still in 🖼️ Picture if you want one.');
+        else if (d.missedPhotos) X.toast('⚠️ ' + d.missedPhotos + ' photo(s) couldn’t be copied — add them in 🖼️ Picture.');
+      } catch (x) {
+        b.disabled = false; b.textContent = '🐦 Make the carousel';
+        twErr('⚠️ ' + (x.message || 'Couldn’t read that post.') + ' You can paste the words below instead.');
+        $('#twPaste').classList.remove('hidden');
+        var m = u.match(/\.com\/([A-Za-z0-9_]{1,30})\/status/i); if (m && !$('#twH').value) $('#twH').value = m[1];
+      }
+    };
+    $('#twPasteGo').onclick = function () {
+      var t = $('#twT').value.trim(); if (t.length < 2) return twErr('Paste the post’s words first.');
+      var u = $('#twU').value.trim(), id = (u.match(/status(?:es)?\/(\d+)/) || [])[1], h = $('#twH').value.trim().replace(/^@/, '');
+      s.remove(); editor(tweetStarter({ text: t, name: $('#twN').value.trim(), handle: h, url: id && h ? 'https://x.com/' + h + '/status/' + id : '' }, $('#tnE').checked), true);
+    };
     $('#tnFtl').onclick = function () { s.remove(); editor(ftlStarter(), true); };
     $('#tnNews').onclick = function () { var t = $('#tnP').value.trim(); s.remove(); editor(newsStarter(t, $('#tnE').checked), true); };
     $('#tnShare').onclick = function () { var t = $('#tnP').value.trim(); s.remove(); editor(shareStarter(t, $('#tnE').checked), true); };
@@ -1482,6 +1606,11 @@
         nwRow('nwy', '↕', '⬆️ Up', '⬇️ Down', -80, 80, Math.round((Number(sl.nwy) || 0) * 100)) + nwRow('nwx', '↔', '⬅️ Left', 'Right ➡️', -80, 80, Math.round((Number(sl.nwx) || 0) * 100)) + nwRow('nwz', '🔍', 'Smaller', 'Bigger', 40, 300, Math.round((Number(sl.nwz) || 1) * 100)) +
         '<button class="btn link" data-nw0>↺ Put the picture back</button></div>';
     }
+    function tweetHtml(sl) {
+      return '<label>Post text <span class="muted" style="font-weight:400">— Enter for a new line, **stars** colour words</span></label><textarea data-f="body" rows="5" maxlength="600">' + esc(sl.body) + '</textarea>' +
+        '<label>Bold line on top <span class="muted" style="font-weight:400">(optional)</span></label><textarea data-f="heading" rows="1" maxlength="240">' + esc(sl.heading) + '</textarea>' +
+        '<div class="muted" style="font-size:12.5px;margin-top:4px">The post’s photo for this slide is in 🖼️ Picture below — zoom and move it there.</div>';
+    }
     function shareHtml(sl) {
       return '<label>Title <span class="muted" style="font-weight:400">— the app, business or topic</span></label><textarea data-f="heading" rows="1" maxlength="160">' + esc(sl.heading) + '</textarea>' +
         '<label>What they said</label><textarea data-f="body" rows="4" maxlength="600">' + esc(sl.body) + '</textarea>' +
@@ -1508,7 +1637,7 @@
         '<select data-f="kind" style="width:auto;flex:1;min-width:140px">' + kinds + '</select>' +
         '<select data-f="align" style="width:auto"><option value="center"' + (sl.align !== 'left' ? ' selected' : '') + '>Centre</option><option value="left"' + (sl.align === 'left' ? ' selected' : '') + '>Left</option></select>' +
         '<span class="cbtns"><button class="btn link" data-mv="-1" title="Move up">▲</button><button class="btn link" data-mv="1" title="Move down">▼</button><button class="btn link" data-dup title="Duplicate">⧉</button><button class="btn link" data-del title="Delete" style="color:#B42318">✕</button></span></div>' +
-        (sl.kind === 'atend' ? aeHtml(sl) : isShare(car) && sl.kind !== 'cover' && sl.kind !== 'end' ? shareHtml(sl) : isNews(car) ? newsHtml(sl) : '<label>' + (LBL[sl.kind] || LBL.tip)[0] + '</label><textarea data-f="heading" rows="2" maxlength="240">' + esc(sl.heading) + '</textarea>' +
+        (sl.kind === 'atend' ? aeHtml(sl) : isShare(car) && sl.kind !== 'cover' && sl.kind !== 'end' ? shareHtml(sl) : isNews(car) ? newsHtml(sl) : isTweet(car) && sl.kind !== 'atend' ? tweetHtml(sl) : '<label>' + (LBL[sl.kind] || LBL.tip)[0] + '</label><textarea data-f="heading" rows="2" maxlength="240">' + esc(sl.heading) + '</textarea>' +
         '<label>' + (LBL[sl.kind] || LBL.tip)[1] + '</label><textarea data-f="body" rows="' + (/check|steps|question/.test(sl.kind) ? 5 : sl.kind === 'ftlt' ? 1 : 3) + '" maxlength="600">' + esc(sl.body) + '</textarea>') +
         (isFtl(car) && ftlKind(sl) === 'ftlp' ? '<div class="row" style="gap:10px;align-items:flex-end;flex-wrap:wrap;margin-top:6px"><div><label>Emoji</label><input data-f="emo" value="' + esc(sl.emo || '') + '" maxlength="8" style="width:86px;font-size:24px;text-align:center"></div>' +
           '<div><label>Line colour</label><input type="color" data-f="lc" value="' + esc(sl.lc || FTL_COLS[0]) + '" style="width:54px;height:40px;padding:0"></div>' +
@@ -1576,13 +1705,13 @@
           '<div class="lbl">Where</div>' + g('pos', [['br', '↘ Bottom right'], ['bc', '↓ Bottom centre'], ['mr', '→ Middle right edge']])) +
         '<div class="muted" style="font-size:12.5px;margin-top:4px">Never shows on the last slide.</div></details>';
     }
-    function lookName() { return isSpec(car) ? car.look.name : isPurple(car) ? 'Bold Purple Pro' : isFtl(car) ? 'Follow the line' : isWalk(car) ? 'Walk-through' : isPhoto(car) ? 'Photo + text boxes' : isShare(car) ? 'Nigerians share' : isNews(car) ? 'News' : 'Auntie Tobi White'; }
+    function lookName() { return isSpec(car) ? car.look.name : isPurple(car) ? 'Bold Purple Pro' : isFtl(car) ? 'Follow the line' : isWalk(car) ? 'Walk-through' : isPhoto(car) ? 'Photo + text boxes' : isShare(car) ? 'Nigerians share' : isNews(car) ? 'News' : isTweet(car) ? 'Tweet' : 'Auntie Tobi White'; }
     function renderLook() {
-      var curId = isSpec(car) ? (car.look.id || '') : isPurple(car) ? 'purple' : isFtl(car) ? 'ftl' : isWalk(car) ? 'walk' : isPhoto(car) ? 'photo' : isShare(car) ? 'share' : isNews(car) ? 'news' : 'white', box = $('#teLook'), opn = {}; Array.prototype.forEach.call(box.querySelectorAll('.lsec'), function (d) { var t = d.querySelector('summary'); if (t) opn[t.textContent.slice(0, 8)] = d.open; });
+      var curId = isSpec(car) ? (car.look.id || '') : isPurple(car) ? 'purple' : isFtl(car) ? 'ftl' : isWalk(car) ? 'walk' : isPhoto(car) ? 'photo' : isShare(car) ? 'share' : isNews(car) ? 'news' : isTweet(car) ? 'tweet' : 'white', box = $('#teLook'), opn = {}; Array.prototype.forEach.call(box.querySelectorAll('.lsec'), function (d) { var t = d.querySelector('summary'); if (t) opn[t.textContent.slice(0, 8)] = d.open; });
       box.innerHTML = '<div class="row" style="gap:8px;align-items:center;flex-wrap:wrap"><b>🎨 Look</b><span class="muted" style="font-size:13px">— now: <b>' + X.esc(lookName()) + '</b></span></div>' +
         '<div class="chipbar" style="margin-top:8px">' + LOOKS.map(function (l) { return '<button class="chip" data-look="' + l.id + '" aria-pressed="' + (curId === l.id) + '"><i class="lsw" style="background:' + sw(l) + '"></i>' + l.name + '</button>'; }).join('') +
         '<button class="chip" id="teMy">⭐ My styles</button><label class="chip" style="cursor:pointer;margin:0">🎨 Match a style…<input type="file" id="teRef" accept="image/jpeg,image/png,image/webp" multiple hidden></label>' + (isSpec(car) ? '<button class="chip" id="teSaveLook">💾 Save this look</button>' : '') + '</div>' +
-        '<div class="muted" id="teLookMsg" style="font-size:12.5px;margin-top:4px"></div>' + (isSpec(car) ? specPanel() : isPurple(car) ? purplePanel() : isFtl(car) ? ftlPanel() : isWalk(car) ? walkPanel() : isShare(car) ? sharePanel() : isNews(car) ? newsPanel() : isPhoto(car) ? photoPanel() : whitePanel()) + swipePanel() +
+        '<div class="muted" id="teLookMsg" style="font-size:12.5px;margin-top:4px"></div>' + (isSpec(car) ? specPanel() : isPurple(car) ? purplePanel() : isFtl(car) ? ftlPanel() : isWalk(car) ? walkPanel() : isShare(car) ? sharePanel() : isNews(car) ? newsPanel() : isTweet(car) ? tweetPanel() : isPhoto(car) ? photoPanel() : whitePanel()) + swipePanel() +
         '<div class="muted" style="font-size:12.5px;margin-top:8px">Put highlighted words in <b>**double stars**</b>. Press Enter in a heading to choose where a line breaks.</div>';
       Array.prototype.forEach.call(box.querySelectorAll('.lsec'), function (d) { var t = d.querySelector('summary'), k = t ? t.textContent.slice(0, 8) : ''; if (opn[k] !== undefined) d.open = opn[k]; });
       bindLook(); var tv = $('#teVid'); if (tv) tv.classList.toggle('hidden', !isWalk(car));
@@ -1590,8 +1719,13 @@
     function lookChanged(full) { mark(); if (full) renderLook(); fontsReady().then(function () { paint(); paintThumbs(); }); paint(); paintThumbs(); }
     function bindLook() {
       var box = $('#teLook'), q = function (s) { return box.querySelector(s); }, qa = function (s) { return Array.prototype.slice.call(box.querySelectorAll(s)); };
-      qa('[data-look]').forEach(function (b) { b.onclick = function () { var l = LOOKS.filter(function (x) { return x.id === b.dataset.look; })[0]; if (l.ftl) { toFtl(); lookChanged(true); paintSlides(); setSel(0); paintThumbs(); return; } if (l.walk) { toWalk(); lookChanged(true); paintSlides(); setSel(0); paintThumbs(); return; } if (l.photo) { toPhoto(); lookChanged(true); paintSlides(); setSel(0); paintThumbs(); return; } if (l.share) { toShare(); lookChanged(true); paintSlides(); setSel(0); paintThumbs(); return; } if (l.news) { toNews(); lookChanged(true); paintSlides(); setSel(0); paintThumbs(); return; } car.look = l.purple ? { kind: 'purple', id: 'purple', name: 'Bold Purple Pro', purple: Object.assign({}, PURPLE) } : l.spec ? { kind: 'spec', id: l.id, name: l.name, styleId: '', spec: JSON.parse(JSON.stringify(l.spec)) } : null; lookChanged(true); paintSlides(); setSel(Math.min(sel, car.slides.length - 1)); }; });
+      qa('[data-look]').forEach(function (b) { b.onclick = function () { var l = LOOKS.filter(function (x) { return x.id === b.dataset.look; })[0]; if (l.ftl) { toFtl(); lookChanged(true); paintSlides(); setSel(0); paintThumbs(); return; } if (l.walk) { toWalk(); lookChanged(true); paintSlides(); setSel(0); paintThumbs(); return; } if (l.photo) { toPhoto(); lookChanged(true); paintSlides(); setSel(0); paintThumbs(); return; } if (l.share) { toShare(); lookChanged(true); paintSlides(); setSel(0); paintThumbs(); return; } if (l.news) { toNews(); lookChanged(true); paintSlides(); setSel(0); paintThumbs(); return; } if (l.tweet) { toTweet(); lookChanged(true); paintSlides(); setSel(0); paintThumbs(); return; } car.look = l.purple ? { kind: 'purple', id: 'purple', name: 'Bold Purple Pro', purple: Object.assign({}, PURPLE) } : l.spec ? { kind: 'spec', id: l.id, name: l.name, styleId: '', spec: JSON.parse(JSON.stringify(l.spec)) } : null; lookChanged(true); paintSlides(); setSel(Math.min(sel, car.slides.length - 1)); }; });
       q('#teMy').onclick = mySheet;
+      qa('[data-twth]').forEach(function (b) { b.onclick = function () { car.look.tweet = Object.assign({}, twOf(car), { theme: b.dataset.twth }); lookChanged(true); }; });
+      qa('[data-twhl]').forEach(function (b) { b.onclick = function () { car.look.tweet = Object.assign({}, twOf(car), { hl: b.dataset.twhl }); lookChanged(true); }; });
+      qa('[data-twk]').forEach(function (inp) { inp.oninput = function () { var o = {}; o[inp.dataset.twk] = inp.value.replace(inp.dataset.twk === 'handle' ? /^@/ : /^$/, ''); car.look.tweet = Object.assign({}, twOf(car), o); twKeep = car.look.tweet; lookChanged(); }; });
+      qa('[data-twb]').forEach(function (inp) { inp.onchange = function () { var o = {}; o[inp.dataset.twb] = inp.checked; car.look.tweet = Object.assign({}, twOf(car), o); lookChanged(); }; });
+      if (q('[data-twav]')) q('[data-twav]').onchange = function () { var f = this.files && this.files[0]; if (!f) return; X.toast('Adding the picture…'); shrinkPic(f, 600).then(function (d) { return X.api('img', { dataUrl: d }); }).then(function (r) { car.look.tweet = Object.assign({}, twOf(car), { avatar: r.id, showAv: true }); picImg(r.id); lookChanged(true); }).catch(function (e) { X.toast(e.message || 'Couldn’t use that picture.'); }); };
       qa('[data-nwhl]').forEach(function (b) { b.onclick = function () { car.look.news = Object.assign({}, nwOf(car), { hl: b.dataset.nwhl }); lookChanged(true); }; });
       if (q('[data-nwc]')) q('[data-nwc]').oninput = function () { car.look.news = Object.assign({}, nwOf(car), { hl: this.value }); lookChanged(); };
       if (q('[data-nwfade]')) q('[data-nwfade]').oninput = function () { car.look.news = Object.assign({}, nwOf(car), { fade: Number(this.value) / 100 }); var v = q('[data-nwfv]'); if (v) v.textContent = this.value + '%'; lookChanged(); };
@@ -1995,6 +2129,26 @@
     }
     function toShare() { car.look = { kind: 'share', id: 'share', name: 'Nigerians share', share: Object.assign({}, SHARE, (car.look && car.look.share) || {}) }; car.swipeMode = 'off'; car.swipe = false; car.numbers = false; car.slides.forEach(function (x) { if (x.kind !== 'cover' && x.kind !== 'end' && x.kind !== 'atend') { x.kind = 'tip'; x.align = 'center'; } }); }
     function toNews() { car.look = { kind: 'news', id: 'news', name: 'News', news: Object.assign({}, NEWS, (car.look && car.look.news) || {}) }; car.swipeMode = 'off'; car.swipe = false; car.numbers = false; }
+    var twKeep = isTweet(car) ? twOf(car) : null;   // keep the post's name, handle and picture if you try another look and come back
+    function toTweet() { car.look = { kind: 'tweet', id: 'tweet', name: 'Tweet', tweet: Object.assign({}, TWEET, twKeep || {}, (car.look && car.look.tweet) || {}) }; car.swipeMode = 'off'; car.swipe = false; car.numbers = false;
+      car.slides.forEach(function (x) { if (x.kind !== 'atend') x.align = 'left'; }); }
+    function tweetPanel() {
+      var F = twOf(car); twKeep = F;
+      var th = [['light', '☀️ White'], ['dim', '🌙 Dim'], ['black', '⚫ Black'], ['green', '💚 Auntie Tobi green']];
+      return '<div class="lsec" style="margin-top:10px"><b style="font-size:14px">🐦 Tweet</b><div class="muted" style="font-size:12.5px;margin:2px 0 6px">Drawn like the post on X. Keep the person’s name and @handle on it — it’s their post.' + (F.url ? ' <a href="' + esc(F.url) + '" target="_blank" rel="noopener">Open the post ↗</a>' : '') + '</div>' +
+        '<div class="lbl">Background</div><div class="chipbar">' + th.map(function (t) { return '<button class="chip" data-twth="' + t[0] + '" aria-pressed="' + (F.theme === t[0]) + '">' + t[1] + '</button>'; }).join('') + '</div>' +
+        '<div class="f2" style="margin-top:6px"><div><label>Name</label><input data-twk="name" value="' + esc(F.name) + '" maxlength="80"></div><div><label>@handle</label><input data-twk="handle" value="' + esc(F.handle) + '" maxlength="40"></div></div>' +
+        '<div class="row" style="gap:12px;align-items:center;flex-wrap:wrap;margin-top:8px">' +
+          '<label class="chk" style="margin:0"><input type="checkbox" data-twb="showAv"' + (F.showAv !== false ? ' checked' : '') + '> Profile picture</label>' +
+          '<label class="btn ghost sm" style="margin:0;cursor:pointer">📷 ' + (F.avatar ? 'Change' : 'Add') + ' picture<input type="file" accept="image/png,image/webp,image/jpeg" data-twav hidden></label>' +
+          '<label class="chk" style="margin:0"><input type="checkbox" data-twb="verified"' + (F.verified ? ' checked' : '') + '> Blue tick</label>' +
+          '<label class="chk" style="margin:0"><input type="checkbox" data-twb="showDate"' + (F.showDate !== false ? ' checked' : '') + '> Date</label>' +
+          '<label class="chk" style="margin:0"><input type="checkbox" data-twb="via"' + (F.via !== false ? ' checked' : '') + '> “via X”</label></div>' +
+        '<div class="lbl" style="margin-top:8px">**Star** word colour</div><div class="chipbar">' + [['#1D9BF0', 'X blue'], ['#057A44', 'Green'], ['#F4212E', 'Red'], ['#FFB81C', 'Gold']].map(function (c) { return '<button class="chip" data-twhl="' + c[0] + '" aria-pressed="' + (F.hl.toUpperCase() === c[0]) + '"><span style="display:inline-block;width:12px;height:12px;border-radius:3px;background:' + c[0] + ';vertical-align:-1px;margin-right:4px"></span>' + c[1] + '</button>'; }).join('') + '</div>' +
+        '<div class="f2" style="margin-top:6px"><div><div class="lbl">Bold line size <span id="teHsV"></span></div><input type="range" id="teHs" min="60" max="140" step="5"></div>' +
+        '<div><div class="lbl">Post text size <span id="teBsV"></span></div><input type="range" id="teBs" min="60" max="140" step="5"></div></div>' +
+        '<div style="margin-top:6px"><label class="chk"><input type="checkbox" id="teH"' + (car.handle !== false ? ' checked' : '') + '> Show @auntietobi_uk</label></div></div>';
+    }
     function newsPanel() {
       var F = nwOf(car), chips = [['#FFE01B', 'Yellow'], ['#2BD27A', 'Green'], ['#F2B632', 'Gold'], ['#FF5A5F', 'Red']];
       return '<div class="lsec" style="margin-top:10px"><b style="font-size:14px">📰 News</b><div class="muted" style="font-size:12.5px;margin:2px 0 6px">Add each story’s photo in that slide’s 🖼️ Picture. Put **stars** around the words you want highlighted.</div>' +
@@ -2212,7 +2366,7 @@
     $('#teAdd').onclick = function () {
       if (car.slides.length >= 40) return X.toast('That’s 40 slides — the most one carousel can hold');
       var last = car.slides[car.slides.length - 1], at = last && (last.kind === 'end' || last.kind === 'atend') ? car.slides.length - 1 : car.slides.length;
-      car.slides.splice(at, 0, isShare(car) ? { kind: 'tip', heading: 'App or business name', body: 'What they said about it…', who: 'Name', align: 'center' } : isNews(car) ? { kind: 'tip', heading: 'YOUR NEXT **HEADLINE** HERE', body: '', align: 'center' } : { kind: 'tip', heading: 'New **tip**', body: '', align: 'left' }); mark(); paintSlides(); setSel(at); paintThumbs();
+      car.slides.splice(at, 0, isShare(car) ? { kind: 'tip', heading: 'App or business name', body: 'What they said about it…', who: 'Name', align: 'center' } : isTweet(car) ? { kind: 'tip', heading: '', body: 'The next part of the post…', align: 'left' } : isNews(car) ? { kind: 'tip', heading: 'YOUR NEXT **HEADLINE** HERE', body: '', align: 'center' } : { kind: 'tip', heading: 'New **tip**', body: '', align: 'left' }); mark(); paintSlides(); setSel(at); paintThumbs();
       var el = ov.querySelectorAll('.cslide')[at]; if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
     };
     $('#tePrev').onclick = function () { setSel(sel - 1); };
@@ -2310,5 +2464,5 @@
     fontsReady().then(function () { paint(); paintThumbs(); });
   }
 
-  window.HQTpl = { init: init, view: view, draw: draw, W: W, H: H };
+  window.HQTpl = { init: init, view: view, draw: draw, W: W, H: H, _tweet: tweetStarter };
 })();

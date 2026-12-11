@@ -518,6 +518,10 @@ exports.handler = handler(async (ctx) => {
     }
     case 'sc-style-save': return require('../stylecar').saveStyle(body, who.email);
     case 'sc-style-del': return { styles: await require('../stylecar').delStyle(String(body.id || '')) };
+    case 'tc-tweet': {   // 🐦 read an X post for Tweet → Carousel
+      await core.rateLimit('hq-tweet', who.email, 120, 60 * 60 * 1000, 'That\u2019s a lot of X posts this hour — please wait a little.');
+      return require('../tweet').get(body);
+    }
     case 'tc-save': return { item: await tplcar.save(body.item, who.email) };
     case 'tc-delete': { await tplcar.remove(String(body.id || '')); return { ok: true }; }
     case 'igc-delete': { await igcomment.remove(body.id); return { ok: true }; }
