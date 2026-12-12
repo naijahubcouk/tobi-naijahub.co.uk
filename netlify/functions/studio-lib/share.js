@@ -69,7 +69,7 @@ async function next(url) {
   const posts = (await getJson(POSTS).catch(() => null)) || { items: [] };
   let post = posts.items.find(x => x.code === code);
   const open = post && post.batches.find(b => !b.sent);
-  if (open) return Object.assign(await view(), { post: { id: post.id, url: post.url }, batch: open.users, again: true, hist: await require('./msglog').summary(open.users), act: await require('./activity').levels(open.users) });
+  if (open) return Object.assign(await view(), { post: { id: post.id, url: post.url }, batch: open.users, again: true, done: open.done || {}, hist: await require('./msglog').summary(open.users), act: await require('./activity').levels(open.users) });
   const had = new Set(post ? [].concat(...post.batches.map(b => b.users)) : []);
   const ml = require('./msglog'), MX = await ml.load(), now = Date.now();   // 📒 rest gap + don't-contact, shared with DM Outreach
   const ac = require('./activity'), AY = await ac.load(), rank = u => (AY.prefer !== false ? ac.level(AY, u, now).rank : 0);   // 🟢 most active first
@@ -107,6 +107,29 @@ async function sent(id) {
   await require('./msglog').record(rec).catch(() => {});   // 📒
   return view();
 }
+// ✅ one person at a time: tapping a name records it straight away (↩️ undoes it)
+async function sentOne(id, u, text) {
+  u = String(u || '').toLowerCase(); let url = '', ok = false;
+  await cas(POSTS, x => { const it = x && x.items.find(i => i.id === id); if (!it) return x; url = it.url; it.batches.forEach(b => { if (!b.sent && b.users.includes(u)) { b.done = b.done || {}; if (!b.done[u]) { b.done[u] = core.nowIso(); ok = true; } } }); return x; });
+  if (ok) await require('./msglog').record([{ u, via: 'share', from: '@auntietobi_uk', what: String(text || '').includes(url) ? text : (String(text || '') + (text ? '\n' : '') + url).trim() }]).catch(() => {});
+  return done(id);
+}
+async function unsendOne(id, u) {
+  u = String(u || '').toLowerCase(); let url = '';
+  await cas(POSTS, x => { const it = x && x.items.find(i => i.id === id); if (!it) return x; url = it.url; it.batches.forEach(b => { if (b.done) delete b.done[u]; }); return x; });
+  await require('./msglog').unrecord(u, e => e.via === 'share' && String(e.what).includes(url)).catch(() => {});
+  return done(id);
+}
+async function done(id) { const x = await getJson(POSTS).catch(() => null), it = x && x.items.find(i => i.id === id), d = {}; ((it && it.batches) || []).forEach(b => Object.assign(d, b.done || {})); return Object.assign(await view(), { done: d }); }
+// ✅ finish the batch: the people she messaged stay sent; the rest go back to the round for the next post
+async function finish(id) {
+  let back = [];
+  await cas(POSTS, x => { back = []; const it = x && x.items.find(i => i.id === id); if (!it) return x;
+    it.batches.forEach(b => { if (b.sent) return; const d = b.done || {}; back = back.concat(b.users.filter(u => !d[u])); b.users = b.users.filter(u => d[u]); b.sent = true; b.sentAt = core.nowIso(); });
+    it.batches = it.batches.filter(b => b.users.length); if (!it.batches.length) x.items = x.items.filter(i => i.id !== id); return x; });
+  await cas(PEOPLE, p => { if (!p) return p; back.forEach(u => { if (p.got && p.got[u] === p.round) delete p.got[u]; }); return p; });
+  return Object.assign(await view(), { back: back.length });
+}
 // didn't send after all → give those people back to the round
 async function giveBack(id) {
   let back = [];
@@ -139,4 +162,4 @@ async function remix(text, n) {
   return { versions: v.map(x => String(x || '').replace(/https?:\/\/\S+/g, '').trim().slice(0, 600)).filter(x => x.length > 5 && x !== base).slice(0, n) };
 }
 
-module.exports = { notes, saveNotes, remix, view, list, addText, addImages, addTyped, addImport, addCommenters, setPerson, next, sent, giveBack, BATCH };
+module.exports = { sentOne, unsendOne, finish, notes, saveNotes, remix, view, list, addText, addImages, addTyped, addImport, addCommenters, setPerson, next, sent, giveBack, BATCH };

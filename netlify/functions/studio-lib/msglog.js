@@ -48,6 +48,8 @@ async function record(list) {   // [{ u, via, from, what, at? }]
     return x;
   });
 }
+// take back the newest matching entry (she tapped a name but didn't send after all)
+async function unrecord(u, match) { u = clean(u); await cas(KEY, x => { const l = (x && x.users && x.users[u]) || []; const i = l.findIndex(match); if (i < 0) return undefined; l.splice(i, 1); x.users[u] = l; return x; }); }
 async function setDnc(u, on) { u = clean(u); await backfill(); await cas(KEY, x => { x.dnc = x.dnc || {}; if (on) x.dnc[u] = core.nowIso(); else delete x.dnc[u]; return x; }); }
 
 // what the tools need to know about a person
@@ -75,4 +77,4 @@ async function setRest(n) {
 }
 async function cfg() { const x = await load(); return { rest: x.rest == null ? 7 : x.rest, prefer: (await require('./activity').cfg()).prefer }; }
 
-module.exports = { load, record, setDnc, summary, blocked, info, get, setRest, cfg, clean };
+module.exports = { unrecord, load, record, setDnc, summary, blocked, info, get, setRest, cfg, clean };

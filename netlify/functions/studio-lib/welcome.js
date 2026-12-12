@@ -105,6 +105,12 @@ async function sent(u, step, text) {
   await require('./msglog').record([{ u, via: 'welcome', from: '@auntietobi_uk', what: (name + ': ' + String(text || '')).slice(0, 400) }]).catch(() => {});
   return view();
 }
+async function unsend(u, step) {
+  u = clean(u); step = Number(step);
+  await cas(KEY, d => { const r = d && d.users && d.users[u]; if (r) delete r['s' + step]; return d; });
+  await require('./msglog').unrecord(u, e => e.via === 'welcome').catch(() => {});
+  return view();
+}
 async function mark(u, what, city) {
   u = clean(u);
   await cas(KEY, d => { const r = d && d.users && d.users[u]; if (!r) return d; if (what === 'replied') { r.replied = core.nowIso(); if (city) r.city = cleanText(city, 40); } else if (what === 'stop') r.stopped = core.nowIso(); else if (what === 'restart') { delete r.stopped; delete r.replied; } else if (what === 'city') r.city = cleanText(city, 40); return d; });
@@ -118,4 +124,4 @@ async function saveTpl(raw) {
   return view();
 }
 
-module.exports = { view, add, fromImport, fromText, fromImages, another, sent, mark, saveTpl, DEF };
+module.exports = { unsend, view, add, fromImport, fromText, fromImages, another, sent, mark, saveTpl, DEF };

@@ -790,7 +790,7 @@ exports.handler = handler(async (ctx) => {
       if (body.action === 'iga-ice') { await ig.saveRules(Object.assign(await ig.rules(), { ice: body.ice || [] })); return Object.assign(await ig.overview(), { iceResult: await ig.applyIce() }); }
       return await ig.overview();
     }
-    case 'wl-view': case 'wl-img': case 'wl-text': case 'wl-another': case 'wl-sent': case 'wl-mark': case 'wl-tpl': {
+    case 'wl-view': case 'wl-img': case 'wl-text': case 'wl-another': case 'wl-sent': case 'wl-unsend': case 'wl-mark': case 'wl-tpl': {
       // 💚 Welcome & nurture — new followers get a 3-step series, sent by hand; nothing is sent from HQ
       if (!has(['igu', 'dm'])) throw new HttpError(403, 'forbidden', 'Only Auntie Tobi can use this.');
       const wl = require('../welcome'), a = body.action;
@@ -798,6 +798,7 @@ exports.handler = handler(async (ctx) => {
       if (a === 'wl-text') return wl.fromText(body.text);
       if (a === 'wl-another') return wl.another(body.u, body.step, body.n);
       if (a === 'wl-sent') return wl.sent(body.u, body.step, body.text);
+      if (a === 'wl-unsend') return wl.unsend(body.u, body.step);
       if (a === 'wl-mark') return wl.mark(body.u, String(body.what || ''), body.city);
       if (a === 'wl-tpl') return wl.saveTpl(body);
       return wl.view();
@@ -809,7 +810,7 @@ exports.handler = handler(async (ctx) => {
       if (body.action === 'ml-cfg') { if (body.rest != null) await ml.setRest(body.rest); if (typeof body.prefer === 'boolean') await require('../activity').setPrefer(body.prefer); return ml.cfg(); }
       return ml.get(String(body.u || ''));
     }
-    case 'sh-view': case 'sh-list': case 'sh-text': case 'sh-img': case 'sh-typed': case 'sh-import': case 'sh-notes': case 'sh-notes-save': case 'sh-remix': case 'sh-comm': case 'sh-person': case 'sh-next': case 'sh-sent': case 'sh-back': {
+    case 'sh-view': case 'sh-list': case 'sh-text': case 'sh-img': case 'sh-typed': case 'sh-import': case 'sh-notes': case 'sh-notes-save': case 'sh-remix': case 'sh-comm': case 'sh-person': case 'sh-next': case 'sh-sent': case 'sh-back': case 'sh-one': case 'sh-unone': case 'sh-finish': {
       // 📤 Share to followers — HQ rotates who gets each post; she sends them herself in Instagram (nothing is sent from here)
       if (!has(['igu', 'dm'])) throw new HttpError(403, 'forbidden', 'Only Auntie Tobi can use this.');
       const sh = require('../share'), a = body.action;
@@ -825,6 +826,9 @@ exports.handler = handler(async (ctx) => {
       if (a === 'sh-person') return sh.setPerson(body.u, body.f || {});
       if (a === 'sh-next') return sh.next(String(body.url || ''));
       if (a === 'sh-sent') return sh.sent(String(body.id || ''));
+      if (a === 'sh-one') return sh.sentOne(String(body.id || ''), body.u, body.text);
+      if (a === 'sh-unone') return sh.unsendOne(String(body.id || ''), body.u);
+      if (a === 'sh-finish') return sh.finish(String(body.id || ''));
       if (a === 'sh-back') return sh.giveBack(String(body.id || ''));
       return sh.view();
     }

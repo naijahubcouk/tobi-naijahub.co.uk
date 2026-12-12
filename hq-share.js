@@ -132,7 +132,7 @@
     try { V = await X.api('sh-view', {}); await loadNotes(); try { var c = await X.api('ml-cfg', {}); REST = c.rest; PREFER = c.prefer !== false; } catch (e) {} if (MODE === 'welcome') { try { W = await X.api('wl-view', {}); } catch (e) {} } draw(); } catch (e) { $('#view').innerHTML = '<div class="wrap"><div class="err">' + esc(e.message) + '</div></div>'; }
   }
   // 📤 / 💚 the two modes of this page
-  var MODE = 'share', W = null, WN = {}, WSHOTS = [], WEDIT = false;
+  var MODE = 'share', W = null, WN = {}, WSHOTS = [], WEDIT = false, WREC = [];
   try { MODE = localStorage.getItem('hq-share-mode') || 'share'; } catch (e) {}
   function modeBar() { return '<div class="chipbar" style="margin-bottom:10px">' + [['share', '📤 Share a post'], ['welcome', '💚 Welcome & nurture']].map(function (m) { return '<button class="chip" data-shmode="' + m[0] + '" aria-pressed="' + (MODE === m[0]) + '">' + m[1] + '</button>'; }).join('') + '</div>'; }
   function bindMode() { $$('[data-shmode]').forEach(function (b) { b.onclick = async function () { MODE = b.dataset.shmode; try { localStorage.setItem('hq-share-mode', MODE); } catch (e) {} if (MODE === 'welcome' && !W) { try { W = await X.api('wl-view', {}); } catch (e) { X.toast(e.message); } } draw(); }; }); }
@@ -143,14 +143,15 @@
       var m = WN[x.u + step] || x.msg;
       return '<div class="card" style="padding:10px 12px;margin-bottom:8px"><div class="row" style="justify-content:space-between;gap:8px;align-items:flex-start;flex-wrap:wrap"><div style="min-width:0;flex:1"><b>@' + esc(x.u) + '</b> <button data-mlh="' + esc(x.u) + '" title="Message history" style="background:none;border:none;cursor:pointer;padding:0">📒</button>' +
         '<div style="font-size:11.5px;color:#6B7280">Followed ' + when(x.fAt) + (x.src ? ' · from ' + esc(x.src) : '') + (x.city ? ' · 📍 ' + esc(x.city) : '') + '</div>' + actLine(x.act) + '</div>' +
-        '<div class="row" style="gap:4px;flex-wrap:wrap"><button class="btn primary" data-wlgo="' + esc(x.u) + '" data-st="' + step + '" style="padding:5px 10px;font-size:12.5px">💬 Open &amp; copy</button><button class="btn ghost" data-wlsent="' + esc(x.u) + '" data-st="' + step + '" style="padding:5px 10px;font-size:12.5px">✓ Sent</button></div></div>' +
+        '<div class="row" style="gap:4px;flex-wrap:wrap"><button class="btn primary" data-wlgo="' + esc(x.u) + '" data-st="' + step + '" style="padding:5px 10px;font-size:12.5px">💬 Open, copy &amp; mark sent</button></div></div>' +
         '<div style="font-size:13px;white-space:pre-wrap;background:#FAF8F3;border-radius:8px;padding:8px;margin-top:6px">' + esc(m.text) + '</div>' +
         '<div class="row" style="gap:10px;margin-top:6px;font-size:12.5px;flex-wrap:wrap"><a href="#" data-wlalt="' + esc(x.u) + '" data-st="' + step + '">🔄 Another wording</a><a href="#" data-wlrep="' + esc(x.u) + '">↩️ They replied</a><a href="#" data-wlstop="' + esc(x.u) + '">🚫 Stop the series</a></div></div>';
     };
     var T = W.tpl, steps = [1, 2, 3].filter(function (k) { return W.due[k].length; });
     $('#view').innerHTML = '<div class="wrap" style="max-width:820px">' + modeBar() +
       '<div class="card" style="padding:12px 14px"><b>💚 Welcome & nurture</b><div style="display:flex;gap:18px;flex-wrap:wrap;margin-top:6px;font-size:13.5px"><span>Welcomed this week: <b>' + st.thisWeek + '</b></span><span>Replied: <b>' + st.rate + '%</b> (' + st.replied + ' of ' + st.welcomed + ')</span><span>Came back to comment: <b>' + st.cameBack + '</b></span><span>Waiting today: <b>' + st.waiting + '</b></span></div>' +
-        '<div class="muted" style="font-size:12.5px;margin-top:6px">From @auntietobi_uk. Tap <b>💬 Open &amp; copy</b> → paste in their chat → send → <b>✓ Sent</b>. The series stops when they reply or you stop it. Keep it to about 20–30 a day.' + (W.resting ? ' ⏸️ ' + W.resting + ' resting (messaged in the last ' + REST + ' days).' : '') + '</div></div>' +
+        '<div class="muted" style="font-size:12.5px;margin-top:6px">From @auntietobi_uk. Tap <b>💬 Open, copy &amp; mark sent</b> → paste in their chat → send. It’s recorded straight away — tap <b>↩️ Not sent</b> if you didn’t send it after all. The series stops when they reply or you stop it. Keep it to about 20–30 a day.' + (W.resting ? ' ⏸️ ' + W.resting + ' resting (messaged in the last ' + REST + ' days).' : '') + '</div></div>' +
+      (WREC.length ? '<div class="card" style="padding:10px 14px;margin-top:10px;border-color:#BFE3CF;background:#F3FAF6"><b style="font-size:13.5px">✅ Sent just now</b>' + WREC.map(function (r) { return '<div class="row" style="justify-content:space-between;gap:8px;padding:5px 0;border-top:1px solid #DCEFE4;font-size:13.5px"><span>@' + esc(r.u) + ' · ' + STEPN[r.st][0].replace(/^\S+ /, '') + '</span><a href="#" data-wlun="' + esc(r.u) + '" data-st="' + r.st + '" style="color:#B42318;font-size:12.5px">↩️ Not sent</a></div>'; }).join('') + '</div>' : '') +
       '<div class="card" style="padding:12px 14px;margin-top:10px"><b>➕ New followers</b><div class="muted" style="font-size:12.5px;margin-top:2px">Screenshot your Instagram notifications (“… started following you”) and upload them — up to 8 at a time. People who followed in the last 30 days also come in from your monthly followers download.</div>' +
         '<div class="row" style="gap:8px;margin-top:8px;flex-wrap:wrap;align-items:center"><input type="file" id="wlF" accept="image/*" multiple style="flex:1;min-width:200px"><button class="btn primary" id="wlFgo">➕ Add from screenshots</button></div><div class="muted" id="wlFn" style="font-size:12.5px;margin-top:4px">' + (WSHOTS.length ? WSHOTS.length + ' screenshot(s) ready' : '') + '</div>' +
         '<div class="row" style="gap:8px;margin-top:8px;flex-wrap:wrap"><input id="wlT" placeholder="Or type names: @name1 @name2" style="flex:1;min-width:200px"><button class="btn ghost" id="wlTgo">Add</button></div></div>' +
@@ -166,7 +167,9 @@
   function bindWelcome() {
     $$('[data-mlh]').forEach(function (b) { b.onclick = function (e) { e.preventDefault(); history(b.dataset.mlh); }; });
     var find = function (u, st) { var l = W.due[st] || []; for (var i = 0; i < l.length; i++) if (l[i].u === u) return l[i]; return null; };
-    $$('[data-wlgo]').forEach(function (b) { b.onclick = function () { var u = b.dataset.wlgo, x = find(u, b.dataset.st), m = WN[u + b.dataset.st] || x.msg; try { if (navigator.clipboard) navigator.clipboard.writeText(m.text); } catch (e) {} window.open('https://ig.me/m/' + encodeURIComponent(u), '_blank', 'noopener'); X.toast('📋 Copied — paste it in @' + u + '’s chat, send, then tap ✓ Sent'); }; });
+    $$('[data-wlgo]').forEach(function (b) { b.onclick = function () { var u = b.dataset.wlgo, st = b.dataset.st, x = find(u, st), m = WN[u + st] || x.msg; try { if (navigator.clipboard) navigator.clipboard.writeText(m.text).catch(function () {}); } catch (e) {} window.open('https://ig.me/m/' + encodeURIComponent(u), '_blank', 'noopener'); X.toast('📋 Copied — paste it in @' + u + '’s chat and send. Recorded as sent ✅');
+      b.disabled = true; X.api('wl-sent', { u: u, step: +st, text: m.text }).then(function (r) { W = r; WREC.unshift({ u: u, st: +st }); WREC = WREC.slice(0, 30); draw(); }).catch(function (e) { b.disabled = false; X.toast('⚠️ Couldn’t record @' + u + ' — ' + e.message); }); }; });
+    $$('[data-wlun]').forEach(function (a) { a.onclick = async function (e) { e.preventDefault(); var u = a.dataset.wlun, st = +a.dataset.st; try { W = await X.api('wl-unsend', { u: u, step: st }); WREC = WREC.filter(function (r) { return !(r.u === u && r.st === st); }); draw(); X.toast('↩️ @' + u + ' is back on the list'); } catch (x) { X.toast(x.message); } }; });
     $$('[data-wlsent]').forEach(function (b) { b.onclick = async function () { var u = b.dataset.wlsent, st = b.dataset.st, x = find(u, st), m = WN[u + st] || x.msg; b.disabled = true; try { W = await X.api('wl-sent', { u: u, step: +st, text: m.text }); draw(); X.toast('✓ Recorded'); } catch (e) { b.disabled = false; X.toast(e.message); } }; });
     $$('[data-wlalt]').forEach(function (a) { a.onclick = async function (e) { e.preventDefault(); var k = a.dataset.wlalt + a.dataset.st, cur = WN[k] || find(a.dataset.wlalt, a.dataset.st).msg; try { WN[k] = await X.api('wl-another', { u: a.dataset.wlalt, step: +a.dataset.st, n: (cur.n || 0) + 1 }); WN[k].n = (cur.n || 0) + 1; draw(); } catch (x) { X.toast(x.message); } }; });
     $$('[data-wlrep]').forEach(function (a) { a.onclick = async function (e) { e.preventDefault(); var c = window.prompt('Nice! Which city did @' + a.dataset.wlrep + ' say? (optional)', ''); if (c === null) return; try { W = await X.api('wl-mark', { u: a.dataset.wlrep, what: 'replied', city: c }); draw(); X.toast('↩️ Replied — series stopped'); } catch (x) { X.toast(x.message); } }; });
@@ -197,13 +200,13 @@
   function batchHtml() {
     var n = B.batch.filter(function (u) { return DONE[u]; }).length;
     return '<div style="margin-top:12px;border-top:1px solid #F0EDE6;padding-top:10px">' + (B.newRound ? '<div style="font-size:13px;color:#057A44;font-weight:700;margin-bottom:6px">🎉 Everyone had a share — round ' + V.round + ' has started.</div>' : '') +
-      '<b>2. Send it to these ' + B.batch.length + '</b> <span class="muted" style="font-size:12.5px">· <span id="shTk">' + n + '</span> ticked</span>' +
-      '<div class="muted" style="font-size:12.5px;margin-top:2px"><b>Tap a name</b> → your note (with the post link) is copied and their Instagram chat opens → <b>paste and send</b> → come back for the next one. Each name you tap gets a ✅. <span style="opacity:.8">Or send them all from the post’s ✈️ button in Instagram with 📋 Copy all names.</span></div>' +
+      '<b>2. Send it to these ' + B.batch.length + '</b> <span class="muted" style="font-size:12.5px">· <span id="shTk">' + n + '</span> sent</span>' +
+      '<div class="muted" style="font-size:12.5px;margin-top:2px"><b>Tap a name</b> → your note (with the post link) is copied and their Instagram chat opens → <b>paste and send</b> → come back for the next one. Each name you tap is <b>recorded as sent</b> straight away (✅) — tap ↩️ Not sent if you didn’t send it after all. <span style="opacity:.8">Or send them all from the post’s ✈️ button in Instagram with 📋 Copy all names.</span></div>' +
       (B.resting ? '<div class="muted" style="font-size:12.5px;margin-top:4px">⏸️ ' + B.resting + ' people skipped — messaged in the last ' + REST + ' days, or marked 🚫.</div>' : '') +
-      '<div class="shg">' + B.batch.map(function (u) { var h = B.hist && B.hist[u]; return '<div class="shn' + (DONE[u] ? ' ok' : '') + '" data-shu="' + esc(u) + '"><span>' + (DONE[u] ? '✅' : '💬') + '</span><div style="flex:1;min-width:0"><b>@' + esc(u) + '</b>' + actLine(B.act && B.act[u]) + histLine(h) + '</div><button class="nb" data-mlh="' + esc(u) + '" title="Message history" style="background:none;border:none;cursor:pointer;font-size:15px;padding:0 2px">📒</button></div>'; }).join('') + '</div>' +
+      '<div class="shg">' + B.batch.map(function (u) { var h = B.hist && B.hist[u]; return '<div class="shn' + (DONE[u] ? ' ok' : '') + '" data-shu="' + esc(u) + '"><span>' + (DONE[u] ? '✅' : '💬') + '</span><div style="flex:1;min-width:0"><b>@' + esc(u) + '</b>' + (DONE[u] ? '<div style="font-size:11.5px;color:#057A44;font-weight:700">✅ Sent ' + when(DONE[u]) + ' · <a href="#" data-shun="' + esc(u) + '" style="color:#B42318">↩️ Not sent</a></div>' : actLine(B.act && B.act[u]) + histLine(h)) + '</div><button class="nb" data-mlh="' + esc(u) + '" title="Message history" style="background:none;border:none;cursor:pointer;font-size:15px;padding:0 2px">📒</button></div>'; }).join('') + '</div>' +
       '<div style="margin-top:6px"><button class="btn ghost" id="shAll">📋 Copy all names</button></div>' +
       notesBox() +
-      '<div class="row" style="gap:8px;margin-top:10px;flex-wrap:wrap"><button class="btn primary" id="shSent">✅ Sent to these ' + B.batch.length + '</button><button class="btn ghost" id="shBack">↩️ Didn’t send — give them back</button></div></div>';
+      '<div class="row" style="gap:8px;margin-top:10px;flex-wrap:wrap;align-items:center"><button class="btn primary" id="shFin">✅ Finish this batch</button><span class="muted" style="font-size:12.5px">The ' + Object.keys(DONE).length + ' you sent stay recorded; anyone you didn’t message goes back for the next post.</span></div></div>';
   }
   function addHtml() {
     if (TAB === 'file') return '<div style="font-size:13px;line-height:1.55"><b>Your whole followers list, straight from Instagram</b><ol style="margin:6px 0 0;padding-left:20px">' +
@@ -237,13 +240,19 @@
     $$('[data-shlv]').forEach(function (b) { b.onclick = function () { LV = b.dataset.shlv; draw(); }; });
     // tap a name → the note (with the post link) is copied and their Instagram DM opens — just paste and send
     $$('[data-shu]').forEach(function (d) { d.onclick = function () { var u = d.dataset.shu, t = msgFor(u);
-      try { if (navigator.clipboard) navigator.clipboard.writeText(t); } catch (e) {}
+      try { if (navigator.clipboard) navigator.clipboard.writeText(t).catch(function () {}); } catch (e) {}
       window.open('https://ig.me/m/' + encodeURIComponent(u), '_blank', 'noopener');
-      X.toast('📋 Message #' + verNo(u) + ' copied — paste it in @' + u + '’s DM and send'); DONE[u] = true; d.classList.add('ok'); d.querySelector('span').textContent = '✅'; var k = $('#shTk'); if (k) k.textContent = B.batch.filter(function (x) { return DONE[x]; }).length; }; });
+      X.toast('📋 Message #' + verNo(u) + ' copied — paste it in @' + u + '’s DM and send. Recorded as sent ✅');
+      if (DONE[u]) return;
+      DONE[u] = new Date().toISOString(); draw();
+      X.api('sh-one', { id: B.post.id, u: u, text: t }).then(function (r) { DONE = r.done || DONE; V = r; draw(); }).catch(function (e) { delete DONE[u]; draw(); X.toast('⚠️ Couldn’t record @' + u + ' — ' + e.message); });
+    }; });
+    $$('[data-shun]').forEach(function (a) { a.onclick = function (e) { e.preventDefault(); e.stopPropagation(); var u = a.dataset.shun; delete DONE[u]; draw();
+      X.api('sh-unone', { id: B.post.id, u: u }).then(function (r) { DONE = r.done || {}; V = r; draw(); X.toast('↩️ @' + u + ' marked not sent'); }).catch(function (x) { X.toast(x.message); }); }; });
     if ($('#shAll')) $('#shAll').onclick = function () { copy(B.batch.map(function (u) { return '@' + u; }).join(' '), 'All ' + B.batch.length + ' names copied'); };
     if ($('#shNote')) $('#shNote').onclick = function () { var l = versions(); copy(l[NI % l.length] + (NT.link ? '\n\n' + B.post.url : ''), 'Message copied'); };
     bindNotes();
-    if ($('#shSent')) $('#shSent').onclick = async function () { this.disabled = true; try { V = await X.api('sh-sent', { id: B.post.id }); B = null; DONE = {}; draw(); X.toast('✅ Marked sent — the next post gets the next 20'); } catch (e) { this.disabled = false; X.toast(e.message); } };
+    if ($('#shFin')) $('#shFin').onclick = async function () { var n = Object.keys(DONE).length; if (!n && !window.confirm('You haven’t sent to anyone in this batch. Finish and give them all back?')) return; this.disabled = true; try { V = await X.api('sh-finish', { id: B.post.id }); B = null; DONE = {}; draw(); X.toast('✅ ' + n + ' sent' + (V.back ? ' · ' + V.back + ' back in the queue' : '')); } catch (e) { this.disabled = false; X.toast(e.message); } };
     if ($('#shBack')) $('#shBack').onclick = async function () { this.disabled = true; try { V = await X.api('sh-back', { id: B.post.id }); B = null; DONE = {}; draw(); X.toast('↩️ Given back to the round'); } catch (e) { this.disabled = false; X.toast(e.message); } };
     if ($('#shZ')) $('#shZ').onchange = function () { var f = this.files && this.files[0]; this.value = ''; if (f) importFile(f); };
     if ($('#shF')) $('#shF').onchange = async function () { var fs = [].slice.call(this.files || []); for (var i = 0; i < fs.length && SHOTS.length < 8; i++) { try { SHOTS.push(await X.shrink(fs[i], 1100)); } catch (e) { X.toast(e.message); } } $('#shFn').textContent = SHOTS.length + ' screenshot(s) ready'; };
@@ -305,7 +314,7 @@
   async function go(url, btn) {
     if (!/instagram\.com\/.+\/?(p|reel|reels|tv)\//i.test(url) && !/instagram\.com\/(p|reel|reels|tv)\//i.test(url)) return X.toast('Paste the link to one of your Instagram posts or Reels.');
     if (btn) { btn.disabled = true; btn.textContent = '⏳ Picking 20…'; }
-    try { var r = await X.api('sh-next', { url: url }); V = r; B = r; DONE = {}; EDN = false; NI = Math.floor(Math.random() * versions().length); REMIX = null; NEDIT = -1; draw(); $('#shU').value = r.post.url; }
+    try { var r = await X.api('sh-next', { url: url }); V = r; B = r; DONE = r.done || {}; EDN = false; NI = Math.floor(Math.random() * versions().length); REMIX = null; NEDIT = -1; draw(); $('#shU').value = r.post.url; }
     catch (e) { if (btn) { btn.disabled = false; btn.textContent = '📤 Get my next 20'; } X.toast(e.message); }
   }
 
