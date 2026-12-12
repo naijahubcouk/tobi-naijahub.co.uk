@@ -49,11 +49,12 @@ async function setPerson(u, f) {
   u = clean(u); let ok = false;
   await cas(PEOPLE, p => { p = p || { users: {}, round: 1, got: {} }; if (!p.users[u]) return p; ok = true; if (f && f.remove) { delete p.users[u]; if (p.got) delete p.got[u]; } else if (f && typeof f.skip === 'boolean') p.users[u].skip = f.skip; return p; });
   if (!ok) throw new HttpError(404, 'not_found', 'That username isn’t on your list.');
+  if (f && typeof f.skip === 'boolean') await require('./msglog').setDnc(u, f.skip).catch(() => {});   // 🚫 shared with DM Outreach
   return list();
 }
 async function list() {
-  const p = await people();
-  return Object.assign(summary(p), { people: Object.keys(p.users).sort().map(u => ({ u, src: p.users[u].src, skip: !!p.users[u].skip, got: (p.got || {})[u] === p.round })) });
+  const p = await people(), ml = require('./msglog'), MX = await ml.load(), now = Date.now();
+  return Object.assign(summary(p), { rest: (MX.rest == null ? 7 : MX.rest), people: Object.keys(p.users).sort().map(u => ({ u, src: p.users[u].src, skip: !!p.users[u].skip || ml.info(MX, u, now).dnc, got: (p.got || {})[u] === p.round, hist: ml.info(MX, u, now) })) });
 }
 
 // the next 20 for a post: not skipped, not had a share this round, never had THIS post. Round ends → a new one starts.
@@ -62,12 +63,14 @@ async function next(url) {
   const posts = (await getJson(POSTS).catch(() => null)) || { items: [] };
   let post = posts.items.find(x => x.code === code);
   const open = post && post.batches.find(b => !b.sent);
-  if (open) return Object.assign(await view(), { post: { id: post.id, url: post.url }, batch: open.users, again: true });
+  if (open) return Object.assign(await view(), { post: { id: post.id, url: post.url }, batch: open.users, again: true, hist: await require('./msglog').summary(open.users) });
   const had = new Set(post ? [].concat(...post.batches.map(b => b.users)) : []);
-  let picked = [], newRound = false;
+  const ml = require('./msglog'), MX = await ml.load(), now = Date.now();   // 📒 rest gap + don't-contact, shared with DM Outreach
+  let picked = [], newRound = false, resting = 0;
   await cas(PEOPLE, p => {
     p = p || { users: {}, round: 1, got: {} }; p.got = p.got || {}; p.round = p.round || 1;
-    const live = Object.keys(p.users).filter(u => !p.users[u].skip);
+    const all = Object.keys(p.users).filter(u => !p.users[u].skip), live = all.filter(u => !ml.blocked(MX, u, now));
+    resting = all.length - live.length;
     if (!live.length) return undefined;
     const pick = () => live.filter(u => p.got[u] !== p.round && !had.has(u)).sort((a, b) => String(p.users[a].at).localeCompare(String(p.users[b].at)) || (a < b ? -1 : 1)).slice(0, BATCH);
     picked = pick();
@@ -79,7 +82,7 @@ async function next(url) {
     }
     return p;
   });
-  if (!picked.length) throw new HttpError(400, 'empty', post ? 'Everyone on your list has already had this post. 🎉' : 'Add some followers first (screenshots, paste or commenters).');
+  if (!picked.length) throw new HttpError(400, 'empty', resting ? `Everyone else was messaged in the last ${(MX.rest == null ? 7 : MX.rest)} days, so they’re resting — try again in a day or two.` : post ? 'Everyone on your list has already had this post. 🎉' : 'Add some followers first (screenshots, paste or commenters).');
   await cas(POSTS, x => {
     x = x || { items: [] };
     let it = x.items.find(i => i.code === code);
@@ -89,10 +92,12 @@ async function next(url) {
     return x;
   });
   post = ((await getJson(POSTS)).items || []).find(i => i.code === code);
-  return Object.assign(await view(), { post: { id: post.id, url: post.url }, batch: picked, newRound });
+  return Object.assign(await view(), { post: { id: post.id, url: post.url }, batch: picked, newRound, resting, hist: await ml.summary(picked) });
 }
 async function sent(id) {
-  await cas(POSTS, x => { const it = x && x.items.find(i => i.id === id); if (it) it.batches.forEach(b => { if (!b.sent) { b.sent = true; b.sentAt = core.nowIso(); } }); return x; });
+  let rec = [];
+  await cas(POSTS, x => { rec = []; const it = x && x.items.find(i => i.id === id); if (it) it.batches.forEach(b => { if (!b.sent) { b.sent = true; b.sentAt = core.nowIso(); b.users.forEach(u => rec.push({ u, via: 'share', from: '@auntietobi_uk', what: it.url })); } }); return x; });
+  await require('./msglog').record(rec).catch(() => {});   // 📒
   return view();
 }
 // didn't send after all → give those people back to the round

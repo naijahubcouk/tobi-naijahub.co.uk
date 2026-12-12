@@ -36,18 +36,52 @@
   function noteFor(post) { var own = ls(LSP, {})[codeOf(post.url)]; if (own) return own; var l = allNotes(); return l[NI % l.length] + '\n\n' + post.url; }
   function setPostNote(post, t) { var o = ls(LSP, {}); o[codeOf(post.url)] = t; var ks = Object.keys(o); if (ks.length > 60) delete o[ks[0]]; lsSet(LSP, o); }
 
+  // 📒 message history (shared with DM Outreach)
+  function when(iso) { var d = new Date(iso), days = Math.floor((Date.now() - d) / 864e5); return days <= 0 ? 'today' : days === 1 ? 'yesterday' : days < 7 ? days + ' days ago' : d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }); }
+  function whatShort(e) { var w = String(e.what || ''); var m = w.match(/instagram\.com\/(p|reel|reels|tv)\/([A-Za-z0-9_-]+)/); return m ? (m[1] === 'p' ? 'post ' : 'reel ') + m[2].slice(0, 8) + '…' : (e.via === 'fu' ? 'follow-up: ' : 'DM: ') + '“' + w.slice(0, 26) + (w.length > 26 ? '…' : '') + '”'; }
+  function histLine(h) {
+    if (!h) return '';
+    if (h.dnc) return '<div style="font-size:11.5px;color:#B42318">🚫 Don’t contact</div>';
+    if (!h.last) return '<div style="font-size:11.5px;color:#9CA3AF">Never messaged</div>';
+    return '<div style="font-size:11.5px;color:' + (h.n30 >= 3 ? '#B42318' : '#6B7280') + '">' + (h.n30 >= 3 ? '⚠️ ' + h.n30 + ' in 30 days · ' : '') + 'Last: ' + when(h.last.at) + ' · ' + esc(whatShort(h.last)) + ' · ' + esc(h.last.from) + '</div>';
+  }
+  async function history(u) {
+    var r; try { r = await X.api('ml-get', { u: u }); } catch (e) { return X.toast(e.message); }
+    var ov = document.createElement('div'); ov.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:9999;display:flex;align-items:flex-end;justify-content:center';
+    var icon = { share: '📤', dm: '📨', fu: '🔁' };
+    ov.innerHTML = '<div style="background:#fff;width:100%;max-width:520px;max-height:85vh;overflow:auto;border-radius:18px 18px 0 0;padding:16px 16px 26px"><div class="row" style="justify-content:space-between;align-items:center"><b style="font-size:16px">📒 @' + esc(r.u) + '</b><a href="https://www.instagram.com/' + esc(r.u) + '/" target="_blank" rel="noopener" style="font-size:13px">Open profile ↗</a></div>' +
+      '<div class="muted" style="font-size:12.5px;margin:4px 0 10px">' + r.n + ' message' + (r.n === 1 ? '' : 's') + ' in total · ' + r.n30 + ' in the last 30 days' + (r.dnc ? ' · <b style="color:#B42318">🚫 Don’t contact</b>' : r.resting ? ' · ⏸️ resting until ' + new Date(r.until + 'T12:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) : r.last ? ' · ✅ free to message' : '') +
+        (r.onDm && r.dmStage ? ' · DM Outreach: ' + esc(r.dmStage) : '') + '</div>' +
+      (r.timeline.length ? r.timeline.map(function (e) { var link = /^https:\/\//.test(e.what); return '<div style="display:flex;gap:10px;padding:8px 0;border-top:1px solid #F0EDE6"><span style="font-size:18px">' + (icon[e.via] || '💬') + '</span><div style="flex:1;min-width:0"><div style="font-size:12.5px;color:#6B7280">' + new Date(e.at).toLocaleString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) + ' · from ' + esc(e.from) + '</div><div style="font-size:13.5px;white-space:pre-wrap;word-break:break-word">' + (link ? '<a href="' + esc(e.what) + '" target="_blank" rel="noopener">' + esc(e.what) + '</a>' : esc(e.what)) + '</div></div></div>'; }).join('') : '<p class="muted">Nothing sent to this person yet.</p>') +
+      (r.dmNotes ? '<div style="font-size:13px;background:#FAF8F3;border-radius:8px;padding:8px;margin-top:8px">📝 ' + esc(r.dmNotes) + '</div>' : '') +
+      '<button class="btn ghost" id="mlX" style="margin-top:12px">Close</button></div>';
+    document.body.appendChild(ov);
+    ov.onclick = function (e) { if (e.target === ov) ov.remove(); };
+    ov.querySelector('#mlX').onclick = function () { ov.remove(); };
+  }
+  function lookupHtml(rest) {
+    return '<div class="card" style="padding:12px 14px;margin-top:10px"><b>📒 Message history</b><div class="muted" style="font-size:12.5px">Every share and DM — from @auntietobi_uk and your marketing pages — is recorded per person. Nobody is offered again until <b>' + rest + ' day' + (rest === 1 ? '' : 's') + '</b> after their last message.</div>' +
+      '<div class="row" style="gap:6px;margin-top:8px;flex-wrap:wrap"><input id="mlU" placeholder="Look up a username" style="flex:1;min-width:180px"><button class="btn ghost" id="mlGo">🔎 Look up</button></div>' +
+      '<div class="row" style="gap:6px;margin-top:8px;align-items:center;font-size:13px">Rest gap <input id="mlR" type="number" min="0" max="90" value="' + rest + '" style="width:70px"> days <button class="btn ghost" id="mlRs" style="padding:4px 10px;font-size:12.5px">Save</button></div></div>';
+  }
+  function bindLookup(after) {
+    var go = function () { var u = $('#mlU').value.trim(); if (u) history(u); };
+    if ($('#mlGo')) { $('#mlGo').onclick = go; $('#mlU').onkeydown = function (e) { if (e.key === 'Enter') go(); }; }
+    if ($('#mlRs')) $('#mlRs').onclick = async function () { try { var r = await X.api('ml-cfg', { rest: +$('#mlR').value }); X.toast('⏸️ Rest gap: ' + r.rest + ' days'); if (after) after(r.rest); } catch (e) { X.toast(e.message); } };
+  }
+  var REST = 7;
   async function view() {
     $('#ttl').textContent = '📤 Share to followers';
     $('#topRight').innerHTML = '';
     $('#view').innerHTML = '<div class="wrap" style="max-width:820px"><p class="muted">Loading…</p></div>';
-    try { V = await X.api('sh-view', {}); draw(); } catch (e) { $('#view').innerHTML = '<div class="wrap"><div class="err">' + esc(e.message) + '</div></div>'; }
+    try { V = await X.api('sh-view', {}); try { REST = (await X.api('ml-cfg', {})).rest; } catch (e) {} draw(); } catch (e) { $('#view').innerHTML = '<div class="wrap"><div class="err">' + esc(e.message) + '</div></div>'; }
   }
   function draw() {
     var pct = V.total ? Math.round(V.reached / V.total * 100) : 0;
-    $('#view').innerHTML = '<div class="wrap" style="max-width:820px"><style>.shn{display:flex;align-items:center;gap:8px;padding:8px 10px;border:1px solid #EEE9DD;border-radius:10px;background:#fff;cursor:pointer}.shn.ok{background:#E8F5EE;border-color:#BFE3CF}.shn b{flex:1;font-size:14px;word-break:break-all}.shg{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px;margin:10px 0}</style>' +
+    $('#view').innerHTML = '<div class="wrap" style="max-width:820px"><style>.shn{display:flex;align-items:center;gap:8px;padding:8px 10px;border:1px solid #EEE9DD;border-radius:10px;background:#fff;cursor:pointer}.shn.ok{background:#E8F5EE;border-color:#BFE3CF}.shn b{font-size:14px;word-break:break-all}.shg{display:grid;grid-template-columns:repeat(auto-fill,minmax(185px,1fr));gap:6px;margin:10px 0}</style>' +
       '<div class="card" style="padding:12px 14px"><div class="row" style="justify-content:space-between;gap:8px;flex-wrap:wrap"><b>🔁 Round ' + V.round + ' · ' + V.reached + ' of ' + V.total + ' followers reached</b><span class="muted" style="font-size:12.5px">' + (V.skipped ? '🚫 ' + V.skipped + ' never sent' : '') + '</span></div>' +
         '<div style="height:8px;border-radius:999px;background:#F1EFEA;overflow:hidden;margin-top:8px"><i style="display:block;height:100%;width:' + pct + '%;background:#057A44"></i></div>' +
-        '<div class="muted" style="font-size:12.5px;margin-top:6px">Each post goes to the next 20 who haven’t had one this round. When everyone has, a new round starts. Nothing is sent from HQ — you send them in Instagram.</div></div>' +
+        '<div class="muted" style="font-size:12.5px;margin-top:6px">Each post goes to the next 20 who haven’t had one this round. When everyone has, a new round starts. Nothing is sent from HQ — you send them in Instagram.</div></div>' + lookupHtml(REST) +
       '<div class="card" style="padding:12px 14px;margin-top:10px"><b>1. Paste your post link</b><div class="row" style="gap:8px;margin-top:8px;flex-wrap:wrap"><input id="shU" placeholder="https://www.instagram.com/p/…" inputmode="url" style="flex:1;min-width:220px"><button class="btn primary" id="shGo">📤 Get my next 20</button></div>' +
         (B ? batchHtml() : '') + '</div>' +
       (V.posts.length ? '<div class="h2">Recent posts</div><div class="card" style="padding:4px 14px">' + V.posts.map(function (p) { return '<div class="row" style="justify-content:space-between;gap:8px;padding:8px 0;border-top:1px solid #F3F1EC;flex-wrap:wrap"><a href="' + esc(p.url) + '" target="_blank" rel="noopener" style="font-size:13.5px">' + esc(p.url.replace('https://www.instagram.com', '')) + '</a><span class="muted" style="font-size:12.5px">' + p.sent + ' sent' + (p.open.length ? ' · <a href="#" data-shres="' + esc(p.url) + '">20 waiting — open</a>' : '') + ' · <a href="#" data-shmore="' + esc(p.url) + '">＋ 20 more</a></span></div>'; }).join('') + '</div>' : '') +
@@ -60,7 +94,8 @@
     return '<div style="margin-top:12px;border-top:1px solid #F0EDE6;padding-top:10px">' + (B.newRound ? '<div style="font-size:13px;color:#057A44;font-weight:700;margin-bottom:6px">🎉 Everyone had a share — round ' + V.round + ' has started.</div>' : '') +
       '<b>2. Send it to these ' + B.batch.length + '</b> <span class="muted" style="font-size:12.5px">· <span id="shTk">' + n + '</span> ticked</span>' +
       '<div class="muted" style="font-size:12.5px;margin-top:2px">In Instagram: open <a href="' + esc(B.post.url) + '" target="_blank" rel="noopener">the post ↗</a> → tap ✈️ → search each name and select them → paste your note (below) → Send. Tap a name here to copy it and tick it off. If Instagram won’t let you pick ' + B.batch.length + ' at once, send in two goes.</div>' +
-      '<div class="shg">' + B.batch.map(function (u) { return '<div class="shn' + (DONE[u] ? ' ok' : '') + '" data-shu="' + esc(u) + '"><span>' + (DONE[u] ? '✅' : '📋') + '</span><b>@' + esc(u) + '</b></div>'; }).join('') + '</div>' +
+      (B.resting ? '<div class="muted" style="font-size:12.5px;margin-top:4px">⏸️ ' + B.resting + ' people skipped — messaged in the last ' + REST + ' days, or marked 🚫.</div>' : '') +
+      '<div class="shg">' + B.batch.map(function (u) { var h = B.hist && B.hist[u]; return '<div class="shn' + (DONE[u] ? ' ok' : '') + '" data-shu="' + esc(u) + '"><span>' + (DONE[u] ? '✅' : '📋') + '</span><div style="flex:1;min-width:0"><b>@' + esc(u) + '</b>' + histLine(h) + '</div><button class="nb" data-mlh="' + esc(u) + '" title="Message history" style="background:none;border:none;cursor:pointer;font-size:15px;padding:0 2px">📒</button></div>'; }).join('') + '</div>' +
       '<div style="margin-top:6px"><button class="btn ghost" id="shAll">📋 Copy all names</button></div>' +
       '<div style="margin-top:10px;border:1px solid #EEE9DD;border-radius:12px;padding:10px 12px;background:#FAF8F3"><b style="font-size:13.5px">💬 Your note (with the link)</b>' +
         (EDN ? '<textarea id="shNt" rows="4" maxlength="600" style="margin-top:6px">' + esc(noteFor(B.post)) + '</textarea><div class="row" style="gap:6px;margin-top:6px;flex-wrap:wrap"><button class="btn primary" id="shNs">💾 Use this</button><button class="btn ghost" id="shNfav">⭐ Save as one of my notes</button><button class="btn ghost" id="shNx">Cancel</button></div>'
@@ -82,7 +117,7 @@
   function peopleHtml() {
     var q = Q.trim().toLowerCase(), l = PL.people.filter(function (p) { return !q || p.u.indexOf(q.replace(/^@/, '')) >= 0; });
     return '<input id="shQ" placeholder="Search a username" value="' + esc(Q) + '" style="margin-top:8px"><div style="max-height:420px;overflow:auto;margin-top:6px">' + l.slice(0, 400).map(function (p) {
-      return '<div class="row" style="gap:6px;padding:6px 0;border-top:1px solid #F3F1EC;align-items:center"><span style="flex:1;font-size:13.5px;' + (p.skip ? 'color:#9CA3AF;text-decoration:line-through' : '') + '">@' + esc(p.u) + ' <span class="muted" style="font-size:11.5px">· ' + esc(p.src) + (p.got ? ' · ✅ this round' : '') + '</span></span>' +
+      return '<div class="row" style="gap:6px;padding:6px 0;border-top:1px solid #F3F1EC;align-items:center"><span style="flex:1;font-size:13.5px;min-width:0"><span style="' + (p.skip ? 'color:#9CA3AF;text-decoration:line-through' : '') + '">@' + esc(p.u) + '</span> <span class="muted" style="font-size:11.5px">· ' + esc(p.src) + (p.got ? ' · ✅ this round' : '') + '</span>' + histLine(p.hist) + '</span><button class="btn ghost" data-mlh="' + esc(p.u) + '" style="padding:3px 8px;font-size:12px">📒</button>' +
         '<button class="btn ghost" data-shskip="' + esc(p.u) + '" data-on="' + (p.skip ? '' : '1') + '" style="padding:3px 8px;font-size:12px">' + (p.skip ? '↩️ Send again' : '🚫 Don’t send') + '</button><button class="btn ghost" data-shrm="' + esc(p.u) + '" style="padding:3px 8px;font-size:12px">✕</button></div>';
     }).join('') + (l.length > 400 ? '<div class="muted" style="font-size:12px;padding:6px 0">Showing 400 — search to find others.</div>' : '') + '</div>';
   }
@@ -92,6 +127,8 @@
     $$('[data-shres]').forEach(function (a) { a.onclick = function (e) { e.preventDefault(); go(a.dataset.shres); }; });
     $$('[data-shmore]').forEach(function (a) { a.onclick = function (e) { e.preventDefault(); go(a.dataset.shmore); }; });
     $$('[data-shtab]').forEach(function (b) { b.onclick = function () { TAB = b.dataset.shtab; draw(); }; });
+    bindLookup(function (r) { REST = r; });
+    $$('[data-mlh]').forEach(function (b) { b.onclick = function (e) { e.stopPropagation(); history(b.dataset.mlh); }; });
     $$('[data-shu]').forEach(function (d) { d.onclick = function () { var u = d.dataset.shu; copy(u, '@' + u + ' copied'); DONE[u] = true; d.classList.add('ok'); d.querySelector('span').textContent = '✅'; var k = $('#shTk'); if (k) k.textContent = B.batch.filter(function (x) { return DONE[x]; }).length; }; });
     if ($('#shAll')) $('#shAll').onclick = function () { copy(B.batch.map(function (u) { return '@' + u; }).join(' '), 'All ' + B.batch.length + ' names copied'); };
     if ($('#shNote')) $('#shNote').onclick = function () { copy(noteFor(B.post), 'Note copied — paste it in the message box'); };
@@ -168,5 +205,5 @@
     catch (e) { if (btn) { btn.disabled = false; btn.textContent = '📤 Get my next 20'; } X.toast(e.message); }
   }
 
-  window.HQShare = { init: function (x) { X = x; }, view: view };
+  window.HQShare = { init: function (x) { X = x; }, view: view, history: function (u) { return history(u); }, histLine: function (h) { return histLine(h); }, lookupHtml: function (r) { return lookupHtml(r); }, bindLookup: bindLookup };
 })();

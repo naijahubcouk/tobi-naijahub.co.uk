@@ -611,7 +611,7 @@ exports.handler = handler(async (ctx) => {
       if (body.action === 'dm-remove') { const r = await dm.removeMany(body.us); await core.audit(who.email, 'hq_dm_remove', { n: r.removed }); return Object.assign(r, await dm.overview()); }
       if (body.action === 'dm-add') return Object.assign(await dm.add(body.usernames, body.source), await dm.overview());
       if (body.action === 'dm-shots') { await core.rateLimit('hq-igu', who.email, 60, 3600000, 'That’s a lot of screenshots — try again in an hour.'); return { usernames: await require('../igusers').fromImages(body.images) }; }
-      if (body.action === 'dm-act') { const r = await dm.act(body.u, String(body.what || ''), { page: body.page, pageName: body.pageName, ver: body.ver, notes: body.notes }); return { rec: r }; }
+      if (body.action === 'dm-act') { const r = await dm.act(body.u, String(body.what || ''), { page: body.page, pageName: body.pageName, ver: body.ver, notes: body.notes, text: body.text }); return { rec: r }; }
       if (body.action === 'dm-pages') { await dm.savePages(body.pages); await core.audit(who.email, 'hq_dm_pages', {}); }
       if (body.action === 'dm-tpl') { await dm.saveTpl(body.tpl || {}); await core.audit(who.email, 'hq_dm_tpl', {}); }
       if (body.action === 'dm-ideas') { await core.rateLimit('hq-dmai', who.email, 60, 3600000, 'Try again in a little while.'); return await dm.ideas(body.city, body.interest); }
@@ -789,6 +789,13 @@ exports.handler = handler(async (ctx) => {
       if (body.action === 'iga-rules') { await ig.saveRules(body.rules || {}); await core.audit(who.email, 'hq_iga_rules', {}); }
       if (body.action === 'iga-ice') { await ig.saveRules(Object.assign(await ig.rules(), { ice: body.ice || [] })); return Object.assign(await ig.overview(), { iceResult: await ig.applyIce() }); }
       return await ig.overview();
+    }
+    case 'ml-get': case 'ml-cfg': {
+      // 📒 message history for one username (Share to followers + DM Outreach)
+      if (!has(['igu', 'dm'])) throw new HttpError(403, 'forbidden', 'Only Auntie Tobi can use this.');
+      const ml = require('../msglog');
+      if (body.action === 'ml-cfg') return body.rest != null ? ml.setRest(body.rest) : ml.cfg();
+      return ml.get(String(body.u || ''));
     }
     case 'sh-view': case 'sh-list': case 'sh-text': case 'sh-img': case 'sh-typed': case 'sh-import': case 'sh-comm': case 'sh-person': case 'sh-next': case 'sh-sent': case 'sh-back': {
       // 📤 Share to followers — HQ rotates who gets each post; she sends them herself in Instagram (nothing is sent from here)
