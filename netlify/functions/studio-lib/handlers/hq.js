@@ -927,6 +927,16 @@ exports.handler = handler(async (ctx) => {
       if (body.action === 'chat-cap') { if (!who.isAdmin) throw new HttpError(403, 'forbidden', 'Only Auntie Tobi can change the limit.'); await ac.setCap(body.capUsd); }
       return Object.assign(await ac.state(who.email), { isAdmin: who.isAdmin });
     }
+    case 'lf-get': case 'lf-save': case 'lf-item': case 'lf-reflect': case 'lf-today': {
+      // 🔒 My 2027 plan — private to her own admin login; the team never gets it, whatever sections they have
+      if (!who.isAdmin) throw new HttpError(403, 'forbidden', 'This page is private.');
+      const lf = require('../life');
+      if (body.action === 'lf-save') return lf.save(who, body.plan || {});
+      if (body.action === 'lf-item') return lf.setItem(who, String(body.aid || ''), String(body.tid || ''), body.f || {});
+      if (body.action === 'lf-reflect') return lf.reflect(who, String(body.month || ''), body.f || {});
+      if (body.action === 'lf-today') return lf.today(who);
+      return lf.load(who);
+    }
     case 'gl-view': case 'gl-targets': case 'gl-num': case 'lt-list': case 'lt-add': case 'lt-set': case 'lt-reviewed': {
       // 🎯 2027 goals + 💡 Ideas for later (admin only)
       if (!has(['ideas'])) throw new HttpError(403, 'forbidden', 'Only Auntie Tobi can use this.');
