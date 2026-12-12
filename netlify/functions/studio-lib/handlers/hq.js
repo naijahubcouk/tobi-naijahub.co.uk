@@ -794,7 +794,7 @@ exports.handler = handler(async (ctx) => {
       // 📒 message history for one username (Share to followers + DM Outreach)
       if (!has(['igu', 'dm'])) throw new HttpError(403, 'forbidden', 'Only Auntie Tobi can use this.');
       const ml = require('../msglog');
-      if (body.action === 'ml-cfg') return body.rest != null ? ml.setRest(body.rest) : ml.cfg();
+      if (body.action === 'ml-cfg') { if (body.rest != null) await ml.setRest(body.rest); if (typeof body.prefer === 'boolean') await require('../activity').setPrefer(body.prefer); return ml.cfg(); }
       return ml.get(String(body.u || ''));
     }
     case 'sh-view': case 'sh-list': case 'sh-text': case 'sh-img': case 'sh-typed': case 'sh-import': case 'sh-comm': case 'sh-person': case 'sh-next': case 'sh-sent': case 'sh-back': {

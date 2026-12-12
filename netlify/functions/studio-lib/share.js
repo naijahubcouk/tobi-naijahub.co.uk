@@ -34,15 +34,20 @@ async function add(list, src) {
 async function addText(text) { return add(igu.fromText(text).concat((String(text || '').match(/@([A-Za-z0-9._]{2,30})/g) || []).map(x => x.slice(1))), 'pasted'); }
 async function addImages(images) { return add(await igu.fromImages(images), 'screenshot'); }
 async function addTyped(text) { return add(String(text || '').split(/[\s,;]+/), 'typed'); }
-async function addImport(names) { return add(Array.isArray(names) ? names.slice(0, 20000) : [], 'instagram file'); }   // 📥 from Instagram's own 'Download your information'
+async function addImport(names) {   // 📥 from Instagram's own 'Download your information' — names, or { u, t } with the date they followed
+  const L = (Array.isArray(names) ? names : []).slice(0, 20000), us = L.map(x => (x && typeof x === 'object' ? x.u : x));
+  await require('./activity').note(L.filter(x => x && typeof x === 'object' && x.t).map(x => ({ u: x.u, k: 'f', t: x.t }))).catch(() => {});
+  return add(us, 'instagram file');
+}   // 📥 from Instagram's own 'Download your information'
 // everyone who commented on your last few posts (via your Instagram connection)
 async function addCommenters(n) {
-  const t = await igu.token(), names = [];
+  const t = await igu.token(), names = [], seen = [];
   const j = await igu.api(`/me/media?fields=id&limit=${Math.max(1, Math.min(25, Number(n) || 12))}`, t);
   for (const m of j.data || []) {
-    let c = `/${m.id}/comments?fields=username,replies{username}&limit=50`, k = 0;
-    while (c && k < 4) { const r = await igu.api(c, t).catch(() => ({})); k++; (r.data || []).forEach(x => { names.push(x.username); ((x.replies && x.replies.data) || []).forEach(y => names.push(y.username)); }); c = r.paging && r.paging.next ? r.paging.next : ''; }
+    let c = `/${m.id}/comments?fields=username,timestamp,replies{username,timestamp}&limit=50`, k = 0;
+    while (c && k < 4) { const r = await igu.api(c, t).catch(() => ({})); k++; (r.data || []).forEach(x => { names.push(x.username); seen.push({ u: x.username, k: 'c', t: x.timestamp }); ((x.replies && x.replies.data) || []).forEach(y => { names.push(y.username); seen.push({ u: y.username, k: 'c', t: y.timestamp }); }); }); c = r.paging && r.paging.next ? r.paging.next : ''; }
   }
+  await require('./activity').note(seen).catch(() => {});   // 🟢 when each person last commented
   return add(names, 'commented');
 }
 async function setPerson(u, f) {
@@ -53,8 +58,8 @@ async function setPerson(u, f) {
   return list();
 }
 async function list() {
-  const p = await people(), ml = require('./msglog'), MX = await ml.load(), now = Date.now();
-  return Object.assign(summary(p), { rest: (MX.rest == null ? 7 : MX.rest), people: Object.keys(p.users).sort().map(u => ({ u, src: p.users[u].src, skip: !!p.users[u].skip || ml.info(MX, u, now).dnc, got: (p.got || {})[u] === p.round, hist: ml.info(MX, u, now) })) });
+  const p = await people(), ml = require('./msglog'), MX = await ml.load(), now = Date.now(), ac = require('./activity'), AY = await ac.load();
+  return Object.assign(summary(p), { rest: (MX.rest == null ? 7 : MX.rest), people: Object.keys(p.users).sort().map(u => ({ u, src: p.users[u].src, skip: !!p.users[u].skip || ml.info(MX, u, now).dnc, got: (p.got || {})[u] === p.round, hist: ml.info(MX, u, now), act: ac.level(AY, u, now) })), prefer: AY.prefer !== false });
 }
 
 // the next 20 for a post: not skipped, not had a share this round, never had THIS post. Round ends → a new one starts.
@@ -63,16 +68,17 @@ async function next(url) {
   const posts = (await getJson(POSTS).catch(() => null)) || { items: [] };
   let post = posts.items.find(x => x.code === code);
   const open = post && post.batches.find(b => !b.sent);
-  if (open) return Object.assign(await view(), { post: { id: post.id, url: post.url }, batch: open.users, again: true, hist: await require('./msglog').summary(open.users) });
+  if (open) return Object.assign(await view(), { post: { id: post.id, url: post.url }, batch: open.users, again: true, hist: await require('./msglog').summary(open.users), act: await require('./activity').levels(open.users) });
   const had = new Set(post ? [].concat(...post.batches.map(b => b.users)) : []);
   const ml = require('./msglog'), MX = await ml.load(), now = Date.now();   // 📒 rest gap + don't-contact, shared with DM Outreach
+  const ac = require('./activity'), AY = await ac.load(), rank = u => (AY.prefer !== false ? ac.level(AY, u, now).rank : 0);   // 🟢 most active first
   let picked = [], newRound = false, resting = 0;
   await cas(PEOPLE, p => {
     p = p || { users: {}, round: 1, got: {} }; p.got = p.got || {}; p.round = p.round || 1;
     const all = Object.keys(p.users).filter(u => !p.users[u].skip), live = all.filter(u => !ml.blocked(MX, u, now));
     resting = all.length - live.length;
     if (!live.length) return undefined;
-    const pick = () => live.filter(u => p.got[u] !== p.round && !had.has(u)).sort((a, b) => String(p.users[a].at).localeCompare(String(p.users[b].at)) || (a < b ? -1 : 1)).slice(0, BATCH);
+    const pick = () => live.filter(u => p.got[u] !== p.round && !had.has(u)).sort((a, b) => rank(a) - rank(b) || String(p.users[a].at).localeCompare(String(p.users[b].at)) || (a < b ? -1 : 1)).slice(0, BATCH);
     picked = pick();
     picked.forEach(u => { p.got[u] = p.round; });   // held for this post until she marks it sent (or gives them back)
     if (picked.length < BATCH && live.every(u => p.got[u] === p.round || had.has(u))) {   // everyone's had one → start the next round
@@ -92,7 +98,7 @@ async function next(url) {
     return x;
   });
   post = ((await getJson(POSTS)).items || []).find(i => i.code === code);
-  return Object.assign(await view(), { post: { id: post.id, url: post.url }, batch: picked, newRound, resting, hist: await ml.summary(picked) });
+  return Object.assign(await view(), { post: { id: post.id, url: post.url }, batch: picked, newRound, resting, hist: await ml.summary(picked), act: await ac.levels(picked) });
 }
 async function sent(id) {
   let rec = [];

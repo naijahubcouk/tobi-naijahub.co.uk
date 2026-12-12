@@ -65,13 +65,14 @@ async function get(u) {
   u = clean(u); if (!/^[a-z0-9._]{2,30}$/.test(u)) throw new HttpError(400, 'invalid', 'Type an Instagram username.');
   const x = await load(), [dm, sp] = await Promise.all([getJson('dm/people').catch(() => null), getJson('hq/share/people').catch(() => null)]);
   const d = dm && dm.items && dm.items[u], s = sp && sp.users && sp.users[u];
-  return Object.assign({ u, rest: x.rest == null ? 7 : x.rest, timeline: (x.users && x.users[u]) || [], onShare: !!s, onDm: !!d, dmStage: d ? d.stage : '', dmNotes: d ? d.notes || '' : '' }, info(x, u));
+  const act = require('./activity').level(await require('./activity').load(), u);
+  return Object.assign({ u, act, rest: x.rest == null ? 7 : x.rest, timeline: (x.users && x.users[u]) || [], onShare: !!s, onDm: !!d, dmStage: d ? d.stage : '', dmNotes: d ? d.notes || '' : '' }, info(x, u));
 }
 async function setRest(n) {
   n = Math.round(Number(n)); if (!(n >= 0 && n <= 90)) throw new HttpError(400, 'invalid', 'Pick 0–90 days.');
   await backfill(); await cas(KEY, x => Object.assign(x, { rest: n }));
   return { rest: n };
 }
-async function cfg() { const x = await load(); return { rest: x.rest == null ? 7 : x.rest }; }
+async function cfg() { const x = await load(); return { rest: x.rest == null ? 7 : x.rest, prefer: (await require('./activity').cfg()).prefer }; }
 
 module.exports = { load, record, setDnc, summary, blocked, info, get, setRest, cfg, clean };

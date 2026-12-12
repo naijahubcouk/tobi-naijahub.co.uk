@@ -89,7 +89,8 @@ async function today() {
   const ml = require('./msglog'), MX = await ml.load(), now = Date.now(), ok = u => !ml.blocked(MX, u, now);   // 📒 rest gap + don't-contact, shared with Share to followers
   const d = day(), live = P.filter(p => p.on);
   const resting = Object.keys(items).filter(u => items[u].stage === 'new' && !ok(u)).length;
-  const fresh = Object.keys(items).filter(u => items[u].stage === 'new' && ok(u)).sort((a, b) => String(items[a].addedAt).localeCompare(String(items[b].addedAt)));
+  const ac = require('./activity'), AY = await ac.load(), rank = u => (AY.prefer !== false ? ac.level(AY, u, now).rank : 0);   // 🟢 most active first
+  const fresh = Object.keys(items).filter(u => items[u].stage === 'new' && ok(u)).sort((a, b) => rank(a) - rank(b) || String(items[a].addedAt).localeCompare(String(items[b].addedAt)));
   const out = {}; let k = 0;
   for (const p of live) out[p.id] = { page: p, sent: sent[p.id] || 0, room: Math.max(0, (sh ? Math.max(p.perDay, sh.perPage) : p.perDay) - (sent[p.id] || 0)), todo: [], followups: [] };
   // share new people across pages, in turn, each up to its room
@@ -113,8 +114,8 @@ async function today() {
   };
   for (const id of Object.keys(out)) {
     const o = out[id];
-    o.todo = o.todo.map(u => ({ u, msg: verFor(o.page, u), source: items[u].source || '', hist: ml.info(MX, u, now) }));
-    o.followups = o.followups.map(u => ({ u, msg: { id: 'fu', text: T.followup.replace(/\{name\}/g, u) }, sentAt: items[u].sentAt, hist: ml.info(MX, u, now) }));
+    o.todo = o.todo.map(u => ({ u, msg: verFor(o.page, u), source: items[u].source || '', hist: ml.info(MX, u, now), act: ac.level(AY, u, now) }));
+    o.followups = o.followups.map(u => ({ u, msg: { id: 'fu', text: T.followup.replace(/\{name\}/g, u) }, sentAt: items[u].sentAt, hist: ml.info(MX, u, now), act: ac.level(AY, u, now) }));
   }
   return { pages: Object.values(out), waiting: fresh.length - k, resting, rest: (MX.rest == null ? 7 : MX.rest), share: sh };
 }
@@ -151,6 +152,7 @@ async function act(u, what, opts) {
   const ml = require('./msglog');
   if (what === 'sent' || what === 'fusent') await ml.record([{ u, via: what === 'sent' ? 'dm' : 'fu', from: opts.pageName || 'a marketing page', what: String(opts.text || (what === 'fusent' ? 'Follow-up' : 'DM')).replace(/\{name\}/g, u) }]).catch(() => {});
   if (what === 'dnc') await ml.setDnc(u, true).catch(() => {});
+  if (what === 'replied' || what === 'followed') await require('./activity').note([{ u, k: 'r', t: now }]).catch(() => {});   // 🟢
   if (what === 'reset') await ml.setDnc(u, false).catch(() => {});
   if (what === 'sent' || what === 'fusent') await cas('dm/day', cur => { cur = cur && cur.day === day() ? cur : { day: day(), sent: {} }; if (what === 'sent') cur.sent[opts.page] = (cur.sent[opts.page] || 0) + 1; return cur; });
   return rec;
