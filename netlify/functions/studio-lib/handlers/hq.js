@@ -810,7 +810,7 @@ exports.handler = handler(async (ctx) => {
       if (body.action === 'ml-cfg') { if (body.rest != null) await ml.setRest(body.rest); if (typeof body.prefer === 'boolean') await require('../activity').setPrefer(body.prefer); return ml.cfg(); }
       return ml.get(String(body.u || ''));
     }
-    case 'sh-view': case 'sh-list': case 'sh-text': case 'sh-img': case 'sh-typed': case 'sh-import': case 'sh-notes': case 'sh-notes-save': case 'sh-remix': case 'sh-comm': case 'sh-person': case 'sh-next': case 'sh-sent': case 'sh-back': case 'sh-one': case 'sh-unone': case 'sh-finish': {
+    case 'sh-view': case 'sh-list': case 'sh-text': case 'sh-img': case 'sh-typed': case 'sh-import': case 'sh-notes': case 'sh-notes-save': case 'sh-remix': case 'sh-comm': case 'sh-person': case 'sh-out': case 'sh-next': case 'sh-sent': case 'sh-back': case 'sh-one': case 'sh-unone': case 'sh-finish': {
       // 📤 Share to followers — HQ rotates who gets each post; she sends them herself in Instagram (nothing is sent from here)
       if (!has(['igu', 'dm'])) throw new HttpError(403, 'forbidden', 'Only Auntie Tobi can use this.');
       const sh = require('../share'), a = body.action;
@@ -824,6 +824,7 @@ exports.handler = handler(async (ctx) => {
       if (a === 'sh-img') { await core.rateLimit('hq-igu', who.email, 60, 3600000, 'That’s a lot of screenshots — try again in an hour.'); return sh.addImages(body.images); }
       if (a === 'sh-comm') { await core.rateLimit('hq-igu-post', who.email, 60, 3600000, 'Try again in a little while.'); return sh.addCommenters(body.n); }
       if (a === 'sh-person') return sh.setPerson(body.u, body.f || {});
+      if (a === 'sh-out') return sh.setOut(body.users, body.on !== false);
       if (a === 'sh-next') return sh.next(String(body.url || ''));
       if (a === 'sh-sent') return sh.sent(String(body.id || ''));
       if (a === 'sh-one') return sh.sentOne(String(body.id || ''), body.u, body.text);

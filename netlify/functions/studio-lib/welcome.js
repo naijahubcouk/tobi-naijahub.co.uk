@@ -83,7 +83,7 @@ async function view() {
   const ac = require('./activity'), AY = await ac.load();
   const due = { 1: [], 2: [], 3: [] }; let resting = 0;
   Object.entries(d.users || {}).forEach(([u, r]) => {
-    if (r.stopped || r.replied || (MX.dnc && MX.dnc[u])) return;
+    if (r.stopped || r.replied || r.out || (MX.dnc && MX.dnc[u])) return;
     const step = !r.s1 ? 1 : !r.s2 && now - Date.parse(r.s1) >= gaps.s2 * DAY ? 2 : !r.s3 && r.s2 && now - Date.parse(r.s1) >= gaps.s3 * DAY ? 3 : 0;
     if (!step) return;
     if (ml.blocked(MX, u, now)) { resting++; return; }
@@ -113,7 +113,8 @@ async function unsend(u, step) {
 }
 async function mark(u, what, city) {
   u = clean(u);
-  await cas(KEY, d => { const r = d && d.users && d.users[u]; if (!r) return d; if (what === 'replied') { r.replied = core.nowIso(); if (city) r.city = cleanText(city, 40); } else if (what === 'stop') r.stopped = core.nowIso(); else if (what === 'restart') { delete r.stopped; delete r.replied; } else if (what === 'city') r.city = cleanText(city, 40); return d; });
+  await cas(KEY, d => { const r = d && d.users && d.users[u]; if (!r) return d; if (what === 'replied') { r.replied = core.nowIso(); if (city) r.city = cleanText(city, 40); } else if (what === 'stop') r.stopped = core.nowIso(); else if (what === 'out') r.out = core.nowIso(); else if (what === 'restart') { delete r.stopped; delete r.replied; } else if (what === 'city') r.city = cleanText(city, 40); return d; });
+  if (what === 'out') return Object.assign(await require('./share').setOut([u], true).then(() => view()), {});   // 🙅🏾 not my audience — everywhere
   if (what === 'replied') await require('./activity').note([{ u, k: 'r', t: core.nowIso() }]).catch(() => {});
   return view();
 }
