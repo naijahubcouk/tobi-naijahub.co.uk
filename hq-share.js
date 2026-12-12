@@ -13,7 +13,28 @@
   function $$(s, r) { return [].slice.call((r || document).querySelectorAll(s)); }
   function esc(s) { return X.esc(s == null ? '' : String(s)); }
   function copy(t, msg) { (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(function () { X.toast('📋 ' + (msg || 'Copied')); }, function () { window.prompt('Copy this:', t); }); }
-  var NOTE = 'Thought you’d find this useful 💚';
+  // 💬 friendly notes to send with the post — 🔄 swaps, ✏️ edits (kept for that post), ⭐ saves one as her own
+  var NOTES = [
+    'Hi! 👋🏾 Thought you’d find this useful 💚',
+    'Saw this and thought of you — have a look 👀',
+    'This one’s for you 💚 Let me know what you think!',
+    'Quick one — I think you’ll like this 😊',
+    'Abeg check this out when you have a minute 🙏🏾',
+    'Sharing this with my Naija family in the UK 🇳🇬💚',
+    'You might find this helpful — save it for later 📌',
+    'Hello! Thought this might come in handy 💡',
+    'Don’t miss this one 👀 Tell me what you think!',
+    'For you, my person 💚 Hope it helps!',
+    'Just posted this — would love to hear your thoughts 😊',
+    'This might help you or someone you know — feel free to share 🤝🏾',
+  ];
+  var LSN = 'hq-share-notes', LSP = 'hq-share-postnote', NI = 0, EDN = false;
+  function ls(k, d) { try { return JSON.parse(localStorage.getItem(k) || 'null') || d; } catch (e) { return d; } }
+  function lsSet(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+  function allNotes() { return ls(LSN, []).concat(NOTES); }
+  function codeOf(u) { var m = String(u || '').match(/\/(p|reel|reels|tv)\/([A-Za-z0-9_-]+)/); return m ? m[2] : ''; }
+  function noteFor(post) { var own = ls(LSP, {})[codeOf(post.url)]; if (own) return own; var l = allNotes(); return l[NI % l.length] + '\n\n' + post.url; }
+  function setPostNote(post, t) { var o = ls(LSP, {}); o[codeOf(post.url)] = t; var ks = Object.keys(o); if (ks.length > 60) delete o[ks[0]]; lsSet(LSP, o); }
 
   async function view() {
     $('#ttl').textContent = '📤 Share to followers';
@@ -38,9 +59,12 @@
     var n = B.batch.filter(function (u) { return DONE[u]; }).length;
     return '<div style="margin-top:12px;border-top:1px solid #F0EDE6;padding-top:10px">' + (B.newRound ? '<div style="font-size:13px;color:#057A44;font-weight:700;margin-bottom:6px">🎉 Everyone had a share — round ' + V.round + ' has started.</div>' : '') +
       '<b>2. Send it to these ' + B.batch.length + '</b> <span class="muted" style="font-size:12.5px">· <span id="shTk">' + n + '</span> ticked</span>' +
-      '<div class="muted" style="font-size:12.5px;margin-top:2px">In Instagram: open <a href="' + esc(B.post.url) + '" target="_blank" rel="noopener">the post ↗</a> → tap ✈️ → search each name and select them → add your note → Send. Tap a name here to copy it and tick it off. If Instagram won’t let you pick ' + B.batch.length + ' at once, send in two goes.</div>' +
+      '<div class="muted" style="font-size:12.5px;margin-top:2px">In Instagram: open <a href="' + esc(B.post.url) + '" target="_blank" rel="noopener">the post ↗</a> → tap ✈️ → search each name and select them → paste your note (below) → Send. Tap a name here to copy it and tick it off. If Instagram won’t let you pick ' + B.batch.length + ' at once, send in two goes.</div>' +
       '<div class="shg">' + B.batch.map(function (u) { return '<div class="shn' + (DONE[u] ? ' ok' : '') + '" data-shu="' + esc(u) + '"><span>' + (DONE[u] ? '✅' : '📋') + '</span><b>@' + esc(u) + '</b></div>'; }).join('') + '</div>' +
-      '<div class="row" style="gap:6px;flex-wrap:wrap"><button class="btn ghost" id="shAll">📋 Copy all names</button><button class="btn ghost" id="shNote">💬 Copy a note: “' + esc(NOTE) + '”</button></div>' +
+      '<div style="margin-top:6px"><button class="btn ghost" id="shAll">📋 Copy all names</button></div>' +
+      '<div style="margin-top:10px;border:1px solid #EEE9DD;border-radius:12px;padding:10px 12px;background:#FAF8F3"><b style="font-size:13.5px">💬 Your note (with the link)</b>' +
+        (EDN ? '<textarea id="shNt" rows="4" maxlength="600" style="margin-top:6px">' + esc(noteFor(B.post)) + '</textarea><div class="row" style="gap:6px;margin-top:6px;flex-wrap:wrap"><button class="btn primary" id="shNs">💾 Use this</button><button class="btn ghost" id="shNfav">⭐ Save as one of my notes</button><button class="btn ghost" id="shNx">Cancel</button></div>'
+          : '<div style="white-space:pre-wrap;font-size:14px;margin-top:6px;word-break:break-word">' + esc(noteFor(B.post)) + '</div><div class="row" style="gap:6px;margin-top:8px;flex-wrap:wrap"><button class="btn primary" id="shNote">📋 Copy note</button><button class="btn ghost" id="shNsw">🔄 Another one</button><button class="btn ghost" id="shNe">✏️ Edit</button></div>') + '</div>' +
       '<div class="row" style="gap:8px;margin-top:10px;flex-wrap:wrap"><button class="btn primary" id="shSent">✅ Sent to these ' + B.batch.length + '</button><button class="btn ghost" id="shBack">↩️ Didn’t send — give them back</button></div></div>';
   }
   function addHtml() {
@@ -64,7 +88,15 @@
     $$('[data-shtab]').forEach(function (b) { b.onclick = function () { TAB = b.dataset.shtab; draw(); }; });
     $$('[data-shu]').forEach(function (d) { d.onclick = function () { var u = d.dataset.shu; copy(u, '@' + u + ' copied'); DONE[u] = true; d.classList.add('ok'); d.querySelector('span').textContent = '✅'; var k = $('#shTk'); if (k) k.textContent = B.batch.filter(function (x) { return DONE[x]; }).length; }; });
     if ($('#shAll')) $('#shAll').onclick = function () { copy(B.batch.map(function (u) { return '@' + u; }).join(' '), 'All ' + B.batch.length + ' names copied'); };
-    if ($('#shNote')) $('#shNote').onclick = function () { copy(NOTE, 'Note copied'); };
+    if ($('#shNote')) $('#shNote').onclick = function () { copy(noteFor(B.post), 'Note copied — paste it in the message box'); };
+    if ($('#shNsw')) $('#shNsw').onclick = function () { var o = ls(LSP, {}); delete o[codeOf(B.post.url)]; lsSet(LSP, o); NI++; draw(); };
+    if ($('#shNe')) $('#shNe').onclick = function () { EDN = true; draw(); var t = $('#shNt'); if (t) t.focus(); };
+    if ($('#shNx')) $('#shNx').onclick = function () { EDN = false; draw(); };
+    if ($('#shNs')) $('#shNs').onclick = function () { var t = $('#shNt').value.trim(); if (!t) return X.toast('Write a note first.'); setPostNote(B.post, t); EDN = false; draw(); X.toast('💾 Note kept for this post'); };
+    if ($('#shNfav')) $('#shNfav').onclick = function () {
+      var t = $('#shNt').value.trim().replace(B.post.url, '').trim(); if (!t) return X.toast('Write a note first.');
+      var l = ls(LSN, []).filter(function (x) { return x !== t; }); l.unshift(t); lsSet(LSN, l.slice(0, 20)); NI = 0; setPostNote(B.post, $('#shNt').value.trim()); EDN = false; draw(); X.toast('⭐ Saved — it’ll come up first next time');
+    };
     if ($('#shSent')) $('#shSent').onclick = async function () { this.disabled = true; try { V = await X.api('sh-sent', { id: B.post.id }); B = null; DONE = {}; draw(); X.toast('✅ Marked sent — the next post gets the next 20'); } catch (e) { this.disabled = false; X.toast(e.message); } };
     if ($('#shBack')) $('#shBack').onclick = async function () { this.disabled = true; try { V = await X.api('sh-back', { id: B.post.id }); B = null; DONE = {}; draw(); X.toast('↩️ Given back to the round'); } catch (e) { this.disabled = false; X.toast(e.message); } };
     if ($('#shF')) $('#shF').onchange = async function () { var fs = [].slice.call(this.files || []); for (var i = 0; i < fs.length && SHOTS.length < 8; i++) { try { SHOTS.push(await X.shrink(fs[i], 1100)); } catch (e) { X.toast(e.message); } } $('#shFn').textContent = SHOTS.length + ' screenshot(s) ready'; };
@@ -85,7 +117,7 @@
   async function go(url, btn) {
     if (!/instagram\.com\/.+\/?(p|reel|reels|tv)\//i.test(url) && !/instagram\.com\/(p|reel|reels|tv)\//i.test(url)) return X.toast('Paste the link to one of your Instagram posts or Reels.');
     if (btn) { btn.disabled = true; btn.textContent = '⏳ Picking 20…'; }
-    try { var r = await X.api('sh-next', { url: url }); V = r; B = r; DONE = {}; draw(); $('#shU').value = r.post.url; }
+    try { var r = await X.api('sh-next', { url: url }); V = r; B = r; DONE = {}; EDN = false; NI = Math.floor(Math.random() * allNotes().length); draw(); $('#shU').value = r.post.url; }
     catch (e) { if (btn) { btn.disabled = false; btn.textContent = '📤 Get my next 20'; } X.toast(e.message); }
   }
 
