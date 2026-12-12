@@ -8,7 +8,7 @@
  */
 (function () {
   'use strict';
-  var X = null, V = null, B = null, TAB = 'shots', SHOTS = [], PL = null, Q = '', DONE = {};
+  var X = null, V = null, B = null, TAB = 'file', SHOTS = [], PL = null, Q = '', DONE = {};
   function $(s, r) { return (r || document).querySelector(s); }
   function $$(s, r) { return [].slice.call((r || document).querySelectorAll(s)); }
   function esc(s) { return X.esc(s == null ? '' : String(s)); }
@@ -51,7 +51,7 @@
       '<div class="card" style="padding:12px 14px;margin-top:10px"><b>1. Paste your post link</b><div class="row" style="gap:8px;margin-top:8px;flex-wrap:wrap"><input id="shU" placeholder="https://www.instagram.com/p/…" inputmode="url" style="flex:1;min-width:220px"><button class="btn primary" id="shGo">📤 Get my next 20</button></div>' +
         (B ? batchHtml() : '') + '</div>' +
       (V.posts.length ? '<div class="h2">Recent posts</div><div class="card" style="padding:4px 14px">' + V.posts.map(function (p) { return '<div class="row" style="justify-content:space-between;gap:8px;padding:8px 0;border-top:1px solid #F3F1EC;flex-wrap:wrap"><a href="' + esc(p.url) + '" target="_blank" rel="noopener" style="font-size:13.5px">' + esc(p.url.replace('https://www.instagram.com', '')) + '</a><span class="muted" style="font-size:12.5px">' + p.sent + ' sent' + (p.open.length ? ' · <a href="#" data-shres="' + esc(p.url) + '">20 waiting — open</a>' : '') + ' · <a href="#" data-shmore="' + esc(p.url) + '">＋ 20 more</a></span></div>'; }).join('') + '</div>' : '') +
-      '<div class="h2">Add followers</div><div class="card" style="padding:12px 14px"><div class="chipbar">' + [['shots', '📸 Screenshots'], ['paste', '📋 Paste'], ['type', '⌨️ Type names'], ['comm', '💬 My commenters']].map(function (t) { return '<button class="chip" data-shtab="' + t[0] + '" aria-pressed="' + (TAB === t[0]) + '">' + t[1] + '</button>'; }).join('') + '</div><div id="shAdd" style="margin-top:10px">' + addHtml() + '</div></div>' +
+      '<div class="h2">Add followers</div><div class="card" style="padding:12px 14px"><div class="chipbar">' + [['file', '📥 Instagram file'], ['shots', '📸 Screenshots'], ['paste', '📋 Paste'], ['type', '⌨️ Type names'], ['comm', '💬 My commenters']].map(function (t) { return '<button class="chip" data-shtab="' + t[0] + '" aria-pressed="' + (TAB === t[0]) + '">' + t[1] + '</button>'; }).join('') + '</div><div id="shAdd" style="margin-top:10px">' + addHtml() + '</div></div>' +
       '<div class="h2">Your list <span class="muted" style="font-size:13px;font-weight:500">· ' + (V.total + V.skipped) + ' people</span></div><div class="card" style="padding:10px 14px"><button class="btn ghost" id="shPl">' + (PL ? '🔄 Refresh the list' : '👀 Show everyone') + '</button>' + (PL ? peopleHtml() : '') + '</div></div>';
     bind();
   }
@@ -68,6 +68,12 @@
       '<div class="row" style="gap:8px;margin-top:10px;flex-wrap:wrap"><button class="btn primary" id="shSent">✅ Sent to these ' + B.batch.length + '</button><button class="btn ghost" id="shBack">↩️ Didn’t send — give them back</button></div></div>';
   }
   function addHtml() {
+    if (TAB === 'file') return '<div style="font-size:13px;line-height:1.55"><b>Your whole followers list, straight from Instagram</b><ol style="margin:6px 0 0;padding-left:20px">' +
+      '<li>Instagram app → <b>Settings</b> → <b>Accounts Centre</b> → <b>Your information and permissions</b> → <b>Download your information</b></li>' +
+      '<li>Choose <b>Some of your information</b> → tick <b>Followers and following</b> → <b>Download to device</b></li>' +
+      '<li>Date range: <b>All time</b> · Format: <b>JSON</b> → <b>Create files</b></li><li>Instagram emails you when it’s ready — download the zip, then upload it here.</li></ol>' +
+      '<div class="muted" style="font-size:12.5px;margin-top:4px">Do it again each month — new followers are added, everyone already here is kept, and 🚫 Don’t-send people stay skipped. Commenters on your posts are also added by themselves every night.</div></div>' +
+      '<input type="file" id="shZ" accept=".zip,.json,.html,application/zip,application/json,text/html" style="margin-top:10px"><div class="muted" id="shZn" style="font-size:12.5px;margin-top:4px"></div>';
     if (TAB === 'shots') return '<div class="muted" style="font-size:12.5px">On Instagram: your profile → Followers → screenshot the list as you scroll (up to 8 at a time). We read the usernames.</div><input type="file" id="shF" accept="image/*" multiple style="margin-top:8px"><div class="muted" id="shFn" style="font-size:12.5px;margin-top:4px">' + (SHOTS.length ? SHOTS.length + ' screenshot(s) ready' : '') + '</div><button class="btn primary" id="shAddGo" style="margin-top:8px">➕ Add these followers</button>';
     if (TAB === 'paste') return '<div class="muted" style="font-size:12.5px">Paste text that has usernames in it — a copied followers list, comments, or @mentions.</div><textarea id="shT" rows="5" style="margin-top:6px"></textarea><button class="btn primary" id="shAddGo" style="margin-top:8px">➕ Add these followers</button>';
     if (TAB === 'type') return '<div class="muted" style="font-size:12.5px">Usernames separated by commas or spaces.</div><textarea id="shT" rows="3" placeholder="@name1, @name2" style="margin-top:6px"></textarea><button class="btn primary" id="shAddGo" style="margin-top:8px">➕ Add</button>';
@@ -99,6 +105,7 @@
     };
     if ($('#shSent')) $('#shSent').onclick = async function () { this.disabled = true; try { V = await X.api('sh-sent', { id: B.post.id }); B = null; DONE = {}; draw(); X.toast('✅ Marked sent — the next post gets the next 20'); } catch (e) { this.disabled = false; X.toast(e.message); } };
     if ($('#shBack')) $('#shBack').onclick = async function () { this.disabled = true; try { V = await X.api('sh-back', { id: B.post.id }); B = null; DONE = {}; draw(); X.toast('↩️ Given back to the round'); } catch (e) { this.disabled = false; X.toast(e.message); } };
+    if ($('#shZ')) $('#shZ').onchange = function () { var f = this.files && this.files[0]; this.value = ''; if (f) importFile(f); };
     if ($('#shF')) $('#shF').onchange = async function () { var fs = [].slice.call(this.files || []); for (var i = 0; i < fs.length && SHOTS.length < 8; i++) { try { SHOTS.push(await X.shrink(fs[i], 1100)); } catch (e) { X.toast(e.message); } } $('#shFn').textContent = SHOTS.length + ' screenshot(s) ready'; };
     if ($('#shAddGo')) $('#shAddGo').onclick = async function () {
       var b = this, a, body;
@@ -113,6 +120,46 @@
     if ($('#shQ')) $('#shQ').oninput = function () { Q = this.value; var pos = this.selectionStart; draw(); var q = $('#shQ'); q.focus(); q.setSelectionRange(pos, pos); };
     $$('[data-shskip]').forEach(function (b) { b.onclick = async function () { try { PL = await X.api('sh-person', { u: b.dataset.shskip, f: { skip: !!b.dataset.on } }); V = await X.api('sh-view', {}); draw(); } catch (e) { X.toast(e.message); } }; });
     $$('[data-shrm]').forEach(function (b) { b.onclick = async function () { if (!window.confirm('Take @' + b.dataset.shrm + ' off your list?')) return; try { PL = await X.api('sh-person', { u: b.dataset.shrm, f: { remove: true } }); V = await X.api('sh-view', {}); draw(); } catch (e) { X.toast(e.message); } }; });
+  }
+  // 📥 Instagram's own data download: pull every follower's username out of the zip (or the followers file inside it)
+  function namesFrom(text, isJson) {
+    var out = [];
+    if (isJson) {
+      try {
+        var walk = function (o) {
+          if (Array.isArray(o)) return o.forEach(walk);
+          if (!o || typeof o !== 'object') return;
+          if (Array.isArray(o.string_list_data)) { o.string_list_data.forEach(function (d) { if (d.value) out.push(d.value); else if (d.href) out.push(d.href); }); if (o.title) out.push(o.title); return; }
+          Object.keys(o).forEach(function (k) { if (/following/i.test(k) && !/followers/i.test(k)) return; walk(o[k]); });
+        };
+        walk(JSON.parse(text));
+      } catch (e) { throw new Error('That file couldn’t be read — upload the zip Instagram sent you.'); }
+    } else { var re = /href="https?:\/\/(?:www\.)?instagram\.com\/(?:_u\/)?([A-Za-z0-9._]{2,30})\/?"/g, m; while ((m = re.exec(text))) out.push(m[1]); }
+    return out.map(function (u) { return String(u).replace(/^https?:\/\/(www\.)?instagram\.com\/(_u\/)?/, '').replace(/[\/?#].*$/, '').replace(/^@/, '').toLowerCase(); }).filter(function (u) { return /^[a-z0-9._]{2,30}$/.test(u); });
+  }
+  async function needZip() { if (window.JSZip) return; await new Promise(function (ok, bad) { var t = document.createElement('script'); t.src = '/vendor/jszip-3.10.2.min.js'; t.onload = ok; t.onerror = function () { bad(new Error('Couldn’t open the zip — try again.')); }; document.head.appendChild(t); }); }
+  async function importFile(f) {
+    var n = $('#shZn'), say = function (t) { if (n) n.textContent = t; };
+    try {
+      say('⏳ Reading ' + f.name + '…');
+      var names = [];
+      if (/\.zip$/i.test(f.name) || /zip/.test(f.type)) {
+        await needZip(); var z = await JSZip.loadAsync(f);
+        var files = Object.keys(z.files).filter(function (p) { var b = p.split('/').pop(); return /^followers(_\d+)?\.(json|html)$/i.test(b); });
+        if (!files.length) throw new Error('No followers file in that zip — make sure you ticked “Followers and following”.');
+        for (var i = 0; i < files.length; i++) names = names.concat(namesFrom(await z.file(files[i]).async('string'), /\.json$/i.test(files[i])));
+      } else {
+        if (/following/i.test(f.name) && !/followers/i.test(f.name)) throw new Error('That’s the “following” file — upload followers_1 (or the whole zip).');
+        names = namesFrom(await f.text(), /\.json$/i.test(f.name) || /json/.test(f.type));
+      }
+      names = names.filter(function (u, i, a) { return a.indexOf(u) === i; });
+      if (!names.length) throw new Error('No usernames found in that file.');
+      say('⏳ Adding ' + names.length.toLocaleString('en-GB') + ' followers…');
+      var added = 0, r = null;
+      for (var k = 0; k < names.length; k += 3000) { r = await X.api('sh-import', { names: names.slice(k, k + 3000) }); added += r.added; say('⏳ Adding… ' + Math.min(k + 3000, names.length).toLocaleString('en-GB') + ' of ' + names.length.toLocaleString('en-GB')); }
+      V = r; PL = null; draw();
+      X.toast('📥 ' + names.length.toLocaleString('en-GB') + ' followers found · ' + added.toLocaleString('en-GB') + ' new added');
+    } catch (e) { say('⚠️ ' + (e.message || 'Couldn’t read that file.')); X.toast(e.message || 'Couldn’t read that file.'); }
   }
   async function go(url, btn) {
     if (!/instagram\.com\/.+\/?(p|reel|reels|tv)\//i.test(url) && !/instagram\.com\/(p|reel|reels|tv)\//i.test(url)) return X.toast('Paste the link to one of your Instagram posts or Reels.');

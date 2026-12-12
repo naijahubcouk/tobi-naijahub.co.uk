@@ -790,13 +790,14 @@ exports.handler = handler(async (ctx) => {
       if (body.action === 'iga-ice') { await ig.saveRules(Object.assign(await ig.rules(), { ice: body.ice || [] })); return Object.assign(await ig.overview(), { iceResult: await ig.applyIce() }); }
       return await ig.overview();
     }
-    case 'sh-view': case 'sh-list': case 'sh-text': case 'sh-img': case 'sh-typed': case 'sh-comm': case 'sh-person': case 'sh-next': case 'sh-sent': case 'sh-back': {
+    case 'sh-view': case 'sh-list': case 'sh-text': case 'sh-img': case 'sh-typed': case 'sh-import': case 'sh-comm': case 'sh-person': case 'sh-next': case 'sh-sent': case 'sh-back': {
       // 📤 Share to followers — HQ rotates who gets each post; she sends them herself in Instagram (nothing is sent from here)
       if (!has(['igu', 'dm'])) throw new HttpError(403, 'forbidden', 'Only Auntie Tobi can use this.');
       const sh = require('../share'), a = body.action;
       if (a === 'sh-list') return sh.list();
       if (a === 'sh-text') return sh.addText(body.text);
       if (a === 'sh-typed') return sh.addTyped(body.text);
+      if (a === 'sh-import') return sh.addImport(body.names);
       if (a === 'sh-img') { await core.rateLimit('hq-igu', who.email, 60, 3600000, 'That’s a lot of screenshots — try again in an hour.'); return sh.addImages(body.images); }
       if (a === 'sh-comm') { await core.rateLimit('hq-igu-post', who.email, 60, 3600000, 'Try again in a little while.'); return sh.addCommenters(body.n); }
       if (a === 'sh-person') return sh.setPerson(body.u, body.f || {});

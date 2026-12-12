@@ -26,7 +26,7 @@ function summary(p, posts) {
 async function view() { const [p, posts] = await Promise.all([people(), getJson(POSTS).catch(() => null)]); return summary(p, posts); }
 
 async function add(list, src) {
-  const me = own(), names = [...new Set((list || []).map(clean))].filter(u => valid(u) && u !== me).slice(0, 5000);
+  const me = own(), names = [...new Set((list || []).map(clean))].filter(u => valid(u) && u !== me).slice(0, 20000);
   let added = 0;
   await cas(PEOPLE, p => { p = p || { users: {}, round: 1, got: {} }; p.users = p.users || {}; names.forEach(u => { if (!p.users[u]) { p.users[u] = { src, at: core.dayKey() }; added++; } }); p.at = core.nowIso(); return p; });
   return Object.assign(await view(), { added, found: names.length });
@@ -34,6 +34,7 @@ async function add(list, src) {
 async function addText(text) { return add(igu.fromText(text).concat((String(text || '').match(/@([A-Za-z0-9._]{2,30})/g) || []).map(x => x.slice(1))), 'pasted'); }
 async function addImages(images) { return add(await igu.fromImages(images), 'screenshot'); }
 async function addTyped(text) { return add(String(text || '').split(/[\s,;]+/), 'typed'); }
+async function addImport(names) { return add(Array.isArray(names) ? names.slice(0, 20000) : [], 'instagram file'); }   // 📥 from Instagram's own 'Download your information'
 // everyone who commented on your last few posts (via your Instagram connection)
 async function addCommenters(n) {
   const t = await igu.token(), names = [];
@@ -102,4 +103,4 @@ async function giveBack(id) {
   return view();
 }
 
-module.exports = { view, list, addText, addImages, addTyped, addCommenters, setPerson, next, sent, giveBack, BATCH };
+module.exports = { view, list, addText, addImages, addTyped, addImport, addCommenters, setPerson, next, sent, giveBack, BATCH };
