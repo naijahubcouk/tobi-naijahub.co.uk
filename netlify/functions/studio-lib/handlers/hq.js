@@ -927,11 +927,18 @@ exports.handler = handler(async (ctx) => {
       if (body.action === 'chat-cap') { if (!who.isAdmin) throw new HttpError(403, 'forbidden', 'Only Auntie Tobi can change the limit.'); await ac.setCap(body.capUsd); }
       return Object.assign(await ac.state(who.email), { isAdmin: who.isAdmin });
     }
-    case 'st-get': case 'st-fill': case 'st-edit': case 'st-cfg': case 'st-next': {
+    case 'st-get': case 'st-fill': case 'st-edit': case 'st-cfg': case 'st-next': case 'st-tick': case 'st-break': case 'pl-mix': case 'pl-cfg': {
       // 📱 Story schedule (Weekly ideas → Stories) — admin only; nothing is posted
       if (!has(['ideas'])) throw new HttpError(403, 'forbidden', 'Only Auntie Tobi can use this.');
       const st = require('../stories'), d = /^\d{4}-\d{2}-\d{2}$/.test(body.date || '') ? body.date : String(body.day || '');
       if (body.action === 'st-next') return st.next();
+      if (body.action === 'pl-mix' || body.action === 'pl-cfg') {   // 🏛️ the 5 content pillars
+        const pl = require('../pillars');
+        if (body.action === 'pl-cfg' && body.mix) await pl.saveCfg(body);
+        return pl.mix(require('../ideas').monday(/^\d{4}-\d{2}-\d{2}$/.test(body.week || '') ? body.week : ''));
+      }
+      if (body.action === 'st-tick') return st.tick(d, String(body.k || ''), !!body.on);
+      if (body.action === 'st-break') { await core.rateLimit('hq-ideas', who.email, 80, 60 * 60 * 1000, 'That\u2019s a lot of ideas this hour — please wait a little.'); return st.breaking(d, body.text, body.url); }
       if (body.action === 'st-cfg') { if (Array.isArray(body.slots)) await st.saveSlots(body.slots); return { slots: await st.slots(), defaults: st.DEFAULT_SLOTS }; }
       if (body.action === 'st-fill') { await core.rateLimit('hq-ideas', who.email, 80, 60 * 60 * 1000, 'That\u2019s a lot of ideas this hour — please wait a little.'); return st.fill(d, body.slot ? String(body.slot) : ''); }
       if (body.action === 'st-edit') return st.edit(d, String(body.slot || ''), body.f || {});

@@ -41,7 +41,7 @@
   function card(it, dk) {
     var kept = it.state === 'kept', cap = it.caption || '';
     return '<div class="idc' + (kept ? ' kept' : '') + (it.pin ? ' pinned' : '') + '" data-d="' + (dk || day) + '">' +
-      '<div class="idtop"><span class="idser">' + esc(it.series) + '</span><span class="idfmt">' + (FMT[it.format] || it.format) + '</span></div>' +
+      '<div class="idtop"><span class="idser">' + esc(it.series) + '</span><span class="idfmt">' + (FMT[it.format] || it.format) + '</span>' + (window.HQPillars ? window.HQPillars.chip(window.HQPillars.of(it), true) : '') + '</div>' +
       '<h3>' + esc(it.title) + '</h3>' +
       '<div class="idhook">“' + esc(it.hook) + '”</div>' +
       (it.slides ? '<ol class="idsl">' + it.slides.split('\n').filter(Boolean).map(function (l) { return '<li>' + esc(l.replace(/^\s*(\d+[.)]|[-•])\s*/, '')) + '</li>'; }).join('') + '</ol>' : '') +
@@ -58,11 +58,12 @@
     var s = X.sheet('<h3 style="margin-top:0">✏️ Edit idea</h3><label>Title</label><input id="ieT" value="' + esc(it.title) + '"><label>Hook</label><textarea id="ieH" rows="2">' + esc(it.hook) + '</textarea>' +
       (it.slides != null && it.slides !== '' ? '<label>Slides (one per line)</label><textarea id="ieS" rows="5">' + esc(it.slides) + '</textarea>' : '') +
       '<label>Caption</label><textarea id="ieC" rows="7">' + esc(it.caption || '') + '</textarea><label>Format</label><select id="ieF" style="width:auto">' + Object.keys(FMT).map(function (k) { return '<option value="' + k + '"' + (it.format === k ? ' selected' : '') + '>' + FMT[k] + '</option>'; }).join('') + '</select>' +
+      (window.HQPillars ? '<label>Pillar</label><select id="ieP" style="width:auto">' + window.HQPillars.options(window.HQPillars.of(it)) + '</select>' : '') +
       '<div class="row" style="gap:8px;margin-top:12px"><button class="btn primary" id="ieGo">Save</button><button class="btn ghost" id="ieNo">Cancel</button></div>');
     $('#ieNo', s).onclick = function () { s.remove(); };
     $('#ieGo', s).onclick = async function () {
       this.disabled = true;
-      try { W = await X.api('ideas-edit', { week: week, day: day, id: id, idea: { title: $('#ieT', s).value, hook: $('#ieH', s).value, caption: $('#ieC', s).value, slides: $('#ieS', s) ? $('#ieS', s).value : undefined, format: $('#ieF', s).value } }); s.remove(); X.toast('✏️ Saved'); draw(); }
+      try { W = await X.api('ideas-edit', { week: week, day: day, id: id, idea: { title: $('#ieT', s).value, hook: $('#ieH', s).value, caption: $('#ieC', s).value, slides: $('#ieS', s) ? $('#ieS', s).value : undefined, format: $('#ieF', s).value, pillar: $('#ieP', s) ? $('#ieP', s).value : undefined } }); s.remove(); X.toast('✏️ Saved'); draw(); }
       catch (e) { this.disabled = false; X.toast(e.message); }
     };
   }
@@ -160,14 +161,23 @@
     if (body && !body._dset) { body._dset = true; var pick = function (e) { var c = e.target.closest && e.target.closest('[data-d]'); if (c && searching() && c.dataset.d !== 'none') day = c.dataset.d; }; body.addEventListener('click', pick, true); body.addEventListener('change', pick, true); }
   }
   function modeTabs() {
-    return '<div class="idmode"><button data-mode="board" class="' + (MODE === 'board' ? 'on' : '') + '">📋 From my Board</button><button data-mode="ai" class="' + (MODE === 'ai' ? 'on' : '') + '">✨ AI ideas</button><button data-mode="stories" class="' + (MODE === 'stories' ? 'on' : '') + '">📱 Stories</button></div>';
+    return '<div class="idmode"><button data-mode="board" class="' + (MODE === 'board' ? 'on' : '') + '">📋 From my Board</button><button data-mode="ai" class="' + (MODE === 'ai' ? 'on' : '') + '">✨ AI ideas</button><button data-mode="stories" class="' + (MODE === 'stories' ? 'on' : '') + '">📅 Daily routine</button></div><div id="plMix"></div>';
   }
   function weekBar(right) {
     var thisMon = shift(new Date().toISOString().slice(0, 10), -((new Date().getDay() + 6) % 7));
     var wkLabel = week === thisMon ? 'This week' : week === shift(thisMon, 7) ? 'Next week' : week === shift(thisMon, -7) ? 'Last week' : 'Week of ' + nice(week);
     return '<div class="row" style="justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px"><b style="font-size:15px">Monday to Sunday</b>' + right + '</div>';
   }
+  // 🏛️ this week's pillar mix (kept for 20 seconds so typing in search doesn't keep asking)
+  var MIX = null, MIXAT = 0;
+  function showMix() {
+    var el = $('#plMix'); if (!el || !window.HQPillars) return;
+    var paint = function () { el.innerHTML = window.HQPillars.mixBar(MIX); var b = el.querySelector('[data-plcfg]'); if (b) b.onclick = function () { window.HQPillars.targets(X, MIX, function (r) { MIX = r; MIXAT = Date.now(); paint(); }); }; };
+    if (MIX && Date.now() - MIXAT < 20000) return paint();
+    X.api('pl-mix', { week: week }).then(function (r) { MIX = r; MIXAT = Date.now(); paint(); }).catch(function () {});
+  }
   function bindCommon() {
+    showMix();
     $$('[data-dayedit]').forEach(function (b) { b.onclick = function () { dayEdit(b.dataset.dayedit); }; });
     bindSearch();
     $$('[data-day]').forEach(function (b) { b.onclick = function () { day = b.dataset.day; draw(); }; });
@@ -176,7 +186,7 @@
   function bcard(k, dayKey) {
     var lines = String(k.script || k.caption || '').split('\n').filter(function (l) { return l.trim(); });
     var hook = (lines[0] || '').replace(/^HOOK:\s*/i, ''), rest = k.script ? k.caption : lines.slice(1).join('\n');
-    return '<div class="idc bc' + (k.pin ? ' pinned' : '') + '" data-d="' + dayKey + '"><div class="idtop">' + (k.series ? '<span class="idser">' + esc(k.series) + '</span>' : '') + '<span class="idfmt">' + (FMT[k.type] || esc(k.type)) + '</span><span class="idfmt">' + (STAT[k.status] || '') + (k.planDate ? ' · ' + wd(k.planDate) : '') + '</span></div>' +
+    return '<div class="idc bc' + (k.pin ? ' pinned' : '') + '" data-d="' + dayKey + '"><div class="idtop">' + (k.series ? '<span class="idser">' + esc(k.series) + '</span>' : '') + '<span class="idfmt">' + (FMT[k.type] || esc(k.type)) + '</span>' + (window.HQPillars ? window.HQPillars.chip(window.HQPillars.of(k), true) : '') + '<span class="idfmt">' + (STAT[k.status] || '') + (k.planDate ? ' · ' + wd(k.planDate) : '') + '</span></div>' +
       '<h3>' + esc(k.title) + '</h3>' + (hook ? '<div class="idhook">' + esc(hook) + '</div>' : '') + (rest ? '<div class="idcap">' + esc(rest) + '</div>' : '') +
       '<div class="idbtns"><button class="btn ghost sm" data-bcopy="' + k.id + '">📋 Copy caption</button><button class="btn primary sm" data-bopen="' + k.id + '">✏️ Edit</button>' + pinBtn('data-bpin', k) + '<button class="btn ghost sm" data-bposted="' + k.id + '">📲 Posted</button>' +
       '<select data-bmove="' + k.id + '" style="width:auto;font-size:13px;padding:5px 8px"><option value="">📅 Move to…</option>' + DAYS.filter(function (d) { return d !== dayKey; }).map(function (d) { return '<option value="' + d + '">' + DN[d] + '</option>'; }).join('') + (dayKey !== 'none' ? '<option value="none">Didn’t fit a topic</option>' : '') + '</select><button class="btn ghost sm" data-bdel="' + k.id + '" title="Delete this card">🗑 Delete</button></div></div>';
@@ -236,7 +246,7 @@
   async function go(w) { try { day = ''; await load(w); B = MODE === 'board' ? await X.api('ideas-board', { week: week }) : null; draw(); } catch (e) { X.toast(e.message); } }
   async function act(b, action, extra, msg) {
     if (busy) return; busy = true; b.disabled = true;
-    try { W = await X.api(action, Object.assign({ week: week, day: day }, extra)); X.toast(msg); draw(); } catch (e) { X.toast(e.message); b.disabled = false; }
+    try { W = await X.api(action, Object.assign({ week: week, day: day }, extra)); X.toast(msg); MIXAT = 0; draw(); } catch (e) { X.toast(e.message); b.disabled = false; }
     busy = false;
   }
   async function make(days, btn) {

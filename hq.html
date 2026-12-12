@@ -334,8 +334,9 @@ window.__hqBoot = fetch('/.netlify/functions/studio-hq', { method: 'POST', crede
 <script src="/hq-glowup.js?v=20261124a"></script>
 <script src="/hq-sunday.js?v=20261115d"></script>
 <script src="/hq-spot.js?v=20261211a"></script>
-<script src="/hq-ideas.js?v=20261212a"></script>
-<script src="/hq-stories.js?v=20261212b"></script>
+<script src="/hq-pillars.js?v=20261212a"></script>
+<script src="/hq-ideas.js?v=20261212b"></script>
+<script src="/hq-stories.js?v=20261212d"></script>
 <script src="/hq-chat.js?v=20261119a"></script>
 <script src="/hq-boost.js"></script>
 <script src="/hq-schoolmail.js?v=20261113"></script>
@@ -488,7 +489,7 @@ window.__hqBoot = fetch('/.netlify/functions/studio-hq', { method: 'POST', crede
     return '<div class="kc' + (late ? ' late' : '') + '" data-open="' + c.id + '">' +
       (opts.thumb && c.imgs && c.imgs[0] ? '<img class="th" src="/.netlify/functions/studio-hq?img=' + esc(c.imgs[0]) + '" alt="">' : '') +
       '<button class="star' + (c.starred ? ' on' : '') + '" data-star="' + c.id + '" aria-label="Star">★</button>' +
-      '<div class="meta"><span class="t ' + c.type + '">' + TYPE[c.type] + '</span><span class="tp">' + esc(TOPIC[c.topic] || '') + '</span></div>' +
+      '<div class="meta"><span class="t ' + c.type + '">' + TYPE[c.type] + '</span><span class="tp">' + esc(TOPIC[c.topic] || '') + '</span>' + (window.HQPillars ? ' ' + window.HQPillars.chip(window.HQPillars.of(c), true) : '') + '</div>' +
       '<div class="tt">' + esc(c.title) + (c.script ? ' <span class="sctag" title="Has a script">🎬</span>' : '') + '</div>' + (c.caption || c.script ? '<div class="cp">' + esc(c.caption || c.script) + '</div>' : '') +
       (when ? '<div>' + when + '</div>' : '') + (qa ? '<div class="qa">' + qa + '</div>' : '') + '</div>';
   }
@@ -846,6 +847,7 @@ window.__hqBoot = fetch('/.netlify/functions/studio-hq', { method: 'POST', crede
       '<div class="f3"><div><label for="eTy">Type</label><select id="eTy">' + Object.keys(TYPE).map(function (k) { return '<option value="' + k + '"' + (c.type === k ? ' selected' : '') + '>' + TYPE[k] + '</option>'; }).join('') + '</select></div>' +
         '<div><label for="eTp">Topic</label><select id="eTp">' + Object.keys(TOPIC).map(function (k) { return '<option value="' + k + '"' + (c.topic === k ? ' selected' : '') + '>' + TOPIC[k] + '</option>'; }).join('') + '</select></div>' +
         '<div><label for="eSt">Stage</label><select id="eSt">' + Object.keys(STATUS).map(function (k) { return '<option value="' + k + '"' + (c.status === k ? ' selected' : '') + '>' + STATUS[k] + '</option>'; }).join('') + '</select></div></div>' +
+      (window.HQPillars ? '<div><label for="ePl">🏛️ Pillar</label><select id="ePl">' + window.HQPillars.options(c.pillar || '', true) + '</select></div>' : '') +
       (autoSplit ? '<div class="note">✂️ We split this into Script and Caption — check it, then Save.</div>' : '') +
       '<div><label for="eSc">🎬 Script <span class="muted" style="font-weight:400">— what to film or say (hook, scenes, voiceover, on-screen text)</span></label><textarea id="eSc" rows="6" placeholder="HOOK: …&#10;SCENE 1: …">' + esc(sc0) + '</textarea></div>' +
       '<div><label for="eC">✍️ Caption <span class="muted" style="font-weight:400">— what goes under the post</span></label><textarea id="eC" rows="7">' + esc(cp0) + '</textarea></div>' +
@@ -869,7 +871,7 @@ window.__hqBoot = fetch('/.netlify/functions/studio-hq', { method: 'POST', crede
     $('#eX', s).onclick = function () { s.remove(); };
     var dl = $('#eDel', s); if (dl) dl.onclick = function () { s.remove(); del([c.id]); };
     $('#eS', s).onclick = async function () {
-      var item = { title: $('#eT', s).value, type: $('#eTy', s).value, topic: $('#eTp', s).value, status: $('#eSt', s).value, script: $('#eSc', s).value, caption: $('#eC', s).value, keywords: $('#eK', s).value, hashtags: $('#eH', s).value, planDate: $('#eD', s).value, planTime: $('#eTm', s).value, postLink: $('#eL', s).value, notes: $('#eN', s).value, imgs: imgs, starred: !!c.starred };
+      var item = { title: $('#eT', s).value, type: $('#eTy', s).value, topic: $('#eTp', s).value, pillar: $('#ePl', s) ? $('#ePl', s).value : undefined, status: $('#eSt', s).value, script: $('#eSc', s).value, caption: $('#eC', s).value, keywords: $('#eK', s).value, hashtags: $('#eH', s).value, planDate: $('#eD', s).value, planTime: $('#eTm', s).value, postLink: $('#eL', s).value, notes: $('#eN', s).value, imgs: imgs, starred: !!c.starred };
       if (!isNew) item.id = c.id;
       // Picking "Scheduled" needs a date.
       if (item.status === 'scheduled' && !item.planDate) { toast('Add a post date to schedule it'); $('#eD', s).focus(); return; }

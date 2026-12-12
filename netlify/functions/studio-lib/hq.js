@@ -37,6 +37,7 @@ function clean(raw, prev) {
     title: raw.title !== undefined ? cleanText(raw.title, 140) : (p.title || ''),
     type: pick('type', TYPES, 'post'),
     topic: pick('topic', TOPICS, 'community'),
+    pillar: pick('pillar', ['inform', 'help', 'show', 'entertain', 'connect', ''], ''),   // 🏛️ content pillar ('' = guessed from the words)
     script: raw.script !== undefined ? multi(raw.script, 8000) : (p.script || ''),
     caption: raw.caption !== undefined ? multi(raw.caption, 8000) : (p.caption || ''),
     hashtags: raw.hashtags !== undefined ? [...new Set((Array.isArray(raw.hashtags) ? raw.hashtags : String(raw.hashtags || '').split(/[\s,]+/))

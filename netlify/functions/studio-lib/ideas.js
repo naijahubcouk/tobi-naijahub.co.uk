@@ -158,6 +158,7 @@ async function write(day, date, theme, series, ctx, avoid, stats, n, news) {
     '(2) a scroll-stopping hook (curiosity, a benefit, a relatable Naija-in-the-UK moment or a bold, true statement) — no "Did you know?" without a real fact, no "We are excited to announce"; ' +
     '(3) real value for the viewer (they learn, save money or time, find something, feel seen or laugh); (4) a call to action that fits the goal (save, share, comment, tag a friend, try the app, visit a business); ' +
     '(5) for engagement series, the exact question or prompt people will answer; for discovery series, which business(es) to feature and what to show; for carousels and Reels, concrete slide or scene lines. ' +
+    'Give each idea the content pillar it serves most — ' + require('./pillars').ABOUT + ' ' +
     'Mix formats across the day. Before answering, check each idea against the quality bar and replace any that are generic. ' +
     'For series about Auntie Tobi itself (the app, My Plan, Business Club, Marketplace, Sunday Update, new features, listing a business): use ONLY the facts in ABOUT AUNTIE TOBI, include the right link, never invent features, prices or results, and keep it helpful rather than salesy — show the problem it solves.';
   const user = `Day: ${DAY_NAME[day]} ${date} — theme: ${theme}\nWrite ${n} idea${n === 1 ? '' : 's'}, one for each of these series (in order):\n${series.map((s, i) => `${i + 1}. ${s}`).join('\n')}\n\n` +
@@ -165,7 +166,7 @@ async function write(day, date, theme, series, ctx, avoid, stats, n, news) {
     `ABOUT AUNTIE TOBI (facts you may use for promo posts):\n${news || DEFAULT_NEWS}\n\n` +
     `ALREADY DONE OR PLANNED — do not repeat:\n${avoid.slice(0, 160).map(x => '- ' + x).join('\n') || '(none yet)'}\n\n` +
     (likes ? `She usually keeps ideas from: ${likes}\n` : '') + (dislikes ? `She often skips: ${dislikes} — make those much better or more specific.\n` : '') +
-    `Return JSON: {"ideas":[{"series":"exactly the series name","title":"short card title, max 80 chars","format":"post|reel|carousel|story|blog","hook":"the first line people see, max 120 chars","caption":"a ready-to-edit caption, 3-8 short lines, ending with a question or call to action","slides":"for a carousel or reel: 3-7 short lines, one per slide/scene; otherwise empty","why":"one short line on why this will work for this audience","uses":"the real item(s) from the lists it is built on, or empty"}]}`;
+    `Return JSON: {"ideas":[{"series":"exactly the series name","title":"short card title, max 80 chars","format":"post|reel|carousel|story|blog","pillar":"inform|help|show|entertain|connect","hook":"the first line people see, max 120 chars","caption":"a ready-to-edit caption, 3-8 short lines, ending with a question or call to action","slides":"for a carousel or reel: 3-7 short lines, one per slide/scene; otherwise empty","why":"one short line on why this will work for this audience","uses":"the real item(s) from the lists it is built on, or empty"}]}`;
   const out = await gen.callModel([{ role: 'system', content: sys }, { role: 'user', content: user }], 450 * n + 400, settings, { json: true, raw: true, timeoutMs: 24000, temperature: 0.85, effort: 'low' });
   gen.addGlobal(core.monthKey(), { id: 'ideas', tool: 'hq-ideas', cost: 0, inTok: out.inTok, outTok: out.outTok, costUsd: out.costUsd }, settings).catch(() => {});
   let j; try { j = JSON.parse(String(out.text).replace(/^```(?:json)?\s*|\s*```$/g, '')); } catch (_) { throw new HttpError(502, 'ai_bad', 'The ideas came back muddled — please try again.'); }
@@ -173,6 +174,7 @@ async function write(day, date, theme, series, ctx, avoid, stats, n, news) {
   return (Array.isArray(j.ideas) ? j.ideas : []).map((x, i) => ({
     id: 'i' + crypto.randomBytes(6).toString('hex'), series: series.includes(x.series) ? x.series : (series[i] || series[0]),
     title: cleanText(x.title, 90), format: FMT.includes(x.format) ? x.format : (/blog/i.test(series[i] || '') ? 'blog' : 'post'),
+    pillar: ['inform', 'help', 'show', 'entertain', 'connect'].includes(x.pillar) ? x.pillar : require('./pillars').guess({ series: series[i], title: x.title, hook: x.hook }),
     hook: cleanText(x.hook, 160), caption: multi(x.caption, 1500), slides: multi(x.slides, 1200), why: cleanText(x.why, 200), uses: cleanText(x.uses, 200), state: 'new',
   })).filter(x => x.title && x.hook && !tooClose(x.title + ' ' + x.hook, avoid))
     .filter((x, i, arr) => !tooClose(x.title + ' ' + x.hook, arr.slice(0, i).map(y => y.title + ' ' + y.hook)));   // no two alike on the same day
@@ -225,7 +227,7 @@ async function act(mon, day, id, what, who) {
   const w = await getPool(); const it = w && (w.days[day] || []).find(i => i.id === id);
   if (!it) throw new HttpError(404, 'not_found', 'That idea has gone — refresh.');
   if (what === 'keep') {
-    const card = await require('./hq').save({ title: it.title, type: it.format, topic: TOPIC(it.series), caption: it.caption, script: [it.hook, it.slides].filter(Boolean).join('\n\n'),
+    const card = await require('./hq').save({ title: it.title, type: it.format, topic: TOPIC(it.series), pillar: it.pillar || require('./pillars').guess(it), caption: it.caption, script: [it.hook, it.slides].filter(Boolean).join('\n\n'),
       notes: `✨ Weekly ideas · ${it.series}\nWhy: ${it.why}${it.uses ? `\nBuilt on: ${it.uses}` : ''}`, planDate: nextDate(day), status: 'scheduled' }, who);
     await cas(POOL, x => { x.days[day] = x.days[day].map(i => (i.id === id ? Object.assign({}, i, { state: 'kept', cardId: card.id }) : i)); return x; });
     await cas('hq/ideas/stats', s => { s = s || {}; s.kept = s.kept || {}; s.kept[it.series] = (s.kept[it.series] || 0) + 1; return s; });
@@ -261,6 +263,7 @@ async function editIdea(mon, day, id, raw) {
     if (raw.caption != null) it.caption = multi(raw.caption, 3000);
     if (raw.slides != null) it.slides = multi(raw.slides, 2000);
     if (FMTS.includes(raw.format)) it.format = raw.format;
+    if (['inform', 'help', 'show', 'entertain', 'connect'].includes(raw.pillar)) it.pillar = raw.pillar;
     it.edited = core.nowIso();
     return x;
   });
@@ -318,7 +321,7 @@ async function boardView(mon) {
   const cards = await boardCards(mon), byId = {}; cards.forEach(c => { byId[c.id] = c; });
   const b = (await getJson(`hq/ideas/board-${mon}`).catch(() => null)) || { placed: {}, none: [] };
   const pins = b.pins || {};
-  const show = c => ({ pin: pins[c.id] || '', id: c.id, title: c.title, type: c.type, status: c.status, planDate: c.planDate || '', caption: String(c.caption || '').slice(0, 1500), script: String(c.script || '').slice(0, 800) });
+  const show = c => ({ pin: pins[c.id] || '', id: c.id, title: c.title, type: c.type, status: c.status, topic: c.topic || '', pillar: require('./pillars').of(c), planDate: c.planDate || '', caption: String(c.caption || '').slice(0, 1500), script: String(c.script || '').slice(0, 800) });
   const days = Object.fromEntries(DAYS.map(d => [d, []]));
   Object.entries(b.placed || {}).forEach(([id, p]) => { const c = byId[id]; if (c && days[p.day]) days[p.day].push(Object.assign(show(c), { series: p.series || '' })); });
   const none = (b.none || []).filter(id => byId[id] && !(b.placed || {})[id]).map(id => show(byId[id]));
