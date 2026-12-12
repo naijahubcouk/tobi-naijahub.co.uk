@@ -99,9 +99,9 @@
     var n = B.batch.filter(function (u) { return DONE[u]; }).length;
     return '<div style="margin-top:12px;border-top:1px solid #F0EDE6;padding-top:10px">' + (B.newRound ? '<div style="font-size:13px;color:#057A44;font-weight:700;margin-bottom:6px">🎉 Everyone had a share — round ' + V.round + ' has started.</div>' : '') +
       '<b>2. Send it to these ' + B.batch.length + '</b> <span class="muted" style="font-size:12.5px">· <span id="shTk">' + n + '</span> ticked</span>' +
-      '<div class="muted" style="font-size:12.5px;margin-top:2px">In Instagram: open <a href="' + esc(B.post.url) + '" target="_blank" rel="noopener">the post ↗</a> → tap ✈️ → search each name and select them → paste your note (below) → Send. Tap a name here to copy it and tick it off. If Instagram won’t let you pick ' + B.batch.length + ' at once, send in two goes.</div>' +
+      '<div class="muted" style="font-size:12.5px;margin-top:2px"><b>Tap a name</b> → your note (with the post link) is copied and their Instagram chat opens → <b>paste and send</b> → come back for the next one. Each name you tap gets a ✅. <span style="opacity:.8">Or send them all from the post’s ✈️ button in Instagram with 📋 Copy all names.</span></div>' +
       (B.resting ? '<div class="muted" style="font-size:12.5px;margin-top:4px">⏸️ ' + B.resting + ' people skipped — messaged in the last ' + REST + ' days, or marked 🚫.</div>' : '') +
-      '<div class="shg">' + B.batch.map(function (u) { var h = B.hist && B.hist[u]; return '<div class="shn' + (DONE[u] ? ' ok' : '') + '" data-shu="' + esc(u) + '"><span>' + (DONE[u] ? '✅' : '📋') + '</span><div style="flex:1;min-width:0"><b>@' + esc(u) + '</b>' + actLine(B.act && B.act[u]) + histLine(h) + '</div><button class="nb" data-mlh="' + esc(u) + '" title="Message history" style="background:none;border:none;cursor:pointer;font-size:15px;padding:0 2px">📒</button></div>'; }).join('') + '</div>' +
+      '<div class="shg">' + B.batch.map(function (u) { var h = B.hist && B.hist[u]; return '<div class="shn' + (DONE[u] ? ' ok' : '') + '" data-shu="' + esc(u) + '"><span>' + (DONE[u] ? '✅' : '💬') + '</span><div style="flex:1;min-width:0"><b>@' + esc(u) + '</b>' + actLine(B.act && B.act[u]) + histLine(h) + '</div><button class="nb" data-mlh="' + esc(u) + '" title="Message history" style="background:none;border:none;cursor:pointer;font-size:15px;padding:0 2px">📒</button></div>'; }).join('') + '</div>' +
       '<div style="margin-top:6px"><button class="btn ghost" id="shAll">📋 Copy all names</button></div>' +
       '<div style="margin-top:10px;border:1px solid #EEE9DD;border-radius:12px;padding:10px 12px;background:#FAF8F3"><b style="font-size:13.5px">💬 Your note (with the link)</b>' +
         (EDN ? '<textarea id="shNt" rows="4" maxlength="600" style="margin-top:6px">' + esc(noteFor(B.post)) + '</textarea><div class="row" style="gap:6px;margin-top:6px;flex-wrap:wrap"><button class="btn primary" id="shNs">💾 Use this</button><button class="btn ghost" id="shNfav">⭐ Save as one of my notes</button><button class="btn ghost" id="shNx">Cancel</button></div>'
@@ -138,7 +138,11 @@
     bindLookup(function (r) { REST = r; });
     $$('[data-mlh]').forEach(function (b) { b.onclick = function (e) { e.stopPropagation(); history(b.dataset.mlh); }; });
     $$('[data-shlv]').forEach(function (b) { b.onclick = function () { LV = b.dataset.shlv; draw(); }; });
-    $$('[data-shu]').forEach(function (d) { d.onclick = function () { var u = d.dataset.shu; copy(u, '@' + u + ' copied'); DONE[u] = true; d.classList.add('ok'); d.querySelector('span').textContent = '✅'; var k = $('#shTk'); if (k) k.textContent = B.batch.filter(function (x) { return DONE[x]; }).length; }; });
+    // tap a name → the note (with the post link) is copied and their Instagram DM opens — just paste and send
+    $$('[data-shu]').forEach(function (d) { d.onclick = function () { var u = d.dataset.shu, t = noteFor(B.post);
+      try { if (navigator.clipboard) navigator.clipboard.writeText(t); } catch (e) {}
+      window.open('https://ig.me/m/' + encodeURIComponent(u), '_blank', 'noopener');
+      X.toast('📋 Note copied — paste it in @' + u + '’s DM and send'); DONE[u] = true; d.classList.add('ok'); d.querySelector('span').textContent = '✅'; var k = $('#shTk'); if (k) k.textContent = B.batch.filter(function (x) { return DONE[x]; }).length; }; });
     if ($('#shAll')) $('#shAll').onclick = function () { copy(B.batch.map(function (u) { return '@' + u; }).join(' '), 'All ' + B.batch.length + ' names copied'); };
     if ($('#shNote')) $('#shNote').onclick = function () { copy(noteFor(B.post), 'Note copied — paste it in the message box'); };
     if ($('#shNsw')) $('#shNsw').onclick = function () { var o = ls(LSP, {}); delete o[codeOf(B.post.url)]; lsSet(LSP, o); NI++; draw(); };
