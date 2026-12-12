@@ -94,7 +94,8 @@
   function fname(i, d) { return (P.user || 'instagram') + '-' + P.code + (P.items.length > 1 ? '-' + (i + 1) : '') + '.' + ext(d); }
   function blobOf(d) { var p = d.split(','), b = atob(p[1]), a = new Uint8Array(b.length); for (var i = 0; i < b.length; i++) a[i] = b.charCodeAt(i); return new Blob([a], { type: /data:([^;]+)/.exec(p[0])[1] }); }
   function dl(blob, name) { var a = document.createElement('a'), u = URL.createObjectURL(blob); a.href = u; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(u); }, 4000); }
-  var phone = /iPhone|iPad|Android/i.test(navigator.userAgent);
+  // iPhone: the share sheet has "Save Image" (into Photos). Android's share sheet has no save — only copy — so Android downloads straight to the phone.
+  var phone = /iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1), android = /Android/i.test(navigator.userAgent);
   async function saveOne(i, b) {
     var t = b.textContent; b.disabled = true; b.textContent = '⏳';
     try {
@@ -117,11 +118,14 @@
       if (phone && navigator.canShare && navigator.canShare({ files: files })) {   // phone: share sheet → "Save N images" puts them in Photos
         try { await navigator.share({ files: files }); } catch (e) { if (e && e.name !== 'AbortError') throw e; }
       } else if (files.length === 1) dl(files[0], files[0].name);
+      else if (android) {   // Android: each picture straight into Downloads (Chrome may ask once to allow several downloads)
+        for (var j = 0; j < files.length; j++) { dl(files[j], files[j].name); await new Promise(function (r) { setTimeout(r, 700); }); }
+      }
       else {
         await needZip(); var z = new JSZip(); files.forEach(function (f) { z.file(f.name, f); });
         dl(await z.generateAsync({ type: 'blob' }), (P.user || 'instagram') + '-' + P.code + '.zip');
       }
-      X.toast('⬇️ ' + files.length + ' picture' + (files.length > 1 ? 's' : '') + ' ready');
+      X.toast('⬇️ ' + files.length + ' picture' + (files.length > 1 ? 's' : '') + (android ? ' saved to Downloads — they’ll show in Gallery / Photos' : ' ready'));
     } catch (e) { X.toast('⚠️ ' + (e.message || 'Couldn’t save the pictures.')); }
     b.disabled = false; b.textContent = t;
   }
