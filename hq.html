@@ -252,6 +252,7 @@ window.__hqBoot = fetch('/.netlify/functions/studio-hq', { method: 'POST', crede
       <button data-nav="board">🗂️ Board <span class="n" id="nIdeas"></span></button>
       <button data-nav="chat" id="navChat">💬 Ask Auntie</button>
       <button data-nav="ideas" id="navIdeas">✨ Weekly ideas</button>
+      <button data-nav="goals">🎯 2027 goals</button>
       <button data-nav="ga">📊 App analytics</button>
       <button data-nav="books" id="navBooks" class="hidden">💷 Bookkeeping</button>
       <button data-nav="calendar">📅 Calendar</button>
@@ -317,6 +318,7 @@ window.__hqBoot = fetch('/.netlify/functions/studio-hq', { method: 'POST', crede
 <script src="/hq-voicevid.js?v=20261209d"></script>
 <script src="/hq-dance.js?v=20261209b"></script>
 <script src="/hq-igdl.js?v=20261212b"></script>
+<script src="/hq-goals.js?v=20261212b"></script>
 <script src="/hq-luq.js?v=20261130b"></script>
 <script src="/hq-pageedit.js?v=20261130a"></script>
 <script src="/hq-memblog.js?v=20261130a"></script>
@@ -336,7 +338,7 @@ window.__hqBoot = fetch('/.netlify/functions/studio-hq', { method: 'POST', crede
 <script src="/hq-spot.js?v=20261211a"></script>
 <script src="/hq-pillars.js?v=20261212a"></script>
 <script src="/hq-ideas.js?v=20261212b"></script>
-<script src="/hq-stories.js?v=20261212d"></script>
+<script src="/hq-stories.js?v=20261212e"></script>
 <script src="/hq-chat.js?v=20261119a"></script>
 <script src="/hq-boost.js"></script>
 <script src="/hq-schoolmail.js?v=20261113"></script>
@@ -410,9 +412,9 @@ window.__hqBoot = fetch('/.netlify/functions/studio-hq', { method: 'POST', crede
   var SECTIONS = BASIC.concat(EXTRA);
   var SECTION_NAMES = { plan: '✅ Monthly plan', ga: '📊 App analytics', mblog: '✍️ Member blog posts', pages: '✏️ Edit a page', yor: '🗣️ Yoruba Lessons (reviewers)', club: '💚 Club check-ups', today: '🏠 Today', board: '🗂️ Board', calendar: '📅 Calendar', posted: '📲 Posted', app: '📣 Publish to App', subs: '🎉 Events (submissions)', igc: '💬 Comment Assistant', cars: '🎬 Animated Carousels', vads: '🎥 Video Ad Studio', bin: '🗑 Bin',
     chat: '💬 Ask Auntie', ideas: '✨ Weekly ideas', dir: '🏢 Business directory', abiz: '➕ Add your business', mkt: '🛍️ Marketplace', spot: '⭐ Spotlight', find: '🔎 Business Finder', out: '📧 Outreach', mail: '📝 Emails', imgm: '🎨 Image model', disc: '📣 Discovery posts', tx: '🎙️ Transcribe a video', mplan: '💚 My Plan users', lrn: '🎓 Test learners', fol: '📈 Followers tracker', glow: '✅ Instagram Check-Up & Revamp', sun: '📰 Sunday Update', igu: '👥 Comment & like usernames', dm: '📨 DM Outreach', iga: '⚡ Auto-replies' };
-  function allowed(v) { if (v === 'books') return !!S.isAdmin; if (v === 'tcars' || v === 'scars' || v === 'qvid' || v === 'rmx' || v === 'vvid' || v === 'dance' || v === 'igdl' || v === 'fin' || v === 'chars') v = 'cars'; if (v === 'luq') v = 'app'; var ok = function (x) { return !S.sections || S.sections.indexOf(x) >= 0; }; return v === 'subs' ? ok('subs') || ok('app') : ok(v); }   // 🎉 Events page = submissions + live events
+  function allowed(v) { if (v === 'books') return !!S.isAdmin; if (v === 'goals') v = 'ideas'; if (v === 'tcars' || v === 'scars' || v === 'qvid' || v === 'rmx' || v === 'vvid' || v === 'dance' || v === 'igdl' || v === 'fin' || v === 'chars') v = 'cars'; if (v === 'luq') v = 'app'; var ok = function (x) { return !S.sections || S.sections.indexOf(x) >= 0; }; return v === 'subs' ? ok('subs') || ok('app') : ok(v); }   // 🎉 Events page = submissions + live events
   function go(v) {
-    S.view = ((SECTIONS.indexOf(v) >= 0 || v === 'books' || v === 'tcars' || v === 'scars' || v === 'qvid' || v === 'rmx' || v === 'vvid' || v === 'dance' || v === 'igdl' || v === 'fin' || v === 'chars' || v === 'luq') && allowed(v)) ? v : (allowed('today') ? 'today' : SECTIONS.filter(allowed)[0] || 'today');
+    S.view = ((SECTIONS.indexOf(v) >= 0 || v === 'books' || v === 'goals' || v === 'tcars' || v === 'scars' || v === 'qvid' || v === 'rmx' || v === 'vvid' || v === 'dance' || v === 'igdl' || v === 'fin' || v === 'chars' || v === 'luq') && allowed(v)) ? v : (allowed('today') ? 'today' : SECTIONS.filter(allowed)[0] || 'today');
     try { history.replaceState(null, '', '#' + S.view); } catch (e) {}
     $$('.side-nav [data-nav]').forEach(function (b) { b.setAttribute('aria-current', b.dataset.nav === S.view ? 'page' : 'false'); });
     $('#side').classList.remove('open');
@@ -426,7 +428,7 @@ window.__hqBoot = fetch('/.netlify/functions/studio-hq', { method: 'POST', crede
     $('#nTcars').textContent = (S.tcars || []).filter(function (c) { return c.status !== 'posted'; }).length || '';
     $('#nCars').textContent = (S.cars || []).filter(function (c) { return c.status !== 'posted'; }).length || '';
     if (window.HQTidy) window.HQTidy.sync(S.view);
-    ({ today: vToday, board: vBoard, calendar: vCalendar, posted: vPosted, app: vApp, subs: vEvents, club: function () { window.HQClub.view(); }, yor: function () { window.HQYor.view(); }, scars: function () { S.view = 'tcars'; location.hash = '#tcars'; window.HQTpl.view(); }, qvid: function () { window.HQQuizVid.view(); }, rmx: function () { window.HQRemix.view(); }, vvid: function () { window.HQVoice.view(); }, dance: function () { window.HQDance.view(); }, igdl: function () { window.HQIgdl.view(); }, fin: function () { window.HQFinished.view(); }, chars: function () { window.HQChars.view(); }, luq: function () { window.HQLuq.view(); }, pages: function () { window.HQPage.view(); }, mblog: function () { window.HQMemBlog.view(); }, ga: function () { window.HQGa.view(); }, books: function () { window.HQBooks.view(); }, plan: function () { window.HQMonthPlan.view(); }, dir: vDir, find: vFind, spot: function () { window.HQSpot.view(); }, ideas: function () { window.HQIdeas.view(); }, chat: function () { window.HQChat.view(); }, out: vOut, mail: vMail, igu: vIgu, imgm: vImgm, disc: function () { window.HQDisc.view(); }, mkt: function () { window.HQMkt.view(); }, tx: function () { window.HQTx.view(); }, mplan: function () { window.HQPlan.view(); }, lrn: function () { window.HQLearn.view(); }, fol: function () { window.HQFollow.view(); }, glow: function () { window.HQGlow.view(); }, sun: function () { window.HQSun.view(); }, abiz: vAbiz, dm: vDm, iga: vIga, igc: vIgc, cars: function () { window.HQCar.view(); }, tcars: function () { window.HQTpl.view(); }, vads: function () { window.HQVad.view(); }, bin: vBin })[S.view]();
+    ({ today: vToday, board: vBoard, calendar: vCalendar, posted: vPosted, app: vApp, subs: vEvents, club: function () { window.HQClub.view(); }, yor: function () { window.HQYor.view(); }, scars: function () { S.view = 'tcars'; location.hash = '#tcars'; window.HQTpl.view(); }, qvid: function () { window.HQQuizVid.view(); }, rmx: function () { window.HQRemix.view(); }, vvid: function () { window.HQVoice.view(); }, dance: function () { window.HQDance.view(); }, igdl: function () { window.HQIgdl.view(); }, goals: function () { window.HQGoals.view(); }, fin: function () { window.HQFinished.view(); }, chars: function () { window.HQChars.view(); }, luq: function () { window.HQLuq.view(); }, pages: function () { window.HQPage.view(); }, mblog: function () { window.HQMemBlog.view(); }, ga: function () { window.HQGa.view(); }, books: function () { window.HQBooks.view(); }, plan: function () { window.HQMonthPlan.view(); }, dir: vDir, find: vFind, spot: function () { window.HQSpot.view(); }, ideas: function () { window.HQIdeas.view(); }, chat: function () { window.HQChat.view(); }, out: vOut, mail: vMail, igu: vIgu, imgm: vImgm, disc: function () { window.HQDisc.view(); }, mkt: function () { window.HQMkt.view(); }, tx: function () { window.HQTx.view(); }, mplan: function () { window.HQPlan.view(); }, lrn: function () { window.HQLearn.view(); }, fol: function () { window.HQFollow.view(); }, glow: function () { window.HQGlow.view(); }, sun: function () { window.HQSun.view(); }, abiz: vAbiz, dm: vDm, iga: vIga, igc: vIgc, cars: function () { window.HQCar.view(); }, tcars: function () { window.HQTpl.view(); }, vads: function () { window.HQVad.view(); }, bin: vBin })[S.view]();
   }
   function rerender() { go(S.view); }
   if (window.HQCar) window.HQCar.init({ api: api, sheet: sheet, toast: toast, esc: esc, S: S });
@@ -443,7 +445,7 @@ window.__hqBoot = fetch('/.netlify/functions/studio-hq', { method: 'POST', crede
   if (window.HQChars) window.HQChars.init({ api: api, sheet: sheet, toast: toast, esc: esc });
   if (window.HQFinished) window.HQFinished.init({ api: api, sheet: sheet, toast: toast, esc: esc, go: go });
   if (window.HQVoice) window.HQVoice.init({ api: api, sheet: sheet, toast: toast, esc: esc });
-  if (window.HQDance) window.HQDance.init({ api: api, sheet: sheet, toast: toast, esc: esc }); if (window.HQIgdl) window.HQIgdl.init({ api: api, toast: toast, esc: esc });
+  if (window.HQDance) window.HQDance.init({ api: api, sheet: sheet, toast: toast, esc: esc }); if (window.HQIgdl) window.HQIgdl.init({ api: api, toast: toast, esc: esc }); if (window.HQGoals) window.HQGoals.init({ api: api, toast: toast, esc: esc });
   if (window.HQRemix) window.HQRemix.init({ api: api, sheet: sheet, toast: toast, esc: esc });
   if (window.HQQuizVid) window.HQQuizVid.init({ api: api, sheet: sheet, toast: toast, esc: esc, S: S, go: go });
   if (window.HQStyle) window.HQStyle.init({ api: api, sheet: sheet, toast: toast, esc: esc, S: S, go: go });
@@ -540,7 +542,7 @@ window.__hqBoot = fetch('/.netlify/functions/studio-hq', { method: 'POST', crede
     var h = new Date().toLocaleString('en-GB', { hour: 'numeric', hour12: false, timeZone: 'Europe/London' });
     var hi = Number(h) < 12 ? 'Good morning' : Number(h) < 18 ? 'Good afternoon' : 'Good evening';
     $('#view').innerHTML = '<div class="wrap"><p class="muted">' + hi + (S.names[S.me] ? ', ' + esc(S.names[S.me]) : '') + ' 👋🏾</p>' +
-      '<div id="todayBooks"></div><div id="todayStories"></div><div id="todayPlan"></div><div id="todayTodo"></div><div id="todayRevamp"></div><div class="stats">' +
+      '<div id="todayBooks"></div><div id="todayGoals"></div><div id="todayStories"></div><div id="todayPlan"></div><div id="todayTodo"></div><div id="todayRevamp"></div><div class="stats">' +
         '<div class="card"><b>' + todays.length + '</b><span>📅 to post today</span></div>' +
         '<div class="card"><b>' + soon.length + '</b><span>planned next 7 days</span></div>' +
         '<div class="card"><b>' + cnt('ready') + '</b><span>✅ ready to plan</span></div>' +
@@ -555,6 +557,7 @@ window.__hqBoot = fetch('/.netlify/functions/studio-hq', { method: 'POST', crede
     if (window.HQMonthPlan && allowed('plan') && $('#todayPlan')) window.HQMonthPlan.todayInto($('#todayPlan'));
     if (window.HQBooks && S.isAdmin && $('#todayBooks')) window.HQBooks.dueBox($('#todayBooks'));
     if (S.isAdmin) todayTodo();
+    if (window.HQGoals && allowed('goals')) window.HQGoals.todayBox().then(function (h) { var el = $('#todayGoals'); if (!el || !h) return; el.innerHTML = h; window.HQGoals.bindToday(el, go); });
     if (window.HQStories && allowed('ideas')) window.HQStories.todayBox({ api: api, toast: toast, esc: esc }).then(function (h) { var el = $('#todayStories'); if (!el || !h) return; el.innerHTML = h; var b = el.querySelector('[data-nav-stories]'); if (b) b.onclick = function () { try { localStorage.setItem('hq-ideas-mode', 'stories'); } catch (e) {} if (window.HQIdeas && window.HQIdeas.mode) window.HQIdeas.mode('stories'); go('ideas'); }; });
     if (S.isAdmin && window.HQGlow) window.HQGlow.todayBox().then(function (h) { var el = $('#todayRevamp'); if (!el || !h) return; el.innerHTML = h; $$('[data-gu-open]', el).forEach(function (a) { a.onclick = function (e) { e.preventDefault(); window.HQGlow.open(a.dataset.guOpen); go('glow'); }; }); $$('[data-ck-open]', el).forEach(function (a) { a.onclick = function (e) { e.preventDefault(); window.HQGlow.openCheck(a.dataset.ckOpen); go('glow'); }; }); });
     var pn = $('#planNow'); if (pn) pn.onclick = function () { pickSheet(today()); };

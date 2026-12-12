@@ -16,11 +16,11 @@ const ideas = require('./ideas');
 const SITE = 'https://auntietobi.co.uk';
 // 📅 the 2027 daily routine: 8 Stories + 3 feed posts, rotating the 5 pillars
 const DEFAULT_SLOTS = [
-  ['06:00', '☀️ Your Morning UK Brief', 'story', 'inform'], ['07:00', 'Interactive morning poll', 'story', 'connect'], ['08:00', 'UK news or practical information', 'feed', 'inform'],
-  ['10:00', '💡 Useful UK Discovery', 'story', 'help'], ['12:00', 'Business or event discovery', 'feed', 'show'], ['14:00', 'Daily quiz', 'story', 'help'],
-  ['16:00', 'Relatable POV', 'story', 'entertain'], ['17:00', 'Community recommendation', 'story', 'show'], ['18:00', '🌙 In Case You Missed It Today', 'story', 'inform'],
-  ['19:00', 'Community discussion or humorous Reel', 'feed', 'connect'], ['21:00', 'Tomorrow’s teaser', 'story', 'connect'],
-].map(([t, name, kind, pillar]) => ({ t, name, kind, pillar }));
+  ['06:00', '☀️ Your Morning UK Brief', 'story', 'inform', true], ['08:00', 'Useful UK information', 'feed', 'help'],
+  ['10:00', '💡 Daily discovery', 'story', 'help'], ['12:00', 'Business or event discovery', 'feed', 'show'], ['14:00', 'Quiz, question or poll', 'story', 'connect'],
+  ['16:00', 'Relatable UK life', 'story', 'entertain'], ['18:00', '🌙 In Case You Missed It Today', 'story', 'inform', true],
+  ['19:00', 'Community discussion', 'feed', 'connect'], ['21:00', 'Tomorrow’s teaser', 'story', 'connect'],
+].map(([t, name, kind, pillar, wa]) => ({ t, name, kind, pillar, wa: !!wa }));   // wa = also goes out on WhatsApp
 const PILLARS = ['inform', 'help', 'show', 'entertain', 'connect'];
 const CHECKS = [['inform', 'Inform my audience'], ['help', 'Solve a practical problem'], ['show', 'Help someone discover something new'], ['entertain', 'Make someone smile or relate'], ['connect', 'Encourage community participation'], ['reset', 'Reset for tomorrow']];
 const STICKERS = ['poll', 'quiz', 'question', 'slider', 'link', 'none'];
@@ -35,17 +35,19 @@ function nextDate(d) { const t = core.dayKey(), dow = (new Date(t + 'T12:00:00Z'
 
 async function slots() {
   const c = await getJson('hq/stories/cfg').catch(() => null);
-  const l = c && c.v === 2 && Array.isArray(c.slots) && c.slots.length ? c.slots : DEFAULT_SLOTS;   // v2 = the daily routine (Dec 2026)
+  // v3 = the 2027 plan's routine (9 times; Brief + ICYMI also on WhatsApp). A v2 list she saved keeps her changes, minus the 7am poll and 5pm recommendation.
+  let l = c && c.v === 3 && Array.isArray(c.slots) && c.slots.length ? c.slots : DEFAULT_SLOTS;
+  if (c && c.v === 2 && Array.isArray(c.slots) && c.slots.length) l = c.slots.filter(s => !/^interactive morning poll$|^community recommendation$/i.test(String(s.name || '').trim())).map(s => Object.assign({}, s, { wa: /morning uk brief|missed it/i.test(s.name || '') }));
   const P = require('./pillars');
-  return l.map(s => ({ t: String(s.t), name: cleanText(s.name, 80), kind: s.kind === 'feed' ? 'feed' : 'story', pillar: PILLARS.includes(s.pillar) ? s.pillar : P.guess({ name: s.name }) }))
+  return l.map(s => ({ t: String(s.t), name: cleanText(s.name, 80), kind: s.kind === 'feed' ? 'feed' : 'story', pillar: PILLARS.includes(s.pillar) ? s.pillar : P.guess({ name: s.name }), wa: !!s.wa }))
     .filter(s => /^\d{2}:\d{2}$/.test(s.t) && s.name).sort((a, b) => a.t.localeCompare(b.t));
 }
 async function saveSlots(raw) {
-  const l = (Array.isArray(raw) ? raw : []).map(s => ({ t: String((s && s.t) || '').trim(), name: cleanText(s && s.name, 80), kind: s && s.kind === 'feed' ? 'feed' : 'story', pillar: PILLARS.includes(s && s.pillar) ? s.pillar : '' }))
+  const l = (Array.isArray(raw) ? raw : []).map(s => ({ t: String((s && s.t) || '').trim(), name: cleanText(s && s.name, 80), kind: s && s.kind === 'feed' ? 'feed' : 'story', pillar: PILLARS.includes(s && s.pillar) ? s.pillar : '', wa: !!(s && s.wa) }))
     .filter(s => /^([01]\d|2[0-3]):[0-5]\d$/.test(s.t) && s.name).slice(0, 16);
   if (!l.length) throw new HttpError(400, 'invalid', 'Add at least one story time.');
   const seen = new Set(); const uniq = l.filter(s => (seen.has(s.t) ? false : seen.add(s.t)));
-  await setJson('hq/stories/cfg', { v: 2, slots: uniq, at: core.nowIso() });
+  await setJson('hq/stories/cfg', { v: 3, slots: uniq, at: core.nowIso() });
   return slots();
 }
 
@@ -103,7 +105,8 @@ async function write(date, want, sl, cards, tomorrowTitles, keepTexts) {
     'Keep them all different from each other; make the day feel like one story arc that fits the day’s theme. Each slot names the content pillar it serves — ' + require('./pillars').ABOUT + ' ' +
     'SIGNATURE FEATURES (same recognisable shape every day): "☀️ Your Morning UK Brief" starts with "☀️ Your Morning UK Brief" then 2–3 one-line headlines from the NEWS list, link sticker to the most important one. ' +
     '"🌙 In Case You Missed It Today" starts with "🌙 In case you missed it today" then 2–3 short lines recapping today’s posts and news, link sticker to today’s post. ' +
-    '"💡 Useful UK Discovery" is one practical thing (a service, scheme, tool, app page or tip) people can use today.';
+    '"💡 Daily discovery" is one practical thing (a service, scheme, tool, app page or tip) people can use today. ' +
+    'The Morning Brief and In Case You Missed It are also sent on WhatsApp, so they must read well as plain text too.';
   const user = `Date: ${DAY_NAME[day]} ${date}. Today’s theme: ${dd.theme}. Today’s series: ${dd.series.slice(0, 14).join(' · ')}\nTomorrow (${DAY_NAME[tday]}) theme: ${c.days[tday].theme}\n\n` +
     `Write a story for each of these time slots:\n${want.map(s => `${s.t} — ${s.name} [pillar: ${s.pillar}]`).join('\n')}\n\n` +
     `TODAY’S POSTS ON THE BOARD (the "new post teaser" points to these):\n${L(cards.filter(x => x.type !== 'story').map(x => `${x.title} (${x.type})${x.hook ? ': ' + x.hook : ''}`))}\n` +

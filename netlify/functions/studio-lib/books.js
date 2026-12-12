@@ -423,4 +423,4 @@ async function dueSoon(b) {
   return { items: r.deadlines.filter(x => x.due).map(x => Object.assign({ days: days(x.due) }, x)).filter(x => x.days <= 30).sort((a, c) => a.days - c.days) };
 }
 
-module.exports = { company, setCompany, yearEnd, dueSoon, periods, ctPeriods, CATS, parse, payee, builtIn, year, importCsv, undoImport, sortRest, setTx, samePayee, putReceipt, getReceipt, delReceipt, stripeFor, taxYearOf };
+module.exports = { between, BOOK, company, setCompany, yearEnd, dueSoon, periods, ctPeriods, CATS, parse, payee, builtIn, year, importCsv, undoImport, sortRest, setTx, samePayee, putReceipt, getReceipt, delReceipt, stripeFor, taxYearOf };

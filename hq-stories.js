@@ -38,6 +38,17 @@
     if (s.tag) l.push('🏷️ Tag: ' + s.tag);
     return l.join('\n').trim();
   }
+  // 💬 the same story as a WhatsApp message (first line bold, link written out)
+  function waText(s) {
+    var lines = String(s.text || '').split('\n').map(function (l) { return l.trim(); }).filter(Boolean);
+    if (lines.length) lines[0] = '*' + lines[0].replace(/\*/g, '') + '*';
+    var st = s.sticker || {}, out = lines.join('\n');
+    if (st.type === 'poll' || st.type === 'quiz') out += '\n\n' + (st.q ? st.q + '\n' : '') + (st.opts || []).map(function (o) { return '• ' + o; }).join('\n') + '\n_Reply with your answer_ 👇🏾';
+    else if (st.type === 'question' && st.q) out += '\n\n' + st.q + ' 👇🏾';
+    var u = s.link && s.link.url && s.link.url !== 'today' ? s.link.url : (D.cards[0] && s.link && s.link.url === 'today' ? 'https://auntietobi.co.uk' : '');
+    if (u) out += '\n\n🔗 ' + (s.link.label ? s.link.label + ': ' : '') + u;
+    return out + '\n\n💚 Auntie Tobi — auntietobi.co.uk · @auntietobi_uk';
+  }
   function draw() {
     var PL = window.HQPillars, chip = function (k) { return PL ? PL.chip(k, true) : ''; };
     var stSlots = D.slots.filter(function (s) { return s.kind !== 'feed'; }), now = nowHM(), isToday = D.day === todayKey();
@@ -56,7 +67,7 @@
         '<div class="row" style="gap:6px;flex-wrap:wrap"><button class="btn ghost" id="stBreak">🚨 Breaking news</button><button class="btn ghost" id="stTimes">⏰ Times</button><button class="btn ' + (filled ? 'ghost' : 'primary') + '" id="stFill">✨ ' + (filled ? 'Rewrite the rest' : 'Fill ' + (isToday ? 'today’s' : 'this day’s') + ' stories') + '</button></div></div>' +
       checks + (filled ? '' : '<p class="muted" style="margin:0 0 10px">Press ✨ to write all ' + stSlots.length + ' stories for this day — the words, the sticker and where each one sends people. Stories you’ve edited or posted are never rewritten.</p>') +
       D.slots.map(function (sl) {
-        var head = '<div class="stt">' + ampm(sl.t) + '<small>' + esc(sl.name) + '</small><small>' + chip(sl.pillar) + ' <span class="stkind">' + (sl.kind === 'feed' ? '🖼️ FEED' : sl.extra ? '🚨 STORY' : '📱 STORY') + '</span></small>' + (sl.t === nextT ? '<small style="color:#057A44">⏭️ next up</small>' : '') + '</div>';
+        var head = '<div class="stt">' + ampm(sl.t) + '<small>' + esc(sl.name) + '</small><small>' + chip(sl.pillar) + ' <span class="stkind">' + (sl.kind === 'feed' ? '🖼️ FEED' : sl.extra ? '🚨 STORY' : sl.wa ? '📱 STORY + 💬 WHATSAPP' : '📱 STORY') + '</span></small>' + (sl.t === nextT ? '<small style="color:#057A44">⏭️ next up</small>' : '') + '</div>';
         if (sl.kind === 'feed') {   // a feed post: the one planned on the Board for about this time
           var c = D.feed[sl.t];
           return '<div class="stl feed' + (sl.t === nextT ? ' now' : '') + (c && c.status === 'posted' ? ' done' : '') + '">' + head + '<div class="stb">' +
@@ -72,7 +83,7 @@
             (s.tag ? '<div class="stm">🏷️ Tag ' + esc(s.tag) + '</div>' : '') + (s.visual ? '<div class="stm">🎨 Behind it: ' + esc(s.visual) + '</div>' : '')
             : '<div class="muted" style="font-size:13px;margin-top:2px">Not written yet.</div>') +
           (sc ? '<div class="stcard">📌 On your Board for this slot: <b>' + esc(sc.title) + '</b>' + (sc.hook ? ' — ' + esc(sc.hook) : '') + (X.open ? ' <a href="#" data-stopen="' + esc(sc.id) + '">Open</a>' : '') + '</div>' : '') +
-          '<div class="sta">' + (s ? '<button class="btn ghost" data-stcopy="' + sl.t + '">📋 Copy</button><button class="btn ghost" data-stedit="' + sl.t + '">✏️ Edit</button>' : '') +
+          '<div class="sta">' + (s ? '<button class="btn ghost" data-stcopy="' + sl.t + '">📋 Copy</button>' + (sl.wa ? '<button class="btn ghost" data-stwa="' + sl.t + '">💬 Copy for WhatsApp</button>' : '') + '<button class="btn ghost" data-stedit="' + sl.t + '">✏️ Edit</button>' : '') +
             (sl.extra ? '<button class="btn ghost" data-strm="' + sl.t + '">🗑️ Remove</button>' : '<button class="btn ghost" data-stnew="' + sl.t + '">' + (s ? '🔄 New idea' : '✨ Write this one') + '</button>') +
             (s ? '<button class="btn ' + (s.posted ? 'ghost' : 'primary') + '" data-stpost="' + sl.t + '">' + (s.posted ? '↩️ Not posted' : '✅ Posted') + '</button>' : '') + '</div></div></div>';
       }).join('') +
@@ -88,6 +99,7 @@
     $$('[data-strm]', EL).forEach(function (b) { b.onclick = async function () { b.disabled = true; try { D = await X.api('st-edit', { date: D.date, slot: b.dataset.strm, f: { remove: true } }); draw(); } catch (e) { b.disabled = false; X.toast(e.message); } }; });
     $$('[data-stboard]', EL).forEach(function (b) { b.onclick = function () { if (window.HQIdeas && window.HQIdeas.mode) { try { localStorage.setItem('hq-ideas-mode', 'board'); } catch (e) {} window.HQIdeas.mode('board'); window.HQIdeas.view(); } }; });
     $$('[data-stnew]', EL).forEach(function (b) { b.onclick = function () { fill(b.dataset.stnew, b); }; });
+    $$('[data-stwa]', EL).forEach(function (b) { b.onclick = function () { var t = waText(D.stories[b.dataset.stwa]); (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(function () { X.toast('💬 Copied for WhatsApp'); }, function () { window.prompt('Copy this:', t); }); }; });
     $$('[data-stcopy]', EL).forEach(function (b) { b.onclick = function () { var t = copyText(b.dataset.stcopy, D.stories[b.dataset.stcopy]); (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(function () { X.toast('📋 Copied'); }, function () { window.prompt('Copy this:', t); }); }; });
     $$('[data-stpost]', EL).forEach(function (b) { b.onclick = async function () { var on = !D.stories[b.dataset.stpost].posted; b.disabled = true; try { D = await X.api('st-edit', { date: D.date, slot: b.dataset.stpost, f: { posted: on } }); draw(); X.toast(on ? '✅ Marked posted' : 'Marked not posted'); } catch (e) { b.disabled = false; X.toast(e.message); } }; });
     $$('[data-stedit]', EL).forEach(function (b) { b.onclick = function () { edit(b.dataset.stedit); }; });
@@ -143,9 +155,10 @@
     var PL = window.HQPillars;
     var row = function (s) { return '<div class="strow" style="display:grid;grid-template-columns:138px 1fr auto;gap:6px;margin-top:10px;padding-top:8px;border-top:1px solid #F0EDE6"><input type="time" value="' + esc(s.t) + '"><input value="' + esc(s.name) + '" maxlength="80" placeholder="What it’s for"><button class="btn ghost" data-strmrow title="Remove">✕</button>' +
       '<select data-k style="grid-column:1/2"><option value="story"' + (s.kind !== 'feed' ? ' selected' : '') + '>📱 Story</option><option value="feed"' + (s.kind === 'feed' ? ' selected' : '') + '>🖼️ Feed post</option></select>' +
-      '<select data-p style="grid-column:2/4">' + (PL ? PL.options(s.pillar || '', true) : '<option value="">—</option>') + '</select></div>'; };
+      '<select data-p style="grid-column:2/4">' + (PL ? PL.options(s.pillar || '', true) : '<option value="">—</option>') + '</select>' +
+      '<label style="grid-column:1/4;font-size:13px;display:flex;gap:6px;align-items:center"><input type="checkbox" data-w' + (s.wa ? ' checked' : '') + ' style="width:auto"> 💬 Also send on WhatsApp</label></div>'; };
     ov.innerHTML = '<div style="background:#fff;width:100%;max-width:560px;max-height:90vh;overflow:auto;border-radius:18px 18px 0 0;padding:16px 16px 26px"><b>⏰ Daily routine times</b><div class="muted" style="font-size:12.5px">The same every day. Change a time, what it’s for, whether it’s a Story or a feed post, and its pillar.</div><div id="stRows">' + r.slots.map(row).join('') + '</div>' +
-      '<div class="row" style="gap:8px;margin-top:10px;flex-wrap:wrap"><button class="btn ghost" id="stAdd">＋ Add a time</button><button class="btn link" id="stDef">↺ Back to the 2027 routine</button></div>' +
+      '<div class="row" style="gap:8px;margin-top:10px;flex-wrap:wrap"><button class="btn ghost" id="stAdd">＋ Add a time</button><button class="btn link" id="stDef">↺ Back to the 2027 plan routine</button></div>' +
       '<div class="row" style="gap:8px;margin-top:14px"><button class="btn primary" id="stSave">💾 Save</button><button class="btn ghost" id="stX">Cancel</button></div></div>';
     document.body.appendChild(ov);
     var wire = function () { $$('[data-strmrow]', ov).forEach(function (b) { b.onclick = function () { b.closest('.strow').remove(); }; }); };
@@ -155,7 +168,7 @@
     $('#stAdd', ov).onclick = function () { $('#stRows', ov).insertAdjacentHTML('beforeend', row({ t: '', name: '', kind: 'story' })); wire(); };
     $('#stDef', ov).onclick = function () { $('#stRows', ov).innerHTML = r.defaults.map(row).join(''); wire(); };
     $('#stSave', ov).onclick = async function () {
-      var slots = $$('.strow', ov).map(function (rw) { var i = rw.querySelectorAll('input'); return { t: i[0].value, name: i[1].value.trim(), kind: rw.querySelector('[data-k]').value, pillar: rw.querySelector('[data-p]').value }; }).filter(function (s) { return s.t && s.name; });
+      var slots = $$('.strow', ov).map(function (rw) { var i = rw.querySelectorAll('input'); return { t: i[0].value, name: i[1].value.trim(), kind: rw.querySelector('[data-k]').value, pillar: rw.querySelector('[data-p]').value, wa: rw.querySelector('[data-w]').checked }; }).filter(function (s) { return s.t && s.name; });
       this.disabled = true;
       try { await X.api('st-cfg', { slots: slots }); ov.remove(); view(EL, X); X.toast('⏰ Story times saved'); } catch (e) { this.disabled = false; X.toast(e.message); }
     };

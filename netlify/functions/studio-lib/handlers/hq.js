@@ -927,6 +927,18 @@ exports.handler = handler(async (ctx) => {
       if (body.action === 'chat-cap') { if (!who.isAdmin) throw new HttpError(403, 'forbidden', 'Only Auntie Tobi can change the limit.'); await ac.setCap(body.capUsd); }
       return Object.assign(await ac.state(who.email), { isAdmin: who.isAdmin });
     }
+    case 'gl-view': case 'gl-targets': case 'gl-num': case 'lt-list': case 'lt-add': case 'lt-set': case 'lt-reviewed': {
+      // 🎯 2027 goals + 💡 Ideas for later (admin only)
+      if (!has(['ideas'])) throw new HttpError(403, 'forbidden', 'Only Auntie Tobi can use this.');
+      const gl = require('../goals');
+      if (body.action === 'gl-targets') return gl.setTargets(body.targets || {});
+      if (body.action === 'gl-num') return gl.setNumber(String(body.k || ''), body.v);
+      if (body.action === 'lt-list') return gl.laterList();
+      if (body.action === 'lt-add') return gl.laterAdd(body.text, body.why, who.email);
+      if (body.action === 'lt-set') return gl.laterSet(String(body.id || ''), String(body.state || ''), who.email);
+      if (body.action === 'lt-reviewed') return gl.laterReviewed();
+      return gl.view();
+    }
     case 'st-get': case 'st-fill': case 'st-edit': case 'st-cfg': case 'st-next': case 'st-tick': case 'st-break': case 'pl-mix': case 'pl-cfg': {
       // 📱 Story schedule (Weekly ideas → Stories) — admin only; nothing is posted
       if (!has(['ideas'])) throw new HttpError(403, 'forbidden', 'Only Auntie Tobi can use this.');
