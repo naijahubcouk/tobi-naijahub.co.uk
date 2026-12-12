@@ -1,0 +1,105 @@
+'use strict';
+/*
+ * 📤 HQ → Share to followers (admin only). Instagram doesn't let any app message followers, so Seun sends each post
+ * herself from the Instagram share sheet — HQ remembers who's had what: for every post it hands her the next 20
+ * followers who haven't had a share this round, and once everyone has had one, a new round starts.
+ *
+ *   hq/share/people  { users: { name: { src, at, skip } }, round, got: { name: round }, at }
+ *   hq/share/posts   { items: [{ id, url, at, batches: [{ users[], at, sent }] }] }
+ */
+const crypto = require('crypto');
+const core = require('./core');
+const { HttpError, getJson, cas } = core;
+const igu = require('./igusers');
+
+const PEOPLE = 'hq/share/people', POSTS = 'hq/share/posts', BATCH = 20;
+const clean = u => String(u || '').trim().replace(/^@/, '').toLowerCase();
+const valid = u => /^[a-z0-9._]{2,30}$/.test(u) && !/\.\./.test(u);
+const own = () => String(core.env('IG_USERNAME', 'auntietobi_uk')).toLowerCase();
+const postKey = url => { const m = String(url || '').match(/instagram\.com\/(?:[A-Za-z0-9._]+\/)?(p|reel|reels|tv)\/([A-Za-z0-9_-]{5,40})/i); if (!m) throw new HttpError(400, 'bad_link', 'Paste the link to one of your Instagram posts or Reels.'); return { code: m[2], url: `https://www.instagram.com/${/reel/i.test(m[1]) ? 'reel' : 'p'}/${m[2]}/` }; };
+
+async function people() { return (await getJson(PEOPLE).catch(() => null)) || { users: {}, round: 1, got: {} }; }
+function summary(p, posts) {
+  const names = Object.keys(p.users || {}), live = names.filter(n => !p.users[n].skip), done = live.filter(n => (p.got || {})[n] === p.round);
+  return { round: p.round || 1, total: live.length, reached: done.length, skipped: names.length - live.length, posts: (posts && posts.items || []).slice(0, 30).map(x => ({ id: x.id, url: x.url, at: x.at, code: x.code, sent: x.batches.filter(b => b.sent).reduce((a, b) => a + b.users.length, 0), open: x.batches.filter(b => !b.sent).map(b => b.users) })) };
+}
+async function view() { const [p, posts] = await Promise.all([people(), getJson(POSTS).catch(() => null)]); return summary(p, posts); }
+
+async function add(list, src) {
+  const me = own(), names = [...new Set((list || []).map(clean))].filter(u => valid(u) && u !== me).slice(0, 5000);
+  let added = 0;
+  await cas(PEOPLE, p => { p = p || { users: {}, round: 1, got: {} }; p.users = p.users || {}; names.forEach(u => { if (!p.users[u]) { p.users[u] = { src, at: core.dayKey() }; added++; } }); p.at = core.nowIso(); return p; });
+  return Object.assign(await view(), { added, found: names.length });
+}
+async function addText(text) { return add(igu.fromText(text).concat((String(text || '').match(/@([A-Za-z0-9._]{2,30})/g) || []).map(x => x.slice(1))), 'pasted'); }
+async function addImages(images) { return add(await igu.fromImages(images), 'screenshot'); }
+async function addTyped(text) { return add(String(text || '').split(/[\s,;]+/), 'typed'); }
+// everyone who commented on your last few posts (via your Instagram connection)
+async function addCommenters(n) {
+  const t = await igu.token(), names = [];
+  const j = await igu.api(`/me/media?fields=id&limit=${Math.max(1, Math.min(25, Number(n) || 12))}`, t);
+  for (const m of j.data || []) {
+    let c = `/${m.id}/comments?fields=username,replies{username}&limit=50`, k = 0;
+    while (c && k < 4) { const r = await igu.api(c, t).catch(() => ({})); k++; (r.data || []).forEach(x => { names.push(x.username); ((x.replies && x.replies.data) || []).forEach(y => names.push(y.username)); }); c = r.paging && r.paging.next ? r.paging.next : ''; }
+  }
+  return add(names, 'commented');
+}
+async function setPerson(u, f) {
+  u = clean(u); let ok = false;
+  await cas(PEOPLE, p => { p = p || { users: {}, round: 1, got: {} }; if (!p.users[u]) return p; ok = true; if (f && f.remove) { delete p.users[u]; if (p.got) delete p.got[u]; } else if (f && typeof f.skip === 'boolean') p.users[u].skip = f.skip; return p; });
+  if (!ok) throw new HttpError(404, 'not_found', 'That username isn’t on your list.');
+  return list();
+}
+async function list() {
+  const p = await people();
+  return Object.assign(summary(p), { people: Object.keys(p.users).sort().map(u => ({ u, src: p.users[u].src, skip: !!p.users[u].skip, got: (p.got || {})[u] === p.round })) });
+}
+
+// the next 20 for a post: not skipped, not had a share this round, never had THIS post. Round ends → a new one starts.
+async function next(url) {
+  const { code, url: link } = postKey(url);
+  const posts = (await getJson(POSTS).catch(() => null)) || { items: [] };
+  let post = posts.items.find(x => x.code === code);
+  const open = post && post.batches.find(b => !b.sent);
+  if (open) return Object.assign(await view(), { post: { id: post.id, url: post.url }, batch: open.users, again: true });
+  const had = new Set(post ? [].concat(...post.batches.map(b => b.users)) : []);
+  let picked = [], newRound = false;
+  await cas(PEOPLE, p => {
+    p = p || { users: {}, round: 1, got: {} }; p.got = p.got || {}; p.round = p.round || 1;
+    const live = Object.keys(p.users).filter(u => !p.users[u].skip);
+    if (!live.length) return undefined;
+    const pick = () => live.filter(u => p.got[u] !== p.round && !had.has(u)).sort((a, b) => String(p.users[a].at).localeCompare(String(p.users[b].at)) || (a < b ? -1 : 1)).slice(0, BATCH);
+    picked = pick();
+    picked.forEach(u => { p.got[u] = p.round; });   // held for this post until she marks it sent (or gives them back)
+    if (picked.length < BATCH && live.every(u => p.got[u] === p.round || had.has(u))) {   // everyone's had one → start the next round
+      p.round++; newRound = true;
+      const more = pick().filter(u => !picked.includes(u)).slice(0, BATCH - picked.length);
+      more.forEach(u => { p.got[u] = p.round; }); picked = picked.concat(more);
+    }
+    return p;
+  });
+  if (!picked.length) throw new HttpError(400, 'empty', post ? 'Everyone on your list has already had this post. 🎉' : 'Add some followers first (screenshots, paste or commenters).');
+  await cas(POSTS, x => {
+    x = x || { items: [] };
+    let it = x.items.find(i => i.code === code);
+    if (!it) { it = { id: 's' + crypto.randomBytes(5).toString('hex'), code, url: link, at: core.nowIso(), batches: [] }; x.items.unshift(it); }
+    it.batches.push({ users: picked, at: core.nowIso(), sent: false });
+    x.items = x.items.slice(0, 200);
+    return x;
+  });
+  post = ((await getJson(POSTS)).items || []).find(i => i.code === code);
+  return Object.assign(await view(), { post: { id: post.id, url: post.url }, batch: picked, newRound });
+}
+async function sent(id) {
+  await cas(POSTS, x => { const it = x && x.items.find(i => i.id === id); if (it) it.batches.forEach(b => { if (!b.sent) { b.sent = true; b.sentAt = core.nowIso(); } }); return x; });
+  return view();
+}
+// didn't send after all → give those people back to the round
+async function giveBack(id) {
+  let back = [];
+  await cas(POSTS, x => { const it = x && x.items.find(i => i.id === id); if (it) { const open = it.batches.filter(b => !b.sent); back = [].concat(...open.map(b => b.users)); it.batches = it.batches.filter(b => b.sent); if (!it.batches.length) x.items = x.items.filter(i => i.id !== id); } return x; });
+  await cas(PEOPLE, p => { if (!p) return p; back.forEach(u => { if (p.got && p.got[u] === p.round) delete p.got[u]; }); return p; });
+  return view();
+}
+
+module.exports = { view, list, addText, addImages, addTyped, addCommenters, setPerson, next, sent, giveBack, BATCH };
