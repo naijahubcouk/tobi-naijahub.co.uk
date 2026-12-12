@@ -33,6 +33,55 @@
   function lsSet(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
   function allNotes() { return ls(LSN, []).concat(NOTES); }
   function codeOf(u) { var m = String(u || '').match(/\/(p|reel|reels|tv)\/([A-Za-z0-9_-]+)/); return m ? m[2] : ''; }
+  // 💬 her saved versions (server) — each name gets the next one in turn; ✏️ edit, ✨ remix, 🗑️ delete
+  var NT = { items: [], link: true }, NEDIT = -1, REMIX = null;
+  function versions() { return NT.items.length ? NT.items : NOTES; }
+  function msgFor(u) { var l = versions(), i = Math.max(0, B.batch.indexOf(u)); return l[(i + NI) % l.length] + (NT.link ? '\n\n' + B.post.url : ''); }
+  function verNo(u) { var l = versions(), i = Math.max(0, B.batch.indexOf(u)); return (i + NI) % l.length + 1; }
+  async function loadNotes() {
+    try { NT = await X.api('sh-notes', {}); } catch (e) { return; }
+    var old = ls(LSN, []);   // notes saved on this phone before → move them to the server once
+    if (!NT.items.length && old.length) { try { NT = await X.api('sh-notes-save', { items: old, link: NT.link }); lsSet(LSN, []); } catch (e) {} }
+  }
+  async function saveNT(items, msg) { try { NT = await X.api('sh-notes-save', { items: items, link: NT.link }); NEDIT = -1; draw(); if (msg) X.toast(msg); } catch (e) { X.toast(e.message); } }
+  function notesBox() {
+    var mine = NT.items.length, l = versions();
+    var item = function (t, k, ed) {
+      if (ed) return '<div style="border-top:1px solid #EEE9DD;padding:8px 0"><textarea id="ntE" rows="4" maxlength="600">' + esc(t) + '</textarea><div class="row" style="gap:6px;margin-top:6px"><button class="btn primary" id="ntSv" style="padding:5px 12px;font-size:12.5px">💾 Save</button><button class="btn ghost" id="ntCx" style="padding:5px 12px;font-size:12.5px">Cancel</button></div></div>';
+      return '<div style="border-top:1px solid #EEE9DD;padding:8px 0;display:flex;gap:8px;align-items:flex-start"><span class="muted" style="font-size:12px;min-width:20px">#' + (k + 1) + '</span><div style="flex:1;white-space:pre-wrap;font-size:13.5px;word-break:break-word">' + esc(t) + '</div>' +
+        '<div class="row" style="gap:2px;flex-wrap:wrap;justify-content:flex-end">' + (mine ? '<button class="btn ghost" data-nte="' + k + '" title="Edit" style="padding:3px 7px">✏️</button>' : '') + '<button class="btn ghost" data-ntr="' + k + '" title="Remix into new versions" style="padding:3px 7px">✨</button>' + (mine ? '<button class="btn ghost" data-ntd="' + k + '" title="Delete" style="padding:3px 7px">🗑️</button>' : '') + '</div></div>';
+    };
+    return '<div style="margin-top:10px;border:1px solid #EEE9DD;border-radius:12px;padding:10px 12px;background:#FAF8F3"><div class="row" style="justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center"><b style="font-size:13.5px">💬 ' + (mine ? 'Your messages (' + mine + ')' : 'Auntie Tobi’s built-in messages (' + l.length + ')') + '</b>' +
+        '<label class="chk" style="margin:0;font-size:12.5px"><input type="checkbox" id="ntL"' + (NT.link ? ' checked' : '') + '> Add the post link</label></div>' +
+      '<div class="muted" style="font-size:12px;margin-top:2px">Each name gets the next message in turn' + (mine ? '' : ' — add your own or ✨ remix one to make it yours') + '. Tap ✨ on any message to get fresh versions of it.</div>' +
+      (REMIX ? '<div style="border:1px solid #F2D58A;background:#FFF8E6;border-radius:10px;padding:8px 10px;margin-top:8px"><b style="font-size:13px">✨ Remixed from #' + (REMIX.k + 1) + ' — tick the ones to keep</b>' + (REMIX.busy ? '<p class="muted" style="margin:6px 0">Writing new versions…</p>' : REMIX.v.map(function (t, j) { return '<label style="display:flex;gap:8px;align-items:flex-start;margin-top:6px;font-size:13.5px"><input type="checkbox" data-rmx="' + j + '" checked style="width:auto;margin-top:3px"><span style="white-space:pre-wrap">' + esc(t) + '</span></label>'; }).join('') +
+        '<div class="row" style="gap:6px;margin-top:8px;flex-wrap:wrap"><button class="btn primary" id="rmxS" style="padding:5px 12px;font-size:12.5px">⭐ Save ticked</button><button class="btn ghost" id="rmxM" style="padding:5px 12px;font-size:12.5px">✨ More</button><button class="btn ghost" id="rmxX" style="padding:5px 12px;font-size:12.5px">Close</button></div>') + '</div>' : '') +
+      '<div style="margin-top:6px;max-height:340px;overflow:auto">' + l.map(function (t, k) { return item(t, k, mine && NEDIT === k); }).join('') + (NEDIT === mine ? item('', mine, true) : '') + '</div>' +
+      '<div class="row" style="gap:6px;margin-top:8px;flex-wrap:wrap"><button class="btn ghost" id="ntAdd" style="padding:5px 12px;font-size:12.5px">＋ Add a message</button><button class="btn ghost" id="ntNext" style="padding:5px 12px;font-size:12.5px">🔄 Start from a different one</button><button class="btn ghost" id="shNote" style="padding:5px 12px;font-size:12.5px">📋 Copy #' + ((NI % l.length) + 1) + '</button></div></div>';
+  }
+  function bindNotes() {
+    if ($('#ntL')) $('#ntL').onchange = function () { NT.link = this.checked; saveNT(NT.items, this.checked ? '🔗 Post link added to messages' : 'Messages without the link'); };
+    $$('[data-nte]').forEach(function (b) { b.onclick = function () { NEDIT = +b.dataset.nte; draw(); }; });
+    $$('[data-ntd]').forEach(function (b) { b.onclick = function () { if (!window.confirm('Delete message #' + (+b.dataset.ntd + 1) + '?')) return; var l = NT.items.slice(); l.splice(+b.dataset.ntd, 1); saveNT(l, '🗑️ Deleted'); }; });
+    if ($('#ntSv')) $('#ntSv').onclick = function () { var t = $('#ntE').value.trim(); if (t.length < 3) return X.toast('Write the message first.'); var l = NT.items.slice(); l[NEDIT] = t; saveNT(l, '💾 Saved'); };
+    if ($('#ntCx')) $('#ntCx').onclick = function () { NEDIT = -1; draw(); };
+    if ($('#ntAdd')) $('#ntAdd').onclick = function () { if (!NT.items.length) { NT.items = []; } NEDIT = NT.items.length; draw(); var e = $('#ntE'); if (e) e.focus(); };
+    if ($('#ntNext')) $('#ntNext').onclick = function () { NI++; draw(); };
+    var remix = async function (k, more) {
+      var src = versions()[k]; REMIX = { k: k, v: more ? REMIX.v : [], busy: true }; draw();
+      try { var r = await X.api('sh-remix', { text: src, n: 5 }); REMIX = { k: k, v: (more ? REMIX.v : []).concat(r.versions), busy: false }; } catch (e) { REMIX = null; X.toast(e.message); }
+      draw();
+    };
+    $$('[data-ntr]').forEach(function (b) { b.onclick = function () { remix(+b.dataset.ntr); }; });
+    if ($('#rmxM')) $('#rmxM').onclick = function () { remix(REMIX.k, true); };
+    if ($('#rmxX')) $('#rmxX').onclick = function () { REMIX = null; draw(); };
+    if ($('#rmxS')) $('#rmxS').onclick = function () {
+      var keep = $$('[data-rmx]').filter(function (c) { return c.checked; }).map(function (c) { return REMIX.v[+c.dataset.rmx]; });
+      if (!keep.length) return X.toast('Tick at least one.');
+      var base = NT.items.length ? NT.items.slice() : [versions()[REMIX.k]];   // remixing a built-in one keeps that one too
+      REMIX = null; saveNT(base.concat(keep), '⭐ ' + keep.length + ' new version' + (keep.length > 1 ? 's' : '') + ' saved');
+    };
+  }
   function noteFor(post) { var own = ls(LSP, {})[codeOf(post.url)]; if (own) return own; var l = allNotes(); return l[NI % l.length] + '\n\n' + post.url; }
   function setPostNote(post, t) { var o = ls(LSP, {}); o[codeOf(post.url)] = t; var ks = Object.keys(o); if (ks.length > 60) delete o[ks[0]]; lsSet(LSP, o); }
 
@@ -80,7 +129,7 @@
     $('#ttl').textContent = '📤 Share to followers';
     $('#topRight').innerHTML = '';
     $('#view').innerHTML = '<div class="wrap" style="max-width:820px"><p class="muted">Loading…</p></div>';
-    try { V = await X.api('sh-view', {}); try { var c = await X.api('ml-cfg', {}); REST = c.rest; PREFER = c.prefer !== false; } catch (e) {} if (MODE === 'welcome') { try { W = await X.api('wl-view', {}); } catch (e) {} } draw(); } catch (e) { $('#view').innerHTML = '<div class="wrap"><div class="err">' + esc(e.message) + '</div></div>'; }
+    try { V = await X.api('sh-view', {}); await loadNotes(); try { var c = await X.api('ml-cfg', {}); REST = c.rest; PREFER = c.prefer !== false; } catch (e) {} if (MODE === 'welcome') { try { W = await X.api('wl-view', {}); } catch (e) {} } draw(); } catch (e) { $('#view').innerHTML = '<div class="wrap"><div class="err">' + esc(e.message) + '</div></div>'; }
   }
   // 📤 / 💚 the two modes of this page
   var MODE = 'share', W = null, WN = {}, WSHOTS = [], WEDIT = false;
@@ -153,9 +202,7 @@
       (B.resting ? '<div class="muted" style="font-size:12.5px;margin-top:4px">⏸️ ' + B.resting + ' people skipped — messaged in the last ' + REST + ' days, or marked 🚫.</div>' : '') +
       '<div class="shg">' + B.batch.map(function (u) { var h = B.hist && B.hist[u]; return '<div class="shn' + (DONE[u] ? ' ok' : '') + '" data-shu="' + esc(u) + '"><span>' + (DONE[u] ? '✅' : '💬') + '</span><div style="flex:1;min-width:0"><b>@' + esc(u) + '</b>' + actLine(B.act && B.act[u]) + histLine(h) + '</div><button class="nb" data-mlh="' + esc(u) + '" title="Message history" style="background:none;border:none;cursor:pointer;font-size:15px;padding:0 2px">📒</button></div>'; }).join('') + '</div>' +
       '<div style="margin-top:6px"><button class="btn ghost" id="shAll">📋 Copy all names</button></div>' +
-      '<div style="margin-top:10px;border:1px solid #EEE9DD;border-radius:12px;padding:10px 12px;background:#FAF8F3"><b style="font-size:13.5px">💬 Your note (with the link)</b>' +
-        (EDN ? '<textarea id="shNt" rows="4" maxlength="600" style="margin-top:6px">' + esc(noteFor(B.post)) + '</textarea><div class="row" style="gap:6px;margin-top:6px;flex-wrap:wrap"><button class="btn primary" id="shNs">💾 Use this</button><button class="btn ghost" id="shNfav">⭐ Save as one of my notes</button><button class="btn ghost" id="shNx">Cancel</button></div>'
-          : '<div style="white-space:pre-wrap;font-size:14px;margin-top:6px;word-break:break-word">' + esc(noteFor(B.post)) + '</div><div class="row" style="gap:6px;margin-top:8px;flex-wrap:wrap"><button class="btn primary" id="shNote">📋 Copy note</button><button class="btn ghost" id="shNsw">🔄 Another one</button><button class="btn ghost" id="shNe">✏️ Edit</button></div>') + '</div>' +
+      notesBox() +
       '<div class="row" style="gap:8px;margin-top:10px;flex-wrap:wrap"><button class="btn primary" id="shSent">✅ Sent to these ' + B.batch.length + '</button><button class="btn ghost" id="shBack">↩️ Didn’t send — give them back</button></div></div>';
   }
   function addHtml() {
@@ -189,20 +236,13 @@
     $$('[data-mlh]').forEach(function (b) { b.onclick = function (e) { e.stopPropagation(); history(b.dataset.mlh); }; });
     $$('[data-shlv]').forEach(function (b) { b.onclick = function () { LV = b.dataset.shlv; draw(); }; });
     // tap a name → the note (with the post link) is copied and their Instagram DM opens — just paste and send
-    $$('[data-shu]').forEach(function (d) { d.onclick = function () { var u = d.dataset.shu, t = noteFor(B.post);
+    $$('[data-shu]').forEach(function (d) { d.onclick = function () { var u = d.dataset.shu, t = msgFor(u);
       try { if (navigator.clipboard) navigator.clipboard.writeText(t); } catch (e) {}
       window.open('https://ig.me/m/' + encodeURIComponent(u), '_blank', 'noopener');
-      X.toast('📋 Note copied — paste it in @' + u + '’s DM and send'); DONE[u] = true; d.classList.add('ok'); d.querySelector('span').textContent = '✅'; var k = $('#shTk'); if (k) k.textContent = B.batch.filter(function (x) { return DONE[x]; }).length; }; });
+      X.toast('📋 Message #' + verNo(u) + ' copied — paste it in @' + u + '’s DM and send'); DONE[u] = true; d.classList.add('ok'); d.querySelector('span').textContent = '✅'; var k = $('#shTk'); if (k) k.textContent = B.batch.filter(function (x) { return DONE[x]; }).length; }; });
     if ($('#shAll')) $('#shAll').onclick = function () { copy(B.batch.map(function (u) { return '@' + u; }).join(' '), 'All ' + B.batch.length + ' names copied'); };
-    if ($('#shNote')) $('#shNote').onclick = function () { copy(noteFor(B.post), 'Note copied — paste it in the message box'); };
-    if ($('#shNsw')) $('#shNsw').onclick = function () { var o = ls(LSP, {}); delete o[codeOf(B.post.url)]; lsSet(LSP, o); NI++; draw(); };
-    if ($('#shNe')) $('#shNe').onclick = function () { EDN = true; draw(); var t = $('#shNt'); if (t) t.focus(); };
-    if ($('#shNx')) $('#shNx').onclick = function () { EDN = false; draw(); };
-    if ($('#shNs')) $('#shNs').onclick = function () { var t = $('#shNt').value.trim(); if (!t) return X.toast('Write a note first.'); setPostNote(B.post, t); EDN = false; draw(); X.toast('💾 Note kept for this post'); };
-    if ($('#shNfav')) $('#shNfav').onclick = function () {
-      var t = $('#shNt').value.trim().replace(B.post.url, '').trim(); if (!t) return X.toast('Write a note first.');
-      var l = ls(LSN, []).filter(function (x) { return x !== t; }); l.unshift(t); lsSet(LSN, l.slice(0, 20)); NI = 0; setPostNote(B.post, $('#shNt').value.trim()); EDN = false; draw(); X.toast('⭐ Saved — it’ll come up first next time');
-    };
+    if ($('#shNote')) $('#shNote').onclick = function () { var l = versions(); copy(l[NI % l.length] + (NT.link ? '\n\n' + B.post.url : ''), 'Message copied'); };
+    bindNotes();
     if ($('#shSent')) $('#shSent').onclick = async function () { this.disabled = true; try { V = await X.api('sh-sent', { id: B.post.id }); B = null; DONE = {}; draw(); X.toast('✅ Marked sent — the next post gets the next 20'); } catch (e) { this.disabled = false; X.toast(e.message); } };
     if ($('#shBack')) $('#shBack').onclick = async function () { this.disabled = true; try { V = await X.api('sh-back', { id: B.post.id }); B = null; DONE = {}; draw(); X.toast('↩️ Given back to the round'); } catch (e) { this.disabled = false; X.toast(e.message); } };
     if ($('#shZ')) $('#shZ').onchange = function () { var f = this.files && this.files[0]; this.value = ''; if (f) importFile(f); };
@@ -265,7 +305,7 @@
   async function go(url, btn) {
     if (!/instagram\.com\/.+\/?(p|reel|reels|tv)\//i.test(url) && !/instagram\.com\/(p|reel|reels|tv)\//i.test(url)) return X.toast('Paste the link to one of your Instagram posts or Reels.');
     if (btn) { btn.disabled = true; btn.textContent = '⏳ Picking 20…'; }
-    try { var r = await X.api('sh-next', { url: url }); V = r; B = r; DONE = {}; EDN = false; NI = Math.floor(Math.random() * allNotes().length); draw(); $('#shU').value = r.post.url; }
+    try { var r = await X.api('sh-next', { url: url }); V = r; B = r; DONE = {}; EDN = false; NI = Math.floor(Math.random() * versions().length); REMIX = null; NEDIT = -1; draw(); $('#shU').value = r.post.url; }
     catch (e) { if (btn) { btn.disabled = false; btn.textContent = '📤 Get my next 20'; } X.toast(e.message); }
   }
 

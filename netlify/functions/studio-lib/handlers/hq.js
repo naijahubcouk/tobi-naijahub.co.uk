@@ -809,11 +809,14 @@ exports.handler = handler(async (ctx) => {
       if (body.action === 'ml-cfg') { if (body.rest != null) await ml.setRest(body.rest); if (typeof body.prefer === 'boolean') await require('../activity').setPrefer(body.prefer); return ml.cfg(); }
       return ml.get(String(body.u || ''));
     }
-    case 'sh-view': case 'sh-list': case 'sh-text': case 'sh-img': case 'sh-typed': case 'sh-import': case 'sh-comm': case 'sh-person': case 'sh-next': case 'sh-sent': case 'sh-back': {
+    case 'sh-view': case 'sh-list': case 'sh-text': case 'sh-img': case 'sh-typed': case 'sh-import': case 'sh-notes': case 'sh-notes-save': case 'sh-remix': case 'sh-comm': case 'sh-person': case 'sh-next': case 'sh-sent': case 'sh-back': {
       // 📤 Share to followers — HQ rotates who gets each post; she sends them herself in Instagram (nothing is sent from here)
       if (!has(['igu', 'dm'])) throw new HttpError(403, 'forbidden', 'Only Auntie Tobi can use this.');
       const sh = require('../share'), a = body.action;
       if (a === 'sh-list') return sh.list();
+      if (a === 'sh-notes') return sh.notes();
+      if (a === 'sh-notes-save') return sh.saveNotes(body.items, body.link);
+      if (a === 'sh-remix') { await core.rateLimit('hq-ideas', who.email, 80, 60 * 60 * 1000, 'That’s a lot of remixes this hour — please wait a little.'); return sh.remix(body.text, body.n); }
       if (a === 'sh-text') return sh.addText(body.text);
       if (a === 'sh-typed') return sh.addTyped(body.text);
       if (a === 'sh-import') return sh.addImport(body.names);
