@@ -70,7 +70,8 @@ function sectionsOf(action) {
   if (/^vv-/.test(action)) return ['cars'];
   if (/^fin-/.test(action)) return ['cars'];
   if (/^ch-/.test(action)) return ['cars', 'vads'];   // 👥 Characters   // ✅ Finished videos   // 🎙️ Voiceover Video   // 🎞️ Video Remix   // 🎬 Quiz videos
-  if (/^dn-/.test(action)) return ['cars', 'vads'];   // 💃 Dance video (fal.ai)
+  if (/^dn-/.test(action)) return ['cars', 'vads'];
+  if (/^igdl-/.test(action)) return ['cars', 'vads'];   // 📥 Instagram download   // 💃 Dance video (fal.ai)
   if (/^(va|vm|md)-/.test(action)) return ['vads'];
   if (/^yo-/.test(action)) return ['yor'];
   if (/^pl-/.test(action)) return ['plan'];   // ✅ Monthly plan   // 🗣️ Yoruba Lessons (reviewers can have only this)
@@ -328,6 +329,11 @@ exports.handler = handler(async (ctx) => {
     case 'vm-final-part': return { ok: await videoai.saveFinalPart(body.fid, Number(body.idx), body.b64) };
     case 'vm-final-delete': { await videoai.deleteFinal(body.fid, body.parts); return { ok: true }; }
     case 'vm-music': return { job: await videoai.submitMusic(body) };
+    case 'igdl-get': {   // 📥 read an Instagram post's pictures
+      await core.rateLimit('hq-igdl', who.email, 120, 60 * 60 * 1000, 'That\u2019s a lot of Instagram posts this hour — please wait a little.');
+      return require('../igdl').get(body);
+    }
+    case 'igdl-pic': return require('../igdl').pic(body);
     case 'dn-up': return await videoai.uploadStart(body);
     case 'dn-st': return { results: await videoai.status(body.jobs), spentGbp: await videoai.spent() };
     case 'dn-go': {

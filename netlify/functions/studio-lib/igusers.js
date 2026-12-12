@@ -128,4 +128,4 @@ async function matchDirectory(usernames) {
   return out;
 }
 
-module.exports = { fromLikes, fromText, fromImages, fromOwnPost, connected, matchDirectory, shortcodeOf };
+module.exports = { fromLikes, fromText, fromImages, fromOwnPost, connected, matchDirectory, shortcodeOf, token, api };
