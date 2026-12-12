@@ -37,6 +37,7 @@ async function addTyped(text) { return add(String(text || '').split(/[\s,;]+/), 
 async function addImport(names) {   // 📥 from Instagram's own 'Download your information' — names, or { u, t } with the date they followed
   const L = (Array.isArray(names) ? names : []).slice(0, 20000), us = L.map(x => (x && typeof x === 'object' ? x.u : x));
   await require('./activity').note(L.filter(x => x && typeof x === 'object' && x.t).map(x => ({ u: x.u, k: 'f', t: x.t }))).catch(() => {});
+  await require('./welcome').fromImport(L).catch(() => {});   // 💚 followed in the last 30 days → the welcome list
   return add(us, 'instagram file');
 }   // 📥 from Instagram's own 'Download your information'
 // everyone who commented on your last few posts (via your Instagram connection)

@@ -790,6 +790,18 @@ exports.handler = handler(async (ctx) => {
       if (body.action === 'iga-ice') { await ig.saveRules(Object.assign(await ig.rules(), { ice: body.ice || [] })); return Object.assign(await ig.overview(), { iceResult: await ig.applyIce() }); }
       return await ig.overview();
     }
+    case 'wl-view': case 'wl-img': case 'wl-text': case 'wl-another': case 'wl-sent': case 'wl-mark': case 'wl-tpl': {
+      // 💚 Welcome & nurture — new followers get a 3-step series, sent by hand; nothing is sent from HQ
+      if (!has(['igu', 'dm'])) throw new HttpError(403, 'forbidden', 'Only Auntie Tobi can use this.');
+      const wl = require('../welcome'), a = body.action;
+      if (a === 'wl-img') { await core.rateLimit('hq-igu', who.email, 60, 3600000, 'That’s a lot of screenshots — try again in an hour.'); return wl.fromImages(body.images); }
+      if (a === 'wl-text') return wl.fromText(body.text);
+      if (a === 'wl-another') return wl.another(body.u, body.step, body.n);
+      if (a === 'wl-sent') return wl.sent(body.u, body.step, body.text);
+      if (a === 'wl-mark') return wl.mark(body.u, String(body.what || ''), body.city);
+      if (a === 'wl-tpl') return wl.saveTpl(body);
+      return wl.view();
+    }
     case 'ml-get': case 'ml-cfg': {
       // 📒 message history for one username (Share to followers + DM Outreach)
       if (!has(['igu', 'dm'])) throw new HttpError(403, 'forbidden', 'Only Auntie Tobi can use this.');
