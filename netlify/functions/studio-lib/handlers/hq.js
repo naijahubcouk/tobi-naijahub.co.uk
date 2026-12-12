@@ -927,6 +927,16 @@ exports.handler = handler(async (ctx) => {
       if (body.action === 'chat-cap') { if (!who.isAdmin) throw new HttpError(403, 'forbidden', 'Only Auntie Tobi can change the limit.'); await ac.setCap(body.capUsd); }
       return Object.assign(await ac.state(who.email), { isAdmin: who.isAdmin });
     }
+    case 'st-get': case 'st-fill': case 'st-edit': case 'st-cfg': case 'st-next': {
+      // 📱 Story schedule (Weekly ideas → Stories) — admin only; nothing is posted
+      if (!has(['ideas'])) throw new HttpError(403, 'forbidden', 'Only Auntie Tobi can use this.');
+      const st = require('../stories'), d = /^\d{4}-\d{2}-\d{2}$/.test(body.date || '') ? body.date : String(body.day || '');
+      if (body.action === 'st-next') return st.next();
+      if (body.action === 'st-cfg') { if (Array.isArray(body.slots)) await st.saveSlots(body.slots); return { slots: await st.slots(), defaults: st.DEFAULT_SLOTS }; }
+      if (body.action === 'st-fill') { await core.rateLimit('hq-ideas', who.email, 80, 60 * 60 * 1000, 'That\u2019s a lot of ideas this hour — please wait a little.'); return st.fill(d, body.slot ? String(body.slot) : ''); }
+      if (body.action === 'st-edit') return st.edit(d, String(body.slot || ''), body.f || {});
+      return st.get(d);
+    }
     case 'ideas-week': case 'ideas-make': case 'ideas-swap': case 'ideas-act': case 'ideas-cfg': case 'ideas-board': case 'ideas-arrange': case 'ideas-bmove': case 'ideas-move': case 'ideas-posted': case 'ideas-bposted': case 'ideas-edit': case 'ideas-pin': case 'ideas-bpin': {
       // ✨ Weekly ideas (admin only) — built on her weekly themes and this week's real content; nothing is posted
       if (!has(['ideas'])) throw new HttpError(403, 'forbidden', 'Only Auntie Tobi can use this.');

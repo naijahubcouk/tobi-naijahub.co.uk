@@ -373,4 +373,4 @@ async function boardMove(mon, id, day) {
   return boardView(mon);
 }
 
-module.exports = { pin, boardPin, editIdea, posted, boardPosted, monday, week, makeDay, swap, act, move, cfg, saveCfg, DEFAULT_DAYS, datesNear, tooClose, boardView, arrange, boardMove };
+module.exports = { context, pin, boardPin, editIdea, posted, boardPosted, monday, week, makeDay, swap, act, move, cfg, saveCfg, DEFAULT_DAYS, datesNear, tooClose, boardView, arrange, boardMove };

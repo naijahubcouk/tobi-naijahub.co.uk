@@ -78,6 +78,11 @@
   }
   function draw() {
     if (MODE === 'board') return drawBoard();
+    if (MODE === 'stories') {   // 📱 the daily Story schedule (hq-stories.js)
+      $('#view').innerHTML = '<div class="wrap" style="max-width:920px">' + css() + modeTabs() + '<div id="stBody"></div></div>';
+      bindCommon(); if (window.HQStories) window.HQStories.view($('#stBody'), X); else $('#stBody').innerHTML = '<p class="muted">Refresh the page to load Stories.</p>';
+      return;
+    }
     var d = W.cfg.days[day] || { theme: '', series: [] }, list = W.days[day] || [];
     var thisMon = shift(new Date().toISOString().slice(0, 10), -((new Date().getDay() + 6) % 7));
     var wkLabel = week === thisMon ? 'This week' : week === shift(thisMon, 7) ? 'Next week' : week === shift(thisMon, -7) ? 'Last week' : 'Week of ' + nice(week);
@@ -155,7 +160,7 @@
     if (body && !body._dset) { body._dset = true; var pick = function (e) { var c = e.target.closest && e.target.closest('[data-d]'); if (c && searching() && c.dataset.d !== 'none') day = c.dataset.d; }; body.addEventListener('click', pick, true); body.addEventListener('change', pick, true); }
   }
   function modeTabs() {
-    return '<div class="idmode"><button data-mode="board" class="' + (MODE === 'board' ? 'on' : '') + '">📋 From my Board</button><button data-mode="ai" class="' + (MODE === 'ai' ? 'on' : '') + '">✨ AI ideas</button></div>';
+    return '<div class="idmode"><button data-mode="board" class="' + (MODE === 'board' ? 'on' : '') + '">📋 From my Board</button><button data-mode="ai" class="' + (MODE === 'ai' ? 'on' : '') + '">✨ AI ideas</button><button data-mode="stories" class="' + (MODE === 'stories' ? 'on' : '') + '">📱 Stories</button></div>';
   }
   function weekBar(right) {
     var thisMon = shift(new Date().toISOString().slice(0, 10), -((new Date().getDay() + 6) % 7));
@@ -307,5 +312,5 @@
       '.idwhy{font-size:12.5px;color:#4B5563;margin-top:3px}.idbtns{display:flex;gap:6px;flex-wrap:wrap;margin-top:11px;align-items:center}.idok{color:#057A44;font-weight:800;font-size:13.5px;margin-right:6px}</style>';
   }
 
-  window.HQIdeas = { init: function (x) { X = x; }, view: view };
+  window.HQIdeas = { init: function (x) { X = x; }, view: view, mode: function (m) { MODE = m; } };
 })();

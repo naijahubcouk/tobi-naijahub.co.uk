@@ -334,7 +334,8 @@ window.__hqBoot = fetch('/.netlify/functions/studio-hq', { method: 'POST', crede
 <script src="/hq-glowup.js?v=20261124a"></script>
 <script src="/hq-sunday.js?v=20261115d"></script>
 <script src="/hq-spot.js?v=20261211a"></script>
-<script src="/hq-ideas.js?v=20261202a"></script>
+<script src="/hq-ideas.js?v=20261212a"></script>
+<script src="/hq-stories.js?v=20261212b"></script>
 <script src="/hq-chat.js?v=20261119a"></script>
 <script src="/hq-boost.js"></script>
 <script src="/hq-schoolmail.js?v=20261113"></script>
@@ -538,7 +539,7 @@ window.__hqBoot = fetch('/.netlify/functions/studio-hq', { method: 'POST', crede
     var h = new Date().toLocaleString('en-GB', { hour: 'numeric', hour12: false, timeZone: 'Europe/London' });
     var hi = Number(h) < 12 ? 'Good morning' : Number(h) < 18 ? 'Good afternoon' : 'Good evening';
     $('#view').innerHTML = '<div class="wrap"><p class="muted">' + hi + (S.names[S.me] ? ', ' + esc(S.names[S.me]) : '') + ' 👋🏾</p>' +
-      '<div id="todayBooks"></div><div id="todayPlan"></div><div id="todayTodo"></div><div id="todayRevamp"></div><div class="stats">' +
+      '<div id="todayBooks"></div><div id="todayStories"></div><div id="todayPlan"></div><div id="todayTodo"></div><div id="todayRevamp"></div><div class="stats">' +
         '<div class="card"><b>' + todays.length + '</b><span>📅 to post today</span></div>' +
         '<div class="card"><b>' + soon.length + '</b><span>planned next 7 days</span></div>' +
         '<div class="card"><b>' + cnt('ready') + '</b><span>✅ ready to plan</span></div>' +
@@ -553,6 +554,7 @@ window.__hqBoot = fetch('/.netlify/functions/studio-hq', { method: 'POST', crede
     if (window.HQMonthPlan && allowed('plan') && $('#todayPlan')) window.HQMonthPlan.todayInto($('#todayPlan'));
     if (window.HQBooks && S.isAdmin && $('#todayBooks')) window.HQBooks.dueBox($('#todayBooks'));
     if (S.isAdmin) todayTodo();
+    if (window.HQStories && allowed('ideas')) window.HQStories.todayBox({ api: api, toast: toast, esc: esc }).then(function (h) { var el = $('#todayStories'); if (!el || !h) return; el.innerHTML = h; var b = el.querySelector('[data-nav-stories]'); if (b) b.onclick = function () { try { localStorage.setItem('hq-ideas-mode', 'stories'); } catch (e) {} if (window.HQIdeas && window.HQIdeas.mode) window.HQIdeas.mode('stories'); go('ideas'); }; });
     if (S.isAdmin && window.HQGlow) window.HQGlow.todayBox().then(function (h) { var el = $('#todayRevamp'); if (!el || !h) return; el.innerHTML = h; $$('[data-gu-open]', el).forEach(function (a) { a.onclick = function (e) { e.preventDefault(); window.HQGlow.open(a.dataset.guOpen); go('glow'); }; }); $$('[data-ck-open]', el).forEach(function (a) { a.onclick = function (e) { e.preventDefault(); window.HQGlow.openCheck(a.dataset.ckOpen); go('glow'); }; }); });
     var pn = $('#planNow'); if (pn) pn.onclick = function () { pickSheet(today()); };
     var sp = $('#startPaste'); if (sp) sp.onclick = function () { pasteSheet(); };
