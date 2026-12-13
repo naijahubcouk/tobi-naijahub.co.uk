@@ -314,6 +314,7 @@ window.__hqBoot = fetch('/.netlify/functions/studio-hq', { method: 'POST', crede
 <script src="/hq-quizvid.js?v=20261203a"></script>
 <script src="/hq-remix.js?v=20261124a"></script>
 <script src="/hq-tidy.js?v=20261122a"></script>
+<script src="/hq-search.js?v=20261213a"></script>
 <script src="/hq-finished.js?v=20261209a"></script>
 <script src="/hq-chars.js?v=20261122a"></script>
 <script src="/hq-voicevid.js?v=20261213b"></script>
@@ -445,6 +446,7 @@ window.__hqBoot = fetch('/.netlify/functions/studio-hq', { method: 'POST', crede
   if (window.HQMonthPlan) window.HQMonthPlan.init({ api: api, sheet: sheet, toast: toast, esc: esc, get me() { return S.me; }, get names() { return S.names; }, get team() { return S.team; }, get isAdmin() { return S.isAdmin; }, go: function (v) { go(v); } });
   if (window.HQYor) window.HQYor.init({ api: api, sheet: sheet, toast: toast, esc: esc });
   if (window.HQTidy) window.HQTidy.init({ api: api, toast: toast });
+  if (window.HQSearch) window.HQSearch.init();   // 🔎 search the menu (after Tidy has built its folder)
   if (window.HQChars) window.HQChars.init({ api: api, sheet: sheet, toast: toast, esc: esc });
   if (window.HQFinished) window.HQFinished.init({ api: api, sheet: sheet, toast: toast, esc: esc, go: go });
   if (window.HQVoice) window.HQVoice.init({ api: api, sheet: sheet, toast: toast, esc: esc });
