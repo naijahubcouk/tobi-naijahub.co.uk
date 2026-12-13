@@ -270,8 +270,7 @@ window.__hqBoot = fetch('/.netlify/functions/studio-hq', { method: 'POST', crede
       <button data-nav="mkt" id="navMkt">🛍️ Marketplace <span class="n gold" id="nMkt"></span></button>
       <button data-nav="spot" id="navSpot">⭐ Spotlight</button>
       <button data-nav="find" id="navFind">🔎 Business Finder</button>
-      <button data-nav="out" id="navOut">📧 Outreach</button>
-      <button data-nav="mail" id="navMail">📝 Emails</button>
+      <button data-nav="mail" id="navMail">📧 Emails</button>
       <button data-nav="imgm" id="navImgm">🎨 Image model</button>
       <div class="side-sec">Instagram Growth</div>
       <button data-nav="igc">💬 Comment Assistant <span class="n" id="nIgc"></span></button>
@@ -403,7 +402,7 @@ window.__hqBoot = fetch('/.netlify/functions/studio-hq', { method: 'POST', crede
     var r; try { r = await api('boot'); } catch (x) { return; }
     setTimeout(loadTools, 300);
     S.items = r.items; S.bin = r.bin || []; S.trashDays = r.trashDays || 30; S.today = r.today; S.month = r.today.slice(0, 7); S.me = r.me; S.isAdmin = !!r.isAdmin; S.team = r.team || { emails: [], names: {} }; S.names = r.names || {}; S.app = r.app || []; S.appCats = r.appCategories || []; S.subs = r.subs || []; S.abizNew = r.abizNew || 0; S.igc = r.igc || []; S.igcTarget = r.igcTarget || 10; S.cars = r.cars || []; S.tcars = r.tcars || []; S.vads = r.vads || []; S.sections = r.sections || null;
-    $$('.side-nav [data-nav]').forEach(function (b) { b.classList.toggle('hidden', !allowed(b.dataset.nav)); });
+    $$('.side-nav [data-nav]').forEach(function (b) { b.classList.toggle('hidden', !(allowed(b.dataset.nav) || (b.dataset.nav === 'mail' && allowed('out')))); });   // 📧 Emails holds Outreach too
     $$('.side-nav .side-sec').forEach(function (h) { h.classList.toggle('hidden', !['igc', 'cars', 'vads', 'tcars', 'scars', 'qvid', 'rmx', 'vvid', 'dance', 'igdl', 'fin', 'chars', 'disc', 'tx', 'fol', 'glow', 'igu', 'dm', 'iga'].some(allowed)); });
     var cardsOk = ['today', 'board', 'calendar', 'posted'].some(allowed); $('#pasteBtn').classList.toggle('hidden', !cardsOk); $('#addBtn').classList.toggle('hidden', !cardsOk); $('#evBtn').classList.toggle('hidden', !allowed('app'));
     $('#adminLink').classList.toggle('hidden', !S.isAdmin); if (allowed('mkt') && window.HQMkt) window.HQMkt.count().then(function (n) { $('#nMkt').textContent = n || ''; }); $('#teamBtn').classList.toggle('hidden', !S.isAdmin); $('#navBooks').classList.toggle('hidden', !S.isAdmin); $('#navLife').classList.toggle('hidden', !S.isAdmin); $('#ssBtn').classList.toggle('hidden', !S.isAdmin || !window.HQSchoolMail); if (S.isAdmin && window.HQSchoolMail) window.HQSchoolMail.badge();
@@ -420,7 +419,7 @@ window.__hqBoot = fetch('/.netlify/functions/studio-hq', { method: 'POST', crede
   function go(v) {
     S.view = ((SECTIONS.indexOf(v) >= 0 || v === 'books' || v === 'goals' || v === 'life' || v === 'share' || v === 'tcars' || v === 'scars' || v === 'qvid' || v === 'rmx' || v === 'vvid' || v === 'dance' || v === 'igdl' || v === 'fin' || v === 'chars' || v === 'luq') && allowed(v)) ? v : (allowed('today') ? 'today' : SECTIONS.filter(allowed)[0] || 'today');
     try { history.replaceState(null, '', '#' + S.view); } catch (e) {}
-    $$('.side-nav [data-nav]').forEach(function (b) { b.setAttribute('aria-current', b.dataset.nav === S.view ? 'page' : 'false'); });
+    $$('.side-nav [data-nav]').forEach(function (b) { b.setAttribute('aria-current', b.dataset.nav === S.view || (b.dataset.nav === 'mail' && S.view === 'out') ? 'page' : 'false'); });
     $('#side').classList.remove('open');
     var n = S.items.filter(function (c) { return c.status === 'idea'; }).length; $('#nIdeas').textContent = n || '';
     $('#nBin').textContent = (S.bin || []).length || '';
@@ -474,7 +473,7 @@ window.__hqBoot = fetch('/.netlify/functions/studio-hq', { method: 'POST', crede
   if (window.HQBoost) window.HQBoost.init({ api: api, sheet: sheet, toast: toast, esc: esc, S: S, go: function (v) { go(v); } });
   if (window.HQVad) window.HQVad.init({ api: api, sheet: sheet, toast: toast, esc: esc, S: S });
   window.addEventListener('hashchange', function () { var h = location.hash.slice(1); if (S.today && h && h !== S.view) go(h); });
-  $$('.side-nav [data-nav]').forEach(function (b) { b.onclick = function () { go(b.dataset.nav); }; });
+  $$('.side-nav [data-nav]').forEach(function (b) { b.onclick = function () { go(b.dataset.nav === 'mail' ? mailTabGo() : b.dataset.nav); }; });
   $('#menuBtn').onclick = function (e) { e.stopPropagation(); $('#side').classList.toggle('open'); };
   document.addEventListener('click', function (e) { var sd = $('#side'); if (sd.classList.contains('open') && !sd.contains(e.target)) sd.classList.remove('open'); });
   $('#pasteBtn').onclick = function () { $('#side').classList.remove('open'); pasteSheet(); };
@@ -1497,10 +1496,17 @@ window.__hqBoot = fetch('/.netlify/functions/studio-hq', { method: 'POST', crede
   var jPill = function (j) { return j === 'u' ? dirPill('Unclaimed', '#FFE7A3', '#6B4A00') : j === 'n' ? dirPill('🆕 New business', '#0369A1') : dirPill('Claimed', '#057A44'); };
   var OUT_STOP = { joined: '💚 Joined', finished: '✔ Finished', unsubscribed: '🔕 Unsubscribed', removed: '🚫 Removed', stopped: '⏹ Stopped', featured: '⭐ Featured', hidden: '🙈 Hidden' };
   function outDate(iso) { return iso ? new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) : ''; }
+  // 📧 Emails = Outreach + the email templates, as two tabs (one menu item). Opens on the tab used last.
+  function mailTabGo() { var t = 'mail'; try { t = localStorage.getItem('hq-mailtab') || 'out'; } catch (e) {} if (!allowed(t)) t = t === 'out' ? 'mail' : 'out'; return t; }
+  function mailTabs(on) {
+    try { localStorage.setItem('hq-mailtab', on); } catch (e) {}
+    $('#ttl').textContent = 'Emails';
+    var tabs = [['out', '📧 Outreach'], ['mail', '📝 Edit emails']].filter(function (t) { return allowed(t[0]); });
+    $('#topRight').innerHTML = tabs.length > 1 ? '<div class="chipbar" style="margin:0">' + tabs.map(function (t) { return '<button class="chip" data-mtab="' + t[0] + '" aria-pressed="' + (t[0] === on) + '">' + t[1] + '</button>'; }).join('') + '</div>' : '';
+    $$('[data-mtab]').forEach(function (b) { b.onclick = function () { if (b.dataset.mtab !== S.view) go(b.dataset.mtab); }; });
+  }
   function vOut() {
-    $('#ttl').textContent = 'Outreach';
-    $('#topRight').innerHTML = '<button class="btn ghost" id="oMail">📝 Edit emails</button>';
-    $('#oMail').onclick = function () { go('mail'); };
+    mailTabs('out');
     if (!S.out) { $('#view').innerHTML = '<div class="wrap"><p class="muted">Working out today’s emails…</p></div>'; api('out-overview').then(function (r) { S.out = r; if (S.view === 'out') vOut(); }, function (x) { $('#view').innerHTML = '<div class="wrap"><div class="err">' + esc(x.message) + '</div></div>'; }); return; }
     var O = S.out, st = O.settings, c = O.counts, tab = S.outTab || 'today';
     var head = '<div class="card" style="padding:14px 16px;margin-bottom:12px">' +
@@ -1599,9 +1605,7 @@ window.__hqBoot = fetch('/.netlify/functions/studio-hq', { method: 'POST', crede
     run();
   }
   function vMail() {
-    $('#ttl').textContent = 'Emails';
-    $('#topRight').innerHTML = '<button class="btn ghost" id="mOut">📧 Outreach</button>';
-    $('#mOut').onclick = function () { go('out'); };
+    mailTabs('mail');
     if (!S.mail) { $('#view').innerHTML = '<div class="wrap"><p class="muted">Loading emails…</p></div>'; api('mail-list').then(function (r) { S.mail = r; if (S.view === 'mail') vMail(); }, function (x) { $('#view').innerHTML = '<div class="wrap"><div class="err">' + esc(x.message) + '</div></div>'; }); return; }
     var M = S.mail;
     var row = function (attrs, title, pills, when, sub) { return '<div class="aprow" style="cursor:pointer" ' + attrs + '><div style="flex:1;min-width:0"><b>' + esc(title) + '</b>' + pills + '<div class="muted" style="font-size:12.5px">' + esc(when) + '</div><div style="font-size:13px;margin-top:2px">' + esc(sub) + '</div></div><div class="apact"><button class="btn ghost sm">✏️ Edit</button></div></div>'; };
