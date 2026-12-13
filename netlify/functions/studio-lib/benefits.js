@@ -9,14 +9,17 @@ const core = require('./core');
 const { HttpError, cas, getJson, enc, cleanText } = core;
 
 const key = email => `benefits/${enc(email)}`;
-const LOG_KINDS = ['stories', 'reposts', 'discovery', 'collabs'];  // 'reposts' = Post/Reel reposts (one benefit)
-const LABELS = { verified: 'Verification badge', stories: 'Story repost', reposts: 'Post/Reel repost', checkup: 'Business Check-Up', discovery: 'Discovery feature', collabs: 'Collab', spotlight: 'Business Spotlight', groupad: 'Paid Instagram group advert', featured: 'Featured Business', marketplace: 'Marketplace listing' };
+const LOG_KINDS = ['stories', 'reposts', 'discovery', 'spots'];   // 'spots' = Business Spotlight or Collab (one benefit, Dec 2026)  // 'reposts' = Post/Reel reposts (one benefit)
+const LABELS = { verified: 'Verification badge', stories: 'Story repost', reposts: 'Post/Reel repost', checkup: 'Business Check-Up', discovery: 'Discovery feature', spots: 'Spotlight / Collab', collabs: 'Collab', spotlight: 'Business Spotlight', groupad: 'Paid Instagram group advert', featured: 'Featured Business', marketplace: 'Marketplace listing' };
 
 // Minimum targets per member (the aim is to over-deliver). Admin-only; members never see these.
-const DEFAULT_TARGETS = { storiesWeek: 2, repostsWeek: 2, discoveryMonth: 2, collabsYear: 2, spotlightYear: 1, groupadYear: 1 };
+const DEFAULT_TARGETS = { storiesWeek: 2, repostsWeek: 2, discoveryMonth: 2, spotsYear: 3, groupadYear: 1 };
+const SPOT_TYPES = { spotlight: 'Business Spotlight', collab: 'Collab' };
+// 📣 Spotlight / Collab is owed through the year: the 1st by month 1, the 2nd by month 4, the 3rd by month 10 (more spread over what's left)
+const spotMonth = k => k < 3 ? [1, 4, 10][k] : Math.min(12, 10 + (k - 2));
 const TARGETS_KEY = 'config/benefit-targets';
 async function getTargets() {
-  const saved = { ...((await getJson(TARGETS_KEY)) || {}) }; delete saved.reelsWeek;
+  const saved = { ...((await getJson(TARGETS_KEY)) || {}) }; delete saved.reelsWeek; delete saved.collabsYear; delete saved.spotlightYear;
   return { ...DEFAULT_TARGETS, ...saved };
 }
 async function saveTargets(raw) {
@@ -43,7 +46,7 @@ function emptyYear() {
     featured: { done: false, date: '' },
     marketplace: { done: false, date: '' },
     badge: 'unknown',
-    stories: [], reposts: [], discovery: [], collabs: [],
+    stories: [], reposts: [], discovery: [], spots: [],
     checkup: { done: false, date: '', notes: '', priorities: [] },
     prioritiesDone: [],
   };
@@ -57,12 +60,25 @@ function mergeReels(y) {
   return out;
 }
 
+// Spotlight and Collab became one benefit (Dec 2026): a Spotlight already marked done and every collab logged each count as one.
+// y.spotlight stays only as the "next one booked for" date (its reminder in To-do).
+function mergeSpots(y) {
+  if (!y || y.spotsMerged) return y;
+  const out = { ...y, spots: [...(y.spots || []), ...(y.collabs || []).map(e => ({ ...e, type: 'collab' }))] };
+  const sp = y.spotlight || {};
+  if (sp.status === 'done') { out.spots.push({ at: sp.date || (sp.loggedAt || '').slice(0, 10) || core.dayKey(), note: '', link: sp.link || '', loggedAt: sp.loggedAt || '', notify: sp.notify !== false, type: 'spotlight' }); out.spotlight = { status: 'none', date: '', link: '' }; }
+  out.spots.sort((a, b) => (b.at || '').localeCompare(a.at || '') || (b.loggedAt || '').localeCompare(a.loggedAt || ''));
+  delete out.collabs; out.spotsMerged = true;
+  return out;
+}
+const tidy = y => mergeSpots(mergeReels(y));
+
 function yearKeyOf(member) { return member && validDate(member.membershipExpiresAt) ? member.membershipExpiresAt : ''; }
 
 async function getYear(email, member) {
   const yk = yearKeyOf(member);
   const data = (await getJson(key(email))) || { years: {} };
-  return { yearKey: yk, year: yk ? mergeReels({ ...emptyYear(), ...(data.years[yk] || {}) }) : null, pastYears: Object.keys(data.years).filter(k => k !== yk).sort().reverse() };
+  return { yearKey: yk, year: yk ? tidy({ ...emptyYear(), ...(data.years[yk] || {}) }) : null, pastYears: Object.keys(data.years).filter(k => k !== yk).sort().reverse() };
 }
 
 async function change(email, member, fn) {
@@ -71,7 +87,7 @@ async function change(email, member, fn) {
   let out;
   await cas(key(email), cur => {
     const data = cur || { years: {} };
-    const y = mergeReels({ ...emptyYear(), ...(data.years[yk] || {}) });
+    const y = tidy({ ...emptyYear(), ...(data.years[yk] || {}) });
     fn(y);
     y.updatedAt = core.nowIso();
     data.years[yk] = y;
@@ -89,7 +105,8 @@ async function update(email, member, raw) {
       if (!raw[k]) continue;
       const s = raw[k];
       const was = y[k] || {};
-      const status = SPOTLIGHT.includes(s.status) ? s.status : (was.status || 'none');
+      let status = SPOTLIGHT.includes(s.status) ? s.status : (was.status || 'none');
+      if (k === 'spotlight' && status === 'done') status = 'none';   // done ones are logged under 📣 Spotlight / Collab
       y[k] = { status, date: validDate(s.date) ? s.date : '', link: httpsUrl(s.link) };
       if (status === 'done') { y[k].loggedAt = was.status === 'done' && was.loggedAt ? was.loggedAt : core.nowIso(); y[k].notify = was.status === 'done' ? was.notify !== false : raw.notify !== false; }
     }
@@ -121,12 +138,14 @@ async function update(email, member, raw) {
 }
 
 // Admin: log a Story share, repost or discovery feature.
-async function log(email, member, kind, note, date, notify, link) {
+async function log(email, member, kind, note, date, notify, link, type) {
   if (kind === 'reels') kind = 'reposts';
+  if (kind === 'collabs' || kind === 'spotlight') { type = kind === 'spotlight' ? 'spotlight' : 'collab'; kind = 'spots'; }
   if (!LOG_KINDS.includes(kind)) throw new HttpError(400, 'invalid', 'Invalid type.');
   return change(email, member, y => {
     const entry = { at: validDate(date) ? date : core.dayKey(), note: cleanText(note, 200), loggedAt: core.nowIso(), notify: notify !== false };
     const l = httpsUrl(link); if (l) entry.link = l;
+    if (kind === 'spots') { entry.type = SPOT_TYPES[type] ? type : 'spotlight'; if (y.spotlight && y.spotlight.status === 'scheduled') y.spotlight = { status: 'none', date: '', link: '' }; }
     y[kind] = [entry, ...(y[kind] || [])].slice(0, 400);
   });
 }
@@ -158,7 +177,7 @@ async function setPriorityDone(email, member, index, done) {
 
 function lastShared(y) {
   const all = LOG_KINDS.flatMap(k => y[k] || []).map(e => e.at);
-  for (const k of ['spotlight', 'groupad']) if (y[k] && y[k].status === 'done' && y[k].date) all.push(y[k].date);
+  if (y.groupad && y.groupad.status === 'done' && y.groupad.date) all.push(y.groupad.date);
   return all.sort().pop() || '';
 }
 
@@ -166,7 +185,7 @@ function lastShared(y) {
 function weekStart(day) { const d = new Date(`${day}T12:00:00Z`); d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 6) % 7)); return d.toISOString().slice(0, 10); }
 
 // Progress against the targets. `due` is what's still owed this period (never negative); `over` is how far ahead.
-function progress(y, t, day) {
+function progress(y, t, day, daysLeft) {
   y = y || emptyYear(); day = day || core.dayKey();
   const ws = weekStart(day), month = day.slice(0, 7);
   const cnt = (list, f) => (list || []).filter(e => f(e.at)).length;
@@ -176,10 +195,17 @@ function progress(y, t, day) {
     stories: one(cnt(y.stories, a => a >= ws && a <= day), t.storiesWeek, 'week'),
     reposts: one(cnt(y.reposts, a => a >= ws && a <= day), t.repostsWeek, 'week'),
     discovery: one(cnt(y.discovery, a => a.slice(0, 7) === month), t.discoveryMonth, 'month'),
-    collabs: one((y.collabs || []).length, t.collabsYear, 'year'),
-    spotlight: one(y.spotlight && y.spotlight.status === 'done' ? 1 : 0, t.spotlightYear, 'year'),
+    spots: Object.assign(one((y.spots || []).length, t.spotsYear == null ? 3 : t.spotsYear, 'year'), spotsPace((y.spots || []).length, t.spotsYear == null ? 3 : t.spotsYear, daysLeft)),
     groupad: one(y.groupad && y.groupad.status === 'done' ? 1 : 0, t.groupadYear == null ? 1 : t.groupadYear, 'year'),
   };
+}
+
+// How many Spotlights / Collabs should be done by now, and when the next one is due (month of the membership year)
+function spotsPace(n, target, daysLeft) {
+  if (!Number.isFinite(daysLeft)) return { owedNow: 0, nextMonth: n < target ? spotMonth(n) : 0 };
+  const month = Math.min(12, Math.max(1, Math.floor((365 - daysLeft) / (365 / 12)) + 1));   // month 1 = the first month of their year
+  let owedNow = 0; for (let k = 0; k < target; k++) if (spotMonth(k) <= month) owedNow++;
+  return { month, owedNow, behind: Math.max(0, owedNow - n), nextMonth: n < target ? spotMonth(n) : 0 };
 }
 
 /*
@@ -188,7 +214,7 @@ function progress(y, t, day) {
  * forMember=true drops targets (members only see what's been done).
  */
 const BOARD = [
-  ['spotlight', '📣', 'Spotlight'], ['groupad', '🚀', 'Group advert'], ['collabs', '🤝', 'Collab'], ['discovery', '💚', 'Discovery'], ['featured', '⭐', 'Featured'],
+  ['spots', '📣', 'Spotlight / Collab'], ['groupad', '🚀', 'Group advert'], ['discovery', '💚', 'Discovery'], ['featured', '⭐', 'Featured'],
   ['marketplace', '🛍️', 'Marketplace'], ['verified', '✅', 'Verified'], ['stories', '📲', 'Story reposts'], ['reposts', '🖼️', 'Post/Reel reposts'],
   ['checkup', '📊', 'Check-Up'], ['checkups', '💚', 'Monthly check-ups'],
 ];
@@ -202,12 +228,20 @@ function board(y, t, day, daysLeft, forMember, extra) {
   const x = extra || null;
   const has = Number.isFinite(daysLeft);
   const late = has && daysLeft <= 60;
-  const dueFrom = { spotlight: 182, groupad: 90 };
-  const p = t ? progress(y, t, day) : null;
+  const dueFrom = { groupad: 90 };
+  const p = t ? progress(y, t, day, daysLeft) : null;
   const yearCount = k => (y[k] || []).length;
   const items = BOARD.filter(([key]) => key !== 'checkups' || x).map(([key, icon, label]) => {
     let state = 'todo', text = '';
-    if (key === 'spotlight' || key === 'groupad') {
+    if (key === 'spots') {
+      const n = yearCount('spots');
+      if (forMember || !p) { state = n ? 'done' : 'todo'; text = n ? n + ' this year' : 'Not yet'; }
+      else {
+        const q = p.spots, booked = y.spotlight && y.spotlight.status === 'scheduled' ? y.spotlight.date : '';
+        state = q.met ? 'done' : q.behind ? 'due' : n ? 'part' : 'todo';
+        text = n + '/' + q.target + ' this year' + (q.met ? '' : q.behind ? ' · ' + q.behind + ' owed now' : booked ? ' · booked ' + booked : q.nextMonth ? ' · next by month ' + q.nextMonth : '');
+      }
+    } else if (key === 'groupad') {
       const s = y[key] || {};
       if (s.status === 'done') { state = 'done'; text = s.date ? 'Done ' + s.date : 'Done'; }
       else if (s.status === 'scheduled') { state = 'part'; text = s.date ? 'Booked ' + s.date : 'Booked'; }
@@ -215,10 +249,7 @@ function board(y, t, day, daysLeft, forMember, extra) {
     } else if (key === 'checkups') {
       const n = x.checkups || 0, of = x.checkupsOf || 0;
       state = of && n >= of ? 'done' : n ? 'part' : (of ? 'due' : 'todo'); text = n + '/12 sent';
-    } else if (key === 'collabs') {
-      const n = yearCount('collabs'), tg = t ? t.collabsYear : 0;
-      if (forMember) { state = n ? 'done' : 'todo'; text = n ? n + ' this year' : 'Not yet'; }
-      else { state = n >= tg ? 'done' : n ? 'part' : (late ? 'due' : 'todo'); text = n + '/' + tg + ' this year'; }
+
     } else if (key === 'featured' || key === 'marketplace') {
       const done = !!(y[key] && y[key].done), auto = !done && !!(x && x[key]);
       state = done || auto ? 'done' : 'due'; text = auto ? 'Live (auto)' : done ? 'Live' : 'Set up';
@@ -234,7 +265,7 @@ function board(y, t, day, daysLeft, forMember, extra) {
       if (forMember) { const n = yearCount(key); state = n ? 'done' : 'todo'; text = n ? n + ' this year' : 'Not yet'; }
       else { const q = p[key]; state = q.met ? 'done' : q.n ? 'part' : 'due'; text = q.n + '/' + q.target + (q.period === 'week' ? ' this week' : ' this month'); }
     }
-    return { key, icon, label, state, text, total: ['stories', 'reposts', 'discovery', 'collabs'].includes(key) ? yearCount(key) : undefined };
+    return { key, icon, label, state, text, total: LOG_KINDS.includes(key) ? yearCount(key) : undefined };
   });
   const counted = items.filter(i => i.state !== 'na');
   return { items, done: counted.filter(i => i.state === 'done').length, of: counted.length };
@@ -244,11 +275,11 @@ function board(y, t, day, daysLeft, forMember, extra) {
 function feed(y) {
   if (!y) return [];
   const out = [];
-  for (const k of LOG_KINDS) for (const e of y[k] || []) out.push({ kind: k, label: LABELS[k], at: e.at, note: e.note || '', link: e.link || '', loggedAt: e.loggedAt || '', notify: e.notify !== false && !!e.loggedAt });
+  for (const k of LOG_KINDS) for (const e of y[k] || []) out.push({ kind: k, type: e.type || '', label: k === 'spots' ? SPOT_TYPES[e.type] || LABELS.spots : LABELS[k], at: e.at, note: e.note || '', link: e.link || '', loggedAt: e.loggedAt || '', notify: e.notify !== false && !!e.loggedAt });
   for (const k of ['featured', 'marketplace']) if (y[k] && y[k].done) out.push({ kind: k, label: LABELS[k], at: y[k].date, note: 'Now live', link: '', loggedAt: y[k].loggedAt || '', notify: y[k].notify !== false && !!y[k].loggedAt });
   if (y.badge === 'yes' && y.badgeLoggedAt) out.push({ kind: 'verified', label: LABELS.verified, at: y.badgeDate || y.badgeLoggedAt.slice(0, 10), note: 'Your business is verified ✓', link: '', loggedAt: y.badgeLoggedAt, notify: y.badgeNotify !== false });
   if (y.checkup && y.checkup.done) out.push({ kind: 'checkup', label: LABELS.checkup, at: y.checkup.date, note: 'Done', link: '', loggedAt: '', notify: false });
-  for (const k of ['spotlight', 'groupad']) if (y[k] && y[k].status === 'done') out.push({ kind: k, label: LABELS[k], at: y[k].date, note: '', link: y[k].link || '', loggedAt: y[k].loggedAt || '', notify: y[k].notify !== false && !!y[k].loggedAt });
+  for (const k of ['groupad']) if (y[k] && y[k].status === 'done') out.push({ kind: k, label: LABELS[k], at: y[k].date, note: '', link: y[k].link || '', loggedAt: y[k].loggedAt || '', notify: y[k].notify !== false && !!y[k].loggedAt });
   return out.sort((a, b) => (b.at || '').localeCompare(a.at || '') || (b.loggedAt || '').localeCompare(a.loggedAt || ''));
 }
 
@@ -258,9 +289,9 @@ function yearSummary(y, who, extra) {
   const nice = v => validDate(v) ? new Date(v + 'T12:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }) : v;
   const n = k => (y[k] || []).length, pl = (c, w, ws) => c + ' ' + (c === 1 ? w : (ws || w + 's'));
   const lines = [];
-  if (y.spotlight.status === 'done') lines.push('📣 Your Business Spotlight' + (y.spotlight.date ? ' (' + nice(y.spotlight.date) + ')' : ''));
+  const sl = (y.spots || []).filter(e => e.type !== 'collab').length, co = (y.spots || []).length - sl;
+  if (sl || co) lines.push('📣 ' + [sl ? pl(sl, 'Business Spotlight') : '', co ? pl(co, 'collab') : ''].filter(Boolean).join(' and '));
   if ((y.groupad || {}).status === 'done') lines.push('🚀 Your paid group advert');
-  if (n('collabs')) lines.push('🤝 ' + pl(n('collabs'), 'collab'));
   if (n('discovery')) lines.push('💚 ' + pl(n('discovery'), 'discovery feature'));
   if (n('stories')) lines.push('📲 ' + pl(n('stories'), 'Story repost'));
   if (n('reposts')) lines.push('🖼️ ' + pl(n('reposts'), 'Post/Reel repost'));
@@ -281,10 +312,11 @@ function forMember(yearKey, y) {
   if (!y) return null;
   return {
     yearKey,
-    spotlight: { status: y.spotlight.status, date: y.spotlight.date, link: y.spotlight.link },
+    spotlight: { status: y.spotlight.status === 'scheduled' ? 'scheduled' : 'none', date: y.spotlight.status === 'scheduled' ? y.spotlight.date : '', link: '' },
+    spots: (y.spots || []).map(e => ({ type: e.type || 'spotlight', label: SPOT_TYPES[e.type] || LABELS.spots, at: e.at, note: e.note || '', link: e.link || '' })),
     groupad: { status: (y.groupad || {}).status || 'none', date: (y.groupad || {}).date || '', link: (y.groupad || {}).link || '' },
     featured: y.featured, marketplace: y.marketplace, badge: y.badge,
-    counts: { stories: (y.stories || []).length, reposts: (y.reposts || []).length, discovery: (y.discovery || []).length, collabs: (y.collabs || []).length },
+    counts: { stories: (y.stories || []).length, reposts: (y.reposts || []).length, discovery: (y.discovery || []).length, spots: (y.spots || []).length },
     board: board(y, null, null, null, true),
     feed: feed(y).map(({ kind, label, at, note, link }) => ({ kind, label, at, note, link })),
     checkup: { done: y.checkup.done, date: y.checkup.date, priorities: y.checkup.priorities || [] },
@@ -293,4 +325,4 @@ function forMember(yearKey, y) {
   };
 }
 
-module.exports = { board, BOARD, getYear, update, log, unlog, setPriorityDone, requestVerify, forMember, lastShared, yearKeyOf, emptyYear, LOG_KINDS, LABELS, DEFAULT_TARGETS, getTargets, saveTargets, progress, feed, weekStart, yearSummary };
+module.exports = { SPOT_TYPES, spotsPace, mergeSpots, board, BOARD, getYear, update, log, unlog, setPriorityDone, requestVerify, forMember, lastShared, yearKeyOf, emptyYear, LOG_KINDS, LABELS, DEFAULT_TARGETS, getTargets, saveTargets, progress, feed, weekStart, yearSummary };

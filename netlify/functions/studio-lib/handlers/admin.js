@@ -145,7 +145,7 @@ async function saveMember(actor, raw, isNew) {
 }
 
 async function notifyBenefit(email, kind) {
-  const what = { stories: 'shared your business on her Story', reposts: 'reposted your post/Reel', reels: 'reposted your post/Reel', discovery: 'featured your business', collabs: 'did a collab with you' }[kind];
+  const what = { stories: 'shared your business on her Story', reposts: 'reposted your post/Reel', reels: 'reposted your post/Reel', discovery: 'featured your business', collabs: 'did a collab with you', spots: 'featured your business in a Spotlight / collab' }[kind];
   if (what) await notify.pushToMember(email, 'Auntie Tobi 💚', `Auntie Tobi ${what}! See it in your Business Studio.`);
 }
 
@@ -465,7 +465,7 @@ exports.handler = handler(async (ctx) => {
       if (!member) throw new HttpError(404, 'not_found', 'Member not found.');
       b = await benefits.getYear(email, member); t = await benefits.getTargets();
       const dl = member.membershipExpiresAt ? Math.round((Date.parse(`${member.membershipExpiresAt}T12:00:00Z`) - Date.parse(`${core.dayKey()}T12:00:00Z`)) / 86400000) : null;
-      return { member: { email, name: member.name || '', membershipExpiresAt: member.membershipExpiresAt || '', status: member.status }, ...b, targets: t, prog: benefits.progress(b.year, t), board: benefits.board(b.year, t, core.dayKey(), dl), history: benefits.feed(b.year).map(({ kind, label, at, note, link }) => ({ kind, label, at, note, link })) };
+      return { member: { email, name: member.name || '', membershipExpiresAt: member.membershipExpiresAt || '', status: member.status }, ...b, targets: t, prog: benefits.progress(b.year, t, core.dayKey(), dl), board: benefits.board(b.year, t, core.dayKey(), dl), history: benefits.feed(b.year).map(({ kind, type, label, at, note, link }) => ({ kind, type, label, at, note, link })) };
     }
     case 'benefits-update': {
       const email = requireEmail(body.email);
@@ -495,7 +495,7 @@ exports.handler = handler(async (ctx) => {
       const email = requireEmail(body.email);
       const member = await core.getMember(email);
       if (!member) throw new HttpError(404, 'not_found', 'Member not found.');
-      const r = action === 'benefits-log' ? await benefits.log(email, member, body.kind, body.note, body.date, body.notify !== false, body.link) : await benefits.unlog(email, member, body.kind, body.index);
+      const r = action === 'benefits-log' ? await benefits.log(email, member, body.kind, body.note, body.date, body.notify !== false, body.link, body.type) : await benefits.unlog(email, member, body.kind, body.index);
       await core.audit(actor, action === 'benefits-log' ? 'benefit_logged' : 'benefit_unlogged', { email, kind: body.kind, notify: body.notify !== false });
       if (action === 'benefits-log' && body.notify !== false) await notifyBenefit(email, body.kind);
       return r;
@@ -547,9 +547,9 @@ exports.handler = handler(async (ctx) => {
           start, auto: extra, summarySent: sent && sent.year === m.membershipExpiresAt ? sent.at : '', summary: daysLeft <= 30 ? benefits.yearSummary(y, { name: name1, business: (p && p.businessName) || (listing && listing.name) || '', expires: m.membershipExpiresAt }, extra) : '',
           whatsapp: (() => { const w = String((p && p.whatsapp) || '').replace(/\D/g, ''); return w.length >= 10 ? (w.startsWith('0') ? '44' + w.slice(1) : w) : ''; })(),
           email: m.email, name: m.name || '', business: (p && p.businessName) || '', expires: m.membershipExpiresAt, daysLeft,
-          spotlight: y.spotlight.status, spotlightDate: y.spotlight.date, groupad: (y.groupad || {}).status || 'none', groupadDate: (y.groupad || {}).date || '', featured: y.featured.done, marketplace: y.marketplace.done, badge: y.badge,
-          stories: y.stories.length, reposts: y.reposts.length, discovery: y.discovery.length, collabs: (y.collabs || []).length, lastShared: benefits.lastShared(y),
-          prog: benefits.progress(y, targets, day), board: benefits.board(y, targets, day, daysLeft, false, extra),
+          spotlight: y.spotlight.status, spotlightDate: y.spotlight.date, spots: (y.spots || []).length, groupad: (y.groupad || {}).status || 'none', groupadDate: (y.groupad || {}).date || '', featured: y.featured.done, marketplace: y.marketplace.done, badge: y.badge,
+          stories: y.stories.length, reposts: y.reposts.length, discovery: y.discovery.length, lastShared: benefits.lastShared(y),
+          prog: benefits.progress(y, targets, day, daysLeft), board: benefits.board(y, targets, day, daysLeft, false, extra),
           checkup: y.checkup.done, checkupDate: y.checkup.date, priorities: y.checkup.priorities.length, prioritiesDone: (y.prioritiesDone || []).length,
           verify: y.verify && y.verify.status === 'pending' ? { number: y.verify.number, at: y.verify.at } : null,
           generationsMonth: usage ? usage.used || 0 : 0, posts30,
@@ -613,7 +613,7 @@ exports.handler = handler(async (ctx) => {
           const daysLeft = Math.round((Date.parse(`${m.membershipExpiresAt}T12:00:00Z`) - Date.parse(`${day}T12:00:00Z`)) / 86400000);
           const y = (await benefits.getYear(m.email, m)).year;
           const b = benefits.board(y, targets, day, daysLeft);
-          if (b.items.some(i => i.state === 'due' && ['spotlight', 'groupad', 'collabs', 'checkup'].includes(i.key))) club2.due++;
+          if (b.items.some(i => i.state === 'due' && ['spots', 'groupad', 'checkup'].includes(i.key))) club2.due++;
           if (daysLeft <= 30) { const s2 = await getJson(`benefits-summary/${enc(m.email)}`).catch(() => null); if (!(s2 && s2.year === m.membershipExpiresAt)) club2.summaries++; }
         });
       } catch (e) { console.error('[studio] todo benefits failed', e && e.message); }

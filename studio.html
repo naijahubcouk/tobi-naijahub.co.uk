@@ -4756,8 +4756,8 @@ input[type=color]{width:64px;height:40px;padding:2px;border:1.5px solid var(--li
     }
     var sp = b.spotlight, ga = b.groupad || { status: 'none' };
     card.innerHTML = '<p class="hint" style="margin:0">Membership year ends <b>' + esc(dmy(b.yearKey)) + '</b>.' + (b.board ? ' <b>' + b.board.done + ' of ' + b.board.of + '</b> benefits delivered so far.' : '') + '</p>' +
-      row('📣', 'Business Spotlight', sp.status === 'done' ? 'Done ' + esc(dmy(sp.date)) + (sp.link ? ' · <a href="' + esc(sp.link) + '" target="_blank" rel="noopener">View</a>' : '') : sp.status === 'scheduled' ? 'Scheduled' + (sp.date ? ' for ' + esc(dmy(sp.date)) : '') : 'Not yet', sp.status === 'done',
-        '') +
+      (function () { var l = b.spots || [], ns = l.length; if (!b.spots && sp && sp.status === 'done') { l = [{ label: 'Business Spotlight', at: sp.date, link: sp.link }]; ns = 1; } ns += (!b.spots && b.counts && b.counts.collabs) || 0;
+        return row('📣', 'Business Spotlight / Collab (Instagram + Blog)', (ns ? ns + ' of 3 this membership year' : 'Not yet — 3 through your membership year') + l.slice(0, 3).map(function (e) { return '<br>' + esc(e.label) + ' · ' + esc(dmy(e.at)) + (e.link ? ' · <a href="' + esc(e.link) + '" target="_blank" rel="noopener">View</a>' : ''); }).join('') + (sp && sp.status === 'scheduled' ? '<br>📅 Next one booked' + (sp.date ? ' for ' + esc(dmy(sp.date)) : '') : ''), ns >= 3, ''); })() +
       row('🚀', 'Paid Instagram group advert', ga.status === 'done' ? 'Done ' + esc(dmy(ga.date)) + (ga.link ? ' · <a href="' + esc(ga.link) + '" target="_blank" rel="noopener">View</a>' : '') : ga.status === 'scheduled' ? 'Booked' + (ga.date ? ' for ' + esc(dmy(ga.date)) : '') : 'Not yet — one a year', ga.status === 'done') +
       row('⭐', 'Featured Business (app & website)', b.featured.done ? 'Live since ' + esc(dmy(b.featured.date)) : 'Being set up', b.featured.done) +
       row('🛍️', 'Marketplace listing', b.marketplace.done ? 'Live since ' + esc(dmy(b.marketplace.date)) : 'Not listed yet', b.marketplace.done,
@@ -4766,7 +4766,7 @@ input[type=color]{width:64px;height:40px;padding:2px;border:1.5px solid var(--li
       row('✅', 'Verification badge', b.badge === 'yes' ? 'Verified' : b.verify && b.verify.status === 'pending' ? '⏳ Verification requested (Companies House ' + esc(b.verify.number) + ') — Auntie Tobi will check' : b.badge === 'not_eligible' || (b.verify && b.verify.status === 'not_eligible') ? 'Not verified at the moment' + (b.verify && b.verify.note ? ' — ' + esc(b.verify.note) : '') : 'Not verified yet', b.badge === 'yes',
         b.badge === 'yes' || (b.verify && b.verify.status === 'pending') ? '' : '<button class="btn link" style="font-size:15px;padding:0;min-height:0" data-goverify="1">Verify your Business →</button>') +
       [
-      ['discovery', '💚', 'Discovery features', 'feature'], ['stories', '📲', 'Instagram Story reposts', 'repost'], ['reposts', '🖼️', 'Instagram Post/Reel reposts', 'repost'], ['collabs', '🤝', 'Collabs', 'collab']].map(function (c) {
+      ['discovery', '💚', 'Discovery features', 'feature'], ['stories', '📲', 'Instagram Story reposts', 'repost'], ['reposts', '🖼️', 'Instagram Post/Reel reposts', 'repost']].map(function (c) {
         var n = (b.counts || {})[c[0]] || 0;
         return row(c[1], c[2], n ? n + ' ' + c[3] + (n === 1 ? '' : 's') + ' this membership year' : 'Not yet — they happen through the year', n > 0);
       }).join('') +
@@ -4778,7 +4778,7 @@ input[type=color]{width:64px;height:40px;padding:2px;border:1.5px solid var(--li
     if (S.nudges) S.nudges.shared = [];
     var sc = $('#sharedCard'); if (sc) sc.remove();
   }
-  var BEN_ICO = { verified: '✅', stories: '📲', reposts: '🖼️', reels: '🎬', discovery: '💚', collabs: '🤝', spotlight: '📣', groupad: '🚀', featured: '⭐', marketplace: '🛍️', checkup: '📊' };
+  var BEN_ICO = { verified: '✅', stories: '📲', reposts: '🖼️', reels: '🎬', discovery: '💚', spots: '📣', collabs: '🤝', spotlight: '📣', groupad: '🚀', featured: '⭐', marketplace: '🛍️', checkup: '📊' };
   function benFeedItem(e) {
     return '<div class="benrow" style="padding:6px 0"><span class="benico">' + (BEN_ICO[e.kind] || '💚') + '</span><div style="flex:1;min-width:0"><b>' + esc(e.label) + '</b> <span class="hint" style="margin:0">' + esc(dmy(e.at)) + '</span>' +
       (e.note ? '<div class="hint" style="margin:0">' + esc(e.note) + '</div>' : '') + (e.link ? '<div><a class="btn link" style="font-size:15px;padding:0;min-height:0" target="_blank" rel="noopener" href="' + esc(e.link) + '">View →</a></div>' : '') + '</div></div>';
@@ -4791,7 +4791,7 @@ input[type=color]{width:64px;height:40px;padding:2px;border:1.5px solid var(--li
   }
   function sharedCard(items) {
     if (!items || !items.length) return '';
-    return '<section class="card stack shared" id="sharedCard"><b>' + (items.every(function (i) { return /stories|reposts|reels|discovery|collabs|spotlight|groupad/.test(i.kind); }) ? '💚 Auntie Tobi shared your business' : '💚 News from Auntie Tobi') + '</b>' + items.slice(0, 4).map(benFeedItem).join('') +
+    return '<section class="card stack shared" id="sharedCard"><b>' + (items.every(function (i) { return /stories|reposts|reels|discovery|spots|collabs|spotlight|groupad/.test(i.kind); }) ? '💚 Auntie Tobi shared your business' : '💚 News from Auntie Tobi') + '</b>' + items.slice(0, 4).map(benFeedItem).join('') +
       (items.length > 4 ? '<p class="hint" style="margin:0">…and ' + (items.length - 4) + ' more in Account → My benefits.</p>' : '') +
       '<div class="row"><button class="btn small primary" id="sharedOk">Thank you 💚</button><button class="btn link" id="sharedAll" style="font-size:15px">See all my benefits</button></div></section>';
   }
