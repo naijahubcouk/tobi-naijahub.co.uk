@@ -69,7 +69,7 @@ async function status(slug) {
   const p = await plan(), r = p.st.biz[slug], b = p.dir.find(x => x.slug === slug);
   if (!b) return null;
   const isApp = !!(b.via && b.ownerEmail), it = p.all.find(x => x.slug === slug);
-  const out = { j: r ? r.j : (isApp && b.listedMailAt ? 'n' : ''), series: '', inSeries: !!r || !!(isApp && b.listedMailAt), stop: r && r.stop || '', listedAt: b.listedMailAt || '', manual: r && r.manual || '', sent: (r ? r.sent : []).map(s => ({ name: STEP_NAME[s.id] || 'Email', at: s.at })), next: null, on: p.set.on, isApp };
+  const out = { j: r ? r.j : (isApp && b.listedMailAt ? 'n' : ''), series: '', inSeries: !!r || !!(isApp && b.listedMailAt), stop: r && r.stop || '', listedAt: b.listedMailAt || '', manual: r && r.manual || '', auto: !!(r && r.auto), sent: (r ? r.sent : []).map(s => ({ name: STEP_NAME[s.id] || 'Email', at: s.at })), next: null, on: p.set.on, isApp };
   if (b.listedMailAt && !out.sent.some(s => s.name === 'You’re listed')) out.sent.unshift({ name: 'You’re listed', at: b.listedMailAt });
   if (it) { out.j = it.j; out.next = { name: STEP_NAME[it.step] || 'Email', dueAt: it.dueAt }; }
   out.series = SERIES_NAME[out.j] || '';
@@ -207,6 +207,42 @@ async function sendBatch(max) {
   return { sent, failed, left };
 }
 
+// 📨 Added to a series by hand (Dec 2026) = approved: the first email goes the moment it's added, and the rest go
+// by themselves on the morning they're due (outreach-auto, daily). Unsubscribed / joined / Featured stop it as always;
+// the daily cap still counts. Businesses nobody added by hand still wait for "Send" in Outreach.
+async function sendItem(x, b, set) {
+  const line = set.aiLine && (['u1', 'u2', 'u3', 'c1', 'c2'].includes(x.step) || /^x/.test(x.step)) ? await personalLine(b) : '';
+  const msg = await emails.render(tplId(b, x.step), Object.assign(await stepVars(b, x.step), { personal_line: line }));
+  if (!(await sendOne(x.email, msg, x.slug, x.step))) return false;
+  await record(x, 'email'); if (x.step === 'biz.listed') await listedDone(b);
+  return true;
+}
+const isDue = x => Date.parse(x.dueAt) <= Date.now() + 6 * 3600e3;
+async function sendNow(slug) {
+  const p = await plan(); await applyStops(p.stops);
+  const stop = p.stops.find(y => y.slug === slug); if (stop) return { stopped: stop.why };
+  const x = p.all.find(y => y.slug === slug); if (!x) return { none: true };
+  const name = STEP_NAME[x.step] || 'Email';
+  if (!x.email) return { hand: true, name };
+  if (!isDue(x)) return { waiting: name, dueAt: x.dueAt };
+  if (p.sentToday >= p.set.cap) return { limit: true, name };
+  const b = p.dir.find(y => y.slug === slug);
+  try { return (await sendItem(x, b, p.set)) ? { sent: name, to: x.email } : { failed: name }; }
+  catch (e) { return e.code === 'limit' ? { limit: true, name } : { failed: name, why: e.message }; }
+}
+async function autoSend(ms) {
+  const p = await plan(); await applyStops(p.stops);
+  const stopAt = Date.now() + (ms || 20000), list = p.all.filter(x => x.email && isDue(x) && (p.st.biz[x.slug] || {}).auto);
+  let sent = 0, failed = 0, room = Math.max(0, p.set.cap - p.sentToday);
+  for (const x of list) {
+    if (!room || Date.now() > stopAt) break;
+    const started = Date.now();
+    try { if (await sendItem(x, p.dir.find(y => y.slug === x.slug), p.set)) { sent++; room--; } else failed++; } catch (e) { console.error('[outreach-auto]', x.slug, e.message); if (e.code === 'limit') break; failed++; }
+    await new Promise(res => setTimeout(res, Math.max(500, 550 - (Date.now() - started))));
+  }
+  return { due: list.length, sent, failed, left: list.length - sent - failed };
+}
+
 // The WhatsApp / Instagram message for a business without email
 async function handMessage(slug) {
   const p = await plan(), x = p.todayHand.find(y => y.slug === slug) || p.todayEmail.find(y => y.slug === slug);
@@ -226,7 +262,7 @@ async function mark(slug, what) {
     cur = cur || { biz: {} }; const r = cur.biz[slug] || (cur.biz[slug] = { j: 'u', start: Date.now(), sent: [] });
     if (what === 'restart') { delete r.stop; delete r.stopAt; }
     else if (/^start-(new|c|u)$/.test(what)) {   // 📧 Add to email series (from the business sheet): starts it from today, from the first email
-      cur.biz[slug] = { j: what === 'start-u' ? 'u' : what === 'start-new' ? 'n' : 'c', start: Date.now(), sent: (r.sent || []).filter(x => x.ch === 'note'), manual: what, startedAt: core.nowIso(), history: (r.sent || []).length ? r.sent : undefined };
+      cur.biz[slug] = { j: what === 'start-u' ? 'u' : what === 'start-new' ? 'n' : 'c', start: Date.now(), sent: (r.sent || []).filter(x => x.ch === 'note'), manual: what, auto: true, startedAt: core.nowIso(), history: (r.sent || []).length ? r.sent : undefined };
     }
     else Object.assign(r, { stop: what === 'joined' ? 'joined' : 'stopped', stopAt: core.nowIso() });
     return cur;
@@ -282,4 +318,4 @@ async function publicPage(q) {
   return page('Listing removed', `<h1 style="font-size:22px">Done — ${name} has been removed</h1><p>It’s off the Auntie Tobi app now and will be off the directory website within a few days. Sorry for any bother, and all the best with your business.</p>`);
 }
 
-module.exports = { status, stepVars, listedDone, STEP_NAME, sendOne, vars, settings, saveSettings, plan, sendBatch, handMessage, markHand, mark, overview, previewFor, sendTest, publicPage, token, J };
+module.exports = { sendNow, autoSend, status, stepVars, listedDone, STEP_NAME, sendOne, vars, settings, saveSettings, plan, sendBatch, handMessage, markHand, mark, overview, previewFor, sendTest, publicPage, token, J };
