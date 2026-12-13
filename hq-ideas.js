@@ -41,14 +41,14 @@
   function card(it, dk) {
     var kept = it.state === 'kept', cap = it.caption || '';
     return '<div class="idc' + (kept ? ' kept' : '') + (it.pin ? ' pinned' : '') + '" data-d="' + (dk || day) + '">' +
-      '<div class="idtop"><span class="idser">' + esc(it.series) + '</span><span class="idfmt">' + (FMT[it.format] || it.format) + '</span>' + (window.HQPillars ? window.HQPillars.chip(window.HQPillars.of(it), true) : '') + '</div>' +
+      '<div class="idtop">' + (it.mine ? '<span class="idfmt" style="background:#FFF4D6;color:#8A5A00">✍️ Mine</span>' : '') + (it.series ? '<span class="idser">' + esc(it.series) + '</span>' : '') + '<span class="idfmt">' + (FMT[it.format] || it.format) + '</span>' + (window.HQPillars ? window.HQPillars.chip(window.HQPillars.of(it), true) : '') + '</div>' +
       '<h3>' + esc(it.title) + '</h3>' +
-      '<div class="idhook">“' + esc(it.hook) + '”</div>' +
+      (it.hook ? '<div class="idhook">“' + esc(it.hook) + '”</div>' : '') +
       (it.slides ? '<ol class="idsl">' + it.slides.split('\n').filter(Boolean).map(function (l) { return '<li>' + esc(l.replace(/^\s*(\d+[.)]|[-•])\s*/, '')) + '</li>'; }).join('') + '</ol>' : '') +
       (cap ? '<div class="idcap">' + esc(cap) + '</div>' : '') +
       (it.why ? '<div class="idwhy">💡 ' + esc(it.why) + '</div>' : '') +
       (it.uses ? '<div class="idwhy">📌 Built on: ' + esc(it.uses) + '</div>' : '') +
-      '<div class="idbtns">' + (kept ? '<span class="idok">' + keptLabel(it) + '</span>' + (it.cardId ? '<button class="btn ghost sm" data-iopen="' + it.cardId + '">✏️ Edit</button>' : '') + pinBtn('data-pin', it) + '<button class="btn ghost sm" data-copy="' + it.id + '">📋 Copy caption</button><button class="btn ghost sm" data-posted="' + it.id + '">📲 Posted</button>'
+      '<div class="idbtns">' + (kept ? '<span class="idok">' + keptLabel(it) + '</span>' + (it.cardId ? '<button class="btn ghost sm" data-iopen="' + it.cardId + '">✏️ Edit</button>' : '') + pinBtn('data-pin', it) + '<button class="btn ghost sm" data-copy="' + it.id + '">📋 Copy caption</button><button class="btn ghost sm" data-posted="' + it.id + '">📲 Posted</button>' + (it.mine ? moveSel(it.id, dk || day) + '<button class="btn ghost sm" data-delmine="' + it.id + '">🗑 Delete</button>' : '')
         : '<button class="btn primary sm" data-keep="' + it.id + '">✅ Keep</button><button class="btn ghost sm" data-iedit="' + it.id + '">✏️ Edit</button>' + pinBtn('data-pin', it) + moveSel(it.id, dk || day) + '<button class="btn ghost sm" data-swap="' + it.id + '">🔄 Swap</button><button class="btn ghost sm" data-copy="' + it.id + '">📋 Copy caption</button><button class="btn ghost sm" data-posted="' + it.id + '">📲 Posted</button><button class="btn ghost sm" data-skip="' + it.id + '" title="Not for me — remove it">🗑 Delete</button>') + '</div></div>';
   }
 
@@ -67,13 +67,42 @@
       catch (e) { this.disabled = false; X.toast(e.message); }
     };
   }
+  // ➕ my own post(s) → straight onto the Board + Calendar for the day picked, shown on that day here (✍️ Mine)
+  function addMine(paste) {
+    var opt = function (o, v) { return o.map(function (x) { return '<option value="' + esc(x[0]) + '"' + (x[0] === v ? ' selected' : '') + '>' + esc(x[1]) + '</option>'; }).join(''); };
+    var serOpts = function (dk) { return opt([['', '— No series —']].concat(((W.cfg.days[dk] || {}).series || []).map(function (x) { return [x, x]; })), ''); };
+    var dt = function (k) { return MODE === 'board' ? shift(week, DAYS.indexOf(k)) : (W.dates && W.dates[k]) || ''; }, tk = new Date().toISOString().slice(0, 10);
+    var dayOpts = opt(DAYS.map(function (k) { var d = dt(k); return [k, DN[k] + (d ? ' ' + nice(d) : '') + (d === tk ? ' (today)' : d && d < tk ? ' (passed)' : '')]; }), day);
+    var s = X.sheet('<h3 style="margin-top:0">' + (paste ? '📋 Paste several posts' : '➕ Add my own post') + '</h3>' +
+      '<label>Day</label><select id="amD" style="width:auto">' + dayOpts + '</select>' +
+      (paste ? '<label>Your posts — one per line</label><textarea id="amL" rows="8" placeholder="5 things to know before renting in the UK\nWhere to buy fresh ugu in Manchester\nMeet this week’s Business of the Week"></textarea><div class="muted" style="font-size:12.5px">Each line becomes its own post. You can add the caption to each one afterwards with ✏️ Edit.</div>'
+        : '<label>Title</label><input id="amT" placeholder="What’s the post about?"><label>Hook <span class="muted" style="font-weight:400">(optional)</span></label><textarea id="amH" rows="2" placeholder="The first line people see"></textarea>' +
+          '<label>Slides <span class="muted" style="font-weight:400">(optional — one per line, for carousels)</span></label><textarea id="amS" rows="4"></textarea><label>Caption <span class="muted" style="font-weight:400">(optional)</span></label><textarea id="amC" rows="5"></textarea>') +
+      '<div class="row" style="gap:10px;flex-wrap:wrap"><div><label>Format</label><select id="amF" style="width:auto">' + opt(Object.keys(FMT).map(function (k) { return [k, FMT[k]]; }), 'post') + '</select></div>' +
+      (window.HQPillars ? '<div><label>Pillar</label><select id="amP" style="width:auto"><option value="">✨ Pick for me</option>' + window.HQPillars.options('') + '</select></div>' : '') + '</div>' +
+      '<label>Series</label><select id="amR" style="max-width:100%">' + serOpts(day) + '</select>' +
+      '<div class="muted" style="font-size:12.5px;margin-top:8px">It goes straight onto your Board and Calendar for that day — the AI never swaps or replaces your own posts.</div>' +
+      '<div class="row" style="gap:8px;margin-top:12px"><button class="btn primary" id="amGo">' + (paste ? '➕ Add them' : '➕ Add post') + '</button><button class="btn ghost" id="amNo">Cancel</button></div>');
+    $('#amD', s).onchange = function () { $('#amR', s).innerHTML = serOpts(this.value); };
+    $('#amNo', s).onclick = function () { s.remove(); };
+    $('#amGo', s).onclick = async function () {
+      var dk = $('#amD', s).value, base = { format: $('#amF', s).value, pillar: $('#amP', s) ? $('#amP', s).value : '', series: $('#amR', s).value }, items;
+      if (paste) items = $('#amL', s).value.split('\n').map(function (l) { return l.replace(/^\s*(\d+[.)]|[-•*])\s*/, '').trim(); }).filter(Boolean).map(function (t) { return Object.assign({ title: t }, base); });
+      else items = [Object.assign({ title: $('#amT', s).value.trim(), hook: $('#amH', s).value, slides: $('#amS', s).value, caption: $('#amC', s).value }, base)];
+      if (!items.length || !items[0].title) return X.toast(paste ? 'Paste at least one post, one per line.' : 'Give your post a title.');
+      if (items.length > 30) return X.toast('Up to 30 at a time, please.');
+      this.disabled = true; this.textContent = '➕ Adding…';
+      try { var r = await X.api('ideas-mine', { week: week, day: dk, items: items, board: MODE === 'board' }); W = r.week; if (MODE === 'board') B = r.board; else B = null; day = dk; s.remove(); X.toast('✍️ ' + (r.added === 1 ? 'Added' : r.added + ' posts added') + ' to ' + DN[dk] + ' — on your Board and Calendar'); MIXAT = 0; draw(); }
+      catch (e) { this.disabled = false; this.textContent = paste ? '➕ Add them' : '➕ Add post'; X.toast(e.message); }
+    };
+  }
   function moveSel(id, dk) { return '<select data-imove="' + id + '" style="width:auto;font-size:13px;padding:5px 8px"><option value="">📅 Move to…</option>' + DAYS.filter(function (d) { return d !== (dk || day); }).map(function (d) { return '<option value="' + d + '">' + DN[d] + '</option>'; }).join('') + '</select>'; }
   function aiBody() {
     if (searching()) return results(DAYS.map(function (k) { return { k: k, l: (W.days[k] || []).filter(function (it) { return hit(it.format, [it.title, it.hook, it.caption, it.slides, it.series, it.why]); }) }; }), card);
     var d = W.cfg.days[day] || { theme: '', series: [] }, list = W.days[day] || [];
     return '<div class="idtabs">' + DAYS.map(function (k) { var n = (W.days[k] || []).length, kn = (W.days[k] || []).filter(function (i) { return i.state === 'kept'; }).length; return '<button data-day="' + k + '" class="' + (k === day ? 'on' : '') + '">' + DN[k].slice(0, 3) + (k === todayKey() ? '<small>today</small>' : '') + badge(W.days[k] || [], kn ? kn + '✓' : n) + '</button>'; }).join('') + '</div>' +
       '<div class="idday"><div style="flex:1"><div class="row" style="justify-content:space-between;align-items:flex-start;gap:8px"><b style="font-size:17px">' + DN[day] + ' — ' + esc(d.theme) + '</b><button class="btn ghost sm" data-dayedit="' + day + '" title="Edit ' + DN[day] + '’s theme and series">✏️ Edit</button></div><div class="muted" style="font-size:12.5px;margin-top:3px">' + esc(d.series.join(' · ')) + '</div></div>' +
-      '<button class="btn ' + (list.length ? 'ghost' : 'primary') + '" id="idMake">' + (list.length ? '↻ New ideas for ' + DN[day] : '✨ Make ideas for ' + DN[day]) + '</button></div>' +
+      '<button class="btn ' + (list.length ? 'ghost' : 'primary') + '" id="idMake">' + (list.length ? '↻ New ideas for ' + DN[day] : '✨ Make ideas for ' + DN[day]) + '</button></div>' + '<div class="row" style="gap:8px;margin:0 0 12px;flex-wrap:wrap"><button class="btn primary sm" data-addmine="1">➕ Add my own post</button><button class="btn ghost sm" data-addmine="paste">📋 Paste several</button></div>' +
       (list.length ? (function () { var pl = pinFirst(list), np = list.filter(function (i) { return i.pin; }).length; return pl.map(function (it, ix) { return (np && ix === 0 ? pinHead(np) : '') + (np && ix === np ? '<div class="bser">Everything else <span class="muted">· ' + (list.length - np) + '</span></div>' : '') + card(it); }).join(''); })() : '<div class="card" style="text-align:center;padding:26px"><div style="font-size:34px">💡</div><b>No ideas for ' + DN[day] + ' yet</b><p class="muted" style="margin:4px 0 0">Tap “Make ideas” — you’ll get ' + (W.cfg.perDay ? W.cfg.perDay + ', each from a different series' : 'one strong idea for each of ' + DN[day] + '’s ' + d.series.length + ' series') + '.</p></div>') +
       (list.length ? '<p class="muted" style="font-size:12.5px;margin-top:6px">↻ New ideas keeps the ones you’ve kept or 📌 pinned and replaces the rest.</p>' : '');
   }
@@ -106,6 +135,7 @@
     $$('[data-iedit]').forEach(function (b) { b.onclick = function () { editIdea(b.dataset.iedit); }; });
     $$('[data-posted]').forEach(function (b) { b.onclick = function () { act(b, 'ideas-posted', { id: b.dataset.posted }, '📲 Marked as posted — it’s in Posted and off this list'); }; });
     $$('[data-imove]').forEach(function (x) { x.onchange = function () { if (!x.value) return; var to = x.value; act(x, 'ideas-move', { id: x.dataset.imove, to: to }, '📅 Moved to ' + DN[to]); }; });
+    $$('[data-delmine]').forEach(function (b) { b.onclick = function () { if (confirm('Delete this post? It comes off your Board too (it’s in the Bin if you change your mind).')) act(b, 'ideas-delmine', { id: b.dataset.delmine }, '🗑 Deleted'); }; });
     $$('[data-skip]').forEach(function (b) { b.onclick = function () { act(b, 'ideas-act', { id: b.dataset.skip, what: 'skip' }, '🗑 Deleted — noted that one wasn’t for you'); }; });
     $$('[data-swap]').forEach(function (b) { b.onclick = function () { b.textContent = '🔄 Finding a better one…'; act(b, 'ideas-swap', { id: b.dataset.swap }, '🔄 Swapped'); }; });
     $$('[data-copy]').forEach(function (b) { b.onclick = function () { var it = (W.days[day] || []).filter(function (i) { return i.id === b.dataset.copy; })[0]; if (!it) return; var t = [it.hook, it.caption].filter(Boolean).join('\n\n'); try { navigator.clipboard.writeText(t); X.toast('Caption copied'); } catch (e) { X.toast('Couldn’t copy'); } }; });
@@ -179,6 +209,7 @@
   function bindCommon() {
     showMix();
     $$('[data-dayedit]').forEach(function (b) { b.onclick = function () { dayEdit(b.dataset.dayedit); }; });
+    $$('[data-addmine]').forEach(function (b) { b.onclick = function () { addMine(b.dataset.addmine === 'paste'); }; });
     bindSearch();
     $$('[data-day]').forEach(function (b) { b.onclick = function () { day = b.dataset.day; draw(); }; });
     $$('[data-mode]').forEach(function (b) { b.onclick = async function () { MODE = b.dataset.mode; try { localStorage.setItem('hq-ideas-mode', MODE); } catch (e) {} if (MODE === 'board' && !B) { try { B = await X.api('ideas-board', { week: week }); } catch (e) { X.toast(e.message); } } draw(); }; });
@@ -186,7 +217,7 @@
   function bcard(k, dayKey) {
     var lines = String(k.script || k.caption || '').split('\n').filter(function (l) { return l.trim(); });
     var hook = (lines[0] || '').replace(/^HOOK:\s*/i, ''), rest = k.script ? k.caption : lines.slice(1).join('\n');
-    return '<div class="idc bc' + (k.pin ? ' pinned' : '') + '" data-d="' + dayKey + '"><div class="idtop">' + (k.series ? '<span class="idser">' + esc(k.series) + '</span>' : '') + '<span class="idfmt">' + (FMT[k.type] || esc(k.type)) + '</span>' + (window.HQPillars ? window.HQPillars.chip(window.HQPillars.of(k), true) : '') + '<span class="idfmt">' + (STAT[k.status] || '') + (k.planDate ? ' · ' + wd(k.planDate) : '') + '</span></div>' +
+    return '<div class="idc bc' + (k.pin ? ' pinned' : '') + '" data-d="' + dayKey + '"><div class="idtop">' + (k.mine ? '<span class="idfmt" style="background:#FFF4D6;color:#8A5A00">✍️ Mine</span>' : '') + (k.series ? '<span class="idser">' + esc(k.series) + '</span>' : '') + '<span class="idfmt">' + (FMT[k.type] || esc(k.type)) + '</span>' + (window.HQPillars ? window.HQPillars.chip(window.HQPillars.of(k), true) : '') + '<span class="idfmt">' + (STAT[k.status] || '') + (k.planDate ? ' · ' + wd(k.planDate) : '') + '</span></div>' +
       '<h3>' + esc(k.title) + '</h3>' + (hook ? '<div class="idhook">' + esc(hook) + '</div>' : '') + (rest ? '<div class="idcap">' + esc(rest) + '</div>' : '') +
       '<div class="idbtns"><button class="btn ghost sm" data-bcopy="' + k.id + '">📋 Copy caption</button><button class="btn primary sm" data-bopen="' + k.id + '">✏️ Edit</button>' + pinBtn('data-bpin', k) + '<button class="btn ghost sm" data-bposted="' + k.id + '">📲 Posted</button>' +
       '<select data-bmove="' + k.id + '" style="width:auto;font-size:13px;padding:5px 8px"><option value="">📅 Move to…</option>' + DAYS.filter(function (d) { return d !== dayKey; }).map(function (d) { return '<option value="' + d + '">' + DN[d] + '</option>'; }).join('') + (dayKey !== 'none' ? '<option value="none">Didn’t fit a topic</option>' : '') + '</select><button class="btn ghost sm" data-bdel="' + k.id + '" title="Delete this card">🗑 Delete</button></div></div>';
@@ -206,7 +237,7 @@
     var placedN = DAYS.reduce(function (a, k) { return a + (b.days[k] || []).length; }, 0) + b.none.length;
     if (searching()) { var f = function (k) { return hit(k.type, [k.title, k.script, k.caption, k.series]); }; return results(DAYS.map(function (k) { return { k: k, l: (b.days[k] || []).filter(f) }; }).concat([{ k: 'none', l: b.none.filter(f) }]), bcard); }
     var h = '<div class="idtabs">' + DAYS.map(function (k) { var n = (b.days[k] || []).length; return '<button data-day="' + k + '" class="' + (k === day ? 'on' : '') + '">' + DN[k].slice(0, 3) + (k === todayKey() ? '<small>today</small>' : '') + badge(b.days[k] || [], n) + '</button>'; }).join('') + '</div>' +
-      '<div class="idday"><div style="flex:1"><div class="row" style="justify-content:space-between;align-items:flex-start;gap:8px"><b style="font-size:17px">' + DN[day] + ' — ' + esc(d.theme) + '</b><button class="btn ghost sm" data-dayedit="' + day + '" title="Edit ' + DN[day] + '’s theme and series">✏️ Edit</button></div><div class="muted" style="font-size:12.5px;margin-top:3px">' + esc(d.series.join(' · ')) + '</div><div class="muted" style="font-size:12.5px;margin-top:3px;font-weight:700">' + list.length + ' card' + (list.length === 1 ? '' : 's') + ' from your Board</div></div></div>';
+      '<div class="idday"><div style="flex:1"><div class="row" style="justify-content:space-between;align-items:flex-start;gap:8px"><b style="font-size:17px">' + DN[day] + ' — ' + esc(d.theme) + '</b><button class="btn ghost sm" data-dayedit="' + day + '" title="Edit ' + DN[day] + '’s theme and series">✏️ Edit</button></div><div class="muted" style="font-size:12.5px;margin-top:3px">' + esc(d.series.join(' · ')) + '</div><div class="muted" style="font-size:12.5px;margin-top:3px;font-weight:700">' + list.length + ' card' + (list.length === 1 ? '' : 's') + ' from your Board</div></div></div>' + '<div class="row" style="gap:8px;margin:0 0 12px;flex-wrap:wrap"><button class="btn primary sm" data-addmine="1">➕ Add my own post</button><button class="btn ghost sm" data-addmine="paste">📋 Paste several</button></div>';
     if (!placedN) h += '<div class="card" style="text-align:center;padding:26px"><div style="font-size:34px">📥</div><b>' + (b.total ? b.total + ' cards on your Board to arrange' : 'Nothing on your Board for this week yet') + '</b><p class="muted" style="margin:4px 0 0">' + (b.total ? 'Tap “Arrange my Board” — each card is placed under the day and series it fits best.' : 'Paste ideas from ChatGPT or add cards to the Board first.') + '</p></div>';
     else if (!list.length) h += '<div class="card" style="text-align:center;padding:22px"><b>No Board cards fit ' + DN[day] + ' yet</b><p class="muted" style="margin:4px 0 0">Move one here from another day, or switch to ✨ AI ideas for fresh ones.</p></div>';
     else {

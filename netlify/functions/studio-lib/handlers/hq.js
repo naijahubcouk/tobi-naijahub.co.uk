@@ -1009,7 +1009,7 @@ exports.handler = handler(async (ctx) => {
       if (body.action === 'st-edit') return st.edit(d, String(body.slot || ''), body.f || {});
       return st.get(d);
     }
-    case 'ideas-week': case 'ideas-make': case 'ideas-swap': case 'ideas-act': case 'ideas-cfg': case 'ideas-board': case 'ideas-arrange': case 'ideas-bmove': case 'ideas-move': case 'ideas-posted': case 'ideas-bposted': case 'ideas-edit': case 'ideas-pin': case 'ideas-bpin': {
+    case 'ideas-week': case 'ideas-make': case 'ideas-swap': case 'ideas-act': case 'ideas-cfg': case 'ideas-board': case 'ideas-arrange': case 'ideas-bmove': case 'ideas-move': case 'ideas-posted': case 'ideas-bposted': case 'ideas-edit': case 'ideas-pin': case 'ideas-bpin': case 'ideas-mine': case 'ideas-delmine': {
       // ✨ Weekly ideas (admin only) — built on her weekly themes and this week's real content; nothing is posted
       if (!has(['ideas'])) throw new HttpError(403, 'forbidden', 'Only Auntie Tobi can use this.');
       await hq.carryOver().catch(() => {});
@@ -1017,6 +1017,8 @@ exports.handler = handler(async (ctx) => {
       if (body.action === 'ideas-make' || body.action === 'ideas-swap') await core.rateLimit('hq-ideas', who.email, 80, 60 * 60 * 1000, 'That\u2019s a lot of ideas this hour — please wait a little.');
       if (body.action === 'ideas-make') return ideas.makeDay(mon, String(body.day || ''), who.email, body.part);
       if (body.action === 'ideas-swap') return ideas.swap(mon, String(body.day || ''), String(body.id || ''), who.email);
+      if (body.action === 'ideas-mine') return ideas.addMine(mon, String(body.day || ''), body.items, who.email, !!body.board);
+      if (body.action === 'ideas-delmine') return ideas.delMine(mon, String(body.day || ''), String(body.id || ''), who.email);
       if (body.action === 'ideas-pin') return ideas.pin(mon, String(body.day || ''), String(body.id || ''), !!body.on);
       if (body.action === 'ideas-bpin') return ideas.boardPin(mon, String(body.id || '').slice(0, 40), !!body.on);
       if (body.action === 'ideas-edit') return ideas.editIdea(mon, String(body.day || ''), String(body.id || ''), body.idea);

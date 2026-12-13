@@ -321,7 +321,7 @@ async function boardView(mon) {
   const cards = await boardCards(mon), byId = {}; cards.forEach(c => { byId[c.id] = c; });
   const b = (await getJson(`hq/ideas/board-${mon}`).catch(() => null)) || { placed: {}, none: [] };
   const pins = b.pins || {};
-  const show = c => ({ pin: pins[c.id] || '', id: c.id, title: c.title, type: c.type, status: c.status, topic: c.topic || '', pillar: require('./pillars').of(c), planDate: c.planDate || '', caption: String(c.caption || '').slice(0, 1500), script: String(c.script || '').slice(0, 800) });
+  const show = c => ({ pin: pins[c.id] || '', id: c.id, title: c.title, type: c.type, status: c.status, topic: c.topic || '', pillar: require('./pillars').of(c), planDate: c.planDate || '', caption: String(c.caption || '').slice(0, 1500), script: String(c.script || '').slice(0, 800), mine: /^✍️ My own post/.test(c.notes || '') });
   const days = Object.fromEntries(DAYS.map(d => [d, []]));
   Object.entries(b.placed || {}).forEach(([id, p]) => { const c = byId[id]; if (c && days[p.day]) days[p.day].push(Object.assign(show(c), { series: p.series || '' })); });
   const none = (b.none || []).filter(id => byId[id] && !(b.placed || {})[id]).map(id => show(byId[id]));
@@ -376,4 +376,35 @@ async function boardMove(mon, id, day) {
   return boardView(mon);
 }
 
-module.exports = { context, pin, boardPin, editIdea, posted, boardPosted, monday, week, makeDay, swap, act, move, cfg, saveCfg, DEFAULT_DAYS, datesNear, tooClose, boardView, arrange, boardMove };
+// ➕ my own posts (Dec 2026): straight onto the Board + Calendar for that day, shown on that day in both tabs (✍️ Mine).
+// board=true → the date is that day in the week being viewed; otherwise the next time that day comes round (the AI list).
+async function addMine(mon, day, items, who, board) {
+  if (!DAYS.includes(day)) throw new HttpError(400, 'invalid', 'Pick a day.');
+  const FMTS = ['post', 'reel', 'carousel', 'story', 'blog'], PL = ['inform', 'help', 'show', 'entertain', 'connect'];
+  const c = await cfg(), dd = c.days[day] || { series: [] };
+  const date = board ? dateOf(mon, day) : nextDate(day), wk = monday(date);
+  const list = (Array.isArray(items) ? items : [items]).map(r => r || {}).map(r => ({
+    title: cleanText(r.title, 140), hook: multi(r.hook, 400), caption: multi(r.caption, 3000), slides: multi(r.slides, 2000),
+    format: FMTS.includes(r.format) ? r.format : 'post', series: dd.series.includes(r.series) ? r.series : '', pillar: PL.includes(r.pillar) ? r.pillar : '',
+  })).filter(r => r.title).slice(0, 30);
+  if (!list.length) throw new HttpError(400, 'invalid', 'Give your post a title.');
+  const H = require('./hq'), now = core.nowIso(), made = [];
+  for (const r of list) {
+    const card = await H.save({ title: r.title, type: r.format, topic: TOPIC(r.series || r.title), pillar: r.pillar || require('./pillars').guess(r), caption: r.caption,
+      script: [r.hook, r.slides].filter(Boolean).join('\n\n'), notes: '✍️ My own post' + (r.series ? ' · ' + r.series : ''), planDate: date, status: 'scheduled' }, who);
+    made.push(Object.assign({ id: crypto.randomBytes(6).toString('hex'), why: '', state: 'kept', cardId: card.id, mine: now }, r));
+  }
+  await cas(`hq/ideas/board-${wk}`, b => { b = b || { placed: {}, none: [] }; b.placed = b.placed || {}; made.forEach(m => { b.placed[m.cardId] = { day, series: m.series }; }); return b; });
+  if (date === nextDate(day)) await cas(POOL, x => { x = x || { days: {} }; x.days[day] = (x.days[day] || []).concat(made); return x; });
+  return { added: made.length, date, week: await week(mon), board: await boardView(board ? mon : wk) };
+}
+// 🗑 delete one of my own posts: off this list and off the Board (into the Bin)
+async function delMine(mon, day, id, who) {
+  const w = await getPool(); const it = w && (w.days[day] || []).find(i => i.id === id);
+  if (!it) throw new HttpError(404, 'not_found', 'That post has gone — refresh.');
+  await cas(POOL, x => { x.days[day] = x.days[day].filter(i => i.id !== id); return x; });
+  if (it.cardId) await require('./hq').remove([it.cardId], false, who).catch(() => {});
+  return week(mon);
+}
+
+module.exports = { addMine, delMine, context, pin, boardPin, editIdea, posted, boardPosted, monday, week, makeDay, swap, act, move, cfg, saveCfg, DEFAULT_DAYS, datesNear, tooClose, boardView, arrange, boardMove };
