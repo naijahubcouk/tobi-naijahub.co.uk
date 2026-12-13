@@ -237,7 +237,7 @@
       var sc = V.scenes[i]; M[i] = null; if (sc.media === 'color') continue;
       try { if (sc.clip && !sc._clipUrl) await clipLocal(sc); if (isVideo(sc)) M[i] = { v: await loadVid(srcOf(sc)) }; else if (srcOf(sc)) M[i] = { im: await loadImg(srcOf(sc)) }; } catch (e) { X.toast(e.message); }
     }
-    try { await Promise.all(['900 60px Montserrat', '800 60px Poppins'].map(function (f) { return document.fonts.load(f); })); } catch (e) {}
+    try { await Promise.all(['900 60px Montserrat', '800 60px Poppins'].concat(V && V.pray ? ['400 60px Anton', '400 60px "Bebas Neue"', '700 60px Fraunces', '400 60px "Great Vibes"', '400 60px "Permanent Marker"', '400 60px "Kaushan Script"', '700 60px Caveat', '700 60px "Playfair Display"'] : []).map(function (f) { return document.fonts.load(f); })); } catch (e) {}
     return M;
   }
 
@@ -329,15 +329,24 @@
   var PFONT = {
     serif: ['Elegant serif', function (z, b) { return (b ? '700 ' : '500 ') + Math.round(z) + 'px "Playfair Display", Georgia, serif'; }],
     clean: ['Clean', function (z, b) { return (b ? '800 ' : '500 ') + Math.round(z) + 'px Montserrat, Poppins, Arial, sans-serif'; }],
-    hand: ['Handwritten', function (z, b) { return (b ? '700 ' : '400 ') + Math.round(z * 1.15) + 'px Caveat, "Kaushan Script", cursive'; }]
+    hand: ['Handwritten', function (z, b) { return (b ? '700 ' : '400 ') + Math.round(z * 1.15) + 'px Caveat, "Kaushan Script", cursive'; }],
+    bold: ['Bold (Anton)', function (z) { return '400 ' + Math.round(z * 1.05) + 'px Anton, Impact, sans-serif'; }],
+    caps: ['Tall caps (Bebas Neue)', function (z) { return '400 ' + Math.round(z * 1.15) + 'px "Bebas Neue", Anton, sans-serif'; }],
+    classic: ['Classic serif (Fraunces)', function (z) { return '700 ' + Math.round(z) + 'px Fraunces, Georgia, serif'; }],
+    script: ['Script (Great Vibes)', function (z) { return '400 ' + Math.round(z * 1.3) + 'px "Great Vibes", cursive'; }],
+    marker: ['Marker', function (z) { return '400 ' + Math.round(z) + 'px "Permanent Marker", cursive'; }],
+    brush: ['Brush (Kaushan)', function (z) { return '400 ' + Math.round(z) + 'px "Kaushan Script", cursive'; }]
   };
+  var PKEYS = ['title', 'foot', 'hl', 'mode', 'size', 'font', 'tfont', 'ffont', 'wcol', 'wdim', 'fcol', 'hcol', 'bar', 'bg', 'tsize', 'tcol', 'shape', 'card', 'cardOp', 'handle'];
+  var PCOLS = ['wcol', 'wdim', 'fcol', 'hcol', 'bar'];   // '' = Auto (the automatic contrast)
+  function fadeHex(h, a) { var r = [1, 3, 5].map(function (k) { return parseInt(String(h).substr(k, 2), 16) || 0; }); return 'rgba(' + r.join(',') + ',' + a + ')'; }
   var PHL = [['#F2C14E', '🟡 Gold'], ['#FFFFFF', '⚪ White'], ['#3DDC84', '🟢 Green']];
   function PRAY() {
     var d = { on: true, card: '#080E18', cardOp: 0.58, tsize: 84, tcol: '#FFFFFF', title: 'PRAY THIS 🙏', foot: 'Save this and pray it daily 🙏', hl: '#F2C14E', mode: 'word', size: 58, font: 'serif', bg: '#1E2B3C', brk: [] };
-    try { var s = JSON.parse(localStorage.getItem('hq-pray') || 'null'); if (s) ['title', 'foot', 'hl', 'mode', 'size', 'font', 'bg', 'tsize', 'tcol', 'shape', 'card', 'cardOp', 'handle'].forEach(function (k) { if (s[k] != null) d[k] = s[k]; }); } catch (e) {}
+    try { var s = JSON.parse(localStorage.getItem('hq-pray') || 'null'); if (s) PKEYS.forEach(function (k) { if (s[k] != null) d[k] = s[k]; }); } catch (e) {}
     return d;
   }
-  function prayKeep() { try { var P = V.pray, o = {}; ['title', 'foot', 'hl', 'mode', 'size', 'font', 'bg', 'tsize', 'tcol', 'card', 'cardOp', 'handle'].forEach(function (k) { o[k] = P[k]; }); o.shape = V.shape; localStorage.setItem('hq-pray', JSON.stringify(o)); } catch (e) {} }
+  function prayKeep() { try { var P = V.pray, o = {}; PKEYS.filter(function (k) { return k !== 'shape'; }).forEach(function (k) { o[k] = P[k]; }); o.shape = V.shape; localStorage.setItem('hq-pray', JSON.stringify(o)); } catch (e) {} }
   function prayOn() { return !!(V && V.pray && V.pray.on); }
   function prayWords(TL) {   // every word of the prayer with its time in the video
     var out = []; TL = TL || timeline();
@@ -354,7 +363,7 @@
   }
   function prayBox() { return H === 1440 ? { t: 190, line: 222, y: 280, h: 930, foot: 1312, hd: 1378 } : { t: 300, line: 334, y: 410, h: 1140, foot: 1680, hd: 1752 }; }
   function prayLines(cx, ws, z, f) {
-    var P = V.pray, maxW = 940 - 110, lh = z * (P.font === 'hand' ? 1.3 : 1.48), room = prayBox().h - 110, brk = {}; (P.brk || []).forEach(function (b) { brk[b] = 1; });
+    var P = V.pray, maxW = 940 - 110, lh = z * (P.font === 'hand' ? 1.3 : P.font === 'script' ? 1.6 : /^(bold|caps)$/.test(P.font) ? 1.32 : 1.48), room = prayBox().h - 110, brk = {}; (P.brk || []).forEach(function (b) { brk[b] = 1; });
     cx.save(); cx.font = f[1](z, true); var sp = cx.measureText(' ').width, lines = [], cur = { w: 0, items: [], gap: false };
     ws.forEach(function (w, i) {
       var ww = cx.measureText(w[0]).width;
@@ -375,13 +384,14 @@
     var OUT = bgL ? '#1B1B1B' : '#FFFFFF';   // words outside the card: dark on a light background
     cx.save(); cx.textAlign = 'center'; cx.textBaseline = 'alphabetic';
     var B = prayBox();
-    if ((P.title || '').trim()) { var tz = +P.tsize || 84; cx.font = f[1](tz, true); while (tz > 36 && cx.measureText(P.title).width > W - 120) { tz -= 2; cx.font = f[1](tz, true); }
-      cx.shadowColor = bgL ? 'transparent' : 'rgba(0,0,0,.55)'; cx.shadowBlur = bgL ? 0 : 20; cx.fillStyle = bgL && /^#f{6}$/i.test(P.tcol || '#FFFFFF') ? OUT : (P.tcol || '#FFFFFF'); cx.fillText(P.title, W / 2, B.t); cx.shadowBlur = 0; cx.fillStyle = P.hl; rr(cx, W / 2 - 70, B.line, 140, 7, 4); cx.fill(); }
+    var tf = PFONT[P.tfont] || f, ff = PFONT[P.ffont] || f;
+    if ((P.title || '').trim()) { var tz = +P.tsize || 84; cx.font = tf[1](tz, true); while (tz > 36 && cx.measureText(P.title).width > W - 120) { tz -= 2; cx.font = tf[1](tz, true); }
+      cx.shadowColor = bgL ? 'transparent' : 'rgba(0,0,0,.55)'; cx.shadowBlur = bgL ? 0 : 20; cx.fillStyle = bgL && /^#f{6}$/i.test(P.tcol || '#FFFFFF') ? OUT : (P.tcol || '#FFFFFF'); cx.fillText(P.title, W / 2, B.t); cx.shadowBlur = 0; cx.fillStyle = P.bar || P.hl; rr(cx, W / 2 - 70, B.line, 140, 7, 4); cx.fill(); }
     cx.restore();
     var X0 = 70, Y0 = B.y, CW = 940, CH = B.h;
     var cc = String(P.card || '#080E18'), op = P.cardOp == null ? 0.58 : +P.cardOp, rgb = [1, 3, 5].map(function (k) { return parseInt(cc.substr(k, 2), 16) || 0; });
-    var light = op >= 0.45 ? (0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2]) / 255 > 0.6 : bgL, INK = light ? '#1B1B1B' : '#FFFFFF', DIM = light ? 'rgba(0,0,0,0.38)' : 'rgba(255,255,255,0.42)';
-    var HL = !light ? P.hl : /^#f{6}$/i.test(P.hl) ? '#0B7A43' : '#' + [1, 3, 5].map(function (k) { return ('0' + Math.round((parseInt(P.hl.substr(k, 2), 16) || 0) * 0.62).toString(16)).slice(-2); }).join('');   // a deeper shade so it shows on a light background
+    var light = op >= 0.45 ? (0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2]) / 255 > 0.6 : bgL, INK = P.wcol || (light ? '#1B1B1B' : '#FFFFFF'), DIM = P.wdim || (P.wcol ? fadeHex(P.wcol, 0.42) : light ? 'rgba(0,0,0,0.38)' : 'rgba(255,255,255,0.42)');
+    var HL = !light || !PHL.some(function (o) { return o[0].toLowerCase() === String(P.hl).toLowerCase(); }) ? P.hl : /^#f{6}$/i.test(P.hl) ? '#0B7A43' : '#' + [1, 3, 5].map(function (k) { return ('0' + Math.round((parseInt(P.hl.substr(k, 2), 16) || 0) * 0.62).toString(16)).slice(-2); }).join('');   // a deeper shade so it shows on a light background
     if (op > 0) { cx.save(); cx.fillStyle = 'rgba(' + rgb.join(',') + ',' + op + ')'; rr(cx, X0, Y0, CW, CH, 44); cx.fill(); if (!light) { cx.strokeStyle = 'rgba(255,255,255,0.10)'; cx.lineWidth = 2; cx.stroke(); } cx.restore(); }
     if (ws.length) {
       var k = -1; for (var i = 0; i < ws.length; i++) { if (ws[i][1] <= T) k = i; else break; }
@@ -409,10 +419,11 @@
       if (L.pages.length > 1) { cx.save(); for (var d = 0; d < L.pages.length; d++) { cx.beginPath(); cx.arc(W / 2 + (d - (L.pages.length - 1) / 2) * 26, Y0 + CH - 36, 6, 0, 7); cx.fillStyle = d === pgI ? P.hl : 'rgba(255,255,255,.3)'; cx.fill(); } cx.restore(); }
     }
     cx.save(); cx.textAlign = 'center';
-    if ((P.foot || '').trim()) { var fz = 44; cx.font = f[1](fz, true); while (fz > 24 && cx.measureText(P.foot).width > W - 140) { fz -= 2; cx.font = f[1](fz, true); } cx.shadowColor = bgL ? 'transparent' : 'rgba(0,0,0,.5)'; cx.shadowBlur = bgL ? 0 : 12; cx.fillStyle = OUT; cx.fillText(P.foot, W / 2, B.foot); cx.shadowBlur = 0; }
-    if (P.handle !== false) { cx.font = '700 32px Poppins, Arial, sans-serif'; cx.fillStyle = bgL && /^#f{6}$/i.test(P.hl) ? '#0B7A43' : P.hl; cx.fillText('@auntietobi_uk', W / 2, B.hd); }
+    if ((P.foot || '').trim()) { var fz = 44; cx.font = ff[1](fz, true); while (fz > 24 && cx.measureText(P.foot).width > W - 140) { fz -= 2; cx.font = ff[1](fz, true); } cx.shadowColor = bgL ? 'transparent' : 'rgba(0,0,0,.5)'; cx.shadowBlur = bgL ? 0 : 12; cx.fillStyle = P.fcol || OUT; cx.fillText(P.foot, W / 2, B.foot); cx.shadowBlur = 0; }
+    if (P.handle !== false) { cx.font = '700 32px Poppins, Arial, sans-serif'; cx.fillStyle = P.hcol || (bgL && /^#f{6}$/i.test(P.hl) ? '#0B7A43' : P.hl); cx.fillText('@auntietobi_uk', W / 2, B.hd); }
     cx.restore();
   }
+  function prayAuto(k) { var P = V.pray; return { wcol: '#FFFFFF', wdim: '#9CA3AF', fcol: '#FFFFFF', hcol: P.hl || '#F2C14E', bar: P.hl || '#F2C14E' }[k] || '#FFFFFF'; }
   function prayHtml() {
     var P = V.pray;
     return '<div class="card"><b>4 · 🙏 Pray This</b><div class="muted" style="font-size:12.5px;margin:2px 0 8px">The whole prayer stays on screen and lights up as you pray it. Fix any word in the scenes above — the timing stays.</div>' +
@@ -422,11 +433,21 @@
         '<label style="margin:0;display:flex;gap:6px;align-items:center">Title colour <input type="color" id="vpTc" value="' + esc(P.tcol || '#FFFFFF') + '" style="width:44px;height:34px;padding:0"></label>' +
         '<select id="vpSh"><option value="34"' + (V.shape === '34' ? ' selected' : '') + '>📐 3:4 portrait (1080×1440)</option><option value="916"' + (V.shape !== '34' ? ' selected' : '') + '>📐 9:16 Reels / Stories (1080×1920)</option></select></div>' +
       '<div class="row" style="gap:10px;flex-wrap:wrap;margin-top:10px;align-items:center">' +
-        '<select id="vpHl">' + PHL.map(function (o) { return '<option value="' + o[0] + '"' + (P.hl === o[0] ? ' selected' : '') + '>' + o[1] + ' highlight</option>'; }).join('') + '</select>' +
+        '<span style="font-weight:600;font-size:14px">Highlight</span>' + PHL.map(function (o) { return '<button class="btn ghost sm" data-phl="' + o[0] + '"' + (String(P.hl).toLowerCase() === o[0].toLowerCase() ? ' style="outline:2px solid #0F1E36"' : '') + '>' + o[1] + '</button>'; }).join('') +
+        '<input type="color" id="vpHl" title="Any colour" value="' + esc(P.hl || '#F2C14E') + '" style="width:44px;height:34px;padding:0">' +
         '<select id="vpM"><option value="word"' + (P.mode !== 'sentence' ? ' selected' : '') + '>Light up word by word</option><option value="sentence"' + (P.mode === 'sentence' ? ' selected' : '') + '>Light up a sentence at a time</option></select>' +
-        '<select id="vpFo">' + Object.keys(PFONT).map(function (k) { return '<option value="' + k + '"' + (P.font === k ? ' selected' : '') + '>' + PFONT[k][0] + '</option>'; }).join('') + '</select>' +
+
         '<label style="margin:0">Text size <input type="range" id="vpS" min="40" max="80" step="2" value="' + P.size + '"></label>' +
         '<label style="margin:0;display:flex;gap:6px;align-items:center">Background colour <input type="color" id="vpBg" value="' + esc(P.bg || '#1E2B3C') + '" style="width:44px;height:34px;padding:0"></label></div>' +
+      (function () {
+        var fsel = function (id, v, auto) { return '<select id="' + id + '" style="width:auto">' + (auto ? '<option value="">Same as the prayer</option>' : '') + Object.keys(PFONT).map(function (k) { return '<option value="' + k + '"' + (v === k ? ' selected' : '') + '>' + PFONT[k][0] + '</option>'; }).join('') + '</select>'; };
+        var csel = function (k, lab) { return '<label style="margin:0;display:flex;gap:6px;align-items:center;font-size:14px">' + lab + ' <input type="color" data-pc="' + k + '" value="' + esc(P[k] || prayAuto(k)) + '" style="width:40px;height:32px;padding:0"><span class="muted" data-pca="' + k + '" style="font-size:12px">' + (P[k] ? '' : 'auto') + '</span></label>'; };
+        return '<div style="margin-top:12px;padding:10px;border:1px solid #EEE9DD;border-radius:10px"><b style="font-size:14px">🔤 Fonts</b><div class="row" style="gap:10px;flex-wrap:wrap;margin-top:6px;align-items:center">' +
+          '<label style="margin:0;font-size:14px">Title ' + fsel('vpTf', P.tfont || '', true) + '</label><label style="margin:0;font-size:14px">Prayer words ' + fsel('vpFo', P.font, false) + '</label><label style="margin:0;font-size:14px">Bottom line ' + fsel('vpFf', P.ffont || '', true) + '</label></div>' +
+          '<b style="font-size:14px;display:block;margin-top:10px">🎨 Colours</b><div class="row" style="gap:12px;flex-wrap:wrap;margin-top:6px;align-items:center">' +
+          csel('wcol', 'Prayed words') + csel('wdim', 'Words still to come') + csel('fcol', 'Bottom line') + csel('hcol', '@auntietobi_uk') + csel('bar', 'Bar under the title') +
+          '<button class="btn ghost sm" id="vpCr">↺ Reset colours</button></div><div class="muted" style="font-size:12px;margin-top:4px">“auto” = picked for you so it stays easy to read. Change any one to set it yourself.</div></div>';
+      })() +
       '<div style="margin-top:12px;padding:10px;border:1px solid #EEE9DD;border-radius:10px"><b style="font-size:14px">🟫 Background behind the words</b><div class="row" style="gap:6px;flex-wrap:wrap;margin-top:6px;align-items:center">' +
         [['#080E18', 0.58, '⬛ Dark'], ['#000000', 0.85, '⚫ Black'], ['#FFFFFF', 1, '⬜ White'], ['#FBF3E0', 1, '🟨 Cream'], ['#0B5D34', 0.85, '🟩 Green'], ['#000000', 0, '🚫 None']].map(function (o) { return '<button class="btn ghost sm" data-pcard="' + o[0] + '|' + o[1] + '">' + o[2] + '</button>'; }).join('') +
         '<label style="margin:0 0 0 6px;display:flex;gap:6px;align-items:center">Colour <input type="color" id="vpCc" value="' + esc(P.card || '#080E18') + '" style="width:44px;height:34px;padding:0"></label>' +
@@ -448,9 +469,17 @@
     $('#vpCo').oninput = function () { V.pray.cardOp = this.value / 100; $('#vpCoV').textContent = (100 - this.value) + '%'; up(); };
     $('#vpTc').oninput = function () { V.pray.tcol = this.value; up(); };
     $('#vpSh').onchange = function () { V.shape = this.value; PL = null; prayKeep(); draw(); };
-    $('#vpHl').onchange = function () { V.pray.hl = this.value; up(); };
+    var autoTags = function () { PCOLS.forEach(function (k) { var i = $('[data-pc="' + k + '"]'), t = $('[data-pca="' + k + '"]'); if (!V.pray[k] && i) i.value = prayAuto(k); if (t) t.textContent = V.pray[k] ? '' : 'auto'; }); };
+    var hlMark = function () { $$('[data-phl]').forEach(function (b) { b.style.outline = b.dataset.phl.toLowerCase() === String(V.pray.hl).toLowerCase() ? '2px solid #0F1E36' : ''; }); };
+    $('#vpHl').oninput = function () { V.pray.hl = this.value; hlMark(); autoTags(); up(); };
+    $$('[data-phl]').forEach(function (b) { b.onclick = function () { V.pray.hl = b.dataset.phl; $('#vpHl').value = b.dataset.phl; hlMark(); autoTags(); up(); }; });
+    $$('[data-pc]').forEach(function (i) { i.oninput = function () { V.pray[i.dataset.pc] = this.value; autoTags(); up(); }; });
+    $('#vpCr').onclick = function () { PCOLS.forEach(function (k) { V.pray[k] = ''; }); autoTags(); up(); X.toast('Colours back to auto'); };
+    var withFont = function (k) { up(); if (PFONT[k] && document.fonts) document.fonts.load(PFONT[k][1](60, true)).then(function () { PL = null; up(); }).catch(function () {}); };   // redraw once the font has arrived
+    $('#vpTf').onchange = function () { V.pray.tfont = this.value; withFont(this.value); };
+    $('#vpFf').onchange = function () { V.pray.ffont = this.value; withFont(this.value); };
     $('#vpM').onchange = function () { V.pray.mode = this.value; up(); };
-    $('#vpFo').onchange = function () { V.pray.font = this.value; up(); };
+    $('#vpFo').onchange = function () { V.pray.font = this.value; withFont(this.value); };
     $('#vpS').oninput = function () { V.pray.size = +this.value; up(); };
     $('#vpBg').oninput = function () { var c = this.value; V.pray.bg = c; V.scenes.forEach(function (s) { if (s.media === 'color') s.color = c; }); up(); };
     $('#vpOn').onchange = function () { V.pray.on = this.checked; if (!this.checked) V.cap.on = true; draw(); X.toast(this.checked ? '🙏 Pray This layout' : 'Normal captions — tick “Use the Pray This layout again” in section 4 to go back'); };
