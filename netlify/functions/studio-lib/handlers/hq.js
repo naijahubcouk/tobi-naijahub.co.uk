@@ -793,7 +793,7 @@ exports.handler = handler(async (ctx) => {
     case 'wl-view': case 'wl-img': case 'wl-text': case 'wl-another': case 'wl-sent': case 'wl-unsend': case 'wl-mark': case 'wl-tpl': {
       // 💚 Welcome & nurture — new followers get a 3-step series, sent by hand; nothing is sent from HQ
       if (!has(['igu', 'dm'])) throw new HttpError(403, 'forbidden', 'Only Auntie Tobi can use this.');
-      const wl = require('../welcome'), a = body.action;
+      const wl = require('../igwelcome'), a = body.action;
       if (a === 'wl-img') { await core.rateLimit('hq-igu', who.email, 60, 3600000, 'That’s a lot of screenshots — try again in an hour.'); return wl.fromImages(body.images); }
       if (a === 'wl-text') return wl.fromText(body.text);
       if (a === 'wl-another') return wl.another(body.u, body.step, body.n);
