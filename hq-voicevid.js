@@ -337,8 +337,10 @@
     marker: ['Marker', function (z) { return '400 ' + Math.round(z) + 'px "Permanent Marker", cursive'; }],
     brush: ['Brush (Kaushan)', function (z) { return '400 ' + Math.round(z) + 'px "Kaushan Script", cursive'; }]
   };
-  var PKEYS = ['title', 'foot', 'hl', 'mode', 'size', 'font', 'tfont', 'ffont', 'wcol', 'wdim', 'fcol', 'hcol', 'bar', 'bg', 'tsize', 'tcol', 'shape', 'card', 'cardOp', 'handle'];
+  var PKEYS = ['title', 'foot', 'hl', 'mode', 'size', 'font', 'tfont', 'ffont', 'wcol', 'wdim', 'fcol', 'hcol', 'bar', 'shd', 'bg', 'tsize', 'tcol', 'shape', 'card', 'cardOp', 'handle'];
   var PCOLS = ['wcol', 'wdim', 'fcol', 'hcol', 'bar'];   // '' = Auto (the automatic contrast)
+  // shadow behind the title and bottom line: auto (on photos / dark backgrounds only) · none · soft · strong
+  function prayShadow(cx, auto, blur) { var m = (V.pray && V.pray.shd) || 'auto'; if (m === 'none' || (m === 'auto' && !auto)) { cx.shadowColor = 'transparent'; cx.shadowBlur = 0; return; } cx.shadowColor = m === 'strong' ? 'rgba(0,0,0,.8)' : m === 'soft' ? 'rgba(0,0,0,.35)' : 'rgba(0,0,0,.55)'; cx.shadowBlur = m === 'strong' ? blur * 1.4 : m === 'soft' ? blur * 0.6 : blur; }
   function fadeHex(h, a) { var r = [1, 3, 5].map(function (k) { return parseInt(String(h).substr(k, 2), 16) || 0; }); return 'rgba(' + r.join(',') + ',' + a + ')'; }
   var PHL = [['#F2C14E', '🟡 Gold'], ['#FFFFFF', '⚪ White'], ['#3DDC84', '🟢 Green']];
   function PRAY() {
@@ -386,7 +388,7 @@
     var B = prayBox();
     var tf = PFONT[P.tfont] || f, ff = PFONT[P.ffont] || f;
     if ((P.title || '').trim()) { var tz = +P.tsize || 84; cx.font = tf[1](tz, true); while (tz > 36 && cx.measureText(P.title).width > W - 120) { tz -= 2; cx.font = tf[1](tz, true); }
-      cx.shadowColor = bgL ? 'transparent' : 'rgba(0,0,0,.55)'; cx.shadowBlur = bgL ? 0 : 20; cx.fillStyle = bgL && /^#f{6}$/i.test(P.tcol || '#FFFFFF') ? OUT : (P.tcol || '#FFFFFF'); cx.fillText(P.title, W / 2, B.t); cx.shadowBlur = 0; cx.fillStyle = P.bar || P.hl; rr(cx, W / 2 - 70, B.line, 140, 7, 4); cx.fill(); }
+      prayShadow(cx, !bgL, 20); cx.fillStyle = bgL && /^#f{6}$/i.test(P.tcol || '#FFFFFF') ? OUT : (P.tcol || '#FFFFFF'); cx.fillText(P.title, W / 2, B.t); cx.shadowBlur = 0; cx.fillStyle = P.bar || P.hl; rr(cx, W / 2 - 70, B.line, 140, 7, 4); cx.fill(); }
     cx.restore();
     var X0 = 70, Y0 = B.y, CW = 940, CH = B.h;
     var cc = String(P.card || '#080E18'), op = P.cardOp == null ? 0.58 : +P.cardOp, rgb = [1, 3, 5].map(function (k) { return parseInt(cc.substr(k, 2), 16) || 0; });
@@ -419,7 +421,7 @@
       if (L.pages.length > 1) { cx.save(); for (var d = 0; d < L.pages.length; d++) { cx.beginPath(); cx.arc(W / 2 + (d - (L.pages.length - 1) / 2) * 26, Y0 + CH - 36, 6, 0, 7); cx.fillStyle = d === pgI ? P.hl : 'rgba(255,255,255,.3)'; cx.fill(); } cx.restore(); }
     }
     cx.save(); cx.textAlign = 'center';
-    if ((P.foot || '').trim()) { var fz = 44; cx.font = ff[1](fz, true); while (fz > 24 && cx.measureText(P.foot).width > W - 140) { fz -= 2; cx.font = ff[1](fz, true); } cx.shadowColor = bgL ? 'transparent' : 'rgba(0,0,0,.5)'; cx.shadowBlur = bgL ? 0 : 12; cx.fillStyle = P.fcol || OUT; cx.fillText(P.foot, W / 2, B.foot); cx.shadowBlur = 0; }
+    if ((P.foot || '').trim()) { var fz = 44; cx.font = ff[1](fz, true); while (fz > 24 && cx.measureText(P.foot).width > W - 140) { fz -= 2; cx.font = ff[1](fz, true); } prayShadow(cx, !bgL, 12); cx.fillStyle = P.fcol || OUT; cx.fillText(P.foot, W / 2, B.foot); cx.shadowBlur = 0; }
     if (P.handle !== false) { cx.font = '700 32px Poppins, Arial, sans-serif'; cx.fillStyle = P.hcol || (bgL && /^#f{6}$/i.test(P.hl) ? '#0B7A43' : P.hl); cx.fillText('@auntietobi_uk', W / 2, B.hd); }
     cx.restore();
   }
@@ -446,6 +448,7 @@
           '<label style="margin:0;font-size:14px">Title ' + fsel('vpTf', P.tfont || '', true) + '</label><label style="margin:0;font-size:14px">Prayer words ' + fsel('vpFo', P.font, false) + '</label><label style="margin:0;font-size:14px">Bottom line ' + fsel('vpFf', P.ffont || '', true) + '</label></div>' +
           '<b style="font-size:14px;display:block;margin-top:10px">🎨 Colours</b><div class="row" style="gap:12px;flex-wrap:wrap;margin-top:6px;align-items:center">' +
           csel('wcol', 'Prayed words') + csel('wdim', 'Words still to come') + csel('fcol', 'Bottom line') + csel('hcol', '@auntietobi_uk') + csel('bar', 'Bar under the title') +
+          '<label style="margin:0;display:flex;gap:6px;align-items:center;font-size:14px">Shadow on title &amp; bottom line <select id="vpSd" style="width:auto">' + [['auto', 'Auto'], ['none', 'None'], ['soft', 'Soft'], ['strong', 'Strong']].map(function (o) { return '<option value="' + o[0] + '"' + ((P.shd || 'auto') === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></label>' +
           '<button class="btn ghost sm" id="vpCr">↺ Reset colours</button></div><div class="muted" style="font-size:12px;margin-top:4px">“auto” = picked for you so it stays easy to read. Change any one to set it yourself.</div></div>';
       })() +
       '<div style="margin-top:12px;padding:10px;border:1px solid #EEE9DD;border-radius:10px"><b style="font-size:14px">🟫 Background behind the words</b><div class="row" style="gap:6px;flex-wrap:wrap;margin-top:6px;align-items:center">' +
@@ -476,6 +479,7 @@
     $$('[data-pc]').forEach(function (i) { i.oninput = function () { V.pray[i.dataset.pc] = this.value; autoTags(); up(); }; });
     $('#vpCr').onclick = function () { PCOLS.forEach(function (k) { V.pray[k] = ''; }); autoTags(); up(); X.toast('Colours back to auto'); };
     var withFont = function (k) { up(); if (PFONT[k] && document.fonts) document.fonts.load(PFONT[k][1](60, true)).then(function () { PL = null; up(); }).catch(function () {}); };   // redraw once the font has arrived
+    $('#vpSd').onchange = function () { V.pray.shd = this.value; up(); };
     $('#vpTf').onchange = function () { V.pray.tfont = this.value; withFont(this.value); };
     $('#vpFf').onchange = function () { V.pray.ffont = this.value; withFont(this.value); };
     $('#vpM').onchange = function () { V.pray.mode = this.value; up(); };
