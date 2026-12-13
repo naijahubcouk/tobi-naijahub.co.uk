@@ -19,7 +19,7 @@
     disc: 'discovery posts feature businesses', tx: 'transcribe video transcript captions subtitles audio', mplan: 'my plan users app', lrn: 'test learners',
     fol: 'followers tracker growth count instagram', glow: 'instagram check-up audit profile', sun: 'sunday update newsletter email weekly',
     igu: 'comment like usernames names list', share: 'share to followers dm send post followers welcome nurture thank new followers', dm: 'dm outreach direct messages instagram pages message',
-    iga: 'auto-replies automatic replies dm keywords', tcars: 'carousel studio carousels slides text tweet x post twitter', qvid: 'quiz videos video',
+    iga: 'auto-replies automatic replies dm keywords', tcars: 'carousel studio carousels slides text tweet x post twitter last slide end slide business club', qvid: 'quiz videos video',
     rmx: 'video remix reels edit', vvid: 'voiceover video voice-over pray prayer narration audio reel', dance: 'dance video ai video', igdl: 'instagram download save images photos pictures',
     fin: 'finished videos done exports', chars: 'characters people avatars', cars: 'animated carousels animation video slides', vads: 'video ad studio advert ads',
     bin: 'bin trash deleted restore'
