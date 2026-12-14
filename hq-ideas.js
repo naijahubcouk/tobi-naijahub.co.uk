@@ -226,7 +226,7 @@
     var b = B || { days: {}, none: [], waiting: 0, total: 0 }, d = W.cfg.days[day] || { theme: '', series: [] }, list = (b.days[day] || []);
     var placedN = DAYS.reduce(function (a, k) { return a + (b.days[k] || []).length; }, 0) + b.none.length;
     var h = '<div class="wrap" style="max-width:920px">' + css() + modeTabs() +
-      '<p class="muted" style="margin:0 0 12px">Your Board cards (ideas, drafts, ready and planned — not posted) arranged under each day’s theme and series. <b>Your Board isn’t changed</b> — this only shows where each card fits. Moving a card here doesn’t move it on the Board.</p>' +
+      '<p class="muted" style="margin:0 0 12px">Your Board cards (ideas, drafts, ready and planned — not posted) arranged under each day’s theme and series. <b>Your Board isn’t changed</b> — this only shows where each card fits. Moving a card here doesn’t move it on the Board. <b>Cards stay on their day every week</b> until you move, post or delete them — only new cards need arranging.</p>' +
       weekBar('<div class="row" style="gap:6px">' + (placedN ? '<button class="btn ghost" id="bFresh" title="Sort everything again from scratch">↺ Start again</button>' : '') + '<button class="btn ' + (b.waiting ? 'primary' : 'ghost') + '" id="bArr">' + (!placedN ? '📥 Arrange my Board' : b.waiting ? '📥 Arrange ' + b.waiting + ' new card' + (b.waiting === 1 ? '' : 's') : '↻ Check for new cards') + '</button></div>') +
       searchBar() + '<div id="idBody">' + boardBody(b) + '</div></div>';
     $('#view').innerHTML = h;

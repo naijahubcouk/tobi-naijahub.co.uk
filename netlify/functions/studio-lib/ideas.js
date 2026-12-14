@@ -317,23 +317,40 @@ async function boardCards(mon) {
   const sun = addDays(mon, 6);
   return (await require('./hq').list().catch(() => [])).filter(c => BOARD_OK.includes(c.status) && !(c.planDate && (c.planDate < mon || c.planDate > sun)));
 }
+// 📌 where each Board card sits is kept for good (Dec 2026) — one map for every week, so nothing needs arranging again.
+// A card stays on its day until it's moved, deleted, posted or archived. (Before, each week had its own map.)
+const PLACE = 'hq/ideas/board-placed';
+async function placeMap() {
+  let m = await getJson(PLACE).catch(() => null);
+  if (m) return m;
+  // first time: carry over what was arranged before — the latest weeks' maps, newest first
+  m = { placed: {}, none: [], at: core.nowIso() }; const mon0 = monday(core.dayKey());
+  for (let w = 1; w >= -6; w--) { const old = await getJson(`hq/ideas/board-${addDays(mon0, 7 * w)}`).catch(() => null); if (!old) continue;
+    Object.entries(old.placed || {}).forEach(([id, p]) => { if (!m.placed[id]) m.placed[id] = p; }); (old.none || []).forEach(id => { if (!m.placed[id] && !m.none.includes(id)) m.none.push(id); }); }
+  await cas(PLACE, cur => cur || m);
+  return (await getJson(PLACE).catch(() => null)) || m;
+}
 async function boardView(mon) {
   const cards = await boardCards(mon), byId = {}; cards.forEach(c => { byId[c.id] = c; });
-  const b = (await getJson(`hq/ideas/board-${mon}`).catch(() => null)) || { placed: {}, none: [] };
-  const pins = b.pins || {};
+  const wk = (await getJson(`hq/ideas/board-${mon}`).catch(() => null)) || {}, b = await placeMap();
+  const pins = wk.pins || {};
   const show = c => ({ pin: pins[c.id] || '', id: c.id, title: c.title, type: c.type, status: c.status, topic: c.topic || '', pillar: require('./pillars').of(c), planDate: c.planDate || '', caption: String(c.caption || '').slice(0, 1500), script: String(c.script || '').slice(0, 800), mine: /^✍️ My own post/.test(c.notes || '') });
   const days = Object.fromEntries(DAYS.map(d => [d, []]));
-  Object.entries(b.placed || {}).forEach(([id, p]) => { const c = byId[id]; if (c && days[p.day]) days[p.day].push(Object.assign(show(c), { series: p.series || '' })); });
-  const none = (b.none || []).filter(id => byId[id] && !(b.placed || {})[id]).map(id => show(byId[id]));
-  const known = new Set(Object.keys(b.placed || {}).concat(b.none || []));
+  // a card with a date this week always shows on that date's day; the rest sit on the day they were given
+  const dates = Object.fromEntries(DAYS.map(d => [dateOf(mon, d), d])), on = {};
+  cards.forEach(c => { const dd = c.planDate && dates[c.planDate], p = (b.placed || {})[c.id]; if (dd) on[c.id] = p && p.wk === mon && days[p.day] ? p : { day: dd, series: p && p.series || '' }; else if (p && days[p.day]) on[c.id] = p; });
+  Object.entries(on).forEach(([id, p]) => days[p.day].push(Object.assign(show(byId[id]), { series: p.series || '' })));
+  const none = (b.none || []).filter(id => byId[id] && !on[id]).map(id => show(byId[id]));
+  const known = new Set(Object.keys(on).concat(b.none || []));
   return { days, none, waiting: cards.filter(c => !known.has(c.id)).length, total: cards.length, at: b.at || '' };
 }
 // place cards that aren't placed yet (a batch per call, so nothing times out); fresh = start again from scratch
 async function arrange(mon, who, fresh) {
-  const key = `hq/ideas/board-${mon}`;
-  if (fresh) await setJson(key, { placed: {}, none: [], at: core.nowIso(), by: who });
-  const c = await cfg(), cards = await boardCards(mon), cur = (await getJson(key).catch(() => null)) || { placed: {}, none: [] };
-  const known = new Set(Object.keys(cur.placed || {}).concat(cur.none || []));
+  const key = PLACE;
+  if (fresh) { const ids = new Set((await boardCards(mon)).map(k => k.id)); await placeMap(); await cas(key, b => { b = b || { placed: {}, none: [] }; Object.keys(b.placed || {}).forEach(id => { if (ids.has(id)) delete b.placed[id]; }); b.none = (b.none || []).filter(id => !ids.has(id)); b.at = core.nowIso(); b.by = who; return b; }); }   // start again for this week's cards only
+  const c = await cfg(), cards = await boardCards(mon), cur = await placeMap();
+  const dated = Object.fromEntries(DAYS.map(d => [dateOf(mon, d), d]));
+  const known = new Set(Object.keys(cur.placed || {}).concat(cur.none || []).concat(cards.filter(k => k.planDate && dated[k.planDate]).map(k => k.id)));
   const todo = cards.filter(k => !known.has(k.id)), batch = todo.slice(0, ABATCH);
   if (!batch.length) return Object.assign(await boardView(mon), { done: true });
   const placed = {}, dates = Object.fromEntries(DAYS.map(d => [d, dateOf(mon, d)]));
@@ -369,9 +386,10 @@ async function arrange(mon, who, fresh) {
 async function boardMove(mon, id, day) {
   if (!DAYS.includes(day) && day !== 'none') throw new HttpError(400, 'invalid', 'Pick a day.');
   const c = await cfg();
-  await cas(`hq/ideas/board-${mon}`, b => { b = b || { placed: {}, none: [] }; b.placed = b.placed || {};
+  await placeMap();
+  await cas(PLACE, b => { b = b || { placed: {}, none: [] }; b.placed = b.placed || {};
     const was = b.placed[id]; delete b.placed[id]; b.none = (b.none || []).filter(x => x !== id);
-    if (day === 'none') b.none.push(id); else b.placed[id] = { day, series: was && c.days[day].series.includes(was.series) ? was.series : '' };
+    if (day === 'none') b.none.push(id); else b.placed[id] = { day, series: was && c.days[day].series.includes(was.series) ? was.series : '', wk: mon };   // wk: a dated card moved within that week
     return b; });
   return boardView(mon);
 }
@@ -394,7 +412,7 @@ async function addMine(mon, day, items, who, board) {
       script: [r.hook, r.slides].filter(Boolean).join('\n\n'), notes: '✍️ My own post' + (r.series ? ' · ' + r.series : ''), planDate: date, status: 'scheduled' }, who);
     made.push(Object.assign({ id: crypto.randomBytes(6).toString('hex'), why: '', state: 'kept', cardId: card.id, mine: now }, r));
   }
-  await cas(`hq/ideas/board-${wk}`, b => { b = b || { placed: {}, none: [] }; b.placed = b.placed || {}; made.forEach(m => { b.placed[m.cardId] = { day, series: m.series }; }); return b; });
+  await placeMap(); await cas(PLACE, b => { b = b || { placed: {}, none: [] }; b.placed = b.placed || {}; made.forEach(m => { b.placed[m.cardId] = { day, series: m.series }; }); return b; });
   if (date === nextDate(day)) await cas(POOL, x => { x = x || { days: {} }; x.days[day] = (x.days[day] || []).concat(made); return x; });
   return { added: made.length, date, week: await week(mon), board: await boardView(board ? mon : wk) };
 }
