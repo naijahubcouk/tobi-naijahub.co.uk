@@ -10,7 +10,7 @@
   var KW = {
     today: 'home dashboard start tasks to-do todo', plan: 'monthly plan checklist month tasks', board: 'cards posts content ideas kanban drafts',
     chat: 'ask auntie ai chat question', ideas: 'weekly ideas content plan week posts series ai ideas', goals: '2027 goals targets followers ideas for later',
-    life: 'personal plan 2027 private reflect', ga: 'analytics google stats visitors traffic app', books: 'bookkeeping accounts money income expenses tax receipts vat books',
+    life: 'personal plan 2027 private reflect', ilr: 'ilr indefinite leave settlement visa immigration personal checklist family', ga: 'analytics google stats visitors traffic app', books: 'bookkeeping accounts money income expenses tax receipts vat books',
     calendar: 'calendar schedule dates planner', posted: 'posted published done history', app: 'publish app news events deals posts article',
     luq: 'quiz question review', pages: 'edit page website text wording', mblog: 'member blog posts articles', yor: 'yoruba lessons language reviewers',
     subs: 'events submissions organisers', club: 'club check-ups members business club benefits spotlight collab', dir: 'business directory listings businesses',
@@ -44,7 +44,7 @@
   function $$(s, r) { return [].slice.call((r || document).querySelectorAll(s)); }
   function norm(s) { return String(s || '').toLowerCase().replace(/&amp;/g, '&').replace(/[^a-z0-9& ]+/g, ' ').replace(/\s+/g, ' ').trim(); }
   function navBtn(v) { return nav.querySelector('[data-nav="' + v + '"]'); }
-  function usable(v) { var b = navBtn(v); return b && !b.classList.contains('hidden') && !b.closest('.hidden:not(.side-box)'); }
+  function usable(v) { var b = navBtn(v); return b && !b.classList.contains('hidden') && !b.closest('.hidden:not(.side-box):not(.pers-box)'); }
   function label(b) { var c = b.cloneNode(true); $$('.n,.tmv,.tar', c).forEach(function (x) { x.remove(); }); return c.textContent.trim(); }
 
   function score(q, name, kw) {

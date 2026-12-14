@@ -970,6 +970,12 @@ exports.handler = handler(async (ctx) => {
       if (body.action === 'chat-cap') { if (!who.isAdmin) throw new HttpError(403, 'forbidden', 'Only Auntie Tobi can change the limit.'); await ac.setCap(body.capUsd); }
       return Object.assign(await ac.state(who.email), { isAdmin: who.isAdmin });
     }
+    case 'ilr-get': case 'ilr-save': {
+      // 🛂 ILR checklist (HQ → 🔒 Personal) — private to her own admin login
+      if (!who.isAdmin) throw new HttpError(403, 'forbidden', 'This page is private.');
+      const ilr = require('../ilr');
+      return body.action === 'ilr-save' ? ilr.save(who, body.data || {}) : ilr.load(who);
+    }
     case 'lf-get': case 'lf-save': case 'lf-item': case 'lf-reflect': case 'lf-today': {
       // 🔒 My 2027 plan — private to her own admin login; the team never gets it, whatever sections they have
       if (!who.isAdmin) throw new HttpError(403, 'forbidden', 'This page is private.');
