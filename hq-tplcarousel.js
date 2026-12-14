@@ -970,7 +970,7 @@
       look: { kind: 'tweet', id: 'tweet', name: 'Tweet', tweet: Object.assign({}, TWEET, { name: d.name || '', handle: h, verified: !!d.verified, date: d.date || '', avatar: d.avatar || '', url: d.url || '' }) }, slides: slides };
   }
   // ── ❓ FAQ (Dec 2026): a navy cover (big FAQ, floating question marks, your cut-out photo) + one question per slide in speech bubbles ──
-  var FAQ = { cover: '#102A43', gold: '#D4AF37', sub: '#DDF5E8', bg: '#057A44', qBub: '#FFFFFF', aBub: '#DDF5E8', tag: '#1FA463', qInk: '#102A43', aInk: '#102A43',
+  var FAQ = { cover: '#102A43', gold: '#D4AF37', sub: '#DDF5E8', bg: '#057A44', qBub: '#FFFFFF', aBub: '#DDF5E8', tag: '#1FA463', qInk: '#102A43', aInk: '#102A43', headInk: '#FFFFFF', titleInk: '#FFFFFF', tagInk: '#FFFFFF', footInk: '#FFFFFF',
     title: 'FAQs', qTag: 'QUESTION', aTag: 'ANSWER', swipe: 'Swipe left', marks: true, bw: true, logo: true };
   function isFaq(car) { return !!(car.look && car.look.kind === 'faq'); }
   function fqOf(car) { return Object.assign({}, FAQ, (car.look && car.look.faq) || {}); }
@@ -985,7 +985,7 @@
     else { ctx.moveTo(x + w - r * 0.55, y + h - r * 0.9); ctx.quadraticCurveTo(x + w - 6, y + h + 34, x + w + 34, y + h + 44); ctx.quadraticCurveTo(x + w - r * 0.9, y + h + 20, x + w - r * 1.5, y + h - 4); }
     ctx.closePath(); ctx.fill(); }
   function fqTag(ctx, text, x, y, F, right) { var z = 30, f = fqF(800); ctx.font = f(z); if ('letterSpacing' in ctx) ctx.letterSpacing = '1px'; var w = ctx.measureText(text).width + 56, h = 62, x0 = right ? x - w : x;
-    ctx.fillStyle = F.tag; rrect(ctx, x0, y, w, h, 14); ctx.fill(); ctx.fillStyle = aeInk(F.tag); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(text, x0 + w / 2, y + h / 2 + 1); ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'; if ('letterSpacing' in ctx) ctx.letterSpacing = '0px'; }
+    ctx.fillStyle = F.tag; rrect(ctx, x0, y, w, h, 14); ctx.fill(); ctx.fillStyle = F.tagInk || aeInk(F.tag); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(text, x0 + w / 2, y + h / 2 + 1); ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'; if ('letterSpacing' in ctx) ctx.letterSpacing = '0px'; }
   function drawFaq(ctx, car, i) {
     var sl = car.slides[i], F = fqOf(car), hs = clamp((Number(sl.hs) || 1) * (Number(car.hs) || 1), 0.5, 1.8), bs = clamp((Number(sl.bs) || 1) * (Number(car.bs) || 1), 0.5, 1.8);
     ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.textBaseline = 'alphabetic'; ctx.textAlign = 'left'; if ('letterSpacing' in ctx) ctx.letterSpacing = '0px';
@@ -994,9 +994,9 @@
       ctx.fillStyle = F.cover; ctx.fillRect(0, 0, W, H);
       ctx.save(); ctx.font = fqF(900)(1180); ctx.fillStyle = 'rgba(255,255,255,0.05)'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('?', W * 0.46, H * 0.56); ctx.restore();
       ctx.save(); ctx.strokeStyle = F.gold; ctx.lineWidth = 56; ctx.beginPath(); ctx.arc(30, 40, 175, 0, 7); ctx.stroke(); ctx.restore();
-      if (F.logo) { fqLogo(ctx, W - 300, 108, 34, F.gold); ctx.font = fqF(800)(32); ctx.fillStyle = F.gold; ctx.fillText('AUNTIE TOBI', W - 254, 104); if (handle) { ctx.font = fqF(600)(20); ctx.fillStyle = '#FFFFFF'; ctx.fillText('@auntietobi_uk', W - 254, 132); } }
+      if (F.logo) { fqLogo(ctx, W - 300, 108, 34, F.gold); ctx.font = fqF(800)(32); ctx.fillStyle = F.gold; ctx.fillText('AUNTIE TOBI', W - 254, 104); if (handle) { ctx.font = fqF(600)(20); ctx.fillStyle = F.footInk || '#FFFFFF'; ctx.fillText('@auntietobi_uk', W - 254, 132); } }
       var MW = 760, cx = W * 0.6, hf = rtFit(ctx, sl.heading || '', fqF(900), MW, 330 * hs, 250 * hs, 60, 0.96, false), hy = 230;
-      rtDraw(ctx, hf, fqF(900), cx - MW / 2, hy, MW, 'center', '#FFFFFF', F.gold);
+      rtDraw(ctx, hf, fqF(900), cx - MW / 2, hy, MW, 'center', F.headInk || '#FFFFFF', F.gold);
       var bf = String(sl.body || '').trim() ? rtFit(ctx, sl.body, fqF(600), MW, 140 * bs, 44 * bs, 22, 1.2, false) : null;
       if (bf) rtDraw(ctx, bf, fqF(600), cx - MW / 2, hy + hf.h + 14, MW, 'center', F.sub, F.gold);
       if (F.marks) { fqMark(ctx, W * 0.2, H * 0.53, 230, -14, F.gold, false); fqMark(ctx, W * 0.63, H * 0.49, 92, 12, '#FFFFFF', true); fqMark(ctx, W * 0.72, H * 0.61, 110, 8, '#FFFFFF', true); fqMark(ctx, W * 0.29, H * 0.68, 120, 16, '#FFFFFF', true); }
@@ -1006,7 +1006,7 @@
       else if (bp && picImg(bp.img)) { var R = 290; ctx.filter = 'none'; ctx.fillStyle = F.gold; ctx.beginPath(); ctx.arc(W / 2, H - R + 60, R + 12, 0, 7); ctx.fill(); if (F.bw && 'filter' in ctx) ctx.filter = 'grayscale(1)'; picDraw(ctx, bp, W / 2 - R, H - 2 * R + 60, 2 * R, 2 * R, R); }
       else { ctx.filter = 'none'; ctx.fillStyle = 'rgba(255,255,255,0.10)'; rrect(ctx, W / 2 - 300, H - 360, 600, 300, 40); ctx.fill(); ctx.font = fqF(600)(30); ctx.fillStyle = 'rgba(255,255,255,0.75)'; ctx.textAlign = 'center'; ctx.fillText('📷 Add your photo', W / 2, H - 230); ctx.font = fqF(500)(24); ctx.fillText('🖼️ Picture → ✂️ Remove background', W / 2, H - 186); ctx.textAlign = 'left'; }
       ctx.restore();
-      if (F.swipe) { ctx.font = fqF(600)(30); ctx.fillStyle = '#FFFFFF'; ctx.shadowColor = 'rgba(0,0,0,.4)'; ctx.shadowBlur = 8; ctx.fillText(F.swipe + ' 👉', 70, H - 150); ctx.shadowBlur = 0; ctx.shadowColor = 'transparent'; }
+      if (F.swipe) { ctx.font = fqF(600)(30); ctx.fillStyle = F.footInk || '#FFFFFF'; ctx.shadowColor = 'rgba(0,0,0,.4)'; ctx.shadowBlur = 8; ctx.fillText(F.swipe + ' 👉', 70, H - 150); ctx.shadowBlur = 0; ctx.shadowColor = 'transparent'; }
       ctx.restore(); return { over: false, shrunk: hf.size < 250 * hs - 40 };
     }
     // a question slide: green, a faint pattern, FAQs top right, the question and answer in speech bubbles
@@ -1014,7 +1014,7 @@
     ctx.save(); ctx.strokeStyle = 'rgba(255,255,255,0.05)'; ctx.lineWidth = 3; for (var yy = 0; yy < H + 80; yy += 74) { ctx.beginPath(); for (var xx = -40; xx < W + 80; xx += 60) ctx.lineTo(xx, yy + ((xx / 60) % 2 ? 22 : 0)); ctx.stroke(); } ctx.restore();
     var gl = ctx.createRadialGradient(W, 0, 10, W, 0, 360); gl.addColorStop(0, 'rgba(255,255,255,0.45)'); gl.addColorStop(1, 'rgba(255,255,255,0)'); ctx.fillStyle = gl; ctx.fillRect(0, 0, W, H);
     if (F.logo) fqLogo(ctx, 130, 130, 58, '#FFFFFF');
-    if (F.title) { var tz = aeOne(ctx, F.title, fqF(900), 520, 92, 40); ctx.font = fqF(900)(tz); ctx.fillStyle = '#FFFFFF'; ctx.textAlign = 'right'; ctx.fillText(F.title, W - 80, 160); ctx.textAlign = 'left'; }
+    if (F.title) { var tz = aeOne(ctx, F.title, fqF(900), 520, 92, 40); ctx.font = fqF(900)(tz); ctx.fillStyle = F.titleInk || '#FFFFFF'; ctx.textAlign = 'right'; ctx.fillText(F.title, W - 80, 160); ctx.textAlign = 'left'; }
     var bx = 110, bw = W - 220, pad = 64, top = 270, bot = H - (handle ? 120 : 80);
     var qf = String(sl.heading || '').trim() ? rtFit(ctx, sl.heading, fqF(800), bw - 2 * pad, 420, 60 * hs, Math.min(30, 60 * hs), 1.22, false) : null;
     var room = bot - top - (qf ? qf.h + 2 * pad + 40 + 70 : 0) - 2 * pad - 50;
@@ -1022,7 +1022,7 @@
     var qh = qf ? qf.h + 2 * pad : 0, ah = af ? af.h + 2 * pad : 0, gap = qf && af ? 110 : 0, total = qh + ah + gap, y = top + Math.max(0, (bot - top - total) / 2);
     if (qf) { fqBubble(ctx, bx, y, bw, qh, F.qBub, true); rtDraw(ctx, qf, fqF(800), bx + pad, y + pad, bw - 2 * pad, 'left', F.qInk, F.tag); if (F.qTag) fqTag(ctx, F.qTag, bx + bw - 70, y - 31, F, true); y += qh + gap; }
     if (af) { fqBubble(ctx, bx, y, bw, ah, F.aBub, false); rtDraw(ctx, af, fqF(500), bx + pad, y + pad, bw - 2 * pad, 'left', F.aInk, F.tag); if (F.aTag) fqTag(ctx, F.aTag, bx + 70, y - 31, F, false); }
-    if (handle) { ctx.font = fqF(600)(26); ctx.fillStyle = 'rgba(255,255,255,0.85)'; ctx.textAlign = 'center'; ctx.fillText('@auntietobi_uk', W / 2, H - 50); ctx.textAlign = 'left'; }
+    if (handle) { ctx.font = fqF(600)(26); ctx.fillStyle = F.footInk || 'rgba(255,255,255,0.85)'; ctx.textAlign = 'center'; ctx.fillText('@auntietobi_uk', W / 2, H - 50); ctx.textAlign = 'left'; }
     ctx.restore();
     return { over: !!(af && af.size <= Math.min(22, 46 * bs) + 0.5 && af.h > room), shrunk: !!(af && af.size < 46 * bs - 10) };
   }
@@ -1952,7 +1952,7 @@
       qa('[data-fqc]').forEach(function (inp) { inp.oninput = function () { fqSet(inp.dataset.fqc, inp.value); }; });
       qa('[data-fqt]').forEach(function (inp) { inp.oninput = function () { fqSet(inp.dataset.fqt, inp.value); }; });
       qa('[data-fqb]').forEach(function (inp) { inp.onchange = function () { fqSet(inp.dataset.fqb, inp.checked); }; });
-      if (q('[data-fqreset]')) q('[data-fqreset]').onclick = function () { var o = fqOf(car); ['cover', 'gold', 'sub', 'bg', 'qBub', 'aBub', 'tag', 'qInk', 'aInk'].forEach(function (k) { o[k] = FAQ[k]; }); car.look.faq = o; lookChanged(true); };
+      if (q('[data-fqreset]')) q('[data-fqreset]').onclick = function () { var o = fqOf(car); ['cover', 'gold', 'sub', 'bg', 'qBub', 'aBub', 'tag', 'qInk', 'aInk', 'headInk', 'titleInk', 'tagInk', 'footInk'].forEach(function (k) { o[k] = FAQ[k]; }); car.look.faq = o; lookChanged(true); };
       qa('[data-shc]').forEach(function (inp) { inp.oninput = function () { car.look.share = Object.assign({}, shOf(car)); car.look.share[inp.dataset.shc] = inp.value; lookChanged(); }; });
       if (q('[data-shreset]')) q('[data-shreset]').onclick = function () { car.look.share = Object.assign({}, SHARE); lookChanged(true); };
       qa('[data-swp]').forEach(function (b) { b.onclick = function () { var o = swipeOf(car), k = b.dataset.swp; car.swipeMode = o.mode; car.swipeStyle = o.style; car.swipePos = o.pos; car['swipe' + k.charAt(0).toUpperCase() + k.slice(1)] = b.dataset.v; if (k === 'mode') car.swipe = b.dataset.v !== 'off'; lookChanged(true); }; });
@@ -2356,8 +2356,9 @@
       var txt = function (k, lbl, ph) { return '<div><div class="lbl">' + lbl + '</div><input data-fqt="' + k + '" value="' + X.esc(F[k] || '') + '" maxlength="30" placeholder="' + (ph || '') + '"></div>'; };
       var chk = function (k, lbl) { return '<label class="chk" style="margin:0"><input type="checkbox" data-fqb="' + k + '"' + (F[k] ? ' checked' : '') + '> ' + lbl + '</label>'; };
       return '<div class="lsec" style="margin-top:10px"><b style="font-size:14px">❓ FAQ</b><div class="muted" style="font-size:12.5px;margin:2px 0 4px">The first slide is the cover; every other slide is one question and its answer.</div>' +
-        '<div class="lbl" style="margin-top:6px">Cover</div>' + col('cover', 'Background') + col('gold', 'Ring & marks') + col('sub', 'Line under FAQ') +
-        '<div class="lbl" style="margin-top:8px">Question slides</div>' + col('bg', 'Background') + col('qBub', 'Question bubble') + col('aBub', 'Answer bubble') + col('tag', 'Tags') + col('qInk', 'Question text') + col('aInk', 'Answer text') +
+        '<div class="lbl" style="margin-top:6px">Cover</div>' + col('cover', 'Background') + col('gold', 'Ring, marks & AUNTIE TOBI') + col('headInk', 'FAQ headline text') + col('sub', 'Line under FAQ') +
+        '<div class="lbl" style="margin-top:8px">Question slides</div>' + col('bg', 'Background') + col('titleInk', '“FAQs” title text') + col('qBub', 'Question bubble') + col('qInk', 'Question text') + col('aBub', 'Answer bubble') + col('aInk', 'Answer text') + col('tag', 'Tags') + col('tagInk', 'Tag text') +
+        '<div class="lbl" style="margin-top:8px">Both</div>' + col('footInk', 'Swipe text & @auntietobi_uk') +
         '<div class="f2" style="margin-top:8px">' + txt('title', 'Top-right title', 'FAQs') + txt('swipe', 'Cover swipe text', 'Swipe left') + '</div><div class="f2">' + txt('qTag', 'Question tag', 'QUESTION') + txt('aTag', 'Answer tag', 'ANSWER') + '</div>' +
         '<div class="row" style="gap:12px;flex-wrap:wrap;margin-top:8px">' + chk('marks', 'Question marks on the cover') + chk('bw', 'Black & white photo') + chk('logo', 'Auntie Tobi picture') + '</div>' +
         '<button class="btn link" data-fqreset>↺ Original colours</button>' +
