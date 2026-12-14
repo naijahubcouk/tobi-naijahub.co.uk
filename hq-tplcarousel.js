@@ -971,7 +971,14 @@
   }
   // ── ❓ FAQ (Dec 2026): a navy cover (big FAQ, floating question marks, your cut-out photo) + one question per slide in speech bubbles ──
   var FAQ = { cover: '#102A43', gold: '#D4AF37', sub: '#DDF5E8', bg: '#057A44', qBub: '#FFFFFF', aBub: '#DDF5E8', tag: '#1FA463', qInk: '#102A43', aInk: '#102A43', headInk: '#FFFFFF', titleInk: '#FFFFFF', tagInk: '#FFFFFF', footInk: '#FFFFFF',
-    title: 'FAQs', qTag: 'QUESTION', aTag: 'ANSWER', swipe: 'Swipe left', marks: true, bw: true, logo: true };
+    cv: 'navy', cvc: {}, title: 'FAQs', qTag: 'QUESTION', aTag: 'ANSWER', swipe: 'Swipe left', marks: true, bw: true, logo: true };
+  // cover designs (Dec 2026): navy (the first one) + chat bubbles, bold split, big question mark, photo + text — each with its own colours
+  var FQ_CV = [['navy', '1 · Navy classic'], ['chat', '2 · Chat bubbles'], ['split', '3 · Bold split'], ['qmark', '4 · Big question mark'], ['photo', '5 · Photo + text']];
+  var FQ_TXT = { navy: ['FAQ', '(Frequently Asked Questions)'], chat: ['Got questions?', 'We’ve got answers 💬'], split: ['FAQ', 'Frequently Asked Questions'], qmark: ['Your questions, **answered**', ''], photo: ['Your questions, **answered**', 'FAQ · Frequently Asked Questions'] };
+  var FQ_COL = { chat: { bg: '#F2FBF6', ink: '#102A43', acc: '#1FA463', sub: '#057A44', gold: '#D4AF37' }, split: { bg: '#FFFFFF', ink: '#FFFFFF', acc: '#1FA463', sub: '#102A43', gold: '#D4AF37' },
+    qmark: { bg: '#D4AF37', ink: '#102A43', acc: '#102A43', sub: '#FFFFFF', gold: '#F8E7A6' }, photo: { bg: '#102A43', ink: '#FFFFFF', acc: '#1FA463', sub: '#F8E7A6', gold: '#D4AF37' } };
+  var FQ_COLN = [['bg', 'Background'], ['ink', 'Headline text'], ['acc', 'Accent'], ['sub', 'Second text'], ['gold', 'Gold']];
+  function fqCol(F, cv) { return Object.assign({}, FQ_COL[cv] || {}, (F.cvc && F.cvc[cv]) || {}); }
   function isFaq(car) { return !!(car.look && car.look.kind === 'faq'); }
   function fqOf(car) { return Object.assign({}, FAQ, (car.look && car.look.faq) || {}); }
   function fqF(w) { return function (z) { return w + ' ' + Math.round(z) + 'px Poppins, "Inter Tight", Inter, Arial, sans-serif'; }; }
@@ -986,10 +993,67 @@
     ctx.closePath(); ctx.fill(); }
   function fqTag(ctx, text, x, y, F, right) { var z = 30, f = fqF(800); ctx.font = f(z); if ('letterSpacing' in ctx) ctx.letterSpacing = '1px'; var w = ctx.measureText(text).width + 56, h = 62, x0 = right ? x - w : x;
     ctx.fillStyle = F.tag; rrect(ctx, x0, y, w, h, 14); ctx.fill(); ctx.fillStyle = F.tagInk || aeInk(F.tag); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(text, x0 + w / 2, y + h / 2 + 1); ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'; if ('letterSpacing' in ctx) ctx.letterSpacing = '0px'; }
+  // your photo inside a box: a cut-out stands on the bottom of the box, a normal photo fills it (rounded / circle)
+  function fqPhoto(ctx, sl, F, x, y, w, h, radius, ring) {
+    var cp = cutPic(sl), bp = boxPic(sl), im = cp ? picImg(cp.img) : bp ? picImg(bp.img) : null;
+    ctx.save(); if (F.bw && 'filter' in ctx) ctx.filter = 'grayscale(1) contrast(1.05)';
+    if (cp && im) { var bb = cp.bb || [0, 0, 1, 1], sw = im.naturalWidth * bb[2], sh = im.naturalHeight * bb[3], k = Math.min(w / sw, h / sh) * clamp(Number(cp.size) || 0.85, 0.3, 1.3) / 0.85, dw = sw * k, dh = sh * k;
+      ctx.drawImage(im, im.naturalWidth * bb[0], im.naturalHeight * bb[1], sw, sh, x + (w - dw) / 2 + ((cp.fx == null ? 0.5 : cp.fx) - 0.5) * w * 0.6, y + h - dh, dw, dh); }
+    else if (bp && im) { if (ring) { ctx.save(); ctx.filter = 'none'; ctx.fillStyle = ring; rrect(ctx, x - 12, y - 12, w + 24, h + 24, radius ? radius + 12 : 0); ctx.fill(); ctx.restore(); } picDraw(ctx, bp, x, y, w, h, radius); }
+    else { ctx.filter = 'none'; ctx.fillStyle = 'rgba(127,127,127,0.16)'; rrect(ctx, x, y, w, h, radius || 30); ctx.fill(); ctx.fillStyle = 'rgba(80,80,80,0.75)'; ctx.font = fqF(600)(Math.min(30, w / 12)); ctx.textAlign = 'center'; ctx.fillText('📷 Add your photo', x + w / 2, y + h / 2); ctx.font = fqF(500)(Math.min(22, w / 16)); ctx.fillText('🖼️ Picture (✂️ cut-out works best)', x + w / 2, y + h / 2 + 38); ctx.textAlign = 'left'; }
+    ctx.restore();
+    return !!im;
+  }
+  function fqBub(ctx, x, y, w, h, col, tailLeft) { ctx.fillStyle = col; rrect(ctx, x, y, w, h, h / 2.3); ctx.fill(); ctx.beginPath(); if (tailLeft) { ctx.moveTo(x + 40, y + h - 20); ctx.lineTo(x + 10, y + h + 40); ctx.lineTo(x + 90, y + h - 6); } else { ctx.moveTo(x + w - 40, y + h - 20); ctx.lineTo(x + w - 10, y + h + 40); ctx.lineTo(x + w - 90, y + h - 6); } ctx.fill(); }
+  function fqSwipe(ctx, F, x, y, col, align) { if (!F.swipe) return; ctx.font = fqF(700)(32); ctx.fillStyle = col; ctx.textAlign = align || 'left'; ctx.fillText(F.swipe + ' 👉', x, y); ctx.textAlign = 'left'; }
+  function drawFaqCover(ctx, car, sl, F, hs, bs, handle) {
+    var cv = F.cv, C = fqCol(F, cv), hf, bf;
+    if (cv === 'chat') {
+      ctx.fillStyle = C.bg; ctx.fillRect(0, 0, W, H);
+      ctx.fillStyle = aeMix(C.acc, C.bg, 0.82); ctx.beginPath(); ctx.moveTo(0, H * 0.62); ctx.bezierCurveTo(W * 0.3, H * 0.52, W * 0.6, H * 0.75, W, H * 0.6); ctx.lineTo(W, H); ctx.lineTo(0, H); ctx.fill();
+      hf = rtFit(ctx, sl.heading || '', fqF(900), W - 160, 330 * hs, 132 * hs, 50, 1.04, false); rtDraw(ctx, hf, fqF(900), 80, 120, W - 160, 'left', C.ink, C.acc);
+      var by = 120 + hf.h + 14; if (String(sl.body || '').trim()) { bf = rtFit(ctx, sl.body, fqF(700), W - 160, 130 * bs, 50 * bs, 22, 1.2, false); rtDraw(ctx, bf, fqF(700), 84, by, W - 160, 'left', C.sub, C.acc); by += bf.h; }
+      var top = Math.max(560, by + 60);
+      fqBub(ctx, 600, top, 360, 190, '#FFFFFF', false); ctx.fillStyle = C.acc; ctx.font = fqF(900)(150); ctx.textAlign = 'center'; ctx.fillText('?', 780, top + 152);
+      fqBub(ctx, 560, top + 240, 260, 130, C.acc, true); ctx.fillStyle = '#FFFFFF'; [0, 1, 2].forEach(function (k) { ctx.beginPath(); ctx.arc(640 + k * 50, top + 305, 14, 0, 7); ctx.fill(); });
+      fqBub(ctx, 850, top + 240, 130, 120, C.gold, false); ctx.fillStyle = aeInk(C.gold) === '#111111' ? C.ink : '#FFFFFF'; ctx.font = fqF(900)(90); ctx.fillText('!', 915, top + 335); ctx.textAlign = 'left';
+      var ph = Math.min(560, H - 150 - top); ctx.save(); ctx.shadowColor = 'rgba(16,42,67,.15)'; ctx.shadowBlur = 30; ctx.fillStyle = '#FFFFFF'; rrect(ctx, 80, top + 40, 420, ph, 40); ctx.fill(); ctx.restore(); ctx.strokeStyle = C.acc; ctx.lineWidth = 8; rrect(ctx, 80, top + 40, 420, ph, 40); ctx.stroke();
+      fqPhoto(ctx, sl, F, 96, top + 56, 388, ph - 32, 32);
+      if (handle) { ctx.font = fqF(600)(30); ctx.fillStyle = C.ink; ctx.fillText('@auntietobi_uk', 600, H - 150); } fqSwipe(ctx, F, W - 80, H - 86, C.sub, 'right');
+    } else if (cv === 'split') {
+      var mid = H * 0.52; ctx.fillStyle = C.bg; ctx.fillRect(0, 0, W, H); ctx.fillStyle = C.acc; ctx.fillRect(0, 0, W, mid);
+      var hz = aeOne(ctx, String(sl.heading || 'FAQ').replace(/\*\*/g, ''), function (z) { return '400 ' + Math.round(z) + 'px Anton, Impact, sans-serif'; }, W - 120, 470 * hs, 120);
+      ctx.font = '400 ' + Math.round(hz) + 'px Anton, Impact, sans-serif'; ctx.fillStyle = C.ink; ctx.textAlign = 'center'; ctx.fillText(String(sl.heading || 'FAQ').replace(/\*\*/g, ''), W / 2, Math.min(mid - 40, 110 + hz * 0.98)); ctx.textAlign = 'left';
+      fqPhoto(ctx, sl, F, W / 2 - 250, mid - 150, 500, 500, 250, C.bg);
+      if (String(sl.body || '').trim()) { ctx.save(); ctx.translate(W / 2, mid + 430); ctx.rotate(-3 * Math.PI / 180); ctx.fillStyle = C.gold; ctx.fillRect(-W * 0.62, -52, W * 1.24, 104); var rz = aeOne(ctx, String(sl.body).toUpperCase(), fqF(800), W - 120, 46 * bs, 22); ctx.font = fqF(800)(rz); ctx.fillStyle = C.sub; ctx.textAlign = 'center'; ctx.fillText(String(sl.body).toUpperCase(), 0, rz * 0.36); ctx.restore(); }
+      ctx.font = fqF(800)(30); ctx.fillStyle = C.acc; ctx.fillText('AUNTIE TOBI', 70, H - 70); if (handle) { ctx.font = fqF(600)(24); ctx.fillStyle = C.ink; ctx.fillText('@auntietobi_uk', 70, 90); } fqSwipe(ctx, F, W - 70, H - 70, C.sub, 'right');
+      hf = { size: hz };
+    } else if (cv === 'qmark') {
+      ctx.fillStyle = C.bg; ctx.fillRect(0, 0, W, H);
+      ctx.font = fqF(900)(1250); ctx.fillStyle = C.acc; ctx.textAlign = 'center'; ctx.fillText('?', W / 2, 1020); ctx.textAlign = 'left';
+      fqPhoto(ctx, sl, F, W / 2 + 20 - 170, 290, 340, 340, 170, C.gold);
+      hf = rtFit(ctx, sl.heading || '', fqF(900), W - 160, 200 * hs, 68 * hs, 34, 1.12, false); rtDraw(ctx, hf, fqF(900), 80, H - 90 - hf.h - (String(sl.body || '').trim() ? 50 : 0), W - 160, 'center', C.ink, C.sub);
+      if (String(sl.body || '').trim()) { ctx.font = fqF(600)(30 * bs); ctx.fillStyle = C.ink; ctx.textAlign = 'center'; ctx.fillText(sl.body, W / 2, H - 70); ctx.textAlign = 'left'; }
+      ctx.font = fqF(800)(30); ctx.fillStyle = C.ink; ctx.fillText('FAQ · AUNTIE TOBI', 70, 90); if (handle) { ctx.font = fqF(600)(22); ctx.fillText('@auntietobi_uk', 70, 124); } fqSwipe(ctx, F, W - 70, 90, C.ink, 'right');
+    } else {   // photo + text: the photo fills the slide, the words sit on a dark fade at the bottom
+      ctx.fillStyle = C.bg; ctx.fillRect(0, 0, W, H);
+      var has = fqPhoto(ctx, sl, F, 0, 0, W, H, 0);
+      var g = ctx.createLinearGradient(0, H * 0.4, 0, H); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, C.bg); ctx.fillStyle = g; ctx.fillRect(0, H * 0.4, W, H * 0.6);
+      hf = rtFit(ctx, sl.heading || '', fqF(900), W - 160, 330 * hs, 110 * hs, 44, 1.06, false);
+      var bodyH = String(sl.body || '').trim() ? 70 : 0, ty = H - 170 - hf.h - bodyH;
+      ctx.font = fqF(800)(30); var tw = ctx.measureText('FAQ').width + 48; ctx.fillStyle = C.acc; rrect(ctx, 80, ty - 80, tw, 56, 28); ctx.fill(); ctx.fillStyle = aeInk(C.acc); ctx.fillText('FAQ', 104, ty - 41);
+      rtDraw(ctx, hf, fqF(900), 80, ty, W - 160, 'left', C.ink, C.gold);
+      if (bodyH) { var bz = aeOne(ctx, sl.body, fqF(600), W - 160, 38 * bs, 20); ctx.font = fqF(600)(bz); ctx.fillStyle = C.sub; ctx.fillText(sl.body, 80, ty + hf.h + 48); }
+      if (F.logo) { fqLogo(ctx, 110, 110, 40, C.gold); if (handle) { ctx.font = fqF(700)(26); ctx.fillStyle = '#FFFFFF'; ctx.shadowColor = 'rgba(0,0,0,.5)'; ctx.shadowBlur = 8; ctx.fillText('@auntietobi_uk', 166, 120); ctx.shadowBlur = 0; ctx.shadowColor = 'transparent'; } }
+      fqSwipe(ctx, F, 80, H - 80, C.ink, 'left');
+    }
+    return hf;
+  }
   function drawFaq(ctx, car, i) {
     var sl = car.slides[i], F = fqOf(car), hs = clamp((Number(sl.hs) || 1) * (Number(car.hs) || 1), 0.5, 1.8), bs = clamp((Number(sl.bs) || 1) * (Number(car.bs) || 1), 0.5, 1.8);
     ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.textBaseline = 'alphabetic'; ctx.textAlign = 'left'; if ('letterSpacing' in ctx) ctx.letterSpacing = '0px';
     var handle = car.handle !== false && sl.handle !== false;
+    if (sl.kind === 'cover' && F.cv && F.cv !== 'navy') { var hf2 = drawFaqCover(ctx, car, sl, F, hs, bs, handle); ctx.restore(); return { over: false, shrunk: false, _h: hf2 }; }
     if (sl.kind === 'cover') {
       ctx.fillStyle = F.cover; ctx.fillRect(0, 0, W, H);
       ctx.save(); ctx.font = fqF(900)(1180); ctx.fillStyle = 'rgba(255,255,255,0.05)'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('?', W * 0.46, H * 0.56); ctx.restore();
@@ -1948,6 +2012,13 @@
       if (q('[data-nwc]')) q('[data-nwc]').oninput = function () { car.look.news = Object.assign({}, nwOf(car), { hl: this.value }); lookChanged(); };
       if (q('[data-nwfade]')) q('[data-nwfade]').oninput = function () { car.look.news = Object.assign({}, nwOf(car), { fade: Number(this.value) / 100 }); var v = q('[data-nwfv]'); if (v) v.textContent = this.value + '%'; lookChanged(); };
       if (q('[data-nwbadge]')) q('[data-nwbadge]').onchange = function () { car.look.news = Object.assign({}, nwOf(car), { badge: this.checked }); lookChanged(); };
+      qa('[data-fqcv]').forEach(function (b) { b.onclick = function () {
+        var o = fqOf(car), from = o.cv || 'navy', to = b.dataset.fqcv; o.cv = to; car.look.faq = o;
+        var cs = car.slides.filter(function (x) { return x.kind === 'cover'; })[0];   // words still on the old design's wording take the new design's
+        if (cs) { var A = FQ_TXT[from] || FQ_TXT.navy, B = FQ_TXT[to]; if (!cs.heading || cs.heading === A[0]) cs.heading = B[0]; if (!cs.body || cs.body === A[1]) cs.body = B[1]; }
+        lookChanged(true); paintSlides(); setSel(0); paintThumbs(); }; });
+      qa('[data-fqcc]').forEach(function (inp) { inp.oninput = function () { var o = fqOf(car), cv = o.cv || 'navy'; o.cvc = Object.assign({}, o.cvc); o.cvc[cv] = Object.assign({}, o.cvc[cv]); o.cvc[cv][inp.dataset.fqcc] = inp.value; car.look.faq = o; lookChanged(); }; });
+      if (q('[data-fqccr]')) q('[data-fqccr]').onclick = function () { var o = fqOf(car); o.cvc = Object.assign({}, o.cvc); delete o.cvc[o.cv]; car.look.faq = o; lookChanged(true); };
       var fqSet = function (k, v) { car.look.faq = Object.assign({}, fqOf(car)); car.look.faq[k] = v; lookChanged(); };
       qa('[data-fqc]').forEach(function (inp) { inp.oninput = function () { fqSet(inp.dataset.fqc, inp.value); }; });
       qa('[data-fqt]').forEach(function (inp) { inp.oninput = function () { fqSet(inp.dataset.fqt, inp.value); }; });
@@ -2355,8 +2426,11 @@
       var F = fqOf(car), col = function (k, lbl) { return '<label style="display:inline-flex;align-items:center;gap:6px;margin:6px 14px 0 0"><input type="color" data-fqc="' + k + '" value="' + F[k] + '" style="width:44px;height:34px;padding:0"><span>' + lbl + '</span></label>'; };
       var txt = function (k, lbl, ph) { return '<div><div class="lbl">' + lbl + '</div><input data-fqt="' + k + '" value="' + X.esc(F[k] || '') + '" maxlength="30" placeholder="' + (ph || '') + '"></div>'; };
       var chk = function (k, lbl) { return '<label class="chk" style="margin:0"><input type="checkbox" data-fqb="' + k + '"' + (F[k] ? ' checked' : '') + '> ' + lbl + '</label>'; };
+      var cv = F.cv || 'navy', CC = fqCol(F, cv);
       return '<div class="lsec" style="margin-top:10px"><b style="font-size:14px">❓ FAQ</b><div class="muted" style="font-size:12.5px;margin:2px 0 4px">The first slide is the cover; every other slide is one question and its answer.</div>' +
-        '<div class="lbl" style="margin-top:6px">Cover</div>' + col('cover', 'Background') + col('gold', 'Ring, marks & AUNTIE TOBI') + col('headInk', 'FAQ headline text') + col('sub', 'Line under FAQ') +
+        '<div class="lbl" style="margin-top:6px">Cover design</div><div class="chipbar" style="margin-top:4px">' + FQ_CV.map(function (o) { return '<button class="chip" data-fqcv="' + o[0] + '" aria-pressed="' + (cv === o[0]) + '">' + o[1] + '</button>'; }).join('') + '</div>' +
+        (cv !== 'navy' ? '<div class="lbl" style="margin-top:8px">Cover colours</div>' + FQ_COLN.map(function (o) { return '<label style="display:inline-flex;align-items:center;gap:6px;margin:6px 14px 0 0"><input type="color" data-fqcc="' + o[0] + '" value="' + CC[o[0]] + '" style="width:44px;height:34px;padding:0"><span>' + o[1] + '</span></label>'; }).join('') + '<button class="btn link" data-fqccr>↺ This design’s colours</button>' : '') +
+        (cv === 'navy' ? '<div class="lbl" style="margin-top:6px">Cover</div>' + col('cover', 'Background') + col('gold', 'Ring, marks & AUNTIE TOBI') + col('headInk', 'FAQ headline text') + col('sub', 'Line under FAQ') : '') +
         '<div class="lbl" style="margin-top:8px">Question slides</div>' + col('bg', 'Background') + col('titleInk', '“FAQs” title text') + col('qBub', 'Question bubble') + col('qInk', 'Question text') + col('aBub', 'Answer bubble') + col('aInk', 'Answer text') + col('tag', 'Tags') + col('tagInk', 'Tag text') +
         '<div class="lbl" style="margin-top:8px">Both</div>' + col('footInk', 'Swipe text & @auntietobi_uk') +
         '<div class="f2" style="margin-top:8px">' + txt('title', 'Top-right title', 'FAQs') + txt('swipe', 'Cover swipe text', 'Swipe left') + '</div><div class="f2">' + txt('qTag', 'Question tag', 'QUESTION') + txt('aTag', 'Answer tag', 'ANSWER') + '</div>' +
