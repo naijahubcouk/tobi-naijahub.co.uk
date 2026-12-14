@@ -970,6 +970,10 @@ exports.handler = handler(async (ctx) => {
       if (body.action === 'chat-cap') { if (!who.isAdmin) throw new HttpError(403, 'forbidden', 'Only Auntie Tobi can change the limit.'); await ac.setCap(body.capUsd); }
       return Object.assign(await ac.state(who.email), { isAdmin: who.isAdmin });
     }
+    case 'brand-get': case 'brand-save': {   // 🎨 Brand colours — everyone reads, admin edits
+      const br = require('../brand');
+      return body.action === 'brand-save' ? br.save(who, body.colors) : br.get();
+    }
     case 'ilr-get': case 'ilr-save': {
       // 🛂 ILR checklist (HQ → 🔒 Personal) — private to her own admin login
       if (!who.isAdmin) throw new HttpError(403, 'forbidden', 'This page is private.');

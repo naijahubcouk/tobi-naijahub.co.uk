@@ -223,6 +223,7 @@
     return m(b, o || {});
   }
   var LOOKS = [
+    { id: 'brand', name: '🎨 Auntie Tobi Brand', spec: baseSpec({ bg: { c1: '#F2FBF6' }, ink: '#102A43', sub: '#334E68', accent: '#1FA463', hl: '#DDF5E8', hlInk: '#102A43', font: { head: 'poppins', body: 'dmsans' }, hlStyle: 'bar', frame: { on: true, color: '#E5E7EB', width: 6, inset: 30, radius: 26 }, shapes: 'circles', numbers: 'badge' }) },
     { id: 'white', name: 'Auntie Tobi White', sw: ['#FFFFFF', '#057A44'] },
     { id: 'purple', name: '💜 Bold Purple Pro', purple: true },
     { id: 'ftl', name: '🧵 Follow the line', ftl: true },
@@ -232,7 +233,7 @@
     { id: 'news', name: '📰 News', news: true },
     { id: 'tweet', name: '🐦 Tweet', tweet: true },
     { id: 'faq', name: '❓ FAQ', faq: true },
-    { id: 'green', name: 'Auntie Tobi Green', spec: baseSpec({ bg: { type: 'gradient', c1: '#057A44', c2: '#03532E' }, ink: '#FFFFFF', sub: '#E6F4EC', accent: '#FFB81C', hl: '#FFB81C', hlInk: '#0F1E36', font: { head: 'poppins' }, hlStyle: 'bar', shapes: 'circles' }) },
+    { id: 'green', name: 'Auntie Tobi Green', spec: baseSpec({ bg: { type: 'gradient', c1: '#1FA463', c2: '#057A44' }, ink: '#FFFFFF', sub: '#DDF5E8', accent: '#D4AF37', hl: '#F8E7A6', hlInk: '#102A43', font: { head: 'poppins' }, hlStyle: 'bar', shapes: 'circles' }) },
     { id: 'yellow', name: 'Bold Yellow', spec: baseSpec({ bg: { c1: '#FFC928' }, ink: '#111111', sub: '#2B2B2B', accent: '#111111', hl: '#FFFFFF', hlInk: '#111111', font: { head: 'archivo', caps: true }, hlStyle: 'bar', frame: { on: true, color: '#111111', width: 8, inset: 30, radius: 18 }, numbers: 'pill', shapes: 'dots' }) },
     { id: 'cream', name: 'Soft Cream', spec: baseSpec({ bg: { c1: '#F7F1E6' }, ink: '#2B2118', sub: '#5C4F42', accent: '#C2652A', hl: '#C2652A', font: { head: 'playfair', body: 'dmsans' }, hlStyle: 'color', align: 'center', shapes: 'blob', numbers: 'big' }) },
     { id: 'night', name: 'Dark Night', spec: baseSpec({ bg: { type: 'gradient', c1: '#0F1E36', c2: '#050B16', angle: 200 }, ink: '#FFFFFF', sub: '#C9D1DE', accent: '#3DDC6E', hl: '#3DDC6E', hlInk: '#0F1E36', font: { head: 'anton', caps: true }, hlStyle: 'color', shapes: 'lines', numbers: 'badge' }) },
@@ -969,7 +970,7 @@
       look: { kind: 'tweet', id: 'tweet', name: 'Tweet', tweet: Object.assign({}, TWEET, { name: d.name || '', handle: h, verified: !!d.verified, date: d.date || '', avatar: d.avatar || '', url: d.url || '' }) }, slides: slides };
   }
   // ── ❓ FAQ (Dec 2026): a navy cover (big FAQ, floating question marks, your cut-out photo) + one question per slide in speech bubbles ──
-  var FAQ = { cover: '#0E2160', gold: '#F5A623', sub: '#B9C3FF', bg: '#0B5D36', qBub: '#FFFFFF', aBub: '#BFE3CF', tag: '#13A356', qInk: '#111111', aInk: '#10261A',
+  var FAQ = { cover: '#102A43', gold: '#D4AF37', sub: '#DDF5E8', bg: '#057A44', qBub: '#FFFFFF', aBub: '#DDF5E8', tag: '#1FA463', qInk: '#102A43', aInk: '#102A43',
     title: 'FAQs', qTag: 'QUESTION', aTag: 'ANSWER', swipe: 'Swipe left', marks: true, bw: true, logo: true };
   function isFaq(car) { return !!(car.look && car.look.kind === 'faq'); }
   function fqOf(car) { return Object.assign({}, FAQ, (car.look && car.look.faq) || {}); }
@@ -1223,16 +1224,16 @@
   }
   // ── 🏁 Auntie Tobi last slide: 3 designs (green follow card, profile card, bold split), every line editable ──
   var AE = { design: 'green', face: true, heading: 'NIGERIAN LIVING IN THE UK? 👀', body: 'Don’t lose us! Tap **FOLLOW**', aeName: 'Auntie Tobi 💚', aeBtn: 'Follow', aeHandle: '@auntietobi_uk 💚',
-    aeTopics: 'UK Updates • Opportunities • Businesses • Events', aeActs: '📌 SAVE • 📤 SHARE • 💬 CONNECT', aeApp: '📲 Auntie Tobi App — LINK IN BIO', aeC1: '#057A44', aeC2: '#F2B632', aeC3: '#FBF6EC',
+    aeTopics: 'UK Updates • Opportunities • Businesses • Events', aeActs: '📌 SAVE • 📤 SHARE • 💬 CONNECT', aeApp: '📲 Auntie Tobi App — LINK IN BIO', aeC1: '#057A44', aeC2: '#D4AF37', aeC3: '#F2FBF6',
     bzTop: 'For business owners', bzS1: 'Register your business', bzS1b: 'Add it to the Auntie Tobi directory — it’s free', bzS2: 'Join the Business Club', bzS2b: 'Spotlights, collabs and promotion to our community',
     bzList: 'Free listing in the directory • Business Spotlights & collabs • Shared to our stories & community', bzBtn: 'Learn more — link in bio' };
   var AE_DESIGNS = [['green', '1 · Green follow card'], ['profile', '2 · Profile card'], ['split', '3 · Bold split']];
   // 💼 Business Club last slide (Dec 2026): register your business + join the Business Club — 3 designs, every line editable
   var BZ_DESIGNS = [['club1', '1 · Green & gold'], ['club2', '2 · Cream checklist'], ['club3', '3 · Navy bold']];
   var BZ = {
-    club1: { heading: 'Get your business seen by **Nigerians in the UK**', body: '', bzTop: 'For business owners', aeC1: '#0B5D36', aeC2: '#F2C14E', aeC3: '#F6EFE2', face: false },
-    club2: { heading: 'Let the community **find you**', body: 'Register your business on Auntie Tobi, then join the Business Club to grow with us.', bzTop: 'Own a business?', aeC1: '#0B5D36', aeC2: '#0B5D36', aeC3: '#F6EFE2', face: false },
-    club3: { heading: 'Your business **deserves** to be seen', body: '', bzTop: 'Business owners', aeC1: '#0F1E36', aeC2: '#F2C14E', aeC3: '#F6EFE2', face: false }
+    club1: { heading: 'Get your business seen by **Nigerians in the UK**', body: '', bzTop: 'For business owners', aeC1: '#057A44', aeC2: '#D4AF37', aeC3: '#F2FBF6', face: false },
+    club2: { heading: 'Let the community **find you**', body: 'Register your business on Auntie Tobi, then join the Business Club to grow with us.', bzTop: 'Own a business?', aeC1: '#057A44', aeC2: '#057A44', aeC3: '#F2FBF6', face: false },
+    club3: { heading: 'Your business **deserves** to be seen', body: '', bzTop: 'Business owners', aeC1: '#102A43', aeC2: '#D4AF37', aeC3: '#F2FBF6', face: false }
   };
   function isClub(d) { return /^club/.test(d || ''); }
   function bzSlide(design) { var o = aeSlide(); o.design = design || 'club1'; Object.assign(o, BZ[o.design]); o.aeHandle = '@auntietobi_uk'; return o; }
@@ -2723,5 +2724,5 @@
     fontsReady().then(function () { paint(); paintThumbs(); });
   }
 
-  window.HQTpl = { init: init, view: view, draw: draw, W: W, H: H, _tweet: tweetStarter, _faq: faqStarter };
+  window.HQTpl = { init: init, view: view, draw: draw, W: W, H: H, _tweet: tweetStarter, _faq: faqStarter, _looks: LOOKS };
 })();
