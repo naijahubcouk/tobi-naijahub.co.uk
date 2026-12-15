@@ -122,7 +122,7 @@ section{margin-top:40px}.mainc>section:first-child{margin-top:26px}
 .side2 .wg{display:flex;flex-direction:column;gap:2px}.side2 .wt{flex-direction:row;align-items:center;text-align:left;gap:10px;padding:7px 8px;border:0;background:transparent;border-radius:8px}.side2 .wt:hover{transform:none;background:#ECFDF5}
 .side2 .wi{width:30px;height:30px;font-size:16px;box-shadow:none;background:#F1F5F9}.side2 .wn{flex:1;font-size:14px;font-weight:500}.side2 .wc{font-size:0}.wmore{margin-top:4px;border-top:1px solid #F1F5F9;padding-top:6px}.wmore summary{list-style:none;cursor:pointer;font-weight:600;font-size:14px;color:var(--g);padding:6px 8px;border-radius:8px;display:flex;justify-content:space-between}.wmore summary::-webkit-details-marker{display:none}.wmore summary:hover{background:#ECFDF5}.wmore[open] .chev{transform:rotate(180deg)}.chev{display:inline-block;transition:.15s}.wmore .wg{max-height:320px;overflow:auto;margin-top:4px}.wall{display:block;font-size:13px;font-weight:600;padding:8px;text-decoration:none}
 .novid:after,.novid .hvcap{display:none}
-.mgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}.mcard{display:block;background:#fff;border:1px solid var(--line);border-radius:14px;overflow:hidden;text-decoration:none;color:var(--ink);box-shadow:0 10px 20px -14px rgba(2,8,23,.3)}.mcard:hover b{color:var(--g)}.mimg{display:flex;align-items:center;justify-content:center;aspect-ratio:1/1;background:#FFF7ED;font-size:46px;overflow:hidden}.mimg img{width:100%;height:100%;object-fit:cover}.mcard b{padding:10px 12px 0;font-size:15px;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.mpr{display:block;padding:2px 12px 0;color:var(--g);font-weight:800}.mcard small{display:block;padding:2px 12px 12px;color:var(--muted);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}.mcard[hidden]{display:none!important}.mcard{display:block;background:#fff;border:1px solid var(--line);border-radius:14px;overflow:hidden;text-decoration:none;color:var(--ink);box-shadow:0 10px 20px -14px rgba(2,8,23,.3)}.mcard:hover b{color:var(--g)}.mimg{display:flex;align-items:center;justify-content:center;aspect-ratio:1/1;background:#FFF7ED;font-size:46px;overflow:hidden}.mimg img{width:100%;height:100%;object-fit:cover}.mcard b{padding:10px 12px 0;font-size:15px;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.mpr{display:block;padding:2px 12px 0;color:var(--g);font-weight:800}.mcard small{display:block;padding:2px 12px 12px;color:var(--muted);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .evl{display:grid;gap:10px}.evc{display:flex;gap:14px;align-items:center;padding:12px;border:1px solid var(--line);border-radius:14px;text-decoration:none;color:var(--ink);background:#fff}.evc:hover{border-color:var(--g)}.evd{flex:none;width:58px;height:62px;border-radius:12px;background:#102A43;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.1}.evd b{font-size:22px}.evd small{font-size:11.5px;text-transform:uppercase;letter-spacing:.6px;color:#D4AF37;font-weight:800}.evt{min-width:0}.evt b{display:block;font-size:15.5px}.evt small{color:var(--muted);font-size:13.5px}
 .bpic{display:block;border-radius:18px;overflow:hidden;border:1px solid var(--line)}.bpic img{width:100%;height:auto}
 .btx{display:flex;gap:18px;align-items:center;justify-content:space-between;flex-wrap:wrap;border-radius:18px;padding:26px 28px}.btx h2{margin:0 0 6px;font-size:24px}.btx p{margin:0;font-size:15.5px;opacity:.92;max-width:720px}.btxb{display:inline-flex;align-items:center;height:48px;padding:0 22px;border-radius:12px;font-weight:800;text-decoration:none;white-space:nowrap}
@@ -358,7 +358,7 @@ function sform(D, q, loc, col) {
 // 🎨 six banner styles (HQ → 🌐 Website → Design): classic · split · minimal · wave · card · magazine
 function heroBox(D, q, loc) {
   const h = esc((D.web && D.web.heading) || 'Find trusted Nigerian businesses near you'), p = esc((D.web && D.web.sub) || 'Caterers, makeup artists, wig vendors and more — across the UK.');
-  const st = `<div class="stats"><div><b>${D.items.length}${D.items.length >= 100 ? '+' : ''}</b>businesses</div><div><b>${D.towns.size}</b>towns</div><div><b>${D.cats.size}</b>categories</div></div>`;
+  const st = '';   // (the businesses / towns / categories numbers were taken off the banner, Dec 2026)
   const v = dz('hero'), vid = v === 'classic' || v === 'card' ? heroVideo() : '';
   let html;
   if (v === 'split') html = `<section class="hx hl hS"><div class="wrap"><div class="hSt"><span class="hkick">💚 Nigerian businesses across the UK</span><h1>${h}</h1><p>${p}</p>${st}</div><div class="hSc"><h2>Find a business</h2>${sform(D, q, loc, 1)}</div></div></section>`;
@@ -530,6 +530,8 @@ function pinned(D, feat) {
 // 🧱 page blocks (HQ → 🌐 Website → Page blocks)
 const unesc = v => String(v || '').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&');
 const WIDE = new Set(['featured', 'cats', 'addcta', 'picture', 'text', 'wachannel', 'sunday']);
+// shuffles the cards in the element just before it (keeping data-pins first) and shows data-n of them
+const MIX_JS = `<script>(function(c){try{var a=[].slice.call(c.children),P=+c.dataset.pins||0,n=+c.dataset.n||a.length,i,j,t;for(i=a.length-1;i>P;i--){j=P+Math.floor(Math.random()*(i-P+1));t=a[i];a[i]=a[j];a[j]=t}a.forEach(function(e,k){e.hidden=k>=n;c.appendChild(e)})}catch(e){}})(document.currentScript.previousElementSibling);</script>`;
 async function blockData(w) {
   const t = new Set(); Object.values(w.blocks || {}).forEach(l => (l || []).forEach(b => b.on && t.add(b.type)));
   const o = {};
@@ -549,8 +551,10 @@ function blockHtml(D, b, ctx) {
     case 'addcta': { const href = b.link || '/add-business'; return `<div class="cta"><div><h3>${T('Own a Nigerian business in the UK? 💚')}</h3><p>${esc(b.text || 'List it free on Auntie Tobi — it shows here, in the app, and in Auntie Tobi’s answers.')}</p></div><a class="gbtn" href="${esc(href)}"${tgt(href)}>${ico('plus')} ${esc(b.btn || 'Add your Business')}</a></div>`; }
     case 'more': { const m = ctx.more; return m && m.list.length ? `<h2 class="sec">${b.title ? esc(b.title) : m.title}</h2>${grid(m.list)}<p style="margin-top:14px"><a href="${m.href}">${m.all}</a></p>` : ''; }
     case 'market': {
-      const l = (EXTRA.market || []).slice(0, b.n || 6); if (!l.length) return '';
-      return `<section>${secHead(T('🛍️ From the Marketplace'), '/marketplace', 'See all')}<div class="mgrid">${l.map(m => `<a class="mcard" href="${esc(m.url)}"><span class="mimg">${m.img ? `<img src="${esc(m.img)}" alt="" loading="lazy">` : esc(m.emoji || '🛍️')}</span><b>${esc(unesc(m.name))}</b>${m.price ? `<span class="mpr">${esc(unesc(m.price))}</span>` : ''}<small>${esc(unesc(m.business))}</small></a>`).join('')}</div></section>`;
+      // 🔀 a fresh mix on every visit (picked in the browser; pinned products stay first)
+      const l = (EXTRA.market || []).slice(0, 30), n = b.n || 6; if (!l.length) return '';
+      const np = l.filter(m => m.pinned).length;
+      return `<section>${secHead(T('🛍️ From the Marketplace'), '/marketplace', 'See all')}<div class="mgrid" data-n="${n}" data-pins="${np}">${l.map((m, i) => `<a class="mcard" href="${esc(m.url)}"${i >= n ? ' hidden' : ''}><span class="mimg">${m.img ? `<img src="${esc(m.img)}" alt="" loading="lazy">` : esc(m.emoji || '🛍️')}</span><b>${esc(unesc(m.name))}</b>${m.price ? `<span class="mpr">${esc(unesc(m.price))}</span>` : ''}<small>${esc(unesc(m.business))}</small></a>`).join('')}</div>${l.length > n ? MIX_JS : ''}</section>`;
     }
     case 'events': {
       const l = (feed.events || []).slice(0, b.n || 3); if (!l.length) return '';
