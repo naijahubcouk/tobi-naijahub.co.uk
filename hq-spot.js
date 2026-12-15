@@ -4,7 +4,7 @@
  */
 (function () {
   'use strict';
-  var X = null, L = null, q = '';
+  var X = null, L = null, q = '', CD = null, CDTXT = {}, CDNOTE = true;
   var $ = function (s, r) { return (r || document).querySelector(s); }, $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
   var esc = function (s) { return X.esc(s == null ? '' : String(s)); };
   var norm = function (s) { return String(s || '').toLowerCase().replace(/[^a-z0-9]/g, ''); };
@@ -13,6 +13,7 @@
   async function view() {
     $('#ttl').textContent = 'Spotlight'; $('#topRight').innerHTML = '';
     if (!L) $('#view').innerHTML = '<div class="wrap"><p class="muted">Loading…</p></div>';
+    X.api('cd-get').then(function (r) { CD = r; if (L) draw(); }).catch(function (e) { CD = { err: e.message }; if (L) draw(); });
     try { L = (await X.api('spot-list')).items; } catch (e) { $('#view').innerHTML = '<div class="wrap"><div class="err">' + esc(e.message) + '</div></div>'; return; }
     draw();
   }
@@ -67,6 +68,48 @@
       (items.length ? '<div class="card" style="padding:4px 14px">' + items.map(function (b, i) { return row(b, opt ? { move: true, first: i === 0, last: i === items.length - 1 } : null); }).join('') + '</div>' : '<p class="muted" style="font-size:13.5px">None yet.</p>');
   }
 
+  // ── 📅 Today's Club actions: Business Club members to post / story today ──
+  function capFor(c) {
+    var k = c.kind + ':' + c.email; if (CDTXT[k] != null) return CDTXT[k];
+    var at = c.ig ? '@' + c.ig : c.name, where = [c.cat, c.loc ? 'in ' + c.loc : ''].filter(Boolean).join(' ');
+    return c.kind === 'post' ? 'Support a Nigerian business 💚\n\n' + c.name + (where ? ' — ' + where : '') + '\n\nFollow ' + at + ' and show them some love 🇳🇬✨\n\n#NigeriansInUK #SupportNigerianBusiness #AuntieTobi'
+      : 'Support a Nigerian business 💚 ' + at;
+  }
+  function cdCard(c) {
+    var k = c.kind + ':' + c.email, ago = c.last ? Math.round((Date.parse(CD.day) - Date.parse(c.last)) / 864e5) : null;
+    return '<div class="cdc' + (c.done ? ' ok' : '') + '"><div class="row" style="gap:12px;align-items:center">' + (c.img ? '<img src="' + esc(c.img) + '" alt="" style="width:64px;height:64px;border-radius:14px;object-fit:cover;flex:none">' : '<div style="width:64px;height:64px;border-radius:14px;background:#DDF5E8;display:flex;align-items:center;justify-content:center;font-size:26px;flex:none">💼</div>') +
+      '<div style="flex:1;min-width:0"><b style="font-size:15.5px">' + esc(c.name) + '</b><div class="muted" style="font-size:12.5px">' + esc([c.cat, c.loc].filter(Boolean).join(' · ')) + (c.ig ? ' · @' + esc(c.ig) : ' · <span style="color:#B3261E">no Instagram on their listing</span>') + '</div>' +
+      '<div style="font-size:12.5px;margin-top:2px">' + c.n + ' of ' + c.target + ' this week' + (ago != null ? ' · last shared ' + (ago === 0 ? 'today' : ago + ' day' + (ago === 1 ? '' : 's') + ' ago') : ' · not shared yet') + '</div></div></div>' +
+      (c.done ? '<div class="row" style="gap:8px;margin-top:8px;align-items:center"><b style="color:#057A44">✅ Done</b><span class="muted" style="font-size:12.5px">— logged in their Club benefits</span><button class="btn link" data-cdundo="' + esc(k) + '">↩️ Not done</button></div>'
+        : '<textarea data-cdtxt="' + esc(k) + '" rows="' + (c.kind === 'post' ? 6 : 2) + '" style="margin-top:8px;font-size:13.5px">' + esc(capFor(c)) + '</textarea>' +
+          '<div class="row" style="gap:6px;flex-wrap:wrap;margin-top:6px">' + (c.ig ? '<a class="btn ghost sm" href="https://www.instagram.com/' + encodeURIComponent(c.ig) + '/" target="_blank" rel="noopener">📷 Open their Instagram</a>' : '') +
+          '<button class="btn ghost sm" data-cdcopy="' + esc(k) + '">📋 Copy</button><button class="btn primary sm" data-cddone="' + esc(k) + '">✅ Done</button><button class="btn link" data-cdanother="' + esc(k) + '">🔄 Pick another</button></div>') + '</div>';
+  }
+  function cdHtml() {
+    var head = '<h2 style="margin:0 0 4px">📅 Today’s Club actions</h2>';
+    if (!CD) return '<div class="card cdbox">' + head + '<p class="muted" style="margin:0">Picking today’s businesses…</p></div>';
+    if (CD.err) return '<div class="card cdbox">' + head + '<p class="err" style="margin:0">' + esc(CD.err) + '</p></div>';
+    if (!CD.members) return '<div class="card cdbox">' + head + '<p class="muted" style="margin:0">No Business Club members yet — when someone joins, they’ll show up here.</p></div>';
+    var all = CD.post.concat(CD.story), dn = all.filter(function (c) { return c.done; }).length;
+    var sec = function (t, sub, l) { return '<div class="lbl" style="margin:12px 0 6px;font-weight:800;font-size:14px">' + t + ' <span class="muted" style="font-weight:500">' + sub + '</span></div><div class="cdg">' + l.map(cdCard).join('') + '</div>'; };
+    return '<div class="card cdbox">' + head + '<p class="muted" style="margin:0 0 2px;font-size:13px">' + dn + ' of ' + all.length + ' done today · ' + CD.members + ' Club member' + (CD.members === 1 ? '' : 's') + ' · each gets ' + CD.targets.story + ' stories + ' + CD.targets.post + ' reposts a week' +
+        (CD.owed.post + CD.owed.story ? ' · still owed this week: ' + CD.owed.post + ' repost' + (CD.owed.post === 1 ? '' : 's') + ', ' + CD.owed.story + ' stor' + (CD.owed.story === 1 ? 'y' : 'ies') : ' · everyone’s had theirs this week 🎉') + '</p>' +
+      sec('📲 Business to post', '— repost their post or Reel on our feed', CD.post) + sec('⭕ Business for story', '— share them on our Story', CD.story) +
+      '<label class="chk" style="margin-top:10px"><input type="checkbox" id="cdNote"' + (CDNOTE ? ' checked' : '') + '> 🔔 Tell the member when I tap ✅ Done</label>' +
+      (CD.recent && CD.recent.length ? '<details style="margin-top:8px"><summary style="cursor:pointer;font-weight:700;font-size:13.5px">🗓️ Last 7 days</summary>' + CD.recent.map(function (d) { var nm = function (l) { return l.map(function (x) { return (x.done ? '✅ ' : '⏭️ ') + esc(x.name); }).join(', ') || '—'; };
+        return '<div style="font-size:13px;padding:4px 0;border-top:1px solid #E5E7EB"><b>' + new Date(d.day + 'T12:00:00Z').toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }) + '</b> · 📲 ' + nm(d.post) + ' · ⭕ ' + nm(d.story) + '</div>'; }).join('') + '</details>' : '') + '</div>';
+  }
+  function cdFind(k) { var p = k.split(':'), l = CD[p[0]] || []; return l.filter(function (c) { return c.email === p.slice(1).join(':'); })[0]; }
+  function cdBind() {
+    if (!CD || !CD.post) return;
+    $$('[data-cdtxt]').forEach(function (t) { t.oninput = function () { CDTXT[t.dataset.cdtxt] = t.value; }; });
+    if ($('#cdNote')) $('#cdNote').onchange = function () { CDNOTE = this.checked; };
+    $$('[data-cdcopy]').forEach(function (b) { b.onclick = function () { var c = cdFind(b.dataset.cdcopy), t = capFor(c); (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(function () { X.toast('📋 Copied'); }, function () { X.toast('Couldn’t copy — select the text and copy it'); }); }; });
+    var run = async function (b, action, body, msg) { b.disabled = true; try { var r = await X.api(action, body); r.recent = CD.recent; CD = r; draw(); if (msg) X.toast(msg); } catch (e) { b.disabled = false; X.toast(e.message); } };
+    $$('[data-cddone]').forEach(function (b) { b.onclick = function () { var c = cdFind(b.dataset.cddone); run(b, 'cd-done', { kind: c.kind, email: c.email, on: true, notify: CDNOTE }, '✅ Logged in ' + c.name + '’s Club benefits' + (CDNOTE ? ' — they’ve been told' : '')); }; });
+    $$('[data-cdundo]').forEach(function (b) { b.onclick = function () { var c = cdFind(b.dataset.cdundo); run(b, 'cd-done', { kind: c.kind, email: c.email, on: false }, '↩️ Taken back off their benefits'); }; });
+    $$('[data-cdanother]').forEach(function (b) { b.onclick = function () { var c = cdFind(b.dataset.cdanother); run(b, 'cd-another', { kind: c.kind, email: c.email }, '🔄 Picked another business'); }; });
+  }
   function draw() {
     var vis = L.filter(function (b) { return !b.hidden; });
     var car = vis.filter(function (b) { return b.featured && b.home; });
@@ -77,7 +120,7 @@
     var ver = L.filter(function (b) { return b.verified; });
     var found = q ? L.filter(function (b) { return norm(b.name).indexOf(norm(q)) > -1 || norm(b.slug).indexOf(norm(q)) > -1; }).slice(0, 8) : [];
 
-    var h = '<div class="wrap" style="max-width:900px">' + css() +
+    var h = '<div class="wrap" style="max-width:900px">' + css() + cdHtml() +
       '<p class="muted" style="margin:0 0 12px">Make a business <b>Featured</b>, <b>Verified</b> or show it in the <b>Home & Links</b> carousel. Your choices stick, even when the website syncs. The app picks them up within a few minutes.</p>' +
       '<div class="card" style="padding:12px 14px"><input id="spQ" type="search" placeholder="🔎 Find a business by name…" value="' + esc(q) + '" style="width:100%" autocomplete="off">' +
       (q ? (found.length ? found.map(function (b) { return row(b); }).join('') : '<p class="muted" style="margin:10px 0 2px">No business called that — check the spelling.</p>') : '') + '</div>' +
@@ -88,6 +131,7 @@
       list('⭐ Featured, not on Home & Links', 'Still Featured everywhere else in the app (gold card, full details, photos).', featOff) +
       list('✅ Verified', '', ver) + '</div>';
     $('#view').innerHTML = h;
+    cdBind();
 
     var qi = $('#spQ'); qi.oninput = function () { q = qi.value; var p = qi.selectionStart; draw(); var n = $('#spQ'); n.focus(); try { n.setSelectionRange(p, p); } catch (e) {} };
     $$('.spsw').forEach(function (b) {
@@ -116,7 +160,7 @@
     return { featured: on ? '⭐ Featured' : 'No longer Featured', verified: on ? '✅ Verified' : 'Verified badge removed', home: on ? '🏠 Added to Home & Links' : 'Taken off Home & Links', pin: on ? '📌 Pinned to the front' : 'Unpinned — it takes turns now' }[k];
   }
   function css() {
-    return '<style>.sprow{display:flex;gap:12px;align-items:flex-start;padding:12px 0;border-top:1px solid var(--line,#ECE7DC)}.card>.sprow:first-child,.card input+.sprow{border-top:0}.card input+.sprow{margin-top:8px}' +
+    return '<style>.cdbox{padding:14px 16px;margin-bottom:16px;border:2px solid #DDF5E8}.cdg{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:10px}.cdc{border:1px solid #E5E7EB;border-radius:14px;padding:12px;background:#fff}.cdc.ok{background:#F2FBF6;border-color:#DDF5E8}.sprow{display:flex;gap:12px;align-items:flex-start;padding:12px 0;border-top:1px solid var(--line,#ECE7DC)}.card>.sprow:first-child,.card input+.sprow{border-top:0}.card input+.sprow{margin-top:8px}' +
       '.sprow img,.spnoimg{width:56px;height:56px;border-radius:10px;object-fit:cover;flex-shrink:0;background:#F1EEE6}.spnoimg{display:flex;align-items:center;justify-content:center;font-size:24px}' +
       '.spmain{flex:1;min-width:0}.spname{font-weight:800;font-size:15px}.spsws{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}' +
       '.spsw{border:1.5px solid #D9D3C5;background:#fff;color:#4B5563;border-radius:20px;padding:6px 12px;font:inherit;font-size:13px;font-weight:700;cursor:pointer;min-height:0}' +
