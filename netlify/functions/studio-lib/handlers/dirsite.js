@@ -75,10 +75,13 @@ a{color:var(--g)}img{max-width:100%;display:block}.wrap{max-width:1232px;margin:
 .hdr{background:var(--g);color:#fff;border-bottom:1px solid rgba(255,255,255,.1)}.hdr .wrap{display:flex;align-items:center;gap:28px;height:86px}
 .logo img{width:50px;height:62px;object-fit:cover;border-radius:4px}.nav{display:flex;gap:26px;flex:1}.nav a{color:#fff;text-decoration:none;font-weight:600;font-size:15px}.nav a:hover{opacity:.85}
 .hbtn{display:inline-flex;align-items:center;gap:6px;height:40px;padding:0 14px;border-radius:8px;font-weight:600;font-size:14px;text-decoration:none;border:1px solid rgba(255,255,255,.3);color:#fff;background:rgba(255,255,255,.1)}.hbtn.w{background:#fff;color:var(--g);border-color:#fff}
-.hero{position:relative;overflow:hidden;background:#F3F4F6;text-align:center}.hero:before{content:"";position:absolute;inset:0;background:url(/tobi-face-512.png) center 30%/min(820px,120%) no-repeat;opacity:.15}
+.hero{position:relative;background:#F3F4F6;text-align:center}.hero:before{content:"";position:absolute;inset:0;background:url(/tobi-face-512.png) center 30%/min(820px,120%) no-repeat;opacity:.15}
 .hero .in{position:relative;padding:70px 24px 90px;max-width:900px;margin:0 auto}.hero h1{font-size:44px;line-height:1.2;margin:0 0 18px;font-weight:800;color:#111827;letter-spacing:-.5px}.hero p{margin:0 0 34px;font-size:18px;color:#374151}
 .sbox{display:flex;align-items:center;gap:10px;background:rgba(255,255,255,.7);backdrop-filter:blur(6px);border-radius:16px;padding:10px 10px 10px 20px;box-shadow:0 10px 25px -5px rgba(0,0,0,.1);max-width:760px;margin:0 auto 18px;color:var(--muted)}
 .sbox input,.sbox select{flex:1;border:0;background:transparent;font:inherit;font-size:17px;color:var(--ink);outline:0;min-width:0;padding:10px 0}.sbox select{color:var(--muted);appearance:none;cursor:pointer}.sbox .ic{width:22px;height:22px}
+.sug-wrap{position:relative;z-index:30}.sug{position:absolute;left:0;right:0;top:calc(100% + 6px);background:#fff;border-radius:14px;box-shadow:0 18px 40px -10px rgba(2,8,23,.25);border:1px solid var(--line);text-align:left;z-index:20;max-height:420px;overflow:auto;padding:6px}
+.sg{display:flex;align-items:center;gap:12px;padding:8px 10px;border-radius:10px;text-decoration:none;color:var(--ink)}.sg:hover,.sg.on{background:#ECFDF5}.sg img,.sg-e{width:42px;height:42px;border-radius:8px;object-fit:cover;flex:none;background:#F1F5F9;display:flex;align-items:center;justify-content:center;font-size:22px}
+.sg-t{flex:1;min-width:0}.sg-t b{display:block;font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.sg-t small{color:var(--muted);font-size:13px}.sg-f{background:var(--g);color:#fff;font-size:11px;font-weight:600;padding:2px 7px;border-radius:5px}.sg-none{padding:12px;color:var(--muted);font-size:14px}
 .sbox.loc{background:#fff;padding:14px 20px}.gbtn{display:inline-flex;align-items:center;justify-content:center;gap:8px;background:var(--g);color:#fff;border:0;border-radius:10px;height:46px;padding:0 22px;font:inherit;font-weight:600;font-size:15px;text-decoration:none;cursor:pointer}.gbtn:hover{background:var(--gd)}
 .wave{display:block;width:100%;height:60px;margin-top:-58px;position:relative;fill:#fff}
 .bar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:14px 0 18px;color:var(--muted);font-size:14px}.chips{display:flex;flex-wrap:wrap;gap:8px}.chips a{font-size:13px;font-weight:600;padding:6px 12px;border-radius:999px;border:1px solid var(--line);text-decoration:none;color:var(--slate);background:#fff}.chips a.on{background:var(--g);border-color:var(--g);color:#fff}
@@ -116,7 +119,7 @@ h2.sec{font-size:22px;margin:40px 0 14px;color:#111827}
 @media(max-width:820px){.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.bcols{grid-template-columns:1fr}.nav{display:none}.hdr .wrap{justify-content:space-between;height:72px}.hero h1{font-size:30px}.hero p{font-size:16px}.hero .in{padding:48px 16px 80px}}
 @media(max-width:560px){.wrap{padding:0 16px}.grid{grid-template-columns:1fr}.hbtn.o{display:none}}`;
 
-const CSP = "default-src 'none'; img-src 'self' data: https:; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; script-src 'unsafe-inline'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'";
+const CSP = "default-src 'none'; connect-src 'self'; img-src 'self' data: https:; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; script-src 'unsafe-inline'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'";
 function page({ title, desc, canonical, image, jsonld, main, noindex, app, cls }) {
   const og = abs(image) || `${SITE}/icon-512.png`;
   return `<!doctype html><html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -127,7 +130,7 @@ ${jsonld ? `<script type="application/ld+json">${JSON.stringify(jsonld).replace(
 ${app ? `<script>try{if(matchMedia('(display-mode: standalone)').matches||navigator.standalone)location.replace(${JSON.stringify(app)})}catch(e){}</script>` : ''}
 <style>${CSS}</style></head><body${cls ? ` class="${cls}"` : ''}>
 <header class="hdr"><div class="wrap"><a class="logo" href="/directory" aria-label="Auntie Tobi directory"><img src="/tobi-face-128.png" alt="Auntie Tobi"></a>
-<nav class="nav"><a href="/directory/categories">Categories</a><a href="/articles">Blog</a><a href="/faq">FAQ</a></nav>
+<nav class="nav"><a href="/directory/categories">Categories</a><a href="/articles">Blog</a></nav>
 <div style="display:flex;gap:8px"><a class="hbtn o" href="${esc(app || '/')}">📱 Open the app</a><a class="hbtn w" href="/add-business">${ico('plus')} Add listing</a></div></div></header>
 ${main}
 <footer class="foot"><div class="wrap"><span>© ${new Date().getFullYear()} Auntie Tobi · Nigerian businesses across the UK</span><nav><a href="/directory">Directory</a><a href="/directory/categories">Categories</a><a href="/add-business">Add your business</a><a href="/articles">Blog</a><a href="/business-club">Business Club</a><a href="/">Auntie Tobi app</a></nav></div></footer>
@@ -157,13 +160,22 @@ function card(b) {
 }
 const grid = list => (list.length ? `<div class="grid">${order(list).map(card).join('')}</div>` : '<div class="empty">No businesses here yet. Know one? <a href="/add-business">Add it free →</a></div>');
 const addCta = `<div class="cta"><div><h3>Own a Nigerian business in the UK? 💚</h3><p>List it free on Auntie Tobi — it shows here, in the app, and in Auntie Tobi’s answers.</p></div><a class="gbtn" href="/add-business">${ico('plus')} Add New Listing</a></div>`;
+// 🔎 businesses come up as you type (from /directory?suggest=…)
+const SUG_JS = `<script>(function(){var i=document.getElementById('dq'),box=document.getElementById('dsug');if(!i||!box)return;var t,last='',sel=-1,items=[];
+function esc(s){return String(s||'').replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function close(){box.hidden=true;i.setAttribute('aria-expanded','false');sel=-1}
+function draw(){if(!items.length){box.innerHTML='<div class="sg-none">No businesses found — press Search to look everywhere</div>';box.hidden=false;return}
+box.innerHTML=items.map(function(x,k){return '<a role="option" class="sg'+(k===sel?' on':'')+'" href="'+esc(x.href)+'">'+(x.img?'<img src="'+esc(x.img)+'" alt="">':'<span class="sg-e">'+esc(x.em||'🏪')+'</span>')+'<span class="sg-t"><b>'+esc(x.name)+'</b><small>'+esc(x.sub)+'</small></span>'+(x.feat?'<span class="sg-f">Featured</span>':'')+'</a>'}).join('');box.hidden=false;i.setAttribute('aria-expanded','true')}
+i.addEventListener('input',function(){var v=i.value.trim();clearTimeout(t);if(v.length<2){close();return}t=setTimeout(function(){if(v===last){draw();return}last=v;fetch('/directory?suggest='+encodeURIComponent(v)).then(function(r){return r.json()}).then(function(d){if(i.value.trim()!==v)return;items=d.items||[];sel=-1;draw()}).catch(function(){})},150)});
+i.addEventListener('keydown',function(e){if(box.hidden||!items.length)return;if(e.key==='ArrowDown'){sel=Math.min(items.length-1,sel+1);draw();e.preventDefault()}else if(e.key==='ArrowUp'){sel=Math.max(-1,sel-1);draw();e.preventDefault()}else if(e.key==='Enter'&&sel>=0){location.href=items[sel].href;e.preventDefault()}else if(e.key==='Escape')close()});
+document.addEventListener('click',function(e){if(!box.contains(e.target)&&e.target!==i)close()});i.addEventListener('focus',function(){if(items.length&&i.value.trim().length>1)draw()});})();</script>`;
 const WAVE = '<svg class="wave" viewBox="0 0 1440 80" preserveAspectRatio="none" aria-hidden="true"><path d="M0,32 C180,64 360,0 540,32 C720,64 900,0 1080,32 C1260,64 1440,40 1440,40 L1440,80 L0,80 Z"/></svg>';
 function heroBox(D, q, loc) {
   const towns = [...D.towns.values()].sort((a, b) => a.name.localeCompare(b.name));
   return `<section class="hero"><div class="in"><h1>Discover Nigerian Businesses and Events Across the UK</h1><p>Find Trusted Nigerian Businesses Across the UK</p>
-<form action="/directory" method="get" role="search"><div class="sbox">${ico('search')}<input name="q" value="${esc(q || '')}" placeholder="Search listings..." aria-label="Search listings"><button class="gbtn" type="submit">${ico('search')} Search</button></div>
+<form action="/directory" method="get" role="search" autocomplete="off"><div class="sbox sug-wrap">${ico('search')}<input id="dq" name="q" value="${esc(q || '')}" placeholder="Search Nigerian Businesses in UK" aria-label="Search Nigerian Businesses in UK" autocomplete="off" role="combobox" aria-autocomplete="list" aria-controls="dsug" aria-expanded="false"><div id="dsug" class="sug" role="listbox" hidden></div><button class="gbtn" type="submit">${ico('search')} Search</button></div>
 <div class="sbox loc">${ico('pin')}<select name="loc" aria-label="Choose your location" onchange="this.form.submit()"><option value="">Choose your location...</option>${towns.map(t => `<option value="${t.slug}"${loc === t.slug ? ' selected' : ''}>${esc(t.name)} (${t.list.length})</option>`).join('')}</select></div></form>
-<a class="gbtn" href="/add-business" style="margin-top:8px">${ico('plus')} Add New Listing</a></div></section>${WAVE}`;
+<a class="gbtn" href="/add-business" style="margin-top:8px">${ico('plus')} Add New Listing</a></div></section>${WAVE}${SUG_JS}`;
 }
 
 // ── pages ──
@@ -252,6 +264,23 @@ function notFound(D, what) {
     main: `${heroBox(D, '', '')}<div class="wrap"><div class="empty"><h2 style="color:var(--ink);margin:0 0 8px">${esc(what || 'We couldn’t find that page')}</h2><p style="margin:0">It may have moved or been taken down — try a search above.</p></div>${addCta}</div>` }));
 }
 
+// ── 🔎 as-you-type suggestions: businesses first (name matches first), then categories / towns ──
+function suggest(D, v) {
+  const words = v.toLowerCase().split(/\s+/).filter(Boolean), out = [];
+  if (words.length && v.length >= 2) {
+    const hay = b => `${b.name} ${b._cat.name} ${b.loc} ${b.short || ''} ${(b.tags || []).join(' ')}`.toLowerCase();
+    const hits = D.items.filter(b => words.every(w => hay(b).includes(w)));
+    const score = b => (b.name.toLowerCase().startsWith(v.toLowerCase()) ? 0 : b.name.toLowerCase().includes(words[0]) ? 1 : 2) - (b.featured ? 0.5 : 0);
+    hits.sort((a, b) => score(a) - score(b) || a.name.localeCompare(b.name)).slice(0, 7)
+      .forEach(b => out.push({ name: b.name, sub: `${b._cat.name} · ${where(b)}`, href: `/biz/${b.slug}`, img: b.img || '', em: CAT_EMOJI[b._cat.group] || '🏪', feat: !!b.featured }));
+    const c = [...D.cats.values()].find(x => x.name.toLowerCase().includes(v.toLowerCase()));
+    if (c) out.push({ name: `All ${c.name}`, sub: `${c.list.length} businesses`, href: `/directory/${c.slug}`, em: '📂' });
+    const t = [...D.towns.values()].find(x => x.name.toLowerCase().startsWith(v.toLowerCase()));
+    if (t) out.push({ name: `Businesses in ${t.name}`, sub: `${t.list.length} businesses`, href: `/directory/${t.slug}`, em: '📍' });
+  }
+  return { statusCode: 200, headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'public, max-age=60', 'X-Content-Type-Options': 'nosniff' }, body: JSON.stringify({ items: out }) };
+}
+
 // ── sitemap ──
 async function sitemap(D) {
   const day = iso => String(iso || '').slice(0, 10);
@@ -302,6 +331,7 @@ exports.handler = core.handler(async (ctx) => {
   }
   const D = await data();
   if (q.map) return sitemap(D);
+  if (q.suggest != null) return suggest(D, String(q.suggest).trim().slice(0, 60));
   if (q.old != null) return oldAddress(D, q.old);
   if (q.biz) {
     const s = String(q.biz).split('/')[0];
