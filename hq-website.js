@@ -178,7 +178,7 @@
       return '<div class="wbrow' + (a.on ? '' : ' off') + '">' + pic(b, a.img) + '<div class="nm"><b>' + esc(b ? b.name : a.slug) + '</b><small>' + (b ? '' : '⚠️ not showing on the directory any more · ') + (a.on ? 'Showing' : 'Paused') + '</small></div>' +
         '<select data-f="' + p + 'img" aria-label="Picture"><option value="flyer"' + (a.img === 'flyer' ? ' selected' : '') + '>Flyer</option><option value="photo"' + (a.img === 'photo' ? ' selected' : '') + '>Photo</option></select>' + tools + link + pagesOf(a, i) + '</div>';
     }).join('');
-    return card('📣 Adverts', 'Shown under “Browse by Location” on the directory home. Use a Business Club member’s flyer, your own picture, or a text banner.',
+    return card('📣 Adverts', 'Use a Business Club member’s flyer, your own picture, or a text banner — and choose which pages they show on.',
       '<label class="wbtog"><input type="checkbox" data-f="adsOn"' + (S.adsOn ? ' checked' : '') + '> Show adverts on the website</label>' +
       (S.adsOn ? '<label class="wbtog"><input type="checkbox" data-f="rotate"' + (S.rotate ? ' checked' : '') + '> 🔁 Show a different mix of adverts on each visit</label>' + placesBox() +
         (S.ads.length ? rows : '<p class="muted">No adverts — the space stays empty.</p>') +
