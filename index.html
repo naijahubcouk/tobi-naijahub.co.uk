@@ -1011,6 +1011,8 @@
 .home-biz{background:#fff;border:1px solid #E8E3D6;border-radius:14px;overflow:hidden}
 .home-biz>button{display:flex;align-items:center;gap:12px;width:100%;background:none;border:0;padding:12px 14px;font-family:inherit;cursor:pointer;color:#0F1E36;font-size:14px}.home-biz b{display:block}.home-biz small{color:#6B7280;font-size:12.5px}.home-biz .ar{color:#057A44;font-weight:800;font-size:18px}
 .home-biz>div{grid-template-columns:1fr;border-top:1px solid #F1EEE6}.home-biz>div a{padding:12px 16px;border-bottom:1px solid #F1EEE6;color:#057A44;font-weight:700;font-size:14px;text-decoration:none}.home-biz>div a:last-child{border:0}
+/* business page: odd last button fills the row */
+.tbz-grid [data-wide]{grid-column:1/-1}
 /* 🏠 Home shortcuts row */
 .home-sc{display:flex;align-items:flex-start;gap:6px;margin:2px -4px 4px;padding:0 4px 4px;overflow-x:auto;scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch;scrollbar-width:none}
 .home-sc::-webkit-scrollbar{display:none}
@@ -7160,12 +7162,16 @@ var claimBox = function () { return (b.claimable ? '<div style="background:#F3FA
     b.ig && btn('https://www.instagram.com/' + b.ig + '/', '📸 Instagram', 'linear-gradient(45deg,#F58529,#DD2A7B,#8134AF)'),
     b.fb && btn(b.fb, '📘 Facebook', '#1877F2'),
     b.tt && btn(b.tt, '🎵 TikTok', '#111111'),
-    btn('https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(b.lat ? b.lat + ',' + b.lng : b.name + ' ' + (b.featured && b.addr ? b.addr : loc + ', UK')), '📍 Directions', '#EFF6FF', '#1D4ED8', '#BFDBFE')
+    btn('https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(b.lat ? b.lat + ',' + b.lng : b.name + ' ' + (b.featured && b.addr ? b.addr : loc + ', UK')), '📍 Directions', '#EFF6FF', '#1D4ED8', '#BFDBFE'),
+    shareBtn.replace('flex:1;padding:10px 8px;', 'display:flex;align-items:center;justify-content:center;padding:11px 8px;'),
+    btn(dirUrl, '🌐 View on website', '#F3FAF6', '#057A44', '#CFE3D8')
   ].filter(Boolean);
+  if (contacts.length % 2) contacts[contacts.length - 1] = contacts[contacts.length - 1].replace(/^<(a|button) /, '<$1 data-wide="1" ');   // odd number: last button fills the row (no gap)
   var full = b.long && b.long.length > (b.desc || '').length ? b.long : (b.desc || '');
   var own = function (u) { return String(u || '').replace(/^https:\/\/(www\.)?auntietobi\.co\.uk(?=\/bimg\/)/, ''); };   // our own pictures load from this site
   var photos = (b.gallery || []).slice(0, 6).map(own);
-  return '<div style="background:white;border:2px solid #FFB81C;border-radius:16px;margin:' + (badge ? '12px' : '4px') + ' 0 8px;position:relative;overflow:visible">' + badge
+  var back = '<button onclick="tobiBizBack()" style="background:none;border:0;color:#057A44;font-weight:800;font-size:14px;cursor:pointer;font-family:inherit;padding:2px 0 8px">‹ Back</button>';
+  return back + '<div style="background:white;border:2px solid #FFB81C;border-radius:16px;margin:' + (badge ? '12px' : '4px') + ' 0 8px;position:relative;overflow:visible">' + badge
     + (b.img ? '<img src="' + E(own(b.img)) + '" alt="' + E(b.name) + '" onclick="tobi_imgZoom(this.src)" onerror="this.style.display=\'none\'" style="width:100%;max-height:340px;object-fit:cover;display:block;border-radius:14px 14px 0 0;cursor:zoom-in">' : '')
     + '<div style="padding:' + (b.img ? '14px' : '20px') + ' 16px 16px">' + head
     + (b.desc && full !== b.desc ? '<div style="font-size:14.5px;font-weight:600;color:#0F1E36;line-height:1.55;margin-bottom:8px">' + E(b.desc) + '</div>' : '')
@@ -7175,10 +7181,10 @@ var claimBox = function () { return (b.claimable ? '<div style="background:#F3FA
         : '<div style="font-size:14px;color:#444;line-height:1.65;margin-bottom:14px;white-space:pre-line">' + E(full) + '</div>') : '')
     + (b.lines && b.lines.length ? '<div style="display:flex;flex-direction:column;gap:4px;margin-bottom:14px">' + b.lines.map(function (l) { return '<div style="font-size:13.5px;color:#333">' + E(l) + '</div>'; }).join('') + '</div>' : '')
     + bookBtn
-    + (contacts.length ? '<div style="font-size:12px;font-weight:800;color:#6B7280;letter-spacing:.4px;text-transform:uppercase;margin-bottom:6px">Get in touch</div><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px">' + contacts.join('') + '</div>' : '')
+    + (contacts.length ? '<div style="font-size:12px;font-weight:800;color:#6B7280;letter-spacing:.4px;text-transform:uppercase;margin-bottom:6px">Get in touch</div><div class="tbz-grid" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px">' + contacts.join('') + '</div>' : '')
     + '<div class="bizmp" data-slug="' + E(b.slug) + '" data-name="' + E(b.name) + '"></div>'
     + (photos.length ? '<div style="font-size:12px;font-weight:800;color:#6B7280;letter-spacing:.4px;text-transform:uppercase;margin-bottom:6px">Photos</div><div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:14px">' + photos.map(function (u) { return '<img src="' + E(u) + '" alt="" loading="lazy" onclick="tobi_imgZoom(this.src)" onerror="this.style.display=\'none\'" style="width:100%;aspect-ratio:1/1;object-fit:cover;border-radius:10px;cursor:zoom-in;display:block">'; }).join('') + '</div>' : '')
-    + '<div style="display:flex;gap:6px;flex-wrap:wrap">' + shareBtn + '<a href="' + dirUrl + '" target="_blank" rel="noopener" style="flex:1;padding:10px 8px;background:#F3FAF6;color:#057A44;border:1.5px solid #CFE3D8;border-radius:10px;font-size:13px;font-weight:700;text-decoration:none;text-align:center">🌐 View on website</a></div>'
+
     + '</div>' + tobiTrust(b, '0 0 14px 14px') + '</div>' + claimBox();
 }
 // 🛍️ A Featured business's Marketplace products, shown on its page (filled in once the live Marketplace has loaded)
@@ -7222,8 +7228,11 @@ function handleDeepLink() {
         const _catLabel = _cat ? _cat.charAt(0).toUpperCase() + _cat.slice(1) : '';
         const _sameCat = _cat && getLiveDirectory().filter(x => x.cat === _cat && x.slug !== business.slug).length;
         const _sameTown = _town && _town !== 'UK' && getLiveDirectory().filter(x => ((x.loc || '').split(',')[0] || '').toLowerCase().indexOf(_town.toLowerCase()) !== -1 && x.slug !== business.slug).length;
-        if (business.featured) { window.history.replaceState({}, '', window.location.pathname); return; }   // ⭐ a Featured business's page shows no other businesses
-        addTipMessage('<div class="suggestions" style="margin-top:8px;">'
+        if (business.featured) {   // ⭐ a Featured business's page shows no other businesses — but still a way back and other things to explore
+          addTipMessage('<div class="suggestions" style="margin-top:8px;"><button class="suggestion-btn" onclick="tobiBizBack()">‹ Back</button><button class="suggestion-btn" onclick="resetToWelcome()">🏠 Home</button><button class="suggestion-btn" onclick="showEventsCard()">📅 Events</button><button class="suggestion-btn" onclick="showAllNews()">📰 News</button><button class="suggestion-btn" onclick="showMarketplace()">🛍️ Marketplace</button><button class="suggestion-btn" onclick="window.open(\'/business-club\',\'_blank\',\'noopener\')">💚 Join Business Club</button></div>');
+          window.history.replaceState({}, '', window.location.pathname); return;
+        }
+        addTipMessage('<div class="suggestions" style="margin-top:8px;"><button class="suggestion-btn" onclick="tobiBizBack()">‹ Back</button>'
           + (_sameCat ? '<button class="suggestion-btn" onclick="resetAndShow(function(){showBusinesses(undefined,\'' + _q(_cat) + '\',null,true)})">🔎 More ' + _catLabel + '</button>' : '')
           + (_sameTown ? '<button class="suggestion-btn" onclick="resetAndShow(function(){showBusinesses(undefined,null,\'' + _q(_town.toLowerCase()) + '\',true)})">📍 Businesses in ' + _town + '</button>' : '')
           + '<button class="suggestion-btn" onclick="resetAndShow(showBusinesses)">🏢 More businesses</button>'
@@ -10419,7 +10428,9 @@ function tobi_imgZoom(src) {
 }
 
 
-function tobiOpenBiz(slug){window.history.pushState({},'','/?biz='+slug);handleDeepLink();}
+function tobiOpenBiz(slug){ try { var m = document.getElementById('messages'); if (m && m.innerHTML.trim()) (window._tobiBack = window._tobiBack || []).push({ html: m.innerHTML, top: (document.scrollingElement || document.documentElement).scrollTop, mtop: m.scrollTop }); if (window._tobiBack && window._tobiBack.length > 8) window._tobiBack.shift(); } catch (e) {} window.history.pushState({},'','/?biz='+slug);handleDeepLink();}
+// ‹ Back on a business page: return to exactly where people were (or Home if they came from a link)
+function tobiBizBack(){ var st = (window._tobiBack || []).pop(), m = document.getElementById('messages'); if (!st || !m) { resetToWelcome(); return; } m.innerHTML = st.html; setTimeout(function () { m.scrollTop = st.mtop; (document.scrollingElement || document.documentElement).scrollTop = st.top; }, 30); }
 // 🌐 "View on website" under every business card's buttons (for people who'd like the website view)
 (function(){
   function add(root){
