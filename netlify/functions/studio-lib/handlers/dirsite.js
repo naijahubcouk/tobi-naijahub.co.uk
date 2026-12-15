@@ -45,56 +45,92 @@ async function data() {
   memo = { at: Date.now(), items, cats, towns, tree };
   return memo;
 }
-// Auntie Tobi rule: businesses that aren't Featured show first, Featured ones under them
-const order = list => list.slice().sort((a, b) => (!!a.featured - !!b.featured) || (!!b.verified - !!a.verified) || (!!b.img - !!a.img) || a.name.localeCompare(b.name));
+// Same as the old directory website: Featured businesses first (Business Club), then the rest
+const order = list => list.slice().sort((a, b) => (!!b.featured - !!a.featured) || (!!b.verified - !!a.verified) || (!!b.img - !!a.img) || a.name.localeCompare(b.name));
 const abs = u => (u && u.startsWith('/') ? SITE + u : u || '');
 const where = b => (b._town ? titleCase(String(b.loc).toLowerCase()) : 'UK-wide');
 const short = (s, n) => { s = String(s || '').replace(/\s+/g, ' ').trim(); return s.length > n ? s.slice(0, n - 1).replace(/\s+\S*$/, '') + '…' : s; };
 
-// ── page shell ──
-const CSS = `:root{--g:#1FA463;--gd:#057A44;--gl:#DDF5E8;--cream:#F2FBF6;--gold:#D4AF37;--goldl:#F8E7A6;--navy:#102A43;--muted:#5B6B7B;--line:#E5E7EB;--grey:#F8F9FA}
-*{box-sizing:border-box}body{margin:0;font-family:'Plus Jakarta Sans',system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:var(--navy);background:#fff;line-height:1.5;-webkit-font-smoothing:antialiased}
-a{color:var(--gd)}img{max-width:100%;display:block}.wrap{max-width:1120px;margin:0 auto;padding:0 18px}
-.hdr{background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}.hdr .wrap{display:flex;align-items:center;justify-content:space-between;height:64px;gap:12px}
-.brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:19px;color:var(--navy);text-decoration:none}.brand img{width:36px;height:36px;border-radius:50%;border:2px solid var(--g)}
-.nav{display:flex;gap:4px;align-items:center}.nav a{text-decoration:none;color:var(--navy);font-weight:700;font-size:14.5px;padding:8px 12px;border-radius:10px}.nav a.on{background:var(--gl);color:var(--gd)}.nav a.app{background:var(--g);color:#fff}
-.hero{background:linear-gradient(160deg,var(--cream),var(--gl));padding:40px 0 34px;border-bottom:1px solid var(--line)}.hero h1{font-size:38px;line-height:1.12;margin:6px 0 10px;letter-spacing:-.5px}.hero p{color:var(--muted);margin:0 0 18px;font-size:17px;max-width:640px}
-.eyebrow{font-size:12.5px;letter-spacing:1.3px;text-transform:uppercase;font-weight:800;color:var(--gd)}
-.search{display:flex;gap:8px;max-width:640px}.search input{flex:1;font:inherit;font-size:16px;padding:14px 16px;border:1.5px solid var(--line);border-radius:14px;background:#fff;min-width:0}.search input:focus{outline:2px solid var(--g);border-color:var(--g)}
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;font-weight:800;font-size:15.5px;border-radius:14px;padding:13px 20px;background:var(--g);color:#fff;border:0;cursor:pointer;font-family:inherit}.btn.ghost{background:#fff;color:var(--navy);border:1.5px solid var(--line)}.btn.wa{background:#25D366}.btn.dark{background:var(--navy)}
-.crumb{font-size:13.5px;color:var(--muted);margin:18px 0 8px}.crumb a{color:var(--muted)}
-h2.sec{font-size:22px;margin:34px 0 12px}.sub{color:var(--muted);margin:-6px 0 14px}
-.chips{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 4px}.chips a{text-decoration:none;font-weight:700;font-size:14px;padding:8px 13px;border-radius:999px;background:var(--grey);border:1px solid var(--line);color:var(--navy)}.chips a.on{background:var(--g);border-color:var(--g);color:#fff}.chips a span{color:var(--muted);font-weight:600}.chips a.on span{color:#fff}
-.groups{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px}.group{border:1px solid var(--line);border-radius:18px;padding:16px;background:#fff}.group h3{margin:0 0 8px;font-size:16.5px}.group a{display:flex;justify-content:space-between;text-decoration:none;color:var(--navy);padding:6px 0;border-top:1px solid var(--grey);font-weight:600;font-size:14.5px}.group a span{color:var(--muted);font-weight:500}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:16px}
-.card{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:18px;overflow:hidden;text-decoration:none;color:var(--navy);background:#fff;transition:box-shadow .15s}.card:hover{box-shadow:0 8px 24px rgba(16,42,67,.08)}.card.feat{border:2px solid var(--gold)}
-.ph{aspect-ratio:4/3;background:var(--gl);display:flex;align-items:center;justify-content:center;font-size:46px;overflow:hidden}.ph img{width:100%;height:100%;object-fit:cover}
-.card .tx{padding:13px 15px 16px}.card h3{margin:0 0 3px;font-size:16.5px;line-height:1.3}.card .meta{font-size:13.5px;color:var(--muted);margin-bottom:6px}.card p{margin:0;font-size:14px;color:#33475B}
-.tag{display:inline-block;font-size:11.5px;font-weight:800;padding:2px 8px;border-radius:999px;margin:0 4px 6px 0}.tag.v{background:var(--gl);color:var(--gd)}.tag.f{background:var(--goldl);color:#7A5B00}
-.cta{display:flex;gap:16px;align-items:center;justify-content:space-between;flex-wrap:wrap;background:var(--navy);color:#fff;border-radius:20px;padding:22px 24px;margin:38px 0}.cta h3{margin:0 0 4px;font-size:19px}.cta p{margin:0;color:#C9D6E3;font-size:14.5px}
-.empty{text-align:center;padding:40px 16px;color:var(--muted);border:1px dashed var(--line);border-radius:18px}
-.biz{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:28px;margin:8px 0 10px}.biz .photo{border-radius:22px;overflow:hidden;background:var(--gl);aspect-ratio:1/1;display:flex;align-items:center;justify-content:center;font-size:90px}.biz .photo img{width:100%;height:100%;object-fit:cover}
-.biz h1{font-size:32px;line-height:1.15;margin:2px 0 6px}.biz .meta{color:var(--muted);font-size:15.5px;margin-bottom:12px}.acts{display:grid;gap:10px;margin:16px 0}.acts .row{display:flex;gap:10px;flex-wrap:wrap}.acts .row .btn{flex:1 1 150px}
-.desc{white-space:pre-line;font-size:16px;color:#22384D}.trust{background:var(--cream);border:1px solid var(--gl);border-radius:16px;padding:12px 14px;margin:14px 0;font-size:14.5px}.trust b{color:var(--gd)}.trust ul{margin:6px 0 0;padding-left:18px}
-.gal{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px;margin:10px 0}.gal img{aspect-ratio:1/1;object-fit:cover;border-radius:12px}
-.claim{background:var(--grey);border:1px solid var(--line);border-radius:16px;padding:14px 16px;margin:16px 0;font-size:14.5px}
-.foot{border-top:1px solid var(--line);margin-top:40px;padding:24px 0;color:var(--muted);font-size:13.5px}.foot .wrap{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}.foot nav{display:flex;gap:14px;flex-wrap:wrap}.foot a{color:var(--muted)}
-@media(max-width:760px){.hero h1{font-size:29px}.biz{grid-template-columns:1fr}.biz h1{font-size:26px}.nav a:not(.app){display:none}.search{flex-direction:column}.grid{grid-template-columns:1fr 1fr;gap:10px}.card .tx{padding:10px 11px 12px}.card h3{font-size:14.5px}.card p{display:none}}`;
+// ── page shell — same look as the old directory website (green bar, faded Auntie Tobi hero, Inter, #059669) ──
+const G = '#059669';
+const IC = {   // small line icons (same style as the old site)
+  pin: '<path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0"/><circle cx="12" cy="10" r="3"/>',
+  phone: '<path d="M13.832 16.568a1 1 0 0 0 1.213-.303l.355-.465A2 2 0 0 1 17 15h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2A18 18 0 0 1 2 4a2 2 0 0 1 2-2h3a2 2 0 0 1 2 2v3a2 2 0 0 1-.8 1.6l-.468.351a1 1 0 0 0-.292 1.233 14 14 0 0 0 6.392 6.384"/>',
+  mail: '<path d="m22 7-8.991 5.727a2 2 0 0 1-2.009 0L2 7"/><rect x="2" y="4" width="20" height="16" rx="2"/>',
+  ig: '<rect x="2" y="2" width="20" height="20" rx="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><line x1="17.5" x2="17.51" y1="6.5" y2="6.5"/>',
+  globe: '<circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/>',
+  search: '<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>',
+  plus: '<path d="M5 12h14"/><path d="M12 5v14"/>',
+  share: '<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" x2="15.42" y1="13.51" y2="17.49"/><line x1="15.41" x2="8.59" y1="6.51" y2="10.49"/>',
+  cal: '<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>',
+  wa: '<path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/>',
+  star: '<path d="M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.123 2.123 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.123 2.123 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.122 2.122 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.122 2.122 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.122 2.122 0 0 0 1.597-1.16z" fill="currentColor"/>',
+  key: '<path d="M2.586 17.414A2 2 0 0 0 2 18.828V21a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h1a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h.172a2 2 0 0 0 1.414-.586l.814-.814a6.5 6.5 0 1 0-4-4z"/><circle cx="16.5" cy="7.5" r=".5" fill="currentColor"/>',
+};
+const ico = (k, cls) => `<svg class="ic ${cls || ''}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[k]}</svg>`;
+
+const CSS = `:root{--g:${G};--gd:#047857;--ink:#020817;--slate:#334155;--muted:#64748B;--line:#E2E8F0;--soft:#F8FAFC}
+*{box-sizing:border-box}body{margin:0;font-family:Inter,ui-sans-serif,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:var(--ink);background:#fff;line-height:1.5;-webkit-font-smoothing:antialiased}
+a{color:var(--g)}img{max-width:100%;display:block}.wrap{max-width:1232px;margin:0 auto;padding:0 24px}.ic{width:16px;height:16px;flex:none}
+.hdr{background:var(--g);color:#fff;border-bottom:1px solid rgba(255,255,255,.1)}.hdr .wrap{display:flex;align-items:center;gap:28px;height:86px}
+.logo img{width:50px;height:62px;object-fit:cover;border-radius:4px}.nav{display:flex;gap:26px;flex:1}.nav a{color:#fff;text-decoration:none;font-weight:600;font-size:15px}.nav a:hover{opacity:.85}
+.hbtn{display:inline-flex;align-items:center;gap:6px;height:40px;padding:0 14px;border-radius:8px;font-weight:600;font-size:14px;text-decoration:none;border:1px solid rgba(255,255,255,.3);color:#fff;background:rgba(255,255,255,.1)}.hbtn.w{background:#fff;color:var(--g);border-color:#fff}
+.hero{position:relative;overflow:hidden;background:#F3F4F6;text-align:center}.hero:before{content:"";position:absolute;inset:0;background:url(/tobi-face-512.png) center 30%/min(820px,120%) no-repeat;opacity:.15}
+.hero .in{position:relative;padding:70px 24px 90px;max-width:900px;margin:0 auto}.hero h1{font-size:44px;line-height:1.2;margin:0 0 18px;font-weight:800;color:#111827;letter-spacing:-.5px}.hero p{margin:0 0 34px;font-size:18px;color:#374151}
+.sbox{display:flex;align-items:center;gap:10px;background:rgba(255,255,255,.7);backdrop-filter:blur(6px);border-radius:16px;padding:10px 10px 10px 20px;box-shadow:0 10px 25px -5px rgba(0,0,0,.1);max-width:760px;margin:0 auto 18px;color:var(--muted)}
+.sbox input,.sbox select{flex:1;border:0;background:transparent;font:inherit;font-size:17px;color:var(--ink);outline:0;min-width:0;padding:10px 0}.sbox select{color:var(--muted);appearance:none;cursor:pointer}.sbox .ic{width:22px;height:22px}
+.sbox.loc{background:#fff;padding:14px 20px}.gbtn{display:inline-flex;align-items:center;justify-content:center;gap:8px;background:var(--g);color:#fff;border:0;border-radius:10px;height:46px;padding:0 22px;font:inherit;font-weight:600;font-size:15px;text-decoration:none;cursor:pointer}.gbtn:hover{background:var(--gd)}
+.wave{display:block;width:100%;height:60px;margin-top:-58px;position:relative;fill:#fff}
+.bar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:14px 0 18px;color:var(--muted);font-size:14px}.chips{display:flex;flex-wrap:wrap;gap:8px}.chips a{font-size:13px;font-weight:600;padding:6px 12px;border-radius:999px;border:1px solid var(--line);text-decoration:none;color:var(--slate);background:#fff}.chips a.on{background:var(--g);border-color:var(--g);color:#fff}
+.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:20px}
+.card{display:flex;flex-direction:column;background:#fff;border-radius:12px;overflow:hidden;border:.67px solid var(--line);box-shadow:0 10px 15px -3px rgba(0,0,0,.1),0 4px 6px -4px rgba(0,0,0,.1)}.card.feat{border:2px solid var(--g)}
+.card .ph{position:relative;height:192px;background:rgba(241,245,249,.6);overflow:hidden;display:flex;align-items:center;justify-content:center;font-size:54px}.card .ph img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:transform .3s}.card .ph:hover img{transform:scale(1.05)}
+.badge{position:absolute;top:12px;left:12px;background:var(--g);color:#fff;font-size:12px;font-weight:600;padding:4px 8px;border-radius:6px}
+.card .bd{display:flex;flex-direction:column;flex:1;padding:16px}.card h3{margin:0;font-size:18px;font-weight:600;color:var(--slate);line-height:1.4;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.card h3 a{color:inherit;text-decoration:none}
+.card .ds{margin:8px 0 0;font-size:14px;color:var(--muted);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.rows{margin-top:12px;flex:1;display:grid;gap:8px;align-content:start}.r{display:flex;align-items:flex-start;gap:8px;font-size:14px;color:var(--muted);min-width:0}.r .ic{margin-top:2px}.r a{color:var(--g);text-decoration:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.r a:hover{text-decoration:underline}.r span{overflow:hidden;text-overflow:ellipsis}
+.wachip{display:inline-block;background:var(--g);color:#fff!important;font-size:11.5px;font-weight:700;padding:2px 8px;border-radius:4px;white-space:nowrap}.vf{color:var(--slate);font-size:14px}
+.ft{display:flex;gap:10px;margin-top:16px;padding-top:12px;border-top:1px solid #F3F4F6}.ft a{flex:1;display:inline-flex;align-items:center;justify-content:center;height:48px;padding:0 12px;border-radius:6px;font-size:14px;font-weight:500;text-decoration:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border:2px solid var(--line);color:var(--ink);background:#fff}.ft a.go{background:var(--g);border-color:transparent;color:#fff;box-shadow:0 1px 2px rgba(0,0,0,.05)}
+.more{text-align:center;margin:30px 0 10px}.more a{display:inline-flex;align-items:center;height:46px;padding:0 26px;border-radius:8px;border:2px solid var(--line);color:var(--ink);text-decoration:none;font-weight:600}
+.crumb{font-size:14px;color:var(--muted)}.crumb a{color:var(--slate);text-decoration:none}.crumb a:hover{text-decoration:underline}
+h1.pg{font-size:32px;line-height:1.2;margin:18px 0 4px;color:#111827}.sub{color:var(--muted);margin:0}
+h2.sec{font-size:22px;margin:40px 0 14px;color:#111827}
+.groups{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:16px}.group{border:.67px solid var(--line);border-radius:12px;padding:16px;background:#fff;box-shadow:0 4px 6px -1px rgba(0,0,0,.06)}.group h3{margin:0 0 8px;font-size:16px}.group a{display:flex;justify-content:space-between;text-decoration:none;color:var(--slate);padding:6px 0;border-top:1px solid #F1F5F9;font-size:14.5px}.group a span{color:var(--muted)}
+.empty{text-align:center;padding:40px 16px;color:var(--muted);border:1px dashed var(--line);border-radius:12px}
+.cta{display:flex;gap:16px;align-items:center;justify-content:space-between;flex-wrap:wrap;background:#ECFDF5;border:1px solid #A7F3D0;border-radius:16px;padding:22px 24px;margin:44px 0 10px}.cta h3{margin:0 0 4px;font-size:19px;color:#064E3B}.cta p{margin:0;color:#065F46;font-size:14.5px}
+/* business page */
+.bp{background:linear-gradient(180deg,#F5F3FF 0,#fff 420px)}.panel{position:relative;border:1px solid var(--line);border-radius:20px;background:rgba(255,255,255,.85);padding:24px 16px 20px;margin-top:40px}
+.fpill{position:absolute;top:-17px;left:50%;transform:translateX(-50%);display:inline-flex;align-items:center;gap:6px;background:#2563EB;color:#fff;font-weight:600;font-size:14px;padding:7px 16px;border-radius:999px}
+.ptop{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:24px}.claimb{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:#fff;border-radius:8px;padding:6px 12px;font-size:14px;color:var(--ink);text-decoration:none}
+.bcols{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:24px}.hero-img{border-radius:12px;overflow:hidden;background:#F1F5F9;aspect-ratio:16/9;display:flex;align-items:center;justify-content:center;font-size:90px}.hero-img img{width:100%;height:100%;object-fit:cover}
+.thumbs{display:grid;grid-template-columns:repeat(auto-fill,minmax(90px,1fr));gap:8px;margin-top:10px}.thumbs img{aspect-ratio:1/1;object-fit:cover;border-radius:8px}
+.box{background:#fff;border:1px solid #EEF2F6;border-radius:16px;padding:20px;box-shadow:0 4px 14px rgba(15,23,42,.06);margin-top:18px}.box h1{font-size:30px;margin:0 0 14px;color:#111827;line-height:1.2}.box h2{font-size:17px;margin:0 0 14px;color:#111827}.side .box:first-child{margin-top:0}
+.desc{white-space:pre-line;color:#374151;font-size:15px}.meta2{color:var(--muted);font-size:14px;margin:-8px 0 12px}
+.ci{display:flex;gap:12px;align-items:flex-start;margin-bottom:14px}.ci .bub{width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:#ECFDF5;color:var(--g);flex:none}.ci .bub.p{background:#F3E8FF;color:#9333EA}.ci small{display:block;font-size:11px;letter-spacing:.6px;text-transform:uppercase;color:var(--muted)}.ci b{font-size:14px;font-weight:600}
+.soc{display:flex;gap:8px;margin-top:6px}.soc a{width:40px;height:40px;border-radius:10px;display:flex;align-items:center;justify-content:center;color:#fff;background:linear-gradient(45deg,#F59E0B,#EC4899,#8B5CF6)}.soc a.fb{background:#1877F2}.soc a.tt{background:#111}.soc .ic{width:20px;height:20px}
+.qa{display:flex;gap:12px;align-items:center;border-radius:12px;padding:12px;margin-bottom:10px;text-decoration:none}.qa .bub{width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:#fff;flex:none}.qa b{display:block;font-size:14px;font-weight:600}.qa span{font-size:13px;opacity:.85;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block}
+.qa.gr{background:#F0FDF4;color:#15803D}.qa.or{background:#FFF7ED;color:#C2410C}.qa.bl{background:#EFF6FF;color:#1D4ED8}.qa.wa{background:#ECFDF5;color:#047857}.qa.nv{background:#F1F5F9;color:#0F172A}.qa div{min-width:0}
+.trust{background:#ECFDF5;border:1px solid #A7F3D0;border-radius:12px;padding:12px 14px;margin-top:14px;font-size:14px;color:#065F46}.trust ul{margin:6px 0 0;padding-left:18px}
+.foot{background:var(--g);color:#D1FAE5;margin-top:50px;padding:26px 0;font-size:14px}.foot .wrap{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}.foot nav{display:flex;gap:16px;flex-wrap:wrap}.foot a{color:#fff;text-decoration:none}
+@media(max-width:1100px){.grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:820px){.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.bcols{grid-template-columns:1fr}.nav{display:none}.hdr .wrap{justify-content:space-between;height:72px}.hero h1{font-size:30px}.hero p{font-size:16px}.hero .in{padding:48px 16px 80px}}
+@media(max-width:560px){.wrap{padding:0 16px}.grid{grid-template-columns:1fr}.hbtn.o{display:none}}`;
 
 const CSP = "default-src 'none'; img-src 'self' data: https:; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; script-src 'unsafe-inline'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'";
-function page({ title, desc, canonical, image, jsonld, main, noindex, app }) {
+function page({ title, desc, canonical, image, jsonld, main, noindex, app, cls }) {
   const og = abs(image) || `${SITE}/icon-512.png`;
   return `<!doctype html><html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${esc(title)}</title><meta name="description" content="${esc(desc)}">${canonical ? `<link rel="canonical" href="${esc(canonical)}">` : ''}${noindex ? '<meta name="robots" content="noindex">' : ''}
 <meta property="og:type" content="website"><meta property="og:site_name" content="Auntie Tobi"><meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(desc)}">${canonical ? `<meta property="og:url" content="${esc(canonical)}">` : ''}<meta property="og:image" content="${esc(og)}">
-<meta name="twitter:card" content="${image ? 'summary_large_image' : 'summary'}"><meta name="theme-color" content="#057A44"><link rel="icon" href="/favicon-32x32.png"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<meta name="twitter:card" content="${image ? 'summary_large_image' : 'summary'}"><meta name="theme-color" content="${G}"><link rel="icon" href="/favicon-32x32.png"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 ${jsonld ? `<script type="application/ld+json">${JSON.stringify(jsonld).replace(/</g, '\\u003c')}</script>` : ''}
 ${app ? `<script>try{if(matchMedia('(display-mode: standalone)').matches||navigator.standalone)location.replace(${JSON.stringify(app)})}catch(e){}</script>` : ''}
-<style>${CSS}</style></head><body>
-<header class="hdr"><div class="wrap"><a class="brand" href="/directory"><img src="/icon-192.png" alt="">Auntie Tobi</a>
-<nav class="nav"><a class="on" href="/directory">Directory</a><a href="/articles">Articles</a><a href="/?action=events">Events</a><a class="app" href="${esc(app || '/')}">Open the app</a></nav></div></header>
+<style>${CSS}</style></head><body${cls ? ` class="${cls}"` : ''}>
+<header class="hdr"><div class="wrap"><a class="logo" href="/directory" aria-label="Auntie Tobi directory"><img src="/tobi-face-128.png" alt="Auntie Tobi"></a>
+<nav class="nav"><a href="/directory/categories">Categories</a><a href="/articles">Blog</a><a href="/faq">FAQ</a></nav>
+<div style="display:flex;gap:8px"><a class="hbtn o" href="${esc(app || '/')}">📱 Open the app</a><a class="hbtn w" href="/add-business">${ico('plus')} Add listing</a></div></div></header>
 ${main}
-<footer class="foot"><div class="wrap"><span>© ${new Date().getFullYear()} Auntie Tobi · Nigerian businesses across the UK</span><nav><a href="/directory">Directory</a><a href="/add-business">Add your business</a><a href="/articles">Articles</a><a href="/business-club">Business Club</a><a href="/">Auntie Tobi app</a></nav></div></footer>
+<footer class="foot"><div class="wrap"><span>© ${new Date().getFullYear()} Auntie Tobi · Nigerian businesses across the UK</span><nav><a href="/directory">Directory</a><a href="/directory/categories">Categories</a><a href="/add-business">Add your business</a><a href="/articles">Blog</a><a href="/business-club">Business Club</a><a href="/">Auntie Tobi app</a></nav></div></footer>
 </body></html>`;
 }
 function respond(status, body, extra) {
@@ -104,37 +140,55 @@ function respond(status, body, extra) {
 const moved = to => ({ statusCode: 301, headers: { Location: to, 'Cache-Control': 'public, max-age=3600' }, body: '' });
 
 // ── pieces ──
+const webUrl = w => (w ? (/^https?:\/\//i.test(w) ? w : 'https://' + w) : '');
+const place = b => (b.featured && b.addr ? b.addr : b._town ? `${titleCase(String(b.loc).toLowerCase())}, UK` : 'United Kingdom');
 function card(b) {
-  const em = CAT_EMOJI[b._cat.group] || '🏪';
-  return `<a class="card${b.featured ? ' feat' : ''}" href="/biz/${encodeURIComponent(b.slug)}"><div class="ph">${b.img ? `<img src="${esc(b.img)}" alt="${esc(b.name)}" loading="lazy">` : em}</div>
-<div class="tx">${b.verified ? '<span class="tag v">✓ Verified</span>' : ''}${b.featured ? '<span class="tag f">⭐ Featured</span>' : ''}<h3>${esc(b.name)}</h3><div class="meta">${esc(b._cat.name)} · ${esc(where(b))}</div><p>${esc(short(b.short || b.desc, 120))}</p></div></a>`;
+  const em = CAT_EMOJI[b._cat.group] || '🏪', href = `/biz/${encodeURIComponent(b.slug)}`;
+  const rows = [`<div class="r">${ico('pin')}<span>${esc(place(b))}</span></div>`];
+  if (b.phone) rows.push(`<div class="r">${ico('phone')}<a href="tel:${esc(String(b.phone).replace(/[^\d+]/g, ''))}">${esc(b.phone)}</a></div>`);
+  if (b.email) rows.push(`<div class="r">${ico('mail')}<a href="mailto:${esc(b.email)}">${esc(b.email)}</a></div>`);
+  if (b.ig) rows.push(`<div class="r">${ico('ig')}<a href="https://www.instagram.com/${esc(b.ig)}/" target="_blank" rel="noopener">@${esc(b.ig)}</a></div>`);
+  if (b.wa) rows.push(`<div class="r">${ico('wa')}<a class="wachip" href="https://wa.me/${esc(b.wa)}?text=${encodeURIComponent(`Hi ${b.name}, I found you on Auntie Tobi 💚`)}" target="_blank" rel="noopener">Contact via WhatsApp</a></div>`);
+  if (b.verified) rows.push('<div class="r vf">✓ : Verified Business</div>');
+  const site = webUrl(b.website);
+  return `<div class="card${b.featured ? ' feat' : ''}"><a class="ph" href="${href}" aria-label="${esc(b.name)}">${b.img ? `<img src="${esc(b.img)}" alt="${esc(b.name)}" loading="lazy">` : em}${b.featured ? '<span class="badge">Featured</span>' : ''}</a>
+<div class="bd"><h3><a href="${href}">${esc(b.name)}</a></h3><p class="ds">${esc(short(b.short || b.desc, 140))}</p><div class="rows">${rows.join('')}</div>
+<div class="ft"><a href="${href}">View Details</a>${site ? `<a class="go" href="${esc(site)}" target="_blank" rel="noopener nofollow">Visit Website</a>` : b.book ? `<a class="go" href="${esc(b.book)}" target="_blank" rel="noopener">Book Now</a>` : ''}</div></div></div>`;
 }
 const grid = list => (list.length ? `<div class="grid">${order(list).map(card).join('')}</div>` : '<div class="empty">No businesses here yet. Know one? <a href="/add-business">Add it free →</a></div>');
-const searchBox = q => `<form class="search" action="/directory" method="get" role="search"><input name="q" value="${esc(q || '')}" placeholder="Search caterers, makeup artists, a town…" aria-label="Search the directory"><button class="btn" type="submit">🔎 Search</button></form>`;
-const addCta = `<div class="cta"><div><h3>Own a Nigerian business in the UK? 💚</h3><p>List it free on Auntie Tobi — it shows here, in the app, and in Auntie Tobi’s answers.</p></div><a class="btn" href="/add-business">➕ Add your business</a></div>`;
+const addCta = `<div class="cta"><div><h3>Own a Nigerian business in the UK? 💚</h3><p>List it free on Auntie Tobi — it shows here, in the app, and in Auntie Tobi’s answers.</p></div><a class="gbtn" href="/add-business">${ico('plus')} Add New Listing</a></div>`;
+const WAVE = '<svg class="wave" viewBox="0 0 1440 80" preserveAspectRatio="none" aria-hidden="true"><path d="M0,32 C180,64 360,0 540,32 C720,64 900,0 1080,32 C1260,64 1440,40 1440,40 L1440,80 L0,80 Z"/></svg>';
+function heroBox(D, q, loc) {
+  const towns = [...D.towns.values()].sort((a, b) => a.name.localeCompare(b.name));
+  return `<section class="hero"><div class="in"><h1>Discover Nigerian Businesses and Events Across the UK</h1><p>Find Trusted Nigerian Businesses Across the UK</p>
+<form action="/directory" method="get" role="search"><div class="sbox">${ico('search')}<input name="q" value="${esc(q || '')}" placeholder="Search listings..." aria-label="Search listings"><button class="gbtn" type="submit">${ico('search')} Search</button></div>
+<div class="sbox loc">${ico('pin')}<select name="loc" aria-label="Choose your location" onchange="this.form.submit()"><option value="">Choose your location...</option>${towns.map(t => `<option value="${t.slug}"${loc === t.slug ? ' selected' : ''}>${esc(t.name)} (${t.list.length})</option>`).join('')}</select></div></form>
+<a class="gbtn" href="/add-business" style="margin-top:8px">${ico('plus')} Add New Listing</a></div></section>${WAVE}`;
+}
 
 // ── pages ──
-function home(D, q) {
+const PER = 24;
+function home(D, q, loc, n) {
+  const town = loc ? D.towns.get(loc) : null;
+  let list = town ? town.list : D.items;
+  if (q) { const words = q.toLowerCase().split(/\s+/).filter(Boolean); const hay = b => `${b.name} ${b._cat.name} ${b.loc} ${b.desc || ''} ${b.short || ''} ${(b.tags || []).join(' ')}`.toLowerCase(); list = list.filter(b => words.every(w => hay(b).includes(w))); }
+  const shown = order(list).slice(0, n);
+  const qs = (extra) => '?' + [q && 'q=' + encodeURIComponent(q), loc && 'loc=' + loc, extra].filter(Boolean).join('&');
+  const popular = [...D.cats.values()].sort((a, b) => b.list.length - a.list.length).slice(0, 10);
   const total = D.items.length;
-  let body;
-  if (q) {
-    const words = q.toLowerCase().split(/\s+/).filter(Boolean);
-    const hay = b => `${b.name} ${b._cat.name} ${b.loc} ${b.desc || ''} ${b.short || ''} ${(b.tags || []).join(' ')}`.toLowerCase();
-    const hits = D.items.filter(b => words.every(w => hay(b).includes(w)));
-    body = `<div class="wrap"><h2 class="sec">${hits.length} result${hits.length === 1 ? '' : 's'} for “${esc(q)}”</h2>${grid(hits)}</div>`;
-  } else {
-    const groups = {};
-    for (const c of D.cats.values()) (groups[c.group] = groups[c.group] || []).push(c);
-    const towns = [...D.towns.values()].sort((a, b) => b.list.length - a.list.length || a.name.localeCompare(b.name)).slice(0, 24);
-    const fresh = D.items.filter(b => b.img).slice(-8).reverse();
-    body = `<div class="wrap"><h2 class="sec">Browse by category</h2><div class="groups">${Object.keys(groups).sort().map(g => `<div class="group"><h3>${CAT_EMOJI[g] || '🏪'} ${esc(GROUP_NAME(g))}</h3>${groups[g].sort((a, b) => a.name.localeCompare(b.name)).map(c => `<a href="/directory/${c.slug}">${esc(c.name)} <span>${c.list.length}</span></a>`).join('')}</div>`).join('')}</div>
-<h2 class="sec">Browse by town</h2><div class="chips">${towns.map(t => `<a href="/directory/${t.slug}">${esc(t.name)} <span>${t.list.length}</span></a>`).join('')}</div>
-${fresh.length ? `<h2 class="sec">Businesses to discover</h2>${grid(fresh)}` : ''}${addCta}</div>`;
-  }
-  return page({ title: q ? `“${q}” — Auntie Tobi business directory` : 'Nigerian Businesses in the UK — Auntie Tobi Directory', desc: `Find ${total}+ Nigerian businesses across the UK — caterers, makeup artists, wig vendors, cakes, photographers and more. Free to search, free to list.`,
-    canonical: q ? '' : `${SITE}/directory`, noindex: !!q,
+  return page({ title: q || town ? `${q ? `“${q}”` : 'Businesses'}${town ? ` in ${town.name}` : ''} — Auntie Tobi directory` : 'Nigerian Businesses in the UK — Auntie Tobi Directory', desc: `Discover ${total}+ Nigerian businesses across the UK — caterers, makeup artists, wig vendors, cakes, photographers and more. Free to search, free to list.`,
+    canonical: q || loc || n > PER ? '' : `${SITE}/directory`, noindex: !!(q || loc || n > PER),
     jsonld: q ? null : { '@context': 'https://schema.org', '@type': 'WebSite', name: 'Auntie Tobi', url: `${SITE}/directory`, potentialAction: { '@type': 'SearchAction', target: `${SITE}/directory?q={search_term_string}`, 'query-input': 'required name=search_term_string' } },
-    main: `<section class="hero"><div class="wrap"><div class="eyebrow">Auntie Tobi directory</div><h1>Nigerian businesses in the UK</h1><p>${total} Nigerian-owned businesses — find a caterer, makeup artist, wig vendor, cake maker and more near you.</p>${searchBox(q)}</div></section>${body}` });
+    main: `${heroBox(D, q, loc)}<div class="wrap"><div class="bar"><div class="chips">${q || loc ? `<a href="/directory">✕ Clear</a>` : ''}${popular.map(c => `<a href="/directory/${c.slug}${town ? '/' + town.slug : ''}">${esc(c.name)}</a>`).join('')}</div><span>${list.length} Listings</span></div>
+${grid(shown)}${list.length > n ? `<div class="more"><a href="/directory${qs('n=' + (n + PER))}">Load More</a></div>` : ''}${addCta}</div>` });
+}
+function categories(D) {
+  const groups = {}; for (const c of D.cats.values()) (groups[c.group] = groups[c.group] || []).push(c);
+  const towns = [...D.towns.values()].sort((a, b) => b.list.length - a.list.length || a.name.localeCompare(b.name)).slice(0, 30);
+  return page({ title: 'Categories — Nigerian businesses in the UK | Auntie Tobi', desc: 'Browse Nigerian businesses in the UK by category and town.', canonical: `${SITE}/directory/categories`,
+    main: `<div class="wrap"><div class="crumb" style="margin-top:22px"><a href="/directory">Home</a> &gt; Categories</div><h1 class="pg">Categories</h1><p class="sub">${D.items.length} Nigerian businesses across the UK</p>
+<div class="groups" style="margin-top:20px">${Object.keys(groups).sort().map(g => `<div class="group"><h3>${CAT_EMOJI[g] || '🏪'} ${esc(GROUP_NAME(g))}</h3>${groups[g].sort((a, b) => a.name.localeCompare(b.name)).map(c => `<a href="/directory/${c.slug}">${esc(c.name)} <span>${c.list.length}</span></a>`).join('')}</div>`).join('')}</div>
+<h2 class="sec">Towns</h2><div class="chips">${towns.map(t => `<a href="/directory/${t.slug}">${esc(t.name)} · ${t.list.length}</a>`).join('')}</div>${addCta}</div>` });
 }
 
 function listing(D, cat, town) {
@@ -143,68 +197,65 @@ function listing(D, cat, town) {
   const label = cat ? cat.name : 'businesses';
   const h1 = `Nigerian ${label}${town ? ` in ${town.name}` : ' in the UK'}`;
   const path = `/directory/${[cat && cat.slug, town && town.slug].filter(Boolean).join('/')}`;
-  // filter chips: towns within a category, or categories within a town
   let chips = '';
   if (cat) {
     const ts = {}; cat.list.forEach(b => { if (b._town) ts[b._town] = (ts[b._town] || 0) + 1; });
     const keys = Object.keys(ts).sort((a, b) => ts[b] - ts[a]).slice(0, 20);
-    if (keys.length > 1 || town) chips = `<div class="chips"><a class="${town ? '' : 'on'}" href="/directory/${cat.slug}">All UK <span>${cat.list.length}</span></a>${keys.map(k => `<a class="${town && town.slug === k ? 'on' : ''}" href="/directory/${cat.slug}/${k}">${esc(D.towns.get(k).name)} <span>${ts[k]}</span></a>`).join('')}</div>`;
+    if (keys.length > 1 || town) chips = `<div class="chips"><a class="${town ? '' : 'on'}" href="/directory/${cat.slug}">All UK · ${cat.list.length}</a>${keys.map(k => `<a class="${town && town.slug === k ? 'on' : ''}" href="/directory/${cat.slug}/${k}">${esc(D.towns.get(k).name)} · ${ts[k]}</a>`).join('')}</div>`;
   } else {
     const cs = {}; town.list.forEach(b => { cs[b._cat.slug] = (cs[b._cat.slug] || 0) + 1; });
-    const keys = Object.keys(cs).sort((a, b) => cs[b] - cs[a]);
-    chips = `<div class="chips">${keys.map(k => `<a href="/directory/${k}/${town.slug}">${esc(D.cats.get(k).name)} <span>${cs[k]}</span></a>`).join('')}</div>`;
+    chips = `<div class="chips">${Object.keys(cs).sort((a, b) => cs[b] - cs[a]).map(k => `<a href="/directory/${k}/${town.slug}">${esc(D.cats.get(k).name)} · ${cs[k]}</a>`).join('')}</div>`;
   }
   const n = list.length;
   const desc = `${n} Nigerian ${label.toLowerCase()}${town ? ` in ${town.name}` : ' across the UK'} listed on Auntie Tobi — see photos, WhatsApp and Instagram, and contact them directly.`;
   const jsonld = { '@context': 'https://schema.org', '@type': 'ItemList', name: h1, numberOfItems: n, itemListElement: order(list).slice(0, 50).map((b, i) => ({ '@type': 'ListItem', position: i + 1, url: `${SITE}/biz/${b.slug}`, name: b.name })) };
   return page({ title: `${h1} — Auntie Tobi`, desc, canonical: SITE + path, jsonld, noindex: n === 0,
-    main: `<div class="wrap"><div class="crumb"><a href="/directory">Directory</a>${cat && town ? ` › <a href="/directory/${cat.slug}">${esc(cat.name)}</a>` : ''} › ${esc(cat && town ? town.name : cat ? cat.name : town.name)}</div>
-<h1 style="font-size:32px;line-height:1.15;margin:4px 0 6px">${esc(h1)}</h1><p class="sub" style="margin:0 0 6px">${n} business${n === 1 ? '' : 'es'} · free to contact directly</p>${chips}
-<div style="margin-top:18px">${grid(list)}</div>${addCta}</div>` });
+    main: `<div class="wrap"><div class="crumb" style="margin-top:22px"><a href="/directory">Home</a> &gt; <a href="/directory/categories">Categories</a>${cat && town ? ` &gt; <a href="/directory/${cat.slug}">${esc(cat.name)}</a>` : ''} &gt; ${esc(cat && town ? town.name : cat ? cat.name : town.name)}</div>
+<h1 class="pg">${esc(h1)}</h1><div class="bar" style="margin-top:8px">${chips}<span>${n} Listings</span></div>
+${grid(list)}${addCta}</div>` });
 }
 
 function bizPage(D, b) {
   const cat = b._cat, town = b._town ? D.towns.get(b._town) : null;
   const url = `${SITE}/biz/${b.slug}`, app = `/?biz=${encodeURIComponent(b.slug)}`;
-  const igUrl = b.ig ? `https://www.instagram.com/${b.ig}/` : '';
+  const igUrl = b.ig ? `https://www.instagram.com/${b.ig}/` : '', site = webUrl(b.website);
   const waUrl = b.wa ? `https://wa.me/${b.wa}?text=${encodeURIComponent(`Hi ${b.name}, I found you on Auntie Tobi 💚`)}` : '';
-  const btn = [];
-  if (waUrl) btn.push(`<a class="btn wa" href="${esc(waUrl)}" target="_blank" rel="noopener">💬 WhatsApp</a>`);
-  if (b.book) btn.push(`<a class="btn dark" href="${esc(b.book)}" target="_blank" rel="noopener">📅 Book an appointment</a>`);
-  if (igUrl) btn.push(`<a class="btn ghost" href="${esc(igUrl)}" target="_blank" rel="noopener">📸 Instagram @${esc(b.ig)}</a>`);
-  if (b.phone) btn.push(`<a class="btn ghost" href="tel:${esc(String(b.phone).replace(/[^\d+]/g, ''))}">📞 Call</a>`);
-  if (b.website) btn.push(`<a class="btn ghost" href="${esc(/^https?:\/\//i.test(b.website) ? b.website : 'https://' + b.website)}" target="_blank" rel="noopener nofollow">🌐 Website</a>`);
-  if (b.email) btn.push(`<a class="btn ghost" href="mailto:${esc(b.email)}">✉️ Email</a>`);
-  if (b.fb) btn.push(`<a class="btn ghost" href="${esc(b.fb)}" target="_blank" rel="noopener nofollow">Facebook</a>`);
-  if (b.tt) btn.push(`<a class="btn ghost" href="${esc(b.tt)}" target="_blank" rel="noopener nofollow">TikTok</a>`);
-  const trust = b.verified ? `<div class="trust"><b>✓ Verified by Auntie Tobi</b>${b.vchk ? `<ul>${Object.keys(VCHK).filter(k => b.vchk[k]).map(k => `<li>${VCHK[k]}</li>`).join('')}</ul>` : ''}${b.vAt ? `<div style="color:var(--muted);font-size:13px;margin-top:4px">Checked ${new Date(b.vAt + 'T12:00:00Z').toLocaleDateString('en-GB', { month: 'long', year: 'numeric' })}</div>` : ''}</div>` : '';
+  const qa = (cls, ic, t, s, href, ext) => `<a class="qa ${cls}" href="${esc(href)}"${ext ? ' target="_blank" rel="noopener"' : ''}><span class="bub">${ico(ic)}</span><div><b>${t}</b><span>${esc(s)}</span></div></a>`;
+  const acts = [];
+  if (waUrl) acts.push(qa('wa', 'wa', 'WhatsApp', 'Message them now', waUrl, 1));
+  if (b.book) acts.push(qa('nv', 'cal', 'Book an appointment', 'Pick a date', b.book, 1));
+  if (b.phone) acts.push(qa('gr', 'phone', 'Call Now', b.phone, 'tel:' + String(b.phone).replace(/[^\d+]/g, '')));
+  if (b.email) acts.push(qa('or', 'mail', 'Send Email', b.email, 'mailto:' + b.email));
+  if (site) acts.push(qa('gr', 'globe', 'Visit Website', site.replace(/^https?:\/\/(www\.)?/, ''), site, 1));
+  acts.push(qa('bl', 'pin', 'Get Directions', 'Open in Maps', 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(b.lat ? `${b.lat},${b.lng}` : `${b.name} ${b.featured && b.addr ? b.addr : place(b)}`), 1));
+  acts.push(qa('nv', 'phone', 'Open in the Auntie Tobi app', 'Save it, share it, ask Auntie Tobi', app));
+  const soc = [igUrl && `<a href="${esc(igUrl)}" target="_blank" rel="noopener" aria-label="Instagram">${ico('ig')}</a>`, b.fb && `<a class="fb" href="${esc(b.fb)}" target="_blank" rel="noopener nofollow" aria-label="Facebook">f</a>`, b.tt && `<a class="tt" href="${esc(b.tt)}" target="_blank" rel="noopener nofollow" aria-label="TikTok">♪</a>`].filter(Boolean);
+  const trust = b.verified ? `<div class="trust"><b>✓ Verified Business</b> — checked by Auntie Tobi${b.vchk ? `<ul>${Object.keys(VCHK).filter(k => b.vchk[k]).map(k => `<li>${VCHK[k]}</li>`).join('')}</ul>` : ''}${b.vAt ? `<div style="font-size:12.5px;margin-top:4px;opacity:.8">Checked ${new Date(b.vAt + 'T12:00:00Z').toLocaleDateString('en-GB', { month: 'long', year: 'numeric' })}</div>` : ''}</div>` : '';
   const more = b.featured ? [] : order((town ? cat.list.filter(x => x._town === b._town) : []).concat(cat.list).filter((x, i, a) => x.slug !== b.slug && a.findIndex(y => y.slug === x.slug) === i)).slice(0, 4);
   const desc = short(b.short || b.desc || `${b.name} — Nigerian ${cat.name.toLowerCase()} in ${where(b)}.`, 160);
   const jsonld = { '@context': 'https://schema.org', '@type': 'LocalBusiness', name: b.name, url, description: b.long || b.desc || desc, ...(b.img ? { image: abs(b.img) } : {}),
     address: { '@type': 'PostalAddress', ...(b._town ? { addressLocality: titleCase(String(b.loc).toLowerCase()) } : {}), addressCountry: 'GB' }, ...(b.phone ? { telephone: b.phone } : {}),
-    sameAs: [igUrl, b.fb, b.tt, b.website && (/^https?:\/\//i.test(b.website) ? b.website : 'https://' + b.website)].filter(Boolean), ...(b.lat ? { geo: { '@type': 'GeoCoordinates', latitude: b.lat, longitude: b.lng } } : {}) };
-  return page({ title: `${b.name} — ${cat.name} in ${where(b)} | Auntie Tobi`, desc, canonical: url, image: b.img, jsonld, app,
-    main: `<div class="wrap"><div class="crumb"><a href="/directory">Directory</a> › <a href="/directory/${cat.slug}">${esc(cat.name)}</a>${town ? ` › <a href="/directory/${cat.slug}/${town.slug}">${esc(town.name)}</a>` : ''}</div>
-<div class="biz"><div class="photo">${b.img ? `<img src="${esc(b.img)}" alt="${esc(b.name)}">` : (CAT_EMOJI[cat.group] || '🏪')}</div>
-<div>${b.verified ? '<span class="tag v">✓ Verified</span>' : ''}${b.featured ? '<span class="tag f">⭐ Featured</span>' : ''}<h1>${esc(b.name)}</h1><div class="meta">${esc(cat.name)} · 📍 ${esc(where(b))}${b.featured && b.addr ? ` · ${esc(b.addr)}` : ''}</div>
-${b.desc || b.long ? `<div class="desc">${esc(b.featured && b.long ? b.long : b.desc)}</div>` : ''}${trust}
-<div class="acts">${btn.length ? `<div class="row">${btn.slice(0, 2).join('')}</div>${btn.length > 2 ? `<div class="row">${btn.slice(2).join('')}</div>` : ''}` : ''}<a class="btn ghost" href="${esc(app)}">📱 Open in the Auntie Tobi app</a></div>
-<p style="font-size:13px;color:var(--muted);margin:6px 0 0">Tell them you found them on Auntie Tobi 💚</p></div></div>
-${b.gallery && b.gallery.length ? `<h2 class="sec">Photos</h2><div class="gal">${b.gallery.map(u => `<img src="${esc(u)}" alt="${esc(b.name)}" loading="lazy">`).join('')}</div>` : ''}
-${b.claimable ? `<div class="claim">🔑 <b>Is this your business?</b> Claim it free to update your details and get your free Business Studio. <a href="/add-business?claim=${encodeURIComponent(b.slug)}">Claim it →</a></div>` : ''}
+    sameAs: [igUrl, b.fb, b.tt, site].filter(Boolean), ...(b.lat ? { geo: { '@type': 'GeoCoordinates', latitude: b.lat, longitude: b.lng } } : {}) };
+  return page({ title: `${b.name} - Auntie Tobi`, desc, canonical: url, image: b.img, jsonld, app, cls: 'bp',
+    main: `<div class="wrap"><div class="panel">${b.featured ? `<span class="fpill">${ico('star')} Featured</span>` : ''}
+<div class="ptop"><div class="crumb"><a href="/directory">Home</a> &gt; <a href="/directory/${cat.slug}">${esc(cat.name)}</a> &gt; ${esc(b.name)}</div>${b.claimable ? `<a class="claimb" href="/add-business?claim=${encodeURIComponent(b.slug)}">${ico('key')} Claim This Listing</a>` : ''}</div>
+<div class="bcols"><div><div class="hero-img">${b.img ? `<img src="${esc(b.img)}" alt="${esc(b.name)}">` : (CAT_EMOJI[cat.group] || '🏪')}</div>${b.gallery && b.gallery.length ? `<div class="thumbs">${b.gallery.map(u => `<img src="${esc(u)}" alt="${esc(b.name)}" loading="lazy">`).join('')}</div>` : ''}
+<div class="box"><h1>${esc(b.name)}</h1><div class="meta2">${esc(cat.name)} · ${esc(where(b))}${b.verified ? ' · ✓ Verified' : ''}</div>${b.desc || b.long ? `<div class="desc">${esc(b.featured && b.long ? b.long : b.desc)}</div>` : ''}${trust}<p style="font-size:13px;color:var(--muted);margin:14px 0 0">Tell them you found them on Auntie Tobi 💚</p></div></div>
+<div class="side"><div class="box"><h2>Contact Information</h2><div class="ci"><span class="bub">${ico('pin')}</span><div><small>Address</small><b>${esc(place(b))}</b></div></div>${soc.length ? `<div class="ci"><span class="bub p">${ico('share')}</span><div><small>Follow us</small><div class="soc">${soc.join('')}</div></div></div>` : ''}</div>
+<div class="box"><h2>Quick Actions</h2>${acts.join('')}</div></div></div></div>
 ${more.length ? `<h2 class="sec">More ${esc(cat.name.toLowerCase())}${town ? ` in ${esc(town.name)}` : ''}</h2>${grid(more)}<p style="margin-top:14px"><a href="/directory/${cat.slug}${town ? '/' + town.slug : ''}">See all ${esc(cat.name.toLowerCase())} →</a></p>` : ''}
 ${addCta}</div>` });
 }
 
 function notFound(D, what) {
   return respond(404, page({ title: 'Not found — Auntie Tobi directory', desc: '', noindex: true,
-    main: `<div class="wrap"><div class="empty" style="margin-top:40px"><h2 style="color:var(--navy);margin:0 0 8px">${esc(what || 'We couldn’t find that page')}</h2><p>It may have moved or been taken down. Try a search:</p><div style="max-width:560px;margin:14px auto 0">${searchBox('')}</div></div>${addCta}</div>` }));
+    main: `${heroBox(D, '', '')}<div class="wrap"><div class="empty"><h2 style="color:var(--ink);margin:0 0 8px">${esc(what || 'We couldn’t find that page')}</h2><p style="margin:0">It may have moved or been taken down — try a search above.</p></div>${addCta}</div>` }));
 }
 
 // ── sitemap ──
 async function sitemap(D) {
   const day = iso => String(iso || '').slice(0, 10);
-  const urls = [[`${SITE}/directory`, '', 'daily', '0.9']];
+  const urls = [[`${SITE}/directory`, '', 'daily', '0.9'], [`${SITE}/directory/categories`, '', 'weekly', '0.7']];
   for (const c of D.cats.values()) {
     urls.push([`${SITE}/directory/${c.slug}`, '', 'weekly', '0.8']);
     const ts = {}; c.list.forEach(b => { if (b._town) ts[b._town] = (ts[b._town] || 0) + 1; });
@@ -234,7 +285,9 @@ async function oldAddress(D, path) {
   for (const s of segs.slice().reverse()) { const b = bySlug(s); if (b) return moved(`${SITE}/biz/${b.slug}`); }
   const c = segs.map(asCat).find(Boolean), t = segs.map(asTown).find(Boolean);
   if (c || t) return moved(`${SITE}/directory/${[c && c.slug, t && t.slug].filter(Boolean).join('/')}`);
-  if (/^(add|add-listing|submit|list|register|sign-?up|pricing|claim)/i.test(segs[0])) return moved(`${SITE}/add-business`);
+  if (/^(add|add-listing|submit|list|register|sign-?up|pricing|claim|auth|dashboard|account)/i.test(segs[0])) return moved(`${SITE}/add-business`);
+  if (/^page$/i.test(segs[0]) && /faq/i.test(segs[1] || '')) return moved(`${SITE}/faq`);
+  if (/^categor(y|ies)$/i.test(segs[0]) && !segs[1]) return moved(`${SITE}/directory/categories`);
   const words = segs[segs.length - 1].replace(/[-_]+/g, ' ').replace(/[^\w\s]/g, '').trim();
   return moved(`${SITE}/directory${words && !/^(listings?|business(es)?|categor(y|ies)|cities|city|locations?|search|directory|explore)$/i.test(words) ? '?q=' + encodeURIComponent(words) : ''}`);
 }
@@ -258,7 +311,8 @@ exports.handler = core.handler(async (ctx) => {
     return respond(200, bizPage(D, b));
   }
   const segs = String(q.p || '').split('/').map(x => x.trim().toLowerCase()).filter(Boolean).slice(0, 2);
-  if (!segs.length) return respond(200, home(D, String(q.q || '').trim().slice(0, 80)));
+  if (!segs.length) { const loc = D.towns.has(String(q.loc || '')) ? String(q.loc) : ''; return respond(200, home(D, String(q.q || '').trim().slice(0, 80), loc, Math.min(2000, Math.max(PER, parseInt(q.n, 10) || PER)))); }
+  if (segs[0] === 'categories' && !segs[1]) return respond(200, categories(D));
   const cat = D.cats.get(segs[0]), town = cat ? (segs[1] ? D.towns.get(segs[1]) : null) : D.towns.get(segs[0]);
   if (!cat && !town) return notFound(D);
   if (segs[1] && (!cat || !town)) return notFound(D);
