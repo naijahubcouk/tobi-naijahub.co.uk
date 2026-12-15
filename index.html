@@ -7118,7 +7118,7 @@ const AUNTIE_TOBI_DIRECTORY = [
 // 🏢 The live directory is managed in Auntie Tobi HQ. The list above is only a fallback; the latest copy is kept on the phone too.
 (function () {
   function applyDir(items) {
-    if (!Array.isArray(items) || items.length < 50) return false;
+    if (!Array.isArray(items) || items.length < 1) return false;   // HQ list (only businesses with an email) always wins
     AUNTIE_TOBI_DIRECTORY.length = 0;
     items.forEach(function (b) { if (b && b.slug && b.name) AUNTIE_TOBI_DIRECTORY.push(b); });
     window._dirLive = true;

@@ -163,8 +163,10 @@ function protectOwner(o, m) {
 const OWN_DIRECTORY = true;
 function waitingSite(b) { return !OWN_DIRECTORY && b.src === 'hq' && !b.uploadedAt && !b.appNow && (!!b.awaitSite || /Found by the Business Finder/.test(b.notes || '')); }
 // ── public list for the app and the chat (no emails, no admin details) ──
+// 📧 Dec 2026 rule: a business with no email (listing, website account or owner) doesn't show in the app, the chat or the directory
+const hasEmail = b => !!(b && (b.email || b.contactEmail || b.ownerEmail));
 async function publicList() {
-  return (await all()).filter(b => !b.hidden && b.status !== 'pending').map(b => {
+  return (await all()).filter(b => !b.hidden && b.status !== 'pending' && hasEmail(b)).map(b => {
     const o = {}; for (const k of PUBLIC.concat(b.featured ? FEATURED_EXTRA : [], b.verified ? ['vchk', 'vAt'] : [])) if (b[k] !== undefined && b[k] !== '' && b[k] !== false && !(Array.isArray(b[k]) && !b[k].length)) o[k] = b[k];
     if (b.imgFrom) { if (OWN_DIRECTORY) o.imgCopy = b.imgFrom; else { o.img = b.imgFrom; o.imgCopy = b.img; } }   // our own copy first (the old website's photos go when it closes)
     if (!b.claimed && !b.ownerEmail && !b.featured) o.claimable = true;   // 🔑 nobody owns this listing yet — the app shows “Claim this business”   // the website's own photo first; Auntie Tobi's copy if it doesn't load
@@ -319,4 +321,4 @@ async function markSheet(slugs, at) {
 }
 async function info() { const rec = await getJson(KEY).catch(() => null); return { saved: !!(rec && rec.items), at: rec && rec.at || '', lastImport: rec && rec.lastImport || '' }; }
 
-module.exports = { OWN_DIRECTORY, protectOwner, OWNER_FIELDS, nameKey, townFrom, waNumber, igHandle, waitingSite, fbUrl, ttUrl, markUploaded, markSheet, spotSet, spotOrder, all, publicList, previewImport, applyImport, save, remove, info, parseCsv, fromCsvRow, normalise, slugify, forget };
+module.exports = { hasEmail, OWN_DIRECTORY, protectOwner, OWNER_FIELDS, nameKey, townFrom, waNumber, igHandle, waitingSite, fbUrl, ttUrl, markUploaded, markSheet, spotSet, spotOrder, all, publicList, previewImport, applyImport, save, remove, info, parseCsv, fromCsvRow, normalise, slugify, forget };
