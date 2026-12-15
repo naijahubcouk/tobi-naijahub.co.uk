@@ -217,9 +217,15 @@ const moved = to => ({ statusCode: 301, headers: { Location: to, 'Cache-Control'
 // ✅ Verified trust strip (design C): what Auntie Tobi checked, and when
 const VSHORT = { ch: 'Companies House', sole: 'Sole trader', council: 'Council registered', trading: 'Trading now', contact: 'Contact confirmed' };
 const SHIELD = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2 4 5v6c0 5.2 3.4 10 8 11 4.6-1 8-5.8 8-11V5z"/><path d="m8.5 12 2.5 2.5 4.5-5" stroke="#fff" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+// 'Checked <this month>' for a year after Auntie Tobi's check; after a year it shows the real date until re-checked in HQ
+function checkedWhen(vAt, month) {
+  const c = new Date(String(vAt).slice(0, 10) + 'T12:00:00Z'); if (isNaN(c)) return '';
+  const y = new Date(c); y.setUTCFullYear(y.getUTCFullYear() + 1); const now = new Date();
+  return 'Checked ' + (now < y ? now : c).toLocaleDateString('en-GB', { month, year: 'numeric', timeZone: 'Europe/London' });
+}
 function vstrip(b) {
   const what = Object.keys(VSHORT).filter(k => b.vchk && b.vchk[k]).map(k => VSHORT[k]);
-  if (b.vAt) what.push('Checked ' + new Date(b.vAt + 'T12:00:00Z').toLocaleDateString('en-GB', { month: 'short', year: 'numeric' }));
+  if (b.vAt) what.push(checkedWhen(b.vAt, 'short'));
   return `<div class="vstrip">${SHIELD}<div><b>Verified by Auntie Tobi</b><small>${esc(what.join(' · ') || 'Checked by the Auntie Tobi team')}</small></div></div>`;
 }
 const webUrl = w => (w ? (/^https?:\/\//i.test(w) ? w : 'https://' + w) : '');
@@ -402,7 +408,7 @@ function bizPage(D, b) {
   acts.push(qa('bl', 'pin', 'Get Directions', 'Open in Maps', 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(b.lat ? `${b.lat},${b.lng}` : `${b.name} ${b.featured && b.addr ? b.addr : place(b)}`), 1));
   acts.push(qa('nv', 'phone', 'Open in the Auntie Tobi app', 'Save it, share it, ask Auntie Tobi', app));
   const soc = [igUrl && `<a href="${esc(igUrl)}" target="_blank" rel="noopener" aria-label="Instagram">${ico('ig')}</a>`, b.fb && `<a class="fb" href="${esc(b.fb)}" target="_blank" rel="noopener nofollow" aria-label="Facebook">f</a>`, b.tt && `<a class="tt" href="${esc(b.tt)}" target="_blank" rel="noopener nofollow" aria-label="TikTok">♪</a>`].filter(Boolean);
-  const trust = b.verified ? `<div class="trust"><b>✓ Verified Business</b> — checked by Auntie Tobi${b.vchk ? `<ul>${Object.keys(VCHK).filter(k => b.vchk[k]).map(k => `<li>${VCHK[k]}</li>`).join('')}</ul>` : ''}${b.vAt ? `<div style="font-size:12.5px;margin-top:4px;opacity:.8">Checked ${new Date(b.vAt + 'T12:00:00Z').toLocaleDateString('en-GB', { month: 'long', year: 'numeric' })}</div>` : ''}</div>` : '';
+  const trust = b.verified ? `<div class="trust"><b>✓ Verified Business</b> — checked by Auntie Tobi${b.vchk ? `<ul>${Object.keys(VCHK).filter(k => b.vchk[k]).map(k => `<li>${VCHK[k]}</li>`).join('')}</ul>` : ''}${b.vAt ? `<div style="font-size:12.5px;margin-top:4px;opacity:.8">${checkedWhen(b.vAt, 'long')}</div>` : ''}</div>` : '';
   const more = b.featured ? [] : order((town ? cat.list.filter(x => x._town === b._town) : []).concat(cat.list).filter((x, i, a) => x.slug !== b.slug && a.findIndex(y => y.slug === x.slug) === i)).slice(0, 4);
   const desc = short(b.short || b.desc || `${b.name} — Nigerian ${cat.name.toLowerCase()} in ${where(b)}.`, 160);
   const jsonld = { '@context': 'https://schema.org', '@type': 'LocalBusiness', name: b.name, url, description: b.long || b.desc || desc, ...(b.img ? { image: abs(b.img) } : {}),
