@@ -77,6 +77,8 @@ const IC = {   // small line icons (same style as the old site)
 };
 const ico = (k, cls) => `<svg class="ic ${cls || ''}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[k]}</svg>`;
 
+// 📣 advert look — also used on the Articles and Marketplace pages (adsFor)
+const AD_CSS = `.adv[hidden]{display:none!important}.adv{display:block;position:relative;border-radius:16px;overflow:hidden;border:.67px solid var(--line,#E2E8F0);box-shadow:0 10px 15px -3px rgba(0,0,0,.08);text-decoration:none;background:#fff}.adv img{width:100%;height:auto}.advl{position:absolute;top:10px;left:10px;background:rgba(2,8,23,.65);color:#fff;font-size:11px;font-weight:600;padding:2px 8px;border-radius:999px;letter-spacing:.3px}.advn{display:block;padding:10px 14px;font-weight:600;font-size:14px;color:var(--g,#059669)}.advt{padding:18px 18px 16px;color:#fff}.advt .advl{position:static;display:inline-block;margin-bottom:10px;background:rgba(255,255,255,.18)}.advt b{display:block;font-size:20px;line-height:1.2;font-weight:800}.advt p{margin:6px 0 12px;font-size:14px;color:rgba(255,255,255,.9)}.advb{display:inline-block;padding:9px 16px;border-radius:10px;font-weight:800;font-size:14px}.advs{display:grid;gap:16px}.advs-row{grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));margin:22px 0;align-items:start}.advs-row .adv img{max-height:380px;object-fit:contain;background:#F8FAFC}.advs-row[data-n="1"]{max-width:560px;margin-left:auto;margin-right:auto}.advin{grid-column:1/-1}.advin .advs-row{margin:4px 0}.side .advs{margin-top:18px}.advx{max-width:1100px;margin:24px auto;padding:0 16px}.advx .advs-row{margin:0}`;
 const CSS = `:root{--g:${G};--gd:#047857;--ink:#020817;--slate:#334155;--muted:#64748B;--line:#E2E8F0;--soft:#F8FAFC}
 *{box-sizing:border-box}body{margin:0;font-family:Inter,ui-sans-serif,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:var(--ink);background:#fff;line-height:1.5;-webkit-font-smoothing:antialiased}
 a{color:var(--g)}img{max-width:100%;display:block}.wrap{max-width:1232px;margin:0 auto;padding:0 24px}.ic{width:16px;height:16px;flex:none}
@@ -120,14 +122,13 @@ section{margin-top:40px}.mainc>section:first-child{margin-top:26px}
 .side2 .wg{display:flex;flex-direction:column;gap:2px}.side2 .wt{flex-direction:row;align-items:center;text-align:left;gap:10px;padding:7px 8px;border:0;background:transparent;border-radius:8px}.side2 .wt:hover{transform:none;background:#ECFDF5}
 .side2 .wi{width:30px;height:30px;font-size:16px;box-shadow:none;background:#F1F5F9}.side2 .wn{flex:1;font-size:14px;font-weight:500}.side2 .wc{font-size:0}.wmore{margin-top:4px;border-top:1px solid #F1F5F9;padding-top:6px}.wmore summary{list-style:none;cursor:pointer;font-weight:600;font-size:14px;color:var(--g);padding:6px 8px;border-radius:8px;display:flex;justify-content:space-between}.wmore summary::-webkit-details-marker{display:none}.wmore summary:hover{background:#ECFDF5}.wmore[open] .chev{transform:rotate(180deg)}.chev{display:inline-block;transition:.15s}.wmore .wg{max-height:320px;overflow:auto;margin-top:4px}.wall{display:block;font-size:13px;font-weight:600;padding:8px;text-decoration:none}
 .novid:after,.novid .hvcap{display:none}
-.advt{padding:18px 18px 16px;color:#fff}.advt .advl{position:static;display:inline-block;margin-bottom:10px;background:rgba(255,255,255,.18)}.advt b{display:block;font-size:20px;line-height:1.2;font-weight:800}.advt p{margin:6px 0 12px;font-size:14px;color:rgba(255,255,255,.9)}.advb{display:inline-block;padding:9px 16px;border-radius:10px;font-weight:800;font-size:14px}
 .mgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}.mcard{display:block;background:#fff;border:1px solid var(--line);border-radius:14px;overflow:hidden;text-decoration:none;color:var(--ink);box-shadow:0 10px 20px -14px rgba(2,8,23,.3)}.mcard:hover b{color:var(--g)}.mimg{display:flex;align-items:center;justify-content:center;aspect-ratio:1/1;background:#FFF7ED;font-size:46px;overflow:hidden}.mimg img{width:100%;height:100%;object-fit:cover}.mcard b{padding:10px 12px 0;font-size:15px;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.mpr{display:block;padding:2px 12px 0;color:var(--g);font-weight:800}.mcard small{display:block;padding:2px 12px 12px;color:var(--muted);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .evl{display:grid;gap:10px}.evc{display:flex;gap:14px;align-items:center;padding:12px;border:1px solid var(--line);border-radius:14px;text-decoration:none;color:var(--ink);background:#fff}.evc:hover{border-color:var(--g)}.evd{flex:none;width:58px;height:62px;border-radius:12px;background:#102A43;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.1}.evd b{font-size:22px}.evd small{font-size:11.5px;text-transform:uppercase;letter-spacing:.6px;color:#D4AF37;font-weight:800}.evt{min-width:0}.evt b{display:block;font-size:15.5px}.evt small{color:var(--muted);font-size:13.5px}
 .bpic{display:block;border-radius:18px;overflow:hidden;border:1px solid var(--line)}.bpic img{width:100%;height:auto}
 .btx{display:flex;gap:18px;align-items:center;justify-content:space-between;flex-wrap:wrap;border-radius:18px;padding:26px 28px}.btx h2{margin:0 0 6px;font-size:24px}.btx p{margin:0;font-size:15.5px;opacity:.92;max-width:720px}.btxb{display:inline-flex;align-items:center;height:48px;padding:0 22px;border-radius:12px;font-weight:800;text-decoration:none;white-space:nowrap}
 .bcta{display:flex;gap:16px;align-items:center;border:1px solid var(--line);border-radius:18px;padding:20px 22px;background:#fff;box-shadow:0 14px 30px -20px rgba(2,8,23,.3)}.bcta .fic{margin:0;flex:none}.bcta>div{flex:1;min-width:0}.bcta h3{margin:0 0 2px;font-size:18px;color:#111827}.bcta p{margin:0;color:var(--muted);font-size:14.5px}.bcta>a{padding:12px 18px;border-radius:10px;font-weight:800;color:#fff;text-decoration:none;white-space:nowrap}
 .lay.solo{grid-template-columns:minmax(0,1fr)}
-.adv[hidden]{display:none!important}.adv{display:block;position:relative;border-radius:16px;overflow:hidden;border:.67px solid var(--line);box-shadow:0 10px 15px -3px rgba(0,0,0,.08);text-decoration:none;background:#fff}.adv img{width:100%;height:auto}.advl{position:absolute;top:10px;left:10px;background:rgba(2,8,23,.65);color:#fff;font-size:11px;font-weight:600;padding:2px 8px;border-radius:999px;letter-spacing:.3px}.advn{display:block;padding:10px 14px;font-weight:600;font-size:14px;color:var(--g)}
+${AD_CSS}
 .side2 .wc:before{content:attr(data-n);font-size:12.5px;background:#F1F5F9;color:var(--muted);padding:1px 8px;border-radius:999px}.shead{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:14px}.shead h2{margin:0;font-size:24px;color:#111827}.shead a{font-weight:600;font-size:14.5px;text-decoration:none}
 .agrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}.acard{display:flex;flex-direction:column;background:#fff;border:.67px solid var(--line);border-radius:12px;overflow:hidden;text-decoration:none;color:var(--ink);box-shadow:0 10px 15px -3px rgba(0,0,0,.08),0 4px 6px -4px rgba(0,0,0,.08)}.acard:hover h3{color:var(--g)}
 .aph{aspect-ratio:16/9;background:#ECFDF5;display:flex;align-items:center;justify-content:center;font-size:44px;overflow:hidden}.aph img{width:100%;height:100%;object-fit:cover}.atx{padding:14px 16px 16px}.achip{display:inline-block;background:#ECFDF5;color:var(--gd);font-size:12px;font-weight:700;padding:2px 8px;border-radius:999px}.atx h3{margin:8px 0 6px;font-size:17px;line-height:1.35;color:var(--slate)}.atx p{margin:0 0 8px;font-size:14px;color:var(--muted)}.atx small{color:var(--muted);font-size:12.5px}
@@ -379,10 +380,12 @@ const CAT_ICON = { aesthetics: '💉', 'ankara & traditional wears': '👗', 'fa
 // links that leave Auntie Tobi open in a new tab
 const ext = u => /^https?:/i.test(u) && !/^https?:\/\/(www\.)?auntietobi\.co\.uk(\/|$)/i.test(u);
 const tgt = u => (ext(u) ? ' target="_blank" rel="noopener"' : '');
-// 📣 adverts under the sidebar (HQ → 🌐 Website → Adverts): a business's flyer/photo, our own picture, or our own text banner
-function advert(D) {
-  const w = D.web || web(); if (w.adsOn === false) return '';
-  const list = (w.ads || []).filter(a => a.on !== false).map(a => {
+// 📣 adverts (HQ → 🌐 Website → Adverts): a business's flyer/photo, our own picture, or our own text banner.
+// place: home · list · biz · cats · articles · market — each page has its own on/off, number at once and position (adPlaces),
+// and each advert says which pages it may show on (pages). With 🔁 on, the browser picks a fresh random set on every visit.
+function adsHtml(D, place, script = true) {
+  const w = D.web || web(), P = (w.adPlaces || {})[place]; if (w.adsOn === false || !P || !P.on) return '';
+  let list = (w.ads || []).filter(a => a.on !== false && (!a.pages || a.pages.includes(place))).map(a => {
     if (a.kind === 'pic') return a.pic ? { a, img: a.pic, name: a.title, href: a.link } : null;
     if (a.kind === 'text') return { a, text: 1, href: a.link };
     const b = D.items.find(x => x.slug === a.slug); if (!b) return null;
@@ -390,13 +393,31 @@ function advert(D) {
     return img ? { a, img, name: b.name, href: a.link || `/biz/${encodeURIComponent(b.slug)}` } : null;
   }).filter(Boolean);
   if (!list.length) return '';
-  const open = (x, i, cls, st) => `<${x.href ? 'a' : 'div'} class="${cls}" data-ad="${i}"${x.href ? ` href="${esc(x.href)}"${tgt(x.href)}` : ''}${i ? ' hidden' : ''}${st || ''}>`, close = x => (x.href ? '</a>' : '</div>');
+  const n = P.n || 1, rotate = w.rotate !== false;
+  if (!script) { if (rotate) list = shuffle(list); list = list.slice(0, n); }   // pages without scripts: picked on the server
+  const open = (x, i, cls, st) => `<${x.href ? 'a' : 'div'} class="${cls}"${x.href ? ` href="${esc(x.href)}"${tgt(x.href)}` : ''}${i >= n ? ' hidden' : ''}${st || ''}>`, close = x => (x.href ? '</a>' : '</div>');
   const one = (x, i) => (x.text
     ? `${open(x, i, 'adv advt', ` style="background:${x.a.bg}"`)}<span class="advl">Advert</span><b style="color:${x.a.fg}">${esc(x.a.title)}</b>${x.a.text ? `<p>${esc(x.a.text)}</p>` : ''}${x.a.btn ? `<span class="advb" style="background:${x.a.fg};color:${x.a.bg}">${esc(x.a.btn)}</span>` : ''}${close(x)}`
     : `${open(x, i, 'adv')}<span class="advl">Advert</span><img src="${esc(x.img)}" alt="${esc(x.name || 'Advert')}" loading="lazy">${x.name ? `<span class="advn">${esc(x.name)}${x.href ? ' →' : ''}</span>` : ''}${close(x)}`);
-  // 🔁 a different advert on each visit (picked in the browser, so it changes even when the page is cached)
-  const rot = w.rotate !== false && list.length > 1 ? `<script>(function(){try{var a=document.querySelectorAll('.adv[data-ad]'),k=Math.floor(Math.random()*a.length);for(var i=0;i<a.length;i++)a[i].hidden=i!==k}catch(e){}})();</script>` : '';
-  return list.map(one).join('') + rot;
+  const row = !(place === 'home' || (place === 'biz' && P.pos === 'side'));
+  const rot = script && rotate && list.length > n ? `<script>(function(c){try{var a=c.querySelectorAll('.adv'),n=+c.dataset.n,k=[],i,j,t;for(i=0;i<a.length;i++)k.push(i);for(i=k.length-1;i>0;i--){j=Math.floor(Math.random()*(i+1));t=k[i];k[i]=k[j];k[j]=t}for(i=0;i<k.length;i++)a[k[i]].hidden=i>=n}catch(e){}})(document.currentScript.previousElementSibling);</script>` : '';
+  return `<div class="advs${row ? ' advs-row' : ''}" data-n="${Math.min(n, list.length)}">${list.map(one).join('')}</div>${rot}`;
+}
+const advert = D => adsHtml(D, 'home');
+// list pages: adverts above / below the businesses, or in between (after every 8)
+const listAds = (D, pos) => { const P = (web().adPlaces || {}).list; return P && P.on && P.pos === pos ? adsHtml(D, 'list') : ''; };
+function gridL(D, cards) {
+  if (!cards.length) return '<div class="empty">No businesses here yet. Know one? <a href="/add-business">Add it free →</a></div>';
+  const P = (web().adPlaces || {}).list, between = P && P.on && P.pos === 'between';
+  let out = ''; cards.forEach((c, i) => { out += c; if (between && (i + 1) % 8 === 0 && i < cards.length - 1) { const h = adsHtml(D, 'list'); if (h) out += `<div class="advin">${h}</div>`; } });
+  if (between && cards.length < 8) { const h = adsHtml(D, 'list'); if (h) out += `<div class="advin">${h}</div>`; }
+  return `<div class="grid">${out}</div>`;
+}
+// Articles and Marketplace pages ask for their adverts here (same settings as the directory)
+async function adsFor(place) {
+  const D = await data(); CUR = D.web; DES = require('../sitecfg').design(D.web.design);
+  const P = (D.web.adPlaces || {})[place] || {}, h = adsHtml(D, place, place !== 'articles');
+  return h ? { html: `<style>${AD_CSS}</style><div class="advx">${h}</div>`, pos: P.pos || 'bottom' } : { html: '', pos: '' };
 }
 function widgets(D) {
   const cats = [...D.cats.values()].sort((a, b) => b.list.length - a.list.length || a.name.localeCompare(b.name));
@@ -573,7 +594,7 @@ function fullList(D, kind, n) {
   return page({ title: `${feat ? 'Featured Nigerian businesses' : 'All Nigerian businesses in the UK'} — Auntie Tobi`, desc: feat ? 'Business Club members — featured Nigerian businesses across the UK.' : `${list.length} Nigerian businesses across the UK, newest first.`,
     canonical: n > PER ? '' : `${SITE}/directory/${kind}`, noindex: n > PER,
     main: `<div class="wrap"><div class="crumb" style="margin-top:22px"><a href="/directory">Home</a> &gt; ${feat ? 'Featured' : 'All businesses'}</div><h1 class="pg">${h1}</h1><p class="sub">${list.length} businesses${feat ? '' : ' · newest first'}</p>${blocks(D, 'list', {}, 'top')}
-<div style="margin-top:20px">${(g => (feat ? g : withFilters(D, null, null, g)))(`<div class="grid">${list.slice(0, n).map(card).join('')}</div>${list.length > n ? moreBtn(`/directory/${kind}?n=${n + PER}`, 'Load More') : ''}`)}</div>${blocks(D, 'list', {}, 'bottom')}</div>` });
+<div style="margin-top:20px">${(g => (feat ? g : withFilters(D, null, null, g)))(`${listAds(D, 'top')}${gridL(D, list.slice(0, n).map(card))}${list.length > n ? moreBtn(`/directory/${kind}?n=${n + PER}`, 'Load More') : ''}${listAds(D, 'bottom')}`)}</div>${blocks(D, 'list', {}, 'bottom')}</div>` });
 }
 function home(D, q, loc, n, feed) {
   const town = loc ? D.towns.get(loc) : null;
@@ -585,8 +606,8 @@ function home(D, q, loc, n, feed) {
   return page({ title: q || town ? `${q ? `“${q}”` : 'Businesses'}${town ? ` in ${town.name}` : ''} — Auntie Tobi directory` : 'Nigerian Businesses in the UK — Auntie Tobi Directory', desc: `Discover ${total}+ Nigerian businesses across the UK — caterers, makeup artists, wig vendors, cakes, photographers and more. Free to search, free to list.`,
     canonical: q || loc || n > PER ? '' : `${SITE}/directory`, noindex: !!(q || loc || n > PER),
     jsonld: q ? null : { '@context': 'https://schema.org', '@type': 'WebSite', name: 'Auntie Tobi', url: `${SITE}/directory`, potentialAction: { '@type': 'SearchAction', target: `${SITE}/directory?q={search_term_string}`, 'query-input': 'required name=search_term_string' } },
-    main: !(q || loc || n > PER) ? `${heroBox(D, q, loc)}<div class="wrap">${landing(D, feed || {})}</div>` : `${heroBox(D, q, loc)}<div class="wrap" style="margin-top:22px">${withFilters(D, null, town, `<div class="bar"><div class="chips">${q || loc ? `<a href="/directory">✕ Clear search</a>` : ''}</div><span>${list.length} Listings</span></div>
-${grid(shown)}${list.length > n ? `<div class="more"><a href="/directory${qs('n=' + (n + PER))}">Load More</a></div>` : ''}`)}${blocks(D, 'list', {}, 'bottom')}</div>` });
+    main: !(q || loc || n > PER) ? `${heroBox(D, q, loc)}<div class="wrap">${landing(D, feed || {})}</div>` : `${heroBox(D, q, loc)}<div class="wrap" style="margin-top:22px">${withFilters(D, null, town, `${listAds(D, 'top')}<div class="bar"><div class="chips">${q || loc ? `<a href="/directory">✕ Clear search</a>` : ''}</div><span>${list.length} Listings</span></div>
+${gridL(D, shown.map(card))}${list.length > n ? `<div class="more"><a href="/directory${qs('n=' + (n + PER))}">Load More</a></div>` : ''}${listAds(D, 'bottom')}`)}${blocks(D, 'list', {}, 'bottom')}</div>` });
 }
 function categories(D) {
   const groups = {}; for (const c of D.cats.values()) (groups[c.group] = groups[c.group] || []).push(c);
@@ -594,7 +615,7 @@ function categories(D) {
   return page({ title: 'Categories — Nigerian businesses in the UK | Auntie Tobi', desc: 'Browse Nigerian businesses in the UK by category and town.', canonical: `${SITE}/directory/categories`,
     main: `<div class="wrap"><div class="crumb" style="margin-top:22px"><a href="/directory">Home</a> &gt; Categories</div><h1 class="pg">Categories</h1><p class="sub">${D.items.length} Nigerian businesses across the UK</p>
 <div class="groups" style="margin-top:20px">${Object.keys(groups).sort().map(g => `<div class="group"><h3>${CAT_EMOJI[g] || '🏪'} ${esc(GROUP_NAME(g))}</h3>${groups[g].sort((a, b) => a.name.localeCompare(b.name)).map(c => `<a href="/directory/${c.slug}">${esc(c.name)} <span>${c.list.length}</span></a>`).join('')}</div>`).join('')}</div>
-<h2 class="sec" id="towns">Towns</h2><div class="chips">${towns.map(t => `<a href="/directory/${t.slug}">${esc(t.name)} · ${t.list.length}</a>`).join('')}</div>${addCta}</div>` });
+${adsHtml(D, 'cats')}<h2 class="sec" id="towns">Towns</h2><div class="chips">${towns.map(t => `<a href="/directory/${t.slug}">${esc(t.name)} · ${t.list.length}</a>`).join('')}</div>${addCta}</div>` });
 }
 
 // 🎨 filters (HQ → 🌐 Website → Design): placement sidebar · above · drawer; category style pills · tree · cards · accordion · minimal
@@ -638,7 +659,7 @@ function listing(D, cat, town) {
   const jsonld = { '@context': 'https://schema.org', '@type': 'ItemList', name: h1, numberOfItems: n, itemListElement: order(list).slice(0, 50).map((b, i) => ({ '@type': 'ListItem', position: i + 1, url: `${SITE}/biz/${b.slug}`, name: b.name })) };
   return page({ title: `${h1} — Auntie Tobi`, desc, canonical: SITE + path, jsonld, noindex: n === 0,
     main: `<div class="wrap"><div class="crumb" style="margin-top:22px"><a href="/directory">Home</a> &gt; <a href="/directory/categories">Categories</a>${cat && town ? ` &gt; <a href="/directory/${cat.slug}">${esc(cat.name)}</a>` : ''} &gt; ${esc(cat && town ? town.name : cat ? cat.name : town.name)}</div>
-<h1 class="pg">${esc(h1)}</h1>${blocks(D, 'list', {}, 'top')}${withFilters(D, cat, town, `<div class="bar" style="margin-top:8px"><span>${n} Listings</span></div>${grid(list)}`)}${blocks(D, 'list', {}, 'bottom')}</div>` });
+<h1 class="pg">${esc(h1)}</h1>${blocks(D, 'list', {}, 'top')}${withFilters(D, cat, town, `${listAds(D, 'top')}<div class="bar" style="margin-top:8px"><span>${n} Listings</span></div>${gridL(D, order(list).map(card))}${listAds(D, 'bottom')}`)}${blocks(D, 'list', {}, 'bottom')}</div>` });
 }
 
 function bizPage(D, b) {
@@ -668,7 +689,8 @@ function bizPage(D, b) {
 <div class="bcols"><div><div class="hero-img">${b.img ? `<img src="${esc(b.img)}" alt="${esc(b.name)}">` : (CAT_EMOJI[cat.group] || '🏪')}</div>${b.gallery && b.gallery.length ? `<div class="thumbs">${b.gallery.map(u => `<img src="${esc(u)}" alt="${esc(b.name)}" loading="lazy">`).join('')}</div>` : ''}
 <div class="box">${b.img ? `<img class="plogo" src="${esc(b.img)}" alt="" loading="lazy">` : ''}<h1>${esc(b.name)}</h1><div class="meta2">${esc(cat.name)} · ${esc(where(b))}${b.verified ? ' · ✓ Verified' : ''}</div>${waUrl || b.phone || b.book ? `<div class="mact">${waUrl ? `<a class="w" href="${esc(waUrl)}" target="_blank" rel="noopener">💬 WhatsApp</a>` : ''}${b.phone ? `<a href="tel:${esc(String(b.phone).replace(/[^\d+]/g, ''))}">📞 Call</a>` : ''}${b.book ? `<a href="${esc(b.book)}" target="_blank" rel="noopener">📅 Book</a>` : ''}</div>` : ''}${b.desc || b.long ? `<div class="desc">${md(b.featured && b.long ? b.long : b.desc)}</div>` : ''}${trust}<p style="font-size:13px;color:var(--muted);margin:14px 0 0">Tell them you found them on Auntie Tobi 💚</p></div></div>
 <div class="side"><div class="box"><h2>Contact Information</h2><div class="ci"><span class="bub">${ico('pin')}</span><div><small>Address</small><b>${esc(place(b))}</b></div></div>${soc.length ? `<div class="ci"><span class="bub p">${ico('share')}</span><div><small>Follow us</small><div class="soc">${soc.join('')}</div></div></div>` : ''}</div>
-<div class="box qabox"><h2>Quick Actions</h2>${acts.join('')}</div></div></div></div>
+<div class="box qabox"><h2>Quick Actions</h2>${acts.join('')}</div>${(web().adPlaces || {}).biz && web().adPlaces.biz.pos === 'side' ? adsHtml(D, 'biz') : ''}</div></div></div>
+${(web().adPlaces || {}).biz && web().adPlaces.biz.pos === 'bottom' ? adsHtml(D, 'biz') : ''}
 ${blocks(D, 'biz', { more: { list: more, title: `More ${esc(cat.name.toLowerCase())}${town ? ` in ${esc(town.name)}` : ''}`, href: `/directory/${cat.slug}${town ? '/' + town.slug : ''}`, all: `See all ${esc(cat.name.toLowerCase())} →` } })}</div>` });
 }
 
@@ -794,4 +816,5 @@ async function route(D, q) {
   return respond(200, listing(D, cat, town));
 }
 
+exports.adsFor = adsFor;
 exports._t = { data, home, listing, bizPage, sitemap, oldAddress, forget: () => { memo = null; } };

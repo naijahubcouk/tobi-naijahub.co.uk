@@ -262,6 +262,16 @@ function notFound() {
     main: `<main class="wrap"><div class="empty" style="margin-top:40px"><h2 style="color:var(--ink);margin-bottom:8px">This article isn’t available</h2><p>It may have been moved or taken down.</p><p style="margin-top:16px"><a class="btn" href="/articles">See all articles →</a></p></div></main>` }));
 }
 
+// 📣 adverts chosen in HQ → 🌐 Website → Adverts (📰 Articles): above or below the article / the list
+async function withAds(html, isArticle) {
+  let ad; try { ad = await require('./dirsite').adsFor('articles'); } catch (e) { ad = null; }
+  if (!ad || !ad.html) return html;
+  const put = (h, mark, after) => { const i = h.indexOf(mark); return i < 0 ? h : after ? h.slice(0, i + mark.length) + ad.html + h.slice(i + mark.length) : h.slice(0, i) + ad.html + h.slice(i); };
+  if (isArticle) return ad.pos === 'top' ? put(html, '<div class="sheet">', false) : put(html, '<section class="more">', false);
+  if (ad.pos === 'top') { const i = html.indexOf('<nav class="cats">'), j = i < 0 ? -1 : html.indexOf('</nav>', i); return j < 0 ? html : html.slice(0, j + 6) + ad.html + html.slice(j + 6); }
+  return put(html, `${CTA}</main>`, false);
+}
+
 exports.handler = core.handler(async (ctx) => {
   if (ctx.event.httpMethod !== 'GET' && ctx.event.httpMethod !== 'HEAD') throw new core.HttpError(405, 'method_not_allowed');
   const q = ctx.event.queryStringParameters || {};
@@ -279,11 +289,11 @@ exports.handler = core.handler(async (ctx) => {
     }
     if (!a) return notFound();
     const all = [...articles, ...olds].sort((x, y) => String(y.publishedAt).localeCompare(String(x.publishedAt)));
-    return respond(200, article(a, all));
+    return respond(200, await withAds(article(a, all), true));
   }
   const cat = FILTERS.includes(q.c) ? q.c : '';
   const all = [...articles, ...olds].sort((x, y) => String(y.publishedAt).localeCompare(String(x.publishedAt)));
-  return respond(200, home(all, cat));
+  return respond(200, await withAds(home(all, cat), false));
 }, { allowGet: true });
 
 // for tests

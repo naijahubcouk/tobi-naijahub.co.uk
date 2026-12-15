@@ -48,6 +48,8 @@
       '.wbb{border:1px solid var(--line);border-radius:12px;margin-bottom:8px;background:#fff}.wbb.off{opacity:.6}.wbbh{display:flex;align-items:center;gap:8px;padding:8px;flex-wrap:wrap}.wbbh .nm{flex:1;min-width:150px}.wbbh .nm b{display:block;font-size:14px}.wbbh .nm small{color:var(--muted);font-size:12.5px}' +
       '.wbbf{display:grid;gap:8px;padding:4px 10px 12px;border-top:1px dashed var(--line)}.wbbf label{font-size:12.5px;font-weight:700;color:var(--muted);margin:0}.wbbf .two{display:grid;grid-template-columns:1fr 1fr;gap:8px}.wbbf img{max-width:100%;max-height:120px;border-radius:8px;border:1px solid var(--line)}' +
       '.wbup{display:inline-flex;align-items:center;gap:6px;border:1px dashed #059669;color:#047857;background:#F0FDF4;border-radius:10px;padding:8px 12px;font-weight:700;font-size:13.5px;cursor:pointer}.wbup input{display:none}' +
+      '.wbpl{display:flex;gap:8px;align-items:center;padding:6px 0;border-top:1px solid #F1F5F9;flex-wrap:wrap}.wbpl select{width:auto}.wbpl.off select{opacity:.45}' +
+      '.wbpgs{flex-basis:100%;display:flex;gap:6px;flex-wrap:wrap;align-items:center;font-size:12.5px;color:var(--muted)}.wbpgs button{border:1px solid var(--line);background:#fff;border-radius:999px;padding:3px 10px;font:inherit;font-size:12.5px;cursor:pointer;color:var(--muted)}.wbpgs button.on{background:#ECFDF5;border-color:#059669;color:#047857;font-weight:700}.wbpgs button.na{text-decoration:line-through}' +
       '.wbtxt{border-radius:10px;padding:10px 12px;font-size:13px;line-height:1.3;width:120px;flex:none}.wbtxt b{display:block;font-size:13px}';
     document.head.appendChild(st);
   }
@@ -147,24 +149,42 @@
       (rows || '<p class="muted">No blocks.</p>') +
       '<div class="wbadd"><select data-add="bl"><option value="">➕ Add a block…</option>' + addable.map(function (t) { return '<option value="' + t + '">' + esc(BL_NAMES[t][0]) + '</option>'; }).join('') + '</select></div>');
   }
+  var PG_SHORT = { home: 'Home', list: 'Business lists', biz: 'Business pages', cats: 'Categories', articles: 'Articles', market: 'Marketplace' };
+  function placesBox() {
+    var PL = D.places || {}, PN = D.posNames || {};
+    return '<h4 style="margin:14px 0 4px">📍 Where adverts show</h4><p class="sub" style="margin:0 0 6px">Tick a page to show adverts there, choose how many at once, and where on the page.</p>' +
+      Object.keys(PL).map(function (k) {
+        var P = S.adPlaces[k] || {}, pos = PL[k][1] || [];
+        return '<div class="wbpl' + (P.on ? '' : ' off') + '"><label class="wbtog" style="margin:0;flex:1;min-width:200px"><input type="checkbox" data-f="adPlaces.' + k + '.on"' + (P.on ? ' checked' : '') + '> ' + esc(PL[k][0]) + '</label>' +
+          '<select data-f="adPlaces.' + k + '.n" data-num="1" aria-label="How many at once">' + [1, 2, 3, 4].map(function (n) { return '<option value="' + n + '"' + (+P.n === n ? ' selected' : '') + '>' + n + ' at once</option>'; }).join('') + '</select>' +
+          (pos.length ? '<select data-f="adPlaces.' + k + '.pos" aria-label="Where on the page">' + pos.map(function (p) { return '<option value="' + p + '"' + (P.pos === p ? ' selected' : '') + '>' + esc(PN[p] || p) + '</option>'; }).join('') + '</select>' : '') + '</div>';
+      }).join('') + '<h4 style="margin:16px 0 6px">Your adverts</h4>';
+  }
+  function pagesOf(a, i) {
+    var all = Object.keys(D.places || {}), pg = a.pages || all;
+    return '<div class="wbpgs">Shows on:' + all.map(function (k) {
+      var on = pg.indexOf(k) >= 0, off = !(S.adPlaces[k] || {}).on;
+      return '<button type="button" data-act="ad-page" data-i="' + i + '" data-p="' + k + '"' + (on ? ' class="on' + (off ? ' na' : '') + '"' : (off ? ' class="na"' : '')) + (off ? ' title="Adverts are switched off on this page (see above)"' : '') + '>' + (on ? '✓ ' : '') + PG_SHORT[k] + '</button>';
+    }).join('') + '</div>';
+  }
   function adsCard() {
     var rows = S.ads.map(function (a, i) {
       var p = 'ads.' + i + '.', tools = '<button class="wbic" type="button" data-act="ad-up" data-i="' + i + '" title="Move up"' + (i ? '' : ' disabled') + '>↑</button><button class="wbic" type="button" data-act="ad-on" data-i="' + i + '" title="' + (a.on ? 'Pause' : 'Show') + '">' + (a.on ? '⏸' : '▶️') + '</button><button class="wbic" type="button" data-act="ad-del" data-i="' + i + '" title="Remove">✕</button>';
       var link = '<div style="flex-basis:100%;display:flex;gap:8px;align-items:center"><small style="white-space:nowrap;color:var(--muted)">🔗 Link</small>' + inp(p + 'link', a.link, a.kind === 'biz' ? 'Their page on Auntie Tobi (leave blank) — or paste any link' : '/business-club or https://…', 500) + '</div>';
-      if (a.kind === 'pic') return '<div class="wbrow' + (a.on ? '' : ' off') + '">' + (a.pic ? '<img src="' + esc(a.pic) + '" alt="">' : '<span class="ph">🖼️</span>') + '<div class="nm">' + inp(p + 'title', a.title, 'Title (shows under the picture)', 80) + '</div>' + upBtn('ad:' + i, '🖼️ Change') + tools + link + '</div>';
+      if (a.kind === 'pic') return '<div class="wbrow' + (a.on ? '' : ' off') + '">' + (a.pic ? '<img src="' + esc(a.pic) + '" alt="">' : '<span class="ph">🖼️</span>') + '<div class="nm">' + inp(p + 'title', a.title, 'Title (shows under the picture)', 80) + '</div>' + upBtn('ad:' + i, '🖼️ Change') + tools + link + pagesOf(a, i) + '</div>';
       if (a.kind === 'text') return '<div class="wbrow' + (a.on ? '' : ' off') + '"><div class="wbtxt" style="background:' + esc(a.bg) + ';color:#fff"><b style="color:' + esc(a.fg) + '">' + esc(a.title) + '</b></div><div class="nm" style="display:grid;gap:6px">' + inp(p + 'title', a.title, 'Heading', 80) + inp(p + 'text', a.text, 'A line of text', 200) + inp(p + 'btn', a.btn, 'Button words', 30) + '</div>' +
-        '<div style="display:grid;gap:4px">' + colorIn(p + 'bg', a.bg).replace('>', ' title="Background">') + colorIn(p + 'fg', a.fg).replace('>', ' title="Heading and button">') + '</div>' + tools + link + '</div>';
+        '<div style="display:grid;gap:4px">' + colorIn(p + 'bg', a.bg).replace('>', ' title="Background">') + colorIn(p + 'fg', a.fg).replace('>', ' title="Heading and button">') + '</div>' + tools + link + pagesOf(a, i) + '</div>';
       var b = biz(a.slug);
       return '<div class="wbrow' + (a.on ? '' : ' off') + '">' + pic(b, a.img) + '<div class="nm"><b>' + esc(b ? b.name : a.slug) + '</b><small>' + (b ? '' : '⚠️ not showing on the directory any more · ') + (a.on ? 'Showing' : 'Paused') + '</small></div>' +
-        '<select data-f="' + p + 'img" aria-label="Picture"><option value="flyer"' + (a.img === 'flyer' ? ' selected' : '') + '>Flyer</option><option value="photo"' + (a.img === 'photo' ? ' selected' : '') + '>Photo</option></select>' + tools + link + '</div>';
+        '<select data-f="' + p + 'img" aria-label="Picture"><option value="flyer"' + (a.img === 'flyer' ? ' selected' : '') + '>Flyer</option><option value="photo"' + (a.img === 'photo' ? ' selected' : '') + '>Photo</option></select>' + tools + link + pagesOf(a, i) + '</div>';
     }).join('');
     return card('📣 Adverts', 'Shown under “Browse by Location” on the directory home. Use a Business Club member’s flyer, your own picture, or a text banner.',
       '<label class="wbtog"><input type="checkbox" data-f="adsOn"' + (S.adsOn ? ' checked' : '') + '> Show adverts on the website</label>' +
-      (S.adsOn ? '<label class="wbtog"><input type="checkbox" data-f="rotate"' + (S.rotate ? ' checked' : '') + '> 🔁 Show a different advert on each visit</label>' +
+      (S.adsOn ? '<label class="wbtog"><input type="checkbox" data-f="rotate"' + (S.rotate ? ' checked' : '') + '> 🔁 Show a different mix of adverts on each visit</label>' + placesBox() +
         (S.ads.length ? rows : '<p class="muted">No adverts — the space stays empty.</p>') +
         '<div class="wbadd"><select data-add="ad"><option value="">➕ Add a business’s advert…</option>' + D.businesses.filter(function (b) { return !S.ads.some(function (a) { return a.slug === b.slug; }); }).map(opt).join('') + '</select></div>' +
         '<div class="wbadd" style="margin-top:8px">' + upBtn('ad:new', '🖼️ Add a picture banner') + '<button class="btn ghost" type="button" data-act="ad-text">✍️ Add a text banner</button><button class="btn ghost" type="button" data-act="ad-club">⭐ Add the Business Club banner</button></div>' +
-        '<p class="muted" style="font-size:12.5px;margin:8px 0 0">' + (S.rotate ? 'Each visitor sees one of the adverts that are on, picked at random.' : 'Only the first advert that’s on shows.') + '</p>'
+        '<p class="muted" style="font-size:12.5px;margin:8px 0 0">' + (S.rotate ? 'Each visitor sees a random mix of the adverts that are on for that page.' : 'The first adverts in this list that are on for that page show.') + '</p>'
         : '<p class="muted" style="margin:0">Adverts are off — nothing shows in that space.</p>'));
   }
   function pinsCard() {
@@ -227,6 +247,7 @@
     else if (a === 'bl-on') L[i].on = !L[i].on;
     else if (a === 'bl-open') { OPEN[BPG + L[i].id] = !OPEN[BPG + L[i].id]; draw(); return; }
     else if (a === 'bl-del') { if (!confirm('Remove this block?')) return; L.splice(i, 1); }
+    else if (a === 'ad-page') { var ad = S.ads[i], all = Object.keys(D.places || {}); ad.pages = (ad.pages || all).slice(); var at = ad.pages.indexOf(b.dataset.p); if (at >= 0) ad.pages.splice(at, 1); else ad.pages.push(b.dataset.p); }
     else if (a === 'ad-up') move(S.ads, i, -1); else if (a === 'ad-on') S.ads[i].on = !S.ads[i].on; else if (a === 'ad-del') S.ads.splice(i, 1);
     else if (a === 'ad-text') S.ads.push({ kind: 'text', id: rid(), title: 'Your banner', text: '', btn: 'Find out more', link: '', bg: '#102A43', fg: '#D4AF37', on: true });
     else if (a === 'ad-club') S.ads.unshift(Object.assign({ id: 'club-' + rid() }, CLUB));
@@ -278,7 +299,7 @@
   // 👁️ live preview: the real directory page, with the unsaved settings (?pv=) — only inside this window
   function shell() {
     $('#view').innerHTML = '<div class="wbwrap"><div id="wbL"></div><div class="wbpv" id="wbPv"><div class="wbpvb">' +
-      '<select id="wbPg" aria-label="Page to preview"><option value="home">🏠 Home page</option><option value="all">📋 All businesses (filters)</option><option value="cat">🗂️ A category page</option><option value="biz">🪪 A business page</option></select>' +
+      '<select id="wbPg" aria-label="Page to preview"><option value="home">🏠 Home page</option><option value="all">📋 All businesses (filters)</option><option value="cat">🗂️ A category page</option><option value="cats">📂 All categories page</option><option value="biz">🪪 A business page</option></select>' +
       '<div class="seg"><button type="button" data-dev="pc" title="Computer">💻</button><button type="button" data-dev="ph" title="Phone">📱</button></div>' +
       '<button class="wbic" type="button" id="wbPr" title="Reload the preview">↻</button><span class="wbpvt" id="wbPt">Live preview</span>' +
       '<button class="wbic wbpvx" type="button" id="wbPx">✕ Close</button></div>' +
@@ -297,8 +318,8 @@
   function pvUrl() {
     var feat = D.businesses.filter(function (b) { return b.featured; }), slug = S.pins[0] || (feat[0] || D.businesses[0] || {}).slug || '';
     var cat = (D.cats || []).slice().sort(function (a, b) { return b.n - a.n; })[0];
-    var path = PV.page === 'all' ? '/directory/all' : PV.page === 'cat' ? '/directory/' + (cat ? cat.slug : 'caterers') : PV.page === 'biz' && slug ? '/biz/' + encodeURIComponent(slug) : '/directory';
-    var o = {}; ['heading', 'sub', 'video', 'vidOff', 'adsOn', 'ads', 'rotate', 'pins', 'design', 'colors', 'blocks', 'footer'].forEach(function (k) { o[k] = S[k]; });
+    var path = PV.page === 'all' ? '/directory/all' : PV.page === 'cat' ? '/directory/' + (cat ? cat.slug : 'caterers') : PV.page === 'cats' ? '/directory/categories' : PV.page === 'biz' && slug ? '/biz/' + encodeURIComponent(slug) : '/directory';
+    var o = {}; ['heading', 'sub', 'video', 'vidOff', 'adsOn', 'ads', 'adPlaces', 'rotate', 'pins', 'design', 'colors', 'blocks', 'footer'].forEach(function (k) { o[k] = S[k]; });
     return path + '?pv=' + b64(o);
   }
   function preview(now) {
@@ -323,7 +344,7 @@
   }
   function loaded(r) {
     D = r; S = JSON.parse(JSON.stringify(D.settings)); DIRTY = false; BL_NAMES = D.blocks || {};
-    S.colors = S.colors || {}; S.footer = S.footer || {}; S.vidOff = S.vidOff || []; S.blocks = S.blocks || { home: [], list: [], biz: [] }; S.design = S.design || {};
+    S.colors = S.colors || {}; S.footer = S.footer || {}; S.vidOff = S.vidOff || []; S.blocks = S.blocks || { home: [], list: [], biz: [] }; S.design = S.design || {}; S.adPlaces = S.adPlaces || {};
   }
   async function view() {
     css();

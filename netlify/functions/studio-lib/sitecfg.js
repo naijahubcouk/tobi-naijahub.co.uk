@@ -8,6 +8,9 @@
  *     ads:   [ { kind: 'biz',  slug, img: 'flyer'|'photo', link, on }        // a business's flyer/photo
  *            | { kind: 'pic',  id, pic, title, link, on }                    // our own picture banner
  *            | { kind: 'text', id, title, text, btn, link, bg, fg, on } ],   // our own text banner (e.g. Business Club)
+ *       (every advert also has pages: ['home','list',…] — the pages it may show on; missing = all of them)
+ *     adPlaces: { home: {on, n}, list: {on, n, pos}, biz: {on, n, pos}, cats: {on, n}, articles: {on, n, pos}, market: {on, n} }
+ *                                         // 📍 where adverts show, how many at once, and where on the page (see PLACES)
  *     rotate: true,                       // true: a different advert on each visit; false: always the first one that's on
  *     pins:  [slug, …],                   // these Featured businesses lead the Featured block, in this order
  *     design: { hero, featured, filters, catStyle, cfStyle, card, imgFit, page, cols }   // 🎨 the look (see DESIGN)
@@ -46,6 +49,16 @@ const COLORS = [
   ['footerBg', 'Footer', 'Background', '#102A43'], ['footerText', 'Footer', 'Text and links', '#D9E2EC'],
   ['pageBg', 'Page', 'Page background', '#FFFFFF'], ['headings', 'Page', 'Section headings', '#111827'],
 ];
+// 📍 pages that can show adverts: [name, positions (first = standard), standard on/off, standard number]
+const PLACES = {
+  home: ['🏠 Home page (sidebar)', [], true, 1],
+  list: ['📋 Business list pages', ['top', 'bottom', 'between'], false, 2],
+  biz: ['🪪 Business pages', ['side', 'bottom'], false, 1],
+  cats: ['🗂️ Categories page', [], false, 2],
+  articles: ['📰 Articles', ['bottom', 'top'], false, 2],
+  market: ['🛍️ Marketplace product pages', [], false, 1],
+};
+const POS_NAMES = { top: 'Above the list', bottom: 'Below', between: 'In between (every 8 businesses)', side: 'Side, under Quick Actions' };
 // 🎬 London clips for the banner (Pexels, free to use)
 const VIDEOS = [['35286691/14949191_960_540_60fps', 'Big Ben, Westminster'], ['5372949/5372949-sd_960_540_30fps', 'Houses of Parliament'], ['34313773/14536614_960_540_24fps', 'The Shard at sunset'], ['3555556/3555556-sd_960_540_30fps', 'Central London'], ['37315539/15805515_960_540_50fps', 'Westminster Bridge'], ['17631897/17631897-sd_960_540_30fps', 'London Eye'], ['18212760/18212760-sd_960_540_25fps', 'Black cab on Westminster Bridge'], ['2235745/2235745-sd_960_540_30fps', 'London at night'], ['7197886/7197886-sd_960_540_30fps', 'London Bridge']];
 // 🧱 blocks: type → [name, built-in?, pages it can go on]
@@ -80,9 +93,10 @@ const idOk = s => (/^[a-z0-9-]{1,40}$/i.test(String(s || '')) ? String(s) : Math
 
 function normAd(a) {
   const kind = a.kind === 'pic' || a.kind === 'text' ? a.kind : 'biz', on = a.on !== false, ln = link(a.link);
-  if (kind === 'biz') return slugOk(a.slug) ? { kind, slug: a.slug, img: a.img === 'photo' ? 'photo' : 'flyer', link: ln, on } : null;
-  if (kind === 'pic') { const pic = link(a.pic); return pic ? { kind, id: idOk(a.id), pic, title: clean(a.title, 80), link: ln, on } : null; }
-  return { kind, id: idOk(a.id), title: clean(a.title, 80) || 'Your banner', text: clean(a.text, 200), btn: clean(a.btn, 30), link: ln, bg: hex(a.bg) || '#102A43', fg: hex(a.fg) || '#D4AF37', on };
+  const pages = Array.isArray(a.pages) ? [...new Set(a.pages.filter(p => PLACES[p]))] : Object.keys(PLACES);
+  if (kind === 'biz') return slugOk(a.slug) ? { kind, slug: a.slug, img: a.img === 'photo' ? 'photo' : 'flyer', link: ln, on, pages } : null;
+  if (kind === 'pic') { const pic = link(a.pic); return pic ? { kind, id: idOk(a.id), pic, title: clean(a.title, 80), link: ln, on, pages } : null; }
+  return { kind, id: idOk(a.id), title: clean(a.title, 80) || 'Your banner', text: clean(a.text, 200), btn: clean(a.btn, 30), link: ln, bg: hex(a.bg) || '#102A43', fg: hex(a.fg) || '#D4AF37', on, pages };
 }
 function normBlock(b, page) {
   if (!b || !BLOCKS[b.type] || !BLOCKS[b.type][2].includes(page)) return null;
@@ -107,9 +121,11 @@ function norm(v) {
     const src = v.blocks && Array.isArray(v.blocks[page]) ? v.blocks[page] : DEF_BLOCKS[page], ids = new Set();
     blocks[page] = src.map(b => normBlock(b, page)).filter(b => b && !ids.has(b.id) && ids.add(b.id)).slice(0, 20);
   }
+  const adPlaces = {};
+  for (const k of Object.keys(PLACES)) { const P = PLACES[k], a = (v.adPlaces && v.adPlaces[k]) || {}; adPlaces[k] = { on: a.on == null ? P[2] : !!a.on, n: Math.min(4, Math.max(1, parseInt(a.n, 10) || P[3])) }; if (P[1].length) adPlaces[k].pos = P[1].includes(a.pos) ? a.pos : P[1][0]; }
   const footer = {}; for (const k of Object.keys(FOOTER)) { const f = (v.footer && v.footer[k]) || {}; footer[k] = { t: clean(f.t, 60), p: clean(f.p, 160), b: clean(f.b, 30) }; }
   return { heading: clean(v.heading, 90), sub: clean(v.sub, 160), video: v.video !== false, vidOff: [...new Set((Array.isArray(v.vidOff) ? v.vidOff : []).filter(x => vids.has(x)))],
-    adsOn: v.adsOn !== false, ads, rotate: v.rotate !== false, pins, design: design(v.design), colors, blocks, footer, updatedAt: v.updatedAt || '', by: v.by || '' };
+    adsOn: v.adsOn !== false, ads, adPlaces, rotate: v.rotate !== false, pins, design: design(v.design), colors, blocks, footer, updatedAt: v.updatedAt || '', by: v.by || '' };
 }
 
 async function get() {
@@ -141,7 +157,7 @@ async function forHq() {
     cats = [...D.cats.values()].map(c => ({ slug: c.slug, name: c.name, n: c.list.length })).sort((a, b) => a.name.localeCompare(b.name));
     towns = [...D.towns.values()].map(t => ({ slug: t.slug, name: t.name, n: t.list.length })).sort((a, b) => b.n - a.n || a.name.localeCompare(b.name));
   } catch (_) { /* lists are optional */ }
-  return { settings: await get(), businesses: list, cats, towns, defaults: { heading: DEFAULT_HEADING, sub: DEFAULT_SUB, footer: FOOTER }, design: DESIGN, colors: COLORS, videos: VIDEOS, blocks: BLOCKS };
+  return { settings: await get(), businesses: list, cats, towns, defaults: { heading: DEFAULT_HEADING, sub: DEFAULT_SUB, footer: FOOTER }, design: DESIGN, colors: COLORS, videos: VIDEOS, blocks: BLOCKS, places: PLACES, posNames: POS_NAMES };
 }
 
-module.exports = { get, save, forHq, norm, putImg, DESIGN, design, COLORS, VIDEOS, BLOCKS, FOOTER, DEFAULT_HEADING, DEFAULT_SUB };
+module.exports = { get, save, forHq, norm, putImg, PLACES, DESIGN, design, COLORS, VIDEOS, BLOCKS, FOOTER, DEFAULT_HEADING, DEFAULT_SUB };
