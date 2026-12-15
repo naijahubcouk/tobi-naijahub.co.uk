@@ -131,6 +131,7 @@ section{margin-top:40px}.mainc>section:first-child{margin-top:26px}
 .spb{display:flex;gap:10px;margin-top:auto;padding-top:18px}.spb a{flex:1;height:48px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-weight:600;text-decoration:none;border:2px solid var(--line);color:var(--ink);font-size:15px}.spb a.go{background:var(--g);color:#fff;border-color:var(--g)}
 .spths{display:flex;gap:12px;margin-top:14px;overflow-x:auto;padding-bottom:4px;scrollbar-width:thin}.spth{flex:1 0 170px;display:flex;align-items:center;gap:10px;padding:8px;border-radius:12px;border:1px solid var(--line);background:#fff;font:600 13.5px Inter,sans-serif;color:var(--slate);cursor:pointer;text-align:left;min-width:0}.spth span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.spth.on{border-color:var(--g);background:#ECFDF5}
 .spth i{width:40px;height:40px;border-radius:8px;background:#F1F5F9 center/cover;flex:none;display:flex;align-items:center;justify-content:center;font-style:normal;font-size:20px}.spbar{height:3px;background:var(--line);border-radius:3px;margin-top:10px;overflow:hidden}.spbar b{display:block;width:0;height:100%;background:var(--g)}
+.vstrip{display:flex;gap:10px;align-items:center;background:linear-gradient(90deg,#ECFDF5,#F0FDF4);border:1px solid #A7F3D0;border-radius:10px;padding:8px 10px;margin-top:4px;color:var(--g)}.vstrip b{display:block;font-size:13px;color:#065F46;line-height:1.3}.vstrip small{display:block;font-size:11.5px;color:#047857;line-height:1.4}.vstrip svg{width:22px;height:22px;flex:none}
 .empty{text-align:center;padding:40px 16px;color:var(--muted);border:1px dashed var(--line);border-radius:12px}
 .cta{display:flex;gap:16px;align-items:center;justify-content:space-between;flex-wrap:wrap;background:#ECFDF5;border:1px solid #A7F3D0;border-radius:16px;padding:22px 24px;margin:44px 0 10px}.cta h3{margin:0 0 4px;font-size:19px;color:#064E3B}.cta p{margin:0;color:#065F46;font-size:14.5px}
 /* business page */
@@ -193,6 +194,14 @@ function respond(status, body, extra) {
 const moved = to => ({ statusCode: 301, headers: { Location: to, 'Cache-Control': 'public, max-age=3600' }, body: '' });
 
 // ── pieces ──
+// ✅ Verified trust strip (design C): what Auntie Tobi checked, and when
+const VSHORT = { ch: 'Companies House', sole: 'Sole trader', council: 'Council registered', trading: 'Trading now', contact: 'Contact confirmed' };
+const SHIELD = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2 4 5v6c0 5.2 3.4 10 8 11 4.6-1 8-5.8 8-11V5z"/><path d="m8.5 12 2.5 2.5 4.5-5" stroke="#fff" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+function vstrip(b) {
+  const what = Object.keys(VSHORT).filter(k => b.vchk && b.vchk[k]).map(k => VSHORT[k]);
+  if (b.vAt) what.push('Checked ' + new Date(b.vAt + 'T12:00:00Z').toLocaleDateString('en-GB', { month: 'short', year: 'numeric' }));
+  return `<div class="vstrip">${SHIELD}<div><b>Verified by Auntie Tobi</b><small>${esc(what.join(' · ') || 'Checked by the Auntie Tobi team')}</small></div></div>`;
+}
 const webUrl = w => (w ? (/^https?:\/\//i.test(w) ? w : 'https://' + w) : '');
 const place = b => (b.featured && b.addr ? b.addr : b._town ? `${titleCase(String(b.loc).toLowerCase())}, UK` : 'United Kingdom');
 function card(b) {
@@ -202,7 +211,7 @@ function card(b) {
   if (b.email) rows.push(`<div class="r">${ico('mail')}<a href="mailto:${esc(b.email)}">${esc(b.email)}</a></div>`);
   if (b.ig) rows.push(`<div class="r">${ico('ig')}<a href="https://www.instagram.com/${esc(b.ig)}/" target="_blank" rel="noopener">@${esc(b.ig)}</a></div>`);
   if (b.wa) rows.push(`<div class="r">${ico('wa')}<a class="wachip" href="https://wa.me/${esc(b.wa)}?text=${encodeURIComponent(`Hi ${b.name}, I found you on Auntie Tobi 💚`)}" target="_blank" rel="noopener">Contact via WhatsApp</a></div>`);
-  if (b.verified) rows.push('<div class="r vf">✓ : Verified Business</div>');
+  if (b.verified) rows.push(vstrip(b));
   const site = webUrl(b.website);
   return `<div class="card${b.featured ? ' feat' : ''}"><a class="ph" href="${href}" aria-label="${esc(b.name)}">${b.img ? `<img src="${esc(b.img)}" alt="${esc(b.name)}" loading="lazy">` : em}${b.featured ? '<span class="badge">Featured</span>' : ''}</a>
 <div class="bd"><h3><a href="${href}">${esc(b.name)}</a></h3><p class="ds">${esc(short(b.short || b.desc, 140))}</p><div class="rows">${rows.join('')}</div>
@@ -267,7 +276,7 @@ function spotlight(list) {
     if (b.phone) rows.push(`<div class="r">${ico('phone')}<a href="tel:${esc(String(b.phone).replace(/[^\d+]/g, ''))}">${esc(b.phone)}</a></div>`);
     if (b.email) rows.push(`<div class="r">${ico('mail')}<a href="mailto:${esc(b.email)}">${esc(b.email)}</a></div>`);
     if (b.ig) rows.push(`<div class="r">${ico('ig')}<a href="https://www.instagram.com/${esc(b.ig)}/" target="_blank" rel="noopener">@${esc(b.ig)}</a></div>`);
-    if (b.verified) rows.push('<div class="r vf">✓ : Verified Business</div>');
+    if (b.verified) rows.push(vstrip(b));
     const go = wa ? `<a class="go" href="${esc(wa)}" target="_blank" rel="noopener">💬 WhatsApp</a>` : site ? `<a class="go" href="${esc(site)}" target="_blank" rel="noopener nofollow">Visit Website</a>` : b.book ? `<a class="go" href="${esc(b.book)}" target="_blank" rel="noopener">📅 Book Now</a>` : '';
     return `<div class="sps${i ? '' : ' on'}" data-i="${i}"${i ? ' aria-hidden="true"' : ''}><a class="spi" href="${href}">${img ? `<img src="${esc(img)}" alt="${esc(b.name)}"${i ? ' loading="lazy"' : ''}>` : `<span class="spe">${CAT_EMOJI[b._cat.group] || '🏪'}</span>`}<span class="badge">⭐ Featured</span></a>
 <div class="spt"><span class="spk">${esc(b._cat.name)} · ${esc(where(b))}</span><h3><a href="${href}">${esc(b.name)}</a></h3><p>${esc(short(b.featured && b.long ? b.long : b.desc || b.short, 260))}</p><div class="rows">${rows.join('')}</div><div class="spb"><a href="${href}">View Details</a>${go}</div></div></div>`;
