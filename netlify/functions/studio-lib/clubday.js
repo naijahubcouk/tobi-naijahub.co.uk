@@ -21,8 +21,11 @@ async function members() {
   const keys = await core.listKeys('members/');
   const list = [];
   for (let i = 0; i < keys.length; i += 10) list.push(...(await Promise.all(keys.slice(i, i + 10).map(k => getJson(k).catch(() => null)))));
-  return list.filter(m => m && m.email && core.access(m, settings).membershipActive);
+  const admins = core.adminEmails().map(e => String(e).toLowerCase());
+  return list.filter(m => m && m.email && core.access(m, settings).membershipActive && !admins.includes(String(m.email).toLowerCase()) && !/@auntietobi\.co\.uk$/i.test(m.email));
 }
+// Auntie Tobi's own accounts are never in the Club picks
+const isTobi = r => /auntie\s*tobi/i.test(`${r.name} ${r.person} ${r.ig}`.replace(/_/g, ' '));
 
 // everything about each member that the picks need
 async function roster(day) {
@@ -38,7 +41,7 @@ async function roster(day) {
       due: { post: prog.reposts.due, story: prog.stories.due }, n: { post: prog.reposts.n, story: prog.stories.n }, target: { post: prog.reposts.target, story: prog.stories.target },
       last: { post: last('reposts'), story: last('stories') } };
   }))));
-  return { rows, targets };
+  return { rows: rows.filter(r => !isTobi(r)), targets };
 }
 
 // how many of each to do today: at least 1, more when what's still owed this week won't fit in the days left
@@ -69,6 +72,20 @@ async function today(day) {
     const story = order(R.rows, 'story', new Set(post)).filter(r => !post.includes(r.email) || R.rows.length <= want.post).slice(0, want.story).map(r => r.email);
     const names = Object.fromEntries(R.rows.filter(r => post.includes(r.email) || story.includes(r.email)).map(r => [r.email, r.name]));
     await cas(KEY(day), cur => cur || { post, story, names, done: {}, skipped: [], at: core.nowIso() });
+    plan = await getJson(KEY(day));
+  }
+  // anyone picked today who is no longer in the roster (e.g. Auntie Tobi's own account) is swapped for the next fair pick
+  const inRoster = new Set(R.rows.map(r => r.email));
+  if ([...plan.post, ...plan.story].some(e => !inRoster.has(e))) {
+    await cas(KEY(day), p => {
+      ['post', 'story'].forEach(kind => {
+        p[kind] = p[kind].filter(e => inRoster.has(e));
+        const used = new Set([...p.post, ...p.story]);
+        const next = order(R.rows, kind, new Set(p[kind === 'post' ? 'story' : 'post'])).find(r => !used.has(r.email));
+        if (!p[kind].length && next) { p[kind].push(next.email); p.names = Object.assign({}, p.names, { [next.email]: next.name }); }
+      });
+      return p;
+    });
     plan = await getJson(KEY(day));
   }
   return view(plan, R, day);
