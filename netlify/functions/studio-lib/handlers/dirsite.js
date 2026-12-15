@@ -199,7 +199,7 @@ function page({ title, desc, canonical, image, jsonld, main, noindex, app, cls }
 <meta property="og:type" content="website"><meta property="og:site_name" content="Auntie Tobi"><meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(desc)}">${canonical ? `<meta property="og:url" content="${esc(canonical)}">` : ''}<meta property="og:image" content="${esc(og)}">
 <meta name="twitter:card" content="${image ? 'summary_large_image' : 'summary'}"><meta name="theme-color" content="${G}"><link rel="icon" href="/favicon-32x32.png"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 ${jsonld ? `<script type="application/ld+json">${JSON.stringify(jsonld).replace(/</g, '\\u003c')}</script>` : ''}
-${app ? `<script>try{if(matchMedia('(display-mode: standalone)').matches||navigator.standalone)location.replace(${JSON.stringify(app)})}catch(e){}</script>` : ''}
+${app ? `<script>try{if(!/[?&]web=1/.test(location.search)&&(matchMedia('(display-mode: standalone)').matches||navigator.standalone))location.replace(${JSON.stringify(app)})}catch(e){}</script>` : ''}
 <style>${CSS}</style></head><body${cls ? ` class="${cls}"` : ''}>${APP_PROMPT}
 <header class="hdr"><div class="wrap"><a class="logo" href="/directory" aria-label="Auntie Tobi directory"><img src="/tobi-face-128.png" alt="Auntie Tobi"></a>
 <nav class="nav" aria-label="Main">${MENU}<details class="dd"><summary>Others <span class="chev">▾</span></summary><div class="ddm">${OTHERS}</div></details></nav>

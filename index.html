@@ -7137,7 +7137,7 @@ function tobiBizPage(b) {
   var E = function (v) { return String(v == null ? '' : v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); };
   var cat = b.cat ? b.cat.charAt(0).toUpperCase() + b.cat.slice(1) : '';
   var loc = (b.loc || 'UK').split(',')[0];
-  var dirUrl = 'https://directory.auntietobi.co.uk/' + encodeURIComponent(b.slug);
+  var dirUrl = 'https://www.auntietobi.co.uk/biz/' + encodeURIComponent(b.slug) + '?web=1';   // the business's page on the Auntie Tobi directory website
   var shareUrl = 'https://auntietobi.co.uk/biz/' + b.slug, safeName = String(b.name).replace(/['"\\]/g, '');
   var shareBtn = '<button onclick="tobiShare(\'' + safeName + '\',\'Check out ' + safeName + ' on Auntie Tobi 💚\',\'' + shareUrl + '\')" style="flex:1;padding:10px 8px;background:none;color:#057A44;border:1.5px solid #057A44;border-radius:10px;font-size:13px;font-weight:700;cursor:pointer;font-family:inherit;">📤 Share</button>';
   // 📅 the business takes bookings (Business Studio → Bookings)
