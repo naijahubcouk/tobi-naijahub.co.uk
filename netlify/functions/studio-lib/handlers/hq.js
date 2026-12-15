@@ -1048,11 +1048,12 @@ exports.handler = handler(async (ctx) => {
       if (!who.isAdmin) throw new HttpError(403, 'forbidden', 'Only Auntie Tobi can see this.');
       return require('../hqtoday').list(who.email);
     }
-    case 'cd-get': case 'cd-another': case 'cd-done': {
+    case 'cd-get': case 'cd-another': case 'cd-done': case 'cd-count': {
       // ⭐ Spotlight → 📅 Today's Club actions: Business Club members to post / story today
       if (!has(['spot'])) throw new HttpError(403, 'forbidden', 'Only Auntie Tobi can change this.');
       const cd = require('../clubday'), kind = String(body.kind || ''), em = String(body.email || '').toLowerCase();
       if (body.action === 'cd-another') return cd.another(kind, em);
+      if (body.action === 'cd-count') return cd.setCount(kind, body.n);
       if (body.action === 'cd-done') { const r = await cd.done(kind, em, body.on !== false, body.notify !== false, who.email); await core.audit(who.email, 'hq_clubday', { kind, email: em, on: body.on !== false }); return r; }
       const [t, recent] = await Promise.all([cd.today(), cd.recent()]); return Object.assign(t, { recent });
     }

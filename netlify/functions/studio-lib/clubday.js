@@ -15,6 +15,8 @@ const benefits = require('./benefits');
 const KEY = day => `hq/clubday/${day}`;
 const KINDS = { post: 'reposts', story: 'stories' };
 const enc = core.enc;
+const SET = 'hq/clubday-settings';   // { post: 'auto' | 1..10, story: 'auto' | 1..10 }
+async function getSet() { const v = await getJson(SET).catch(() => null) || {}; const f = x => (x === 'auto' || x == null) ? 'auto' : Math.max(1, Math.min(10, parseInt(x, 10) || 1)); return { post: f(v.post), story: f(v.story) }; }
 
 async function members() {
   const settings = await core.getSettings();
@@ -45,7 +47,8 @@ async function roster(day) {
 }
 
 // how many of each to do today: at least 1, more when what's still owed this week won't fit in the days left
-function howMany(rows, kind, day) {
+function howMany(rows, kind, day, set) {
+  if (set && set[kind] !== 'auto') return Math.max(1, Math.min(rows.length, set[kind]));
   const dow = (new Date(`${day}T12:00:00Z`).getUTCDay() + 6) % 7, daysLeft = 7 - dow;   // Mon = 7 days left … Sun = 1
   const owed = rows.reduce((a, r) => a + r.due[kind], 0);
   return Math.max(1, Math.min(rows.length, Math.ceil(owed / daysLeft)));
@@ -64,10 +67,10 @@ function view(plan, R, day) {
 
 async function today(day) {
   day = day || core.dayKey();
-  const R = await roster(day);
+  const R = await roster(day), set = await getSet();
   let plan = await getJson(KEY(day)).catch(() => null);
   if (!plan) {
-    const want = { post: howMany(R.rows, 'post', day), story: howMany(R.rows, 'story', day) };
+    const want = { post: howMany(R.rows, 'post', day, set), story: howMany(R.rows, 'story', day, set) };
     const post = order(R.rows, 'post', new Set()).slice(0, want.post).map(r => r.email);
     const story = order(R.rows, 'story', new Set(post)).filter(r => !post.includes(r.email) || R.rows.length <= want.post).slice(0, want.story).map(r => r.email);
     const names = Object.fromEntries(R.rows.filter(r => post.includes(r.email) || story.includes(r.email)).map(r => [r.email, r.name]));
@@ -88,7 +91,29 @@ async function today(day) {
     });
     plan = await getJson(KEY(day));
   }
-  return view(plan, R, day);
+  return Object.assign(view(plan, R, day), { set, auto: { post: howMany(R.rows, 'post', day), story: howMany(R.rows, 'story', day) } });
+}
+
+// ⚙️ how many a day: 'auto' or a number. Today's list grows or shrinks to match (✅ done picks are never removed).
+async function setCount(kind, n, day) {
+  day = day || core.dayKey(); if (!KINDS[kind]) throw new HttpError(400, 'invalid', 'Unknown action.');
+  const val = n === 'auto' ? 'auto' : Math.max(1, Math.min(10, parseInt(n, 10) || 1));
+  await cas(SET, cur => Object.assign({}, cur || {}, { [kind]: val }));
+  const R = await roster(day), set = await getSet();
+  if (await getJson(KEY(day)).catch(() => null)) {
+    const want = howMany(R.rows, kind, day, set);
+    await cas(KEY(day), p => {
+      let list = p[kind].slice();
+      while (list.length > want) { let i = -1; for (let j = list.length - 1; j >= 0; j--) if (!p.done[`${kind}:${list[j]}`]) { i = j; break; } if (i < 0) break; list.splice(i, 1); }
+      while (list.length < want) {
+        const used = new Set([...list, ...p[kind === 'post' ? 'story' : 'post']]);
+        const next = order(R.rows, kind, used).find(r => !list.includes(r.email) && (!used.has(r.email) || R.rows.length <= want));
+        if (!next) break; list.push(next.email); p.names = Object.assign({}, p.names, { [next.email]: next.name });
+      }
+      p[kind] = list; return p;
+    });
+  }
+  return today(day);
 }
 
 // 🔄 pick another business for this slot
@@ -131,4 +156,4 @@ async function recent(day) {
   return out;
 }
 
-module.exports = { today, another, done, recent, howMany, order };
+module.exports = { today, another, done, recent, setCount, howMany, order };
