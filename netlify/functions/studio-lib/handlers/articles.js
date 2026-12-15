@@ -266,7 +266,7 @@ exports.handler = core.handler(async (ctx) => {
   if (ctx.event.httpMethod !== 'GET' && ctx.event.httpMethod !== 'HEAD') throw new core.HttpError(405, 'method_not_allowed');
   const q = ctx.event.queryStringParameters || {};
   const fromPath = (String(ctx.event.path || '').match(/^\/articles\/([^/?#]+)/) || [])[1] || '';
-  let slug = String(q.s || fromPath || '').slice(0, 80);
+  let slug = String(q.s || fromPath || '').slice(0, 220);   // old blog posts have long names
   try { slug = decodeURIComponent(slug); } catch (e) { slug = ''; }
   const feed = await apppub.publicFeed();
   const articles = feed.articles || [];
