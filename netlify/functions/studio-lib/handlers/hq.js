@@ -979,9 +979,10 @@ exports.handler = handler(async (ctx) => {
       if (body.action === 'chat-cap') { if (!who.isAdmin) throw new HttpError(403, 'forbidden', 'Only Auntie Tobi can change the limit.'); await ac.setCap(body.capUsd); }
       return Object.assign(await ac.state(who.email), { isAdmin: who.isAdmin });
     }
-    case 'web-get': case 'web-save': {   // 🌐 Website page — banner, adverts, Featured spotlight order
+    case 'web-get': case 'web-save': case 'web-img': {   // 🌐 Website page — banner, adverts, Featured, design, colours, blocks
       if (!has(['dir'])) throw new HttpError(403, 'forbidden', 'Only Auntie Tobi can change the website.');
       const sc = require('../sitecfg');
+      if (body.action === 'web-img') return sc.putImg(body.dataUrl);
       if (body.action === 'web-save') { await sc.save(who, body.settings || {}); }
       return sc.forHq();
     }

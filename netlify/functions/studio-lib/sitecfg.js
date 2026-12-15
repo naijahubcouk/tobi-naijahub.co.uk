@@ -3,17 +3,24 @@
  * 🌐 Website settings (HQ → 🌐 Website) — file: sitecfg.js — what the directory website shows, controlled from HQ.
  *   hq/website  {
  *     heading, sub,                       // the banner text (blank = the default)
- *     ads:   [{ slug, img: 'flyer'|'photo', on }],   // adverts under the sidebar
+ *     video: true, vidOff: [clipId, …],   // 🎬 banner video on/off, and London clips that are switched off (see VIDEOS)
+ *     adsOn: true,                        // 📣 show adverts at all
+ *     ads:   [ { kind: 'biz',  slug, img: 'flyer'|'photo', link, on }        // a business's flyer/photo
+ *            | { kind: 'pic',  id, pic, title, link, on }                    // our own picture banner
+ *            | { kind: 'text', id, title, text, btn, link, bg, fg, on } ],   // our own text banner (e.g. Business Club)
  *     rotate: true,                       // true: a different advert on each visit; false: always the first one that's on
- *     pins:  [slug, …],                   // these Featured businesses lead the spotlight, in this order
- *     design: { hero, featured, filters, catStyle, cfStyle, card, imgFit, page, cols }   // 🎨 the look (see DESIGN below)
+ *     pins:  [slug, …],                   // these Featured businesses lead the Featured block, in this order
+ *     design: { hero, featured, filters, catStyle, cfStyle, card, imgFit, page, cols }   // 🎨 the look (see DESIGN)
+ *     colors: { main, header, verBg, … }  // 🎨 colours (see COLORS); missing = the standard colour
+ *     blocks: { home: [block…], list: [block…], biz: [block…] }   // 🧱 page sections, in order (see BLOCKS)
+ *     footer: { wa: {t,p,b}, sunday: {t,p,b}, cards: {t,p,b} }   // the three footer boxes' words
  *     updatedAt, by
  *   }
  */
 const core = require('./core');
 
 const KEY = 'hq/website';
-const DEF = { heading: '', sub: '', ads: [{ slug: 'xander-afritrade-ltd', img: 'flyer', on: true }], rotate: true, pins: [] };
+const DEF = { heading: '', sub: '', ads: [{ kind: 'biz', slug: 'xander-afritrade-ltd', img: 'flyer', on: true }], rotate: true, pins: [] };
 // 🎨 design choices (first one = the default, which is today's look)
 const DESIGN = {
   hero: ['classic', 'split', 'minimal', 'wave', 'card', 'magazine'],
@@ -27,19 +34,82 @@ const DESIGN = {
   cols: ['4', '3', '2', '1'],
 };
 const design = d => { d = d || {}; const o = {}; for (const k of Object.keys(DESIGN)) o[k] = DESIGN[k].includes(String(d[k])) ? String(d[k]) : DESIGN[k][0]; return o; };
+// 🎨 colours you can change: [key, group, label, standard colour]
+const COLORS = [
+  ['main', 'Main colour', 'Buttons, links, filter pills, WhatsApp chips', '#059669'], ['mainDark', 'Main colour', 'Buttons when you point at them', '#047857'],
+  ['header', 'Header & menu', 'Bar background', '#059669'], ['headerText', 'Header & menu', 'Menu text', '#FFFFFF'],
+  ['banner', 'Banner', 'Background (no video, and the Wave style)', '#047857'],
+  ['featBorder', 'Featured', 'Card border', '#059669'], ['featBadge', 'Featured', '“⭐ Featured” badge', '#059669'], ['featBadgeText', 'Featured', 'Badge text', '#FFFFFF'],
+  ['verBg', 'Verified strip', 'Background', '#102A43'], ['verText', 'Verified strip', 'Text', '#FFFFFF'], ['verIcon', 'Verified strip', 'Shield icon', '#34D399'],
+  ['cardBg', 'Business cards', 'Background', '#FFFFFF'], ['cardBorder', 'Business cards', 'Border', '#E2E8F0'], ['cardTitle', 'Business cards', 'Business name', '#1E293B'],
+  ['fpill', 'Business page', '“Featured” pill at the top', '#2563EB'],
+  ['footerBg', 'Footer', 'Background', '#102A43'], ['footerText', 'Footer', 'Text and links', '#D9E2EC'],
+  ['pageBg', 'Page', 'Page background', '#FFFFFF'], ['headings', 'Page', 'Section headings', '#111827'],
+];
+// 🎬 London clips for the banner (Pexels, free to use)
+const VIDEOS = [['35286691/14949191_960_540_60fps', 'Big Ben, Westminster'], ['5372949/5372949-sd_960_540_30fps', 'Houses of Parliament'], ['34313773/14536614_960_540_24fps', 'The Shard at sunset'], ['3555556/3555556-sd_960_540_30fps', 'Central London'], ['37315539/15805515_960_540_50fps', 'Westminster Bridge'], ['17631897/17631897-sd_960_540_30fps', 'London Eye'], ['18212760/18212760-sd_960_540_25fps', 'Black cab on Westminster Bridge'], ['2235745/2235745-sd_960_540_30fps', 'London at night'], ['7197886/7197886-sd_960_540_30fps', 'London Bridge']];
+// 🧱 blocks: type → [name, built-in?, pages it can go on]
+const BLOCKS = {
+  featured: ['⭐ Featured businesses', 1, ['home']], cats: ['🗂️ Browse by category', 1, ['home']], newbiz: ['🆕 New businesses', 1, ['home']],
+  news: ['📰 Latest news', 1, ['home']], articles: ['📚 Latest articles', 1, ['home']], more: ['🔁 More businesses like this', 1, ['biz']],
+  addcta: ['💚 “Add your Business” box', 1, ['home', 'list', 'biz']],
+  market: ['🛍️ Marketplace', 0, ['home', 'list', 'biz']], events: ['📅 Upcoming events', 0, ['home', 'list', 'biz']],
+  picture: ['📢 Picture banner', 0, ['home', 'list', 'biz']], text: ['✍️ Text and button', 0, ['home', 'list', 'biz']],
+  wachannel: ['💬 Join the WhatsApp channel', 0, ['home', 'list', 'biz']], sunday: ['📰 Sunday Update sign-up', 0, ['home', 'list', 'biz']],
+  bizset: ['🏪 Businesses from a category / town', 0, ['home', 'list', 'biz']],
+};
+const DEF_BLOCKS = {
+  home: ['featured', 'cats', 'newbiz', 'news', 'articles', 'addcta'].map(t => ({ id: t, type: t, on: true })),
+  list: [{ id: 'addcta', type: 'addcta', on: true, pos: 'bottom' }],
+  biz: [{ id: 'more', type: 'more', on: true }, { id: 'addcta', type: 'addcta', on: true }],
+};
+const FOOTER = {
+  wa: { t: 'Join our WhatsApp Channel', p: 'UK news, events and opportunities for Nigerians — straight to your WhatsApp.', b: 'Join the channel' },
+  sunday: { t: 'Auntie Tobi’s Sunday Update', p: 'One friendly email every Sunday: the week’s UK updates, events and a business to support.', b: 'Subscribe free' },
+  cards: { t: 'Create a celebration card', p: 'Birthdays, weddings, naming ceremonies — make a beautiful card and share the link.', b: 'Make a card' },
+};
 const DEFAULT_HEADING = 'Find trusted Nigerian businesses near you';
 const DEFAULT_SUB = 'Caterers, makeup artists, wig vendors and more — across the UK.';
 
 const clean = (s, n) => String(s == null ? '' : s).replace(/[\u0000-\u001f<>]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, n);
 const slugOk = s => /^[a-z0-9][a-z0-9-]{0,100}$/.test(String(s || ''));
+const hex = h => (/^#[0-9a-f]{6}$/i.test(String(h || '')) ? String(h).toUpperCase() : '');
+// links: a page on our site (/…) or a full web address (https://…); anything else is dropped
+const link = u => { u = String(u || '').trim().slice(0, 500); return /^\/[^\s"'<>\\]*$/.test(u) || /^https?:\/\/[^\s"'<>\\]+$/i.test(u) || /^mailto:[^\s"'<>\\]+$/i.test(u) ? u : ''; };
+const idOk = s => (/^[a-z0-9-]{1,40}$/i.test(String(s || '')) ? String(s) : Math.random().toString(36).slice(2, 10));
 
+function normAd(a) {
+  const kind = a.kind === 'pic' || a.kind === 'text' ? a.kind : 'biz', on = a.on !== false, ln = link(a.link);
+  if (kind === 'biz') return slugOk(a.slug) ? { kind, slug: a.slug, img: a.img === 'photo' ? 'photo' : 'flyer', link: ln, on } : null;
+  if (kind === 'pic') { const pic = link(a.pic); return pic ? { kind, id: idOk(a.id), pic, title: clean(a.title, 80), link: ln, on } : null; }
+  return { kind, id: idOk(a.id), title: clean(a.title, 80) || 'Your banner', text: clean(a.text, 200), btn: clean(a.btn, 30), link: ln, bg: hex(a.bg) || '#102A43', fg: hex(a.fg) || '#D4AF37', on };
+}
+function normBlock(b, page) {
+  if (!b || !BLOCKS[b.type] || !BLOCKS[b.type][2].includes(page)) return null;
+  const o = { id: idOk(b.id), type: b.type, on: b.on !== false, title: clean(b.title, 90) };
+  if (page === 'list') o.pos = b.pos === 'top' ? 'top' : 'bottom';
+  if (['newbiz', 'news', 'articles', 'market', 'events', 'bizset'].includes(b.type)) o.n = Math.min(12, Math.max(1, parseInt(b.n, 10) || (b.type === 'news' || b.type === 'articles' || b.type === 'events' ? 3 : 6)));
+  if (b.type === 'addcta' || b.type === 'text') { o.text = clean(b.text, 240); o.btn = clean(b.btn, 30); o.link = link(b.link); }
+  if (b.type === 'text') { o.bg = hex(b.bg) || '#102A43'; o.fg = hex(b.fg) || '#FFFFFF'; }
+  if (b.type === 'picture') { o.pic = link(b.pic); o.link = link(b.link); }
+  if (b.type === 'bizset') { o.cat = slugOk(b.cat) ? b.cat : ''; o.town = slugOk(b.town) ? b.town : ''; }
+  return o;
+}
 function norm(v) {
   v = v || {};
   const seen = new Set();
-  const ads = (Array.isArray(v.ads) ? v.ads : []).filter(a => a && slugOk(a.slug) && !seen.has(a.slug) && seen.add(a.slug))
-    .slice(0, 12).map(a => ({ slug: a.slug, img: a.img === 'photo' ? 'photo' : 'flyer', on: a.on !== false }));
+  const ads = (Array.isArray(v.ads) ? v.ads : []).map(a => (a ? normAd(a) : null)).filter(a => a && (a.kind !== 'biz' || (!seen.has(a.slug) && seen.add(a.slug)))).slice(0, 12);
   const pins = [...new Set((Array.isArray(v.pins) ? v.pins : []).filter(slugOk))].slice(0, 8);
-  return { heading: clean(v.heading, 90), sub: clean(v.sub, 160), ads, rotate: v.rotate !== false, pins, design: design(v.design), updatedAt: v.updatedAt || '', by: v.by || '' };
+  const colors = {}; for (const [k] of COLORS) { const h = hex(v.colors && v.colors[k]); if (h) colors[k] = h; }
+  const vids = new Set(VIDEOS.map(x => x[0]));
+  const blocks = {};
+  for (const page of Object.keys(DEF_BLOCKS)) {
+    const src = v.blocks && Array.isArray(v.blocks[page]) ? v.blocks[page] : DEF_BLOCKS[page], ids = new Set();
+    blocks[page] = src.map(b => normBlock(b, page)).filter(b => b && !ids.has(b.id) && ids.add(b.id)).slice(0, 20);
+  }
+  const footer = {}; for (const k of Object.keys(FOOTER)) { const f = (v.footer && v.footer[k]) || {}; footer[k] = { t: clean(f.t, 60), p: clean(f.p, 160), b: clean(f.b, 30) }; }
+  return { heading: clean(v.heading, 90), sub: clean(v.sub, 160), video: v.video !== false, vidOff: [...new Set((Array.isArray(v.vidOff) ? v.vidOff : []).filter(x => vids.has(x)))],
+    adsOn: v.adsOn !== false, ads, rotate: v.rotate !== false, pins, design: design(v.design), colors, blocks, footer, updatedAt: v.updatedAt || '', by: v.by || '' };
 }
 
 async function get() {
@@ -51,16 +121,27 @@ async function save(who, data) {
   const v = norm(data);
   v.updatedAt = core.nowIso(); v.by = (who && (who.name || who.email)) || '';
   await core.setJson(KEY, v);
-  await core.audit((who && who.email) || 'hq', 'website_settings_saved', { ads: v.ads.length, pins: v.pins.length, design: v.design }).catch(() => {});
+  await core.audit((who && who.email) || 'hq', 'website_settings_saved', { ads: v.ads.length, pins: v.pins.length, design: v.design, colors: Object.keys(v.colors).length }).catch(() => {});
   return v;
 }
 
-// HQ page data: the settings plus the businesses that can be chosen (only those showing on the directory)
+// 🖼️ a picture for an advert or a picture block (stored like business photos, served from /bimg/…)
+async function putImg(dataUrl) {
+  return { url: await require('./bizimg').put('web~' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), String(dataUrl || ''), 'upload') };
+}
+
+// HQ page data: the settings, the businesses / categories / towns that can be chosen, and the option lists
 async function forHq() {
   const list = (await require('./bizdir').publicList()).filter(b => b.slug && b.name)
     .map(b => ({ slug: b.slug, name: b.name, featured: !!b.featured, img: b.img || '', flyer: b.carImg || '', cat: b.cat || '', loc: b.loc || '' }))
     .sort((a, b) => (b.featured - a.featured) || a.name.localeCompare(b.name));
-  return { settings: await get(), businesses: list, defaults: { heading: DEFAULT_HEADING, sub: DEFAULT_SUB }, design: DESIGN };
+  let cats = [], towns = [];
+  try {
+    const D = await require('./handlers/dirsite')._t.data();
+    cats = [...D.cats.values()].map(c => ({ slug: c.slug, name: c.name, n: c.list.length })).sort((a, b) => a.name.localeCompare(b.name));
+    towns = [...D.towns.values()].map(t => ({ slug: t.slug, name: t.name, n: t.list.length })).sort((a, b) => b.n - a.n || a.name.localeCompare(b.name));
+  } catch (_) { /* lists are optional */ }
+  return { settings: await get(), businesses: list, cats, towns, defaults: { heading: DEFAULT_HEADING, sub: DEFAULT_SUB, footer: FOOTER }, design: DESIGN, colors: COLORS, videos: VIDEOS, blocks: BLOCKS };
 }
 
-module.exports = { get, save, forHq, norm, DESIGN, design, DEFAULT_HEADING, DEFAULT_SUB };
+module.exports = { get, save, forHq, norm, putImg, DESIGN, design, COLORS, VIDEOS, BLOCKS, FOOTER, DEFAULT_HEADING, DEFAULT_SUB };

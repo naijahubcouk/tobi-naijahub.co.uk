@@ -29,6 +29,9 @@ let memo = null;
 // 🎨 the look chosen in HQ → 🌐 Website → Design (sitecfg.js); set each time the data loads
 let DES = null;
 const dz = k => (DES || (DES = require('../sitecfg').design({})))[k];
+// the website settings in use for this request (the saved ones, or the HQ preview's), and extra data some blocks need
+let CUR = null, EXTRA = {};
+const web = () => CUR || (CUR = require('../sitecfg').norm({}));
 async function data() {
   if (memo && Date.now() - memo.at < 30000) return memo;
   const full = new Map((await bizdir.all()).map(b => [b.slug, b]));
@@ -45,9 +48,9 @@ async function data() {
     const town = String(b.loc || '').trim();
     if (!GENERIC.test(town)) { const ts = slugify(town); b._town = ts; if (!towns.has(ts)) towns.set(ts, { slug: ts, name: titleCase(town.toLowerCase()), list: [] }); towns.get(ts).list.push(b); }
   }
-  const web = await require('../sitecfg').get().catch(() => null);
-  memo = { at: Date.now(), items, cats, towns, tree, web: web || { heading: '', sub: '', ads: [], rotate: true, pins: [] } };
-  DES = require('../sitecfg').design(memo.web.design);
+  const web = await require('../sitecfg').get().catch(() => null);   // (shadows web() inside data() only)
+  memo = { at: Date.now(), items, cats, towns, tree, web: web || require('../sitecfg').norm({}) };
+  DES = require('../sitecfg').design(memo.web.design); CUR = memo.web;
   return memo;
 }
 // Same as the old directory website: Featured businesses first (Business Club), then the rest
@@ -116,6 +119,14 @@ section{margin-top:40px}.mainc>section:first-child{margin-top:26px}
 .side2 .widgets{margin:0;gap:18px}.side2 section.widget{margin-top:0}.side2 .widget{padding:16px}.side2 .wh{margin-bottom:8px}.side2 .wh h2{font-size:17px}.side2 .wh a{font-size:13px}
 .side2 .wg{display:flex;flex-direction:column;gap:2px}.side2 .wt{flex-direction:row;align-items:center;text-align:left;gap:10px;padding:7px 8px;border:0;background:transparent;border-radius:8px}.side2 .wt:hover{transform:none;background:#ECFDF5}
 .side2 .wi{width:30px;height:30px;font-size:16px;box-shadow:none;background:#F1F5F9}.side2 .wn{flex:1;font-size:14px;font-weight:500}.side2 .wc{font-size:0}.wmore{margin-top:4px;border-top:1px solid #F1F5F9;padding-top:6px}.wmore summary{list-style:none;cursor:pointer;font-weight:600;font-size:14px;color:var(--g);padding:6px 8px;border-radius:8px;display:flex;justify-content:space-between}.wmore summary::-webkit-details-marker{display:none}.wmore summary:hover{background:#ECFDF5}.wmore[open] .chev{transform:rotate(180deg)}.chev{display:inline-block;transition:.15s}.wmore .wg{max-height:320px;overflow:auto;margin-top:4px}.wall{display:block;font-size:13px;font-weight:600;padding:8px;text-decoration:none}
+.novid:after,.novid .hvcap{display:none}
+.advt{padding:18px 18px 16px;color:#fff}.advt .advl{position:static;display:inline-block;margin-bottom:10px;background:rgba(255,255,255,.18)}.advt b{display:block;font-size:20px;line-height:1.2;font-weight:800}.advt p{margin:6px 0 12px;font-size:14px;color:rgba(255,255,255,.9)}.advb{display:inline-block;padding:9px 16px;border-radius:10px;font-weight:800;font-size:14px}
+.mgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}.mcard{display:block;background:#fff;border:1px solid var(--line);border-radius:14px;overflow:hidden;text-decoration:none;color:var(--ink);box-shadow:0 10px 20px -14px rgba(2,8,23,.3)}.mcard:hover b{color:var(--g)}.mimg{display:flex;align-items:center;justify-content:center;aspect-ratio:1/1;background:#FFF7ED;font-size:46px;overflow:hidden}.mimg img{width:100%;height:100%;object-fit:cover}.mcard b{padding:10px 12px 0;font-size:15px;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.mpr{display:block;padding:2px 12px 0;color:var(--g);font-weight:800}.mcard small{display:block;padding:2px 12px 12px;color:var(--muted);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.evl{display:grid;gap:10px}.evc{display:flex;gap:14px;align-items:center;padding:12px;border:1px solid var(--line);border-radius:14px;text-decoration:none;color:var(--ink);background:#fff}.evc:hover{border-color:var(--g)}.evd{flex:none;width:58px;height:62px;border-radius:12px;background:#102A43;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.1}.evd b{font-size:22px}.evd small{font-size:11.5px;text-transform:uppercase;letter-spacing:.6px;color:#D4AF37;font-weight:800}.evt{min-width:0}.evt b{display:block;font-size:15.5px}.evt small{color:var(--muted);font-size:13.5px}
+.bpic{display:block;border-radius:18px;overflow:hidden;border:1px solid var(--line)}.bpic img{width:100%;height:auto}
+.btx{display:flex;gap:18px;align-items:center;justify-content:space-between;flex-wrap:wrap;border-radius:18px;padding:26px 28px}.btx h2{margin:0 0 6px;font-size:24px}.btx p{margin:0;font-size:15.5px;opacity:.92;max-width:720px}.btxb{display:inline-flex;align-items:center;height:48px;padding:0 22px;border-radius:12px;font-weight:800;text-decoration:none;white-space:nowrap}
+.bcta{display:flex;gap:16px;align-items:center;border:1px solid var(--line);border-radius:18px;padding:20px 22px;background:#fff;box-shadow:0 14px 30px -20px rgba(2,8,23,.3)}.bcta .fic{margin:0;flex:none}.bcta>div{flex:1;min-width:0}.bcta h3{margin:0 0 2px;font-size:18px;color:#111827}.bcta p{margin:0;color:var(--muted);font-size:14.5px}.bcta>a{padding:12px 18px;border-radius:10px;font-weight:800;color:#fff;text-decoration:none;white-space:nowrap}
+.lay.solo{grid-template-columns:minmax(0,1fr)}
 .adv[hidden]{display:none!important}.adv{display:block;position:relative;border-radius:16px;overflow:hidden;border:.67px solid var(--line);box-shadow:0 10px 15px -3px rgba(0,0,0,.08);text-decoration:none;background:#fff}.adv img{width:100%;height:auto}.advl{position:absolute;top:10px;left:10px;background:rgba(2,8,23,.65);color:#fff;font-size:11px;font-weight:600;padding:2px 8px;border-radius:999px;letter-spacing:.3px}.advn{display:block;padding:10px 14px;font-weight:600;font-size:14px;color:var(--g)}
 .side2 .wc:before{content:attr(data-n);font-size:12.5px;background:#F1F5F9;color:var(--muted);padding:1px 8px;border-radius:999px}.shead{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:14px}.shead h2{margin:0;font-size:24px;color:#111827}.shead a{font-weight:600;font-size:14.5px;text-decoration:none}
 .agrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}.acard{display:flex;flex-direction:column;background:#fff;border:.67px solid var(--line);border-radius:12px;overflow:hidden;text-decoration:none;color:var(--ink);box-shadow:0 10px 15px -3px rgba(0,0,0,.08),0 4px 6px -4px rgba(0,0,0,.08)}.acard:hover h3{color:var(--g)}
@@ -217,6 +228,7 @@ h1,h2,h3,.shead h2,.wh h2{font-weight:800}.card h3,.atx h3,.spt h3,.fcta h3{font
 .fcs{grid-auto-columns:82%}.fcar .ar{display:none}.frows{grid-template-columns:1fr}.stk{height:auto;min-height:520px;margin:0 22px 40px 0}.stc{grid-template-columns:1fr;grid-template-rows:210px 1fr}.stt{padding:18px}.stt h3{font-size:22px}.stc[data-p="1"]{transform:translate(8px,10px) scale(.97)}.stc[data-p="2"]{transform:translate(16px,20px) scale(.94)}
 .fabove .fpan{grid-template-columns:1fr}.flay{grid-template-columns:1fr}.fside{position:static;max-height:none}.flay .grid:not(.g3){grid-template-columns:repeat(2,minmax(0,1fr))}.page-standard .side{grid-template-columns:1fr}}
 @media(max-width:820px){.cols-1 .grid:not(.g3){grid-template-columns:1fr}}
+@media(max-width:820px){.mgrid{grid-template-columns:repeat(2,minmax(0,1fr))}.bcta{flex-wrap:wrap}.btx{padding:20px}}
 @media(max-width:560px){.flay .grid:not(.g3){grid-template-columns:1fr}.mqt .fc{width:210px}}`;
 
 // 📱 phones: once per visit, invite people to use the Auntie Tobi app (not shown inside the installed app)
@@ -230,22 +242,44 @@ const WA_SVG = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
 const IG_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="2" y="2" width="20" height="20" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r=".8" fill="currentColor"/></svg>';
 const MAIL_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 6L2 7"/></svg>';
 const fcol = (t, l) => `<div class="fcol"><h4>${t}</h4>${l.map(([h, x]) => `<a href="${h}">${x}</a>`).join('')}</div>`;
-const FOOTER = `<div class="wrap fctas"><div class="fcta"><div class="fic" style="background:#DCFCE7;color:#16A34A">${WA_SVG}</div><h3>Join our WhatsApp Channel</h3><p>UK news, events and opportunities for Nigerians — straight to your WhatsApp.</p><a style="background:#25D366" href="${WA_CHANNEL}" target="_blank" rel="noopener">Join the channel</a></div>
-<div class="fcta"><div class="fic" style="background:#FEF3C7">📰</div><h3>Auntie Tobi’s Sunday Update</h3><p>One friendly email every Sunday: the week’s UK updates, events and a business to support.</p><a style="background:#059669" href="/sunday-update">Subscribe free</a></div>
-<div class="fcta"><div class="fic" style="background:#FCE7F3">🎉</div><h3>Create a celebration card</h3><p>Birthdays, weddings, naming ceremonies — make a beautiful card and share the link.</p><a style="background:#DB2777" href="/cards">Make a card</a></div></div>
+function footerHtml() {
+  const F = require('../sitecfg').FOOTER, f = web().footer || {}, x = (k, w) => esc((f[k] && f[k][w]) || F[k][w]);
+  return `<div class="wrap fctas"><div class="fcta"><div class="fic" style="background:#DCFCE7;color:#16A34A">${WA_SVG}</div><h3>${x('wa', 't')}</h3><p>${x('wa', 'p')}</p><a style="background:#25D366" href="${WA_CHANNEL}" target="_blank" rel="noopener">${x('wa', 'b')}</a></div>
+<div class="fcta"><div class="fic" style="background:#FEF3C7">📰</div><h3>${x('sunday', 't')}</h3><p>${x('sunday', 'p')}</p><a style="background:var(--g)" href="/sunday-update">${x('sunday', 'b')}</a></div>
+<div class="fcta"><div class="fic" style="background:#FCE7F3">🎉</div><h3>${x('cards', 't')}</h3><p>${x('cards', 'p')}</p><a style="background:#DB2777" href="/cards">${x('cards', 'b')}</a></div></div>
 <footer class="fnav"><div class="wrap"><div class="fg"><div><a class="fbrand" href="/directory"><img src="/tobi-face-128.png" alt="">Auntie Tobi</a><p>Helping Nigerians in the UK live, work and thrive.</p>
 <div class="fsoc"><a href="https://www.instagram.com/auntietobi_uk/" target="_blank" rel="noopener" aria-label="Instagram">${IG_SVG}</a><a href="${WA_CHANNEL}" target="_blank" rel="noopener" aria-label="WhatsApp Channel">${WA_SVG}</a><a href="mailto:info@auntietobi.co.uk" aria-label="Email">${MAIL_SVG}</a></div></div>
 ${fcol('Directory', [['/directory', 'Home'], ['/directory/categories', 'Categories'], ['/directory/all', 'All businesses'], ['/add-business', 'Add your Business'], ['/business-club', 'Business Club']])}
 ${fcol('Explore', [['/marketplace', 'Marketplace'], ['/articles?c=News', 'News'], ['/articles', 'Articles'], ['/events', 'Events']])}
 ${fcol('Others', [['/cards', 'Celebration cards'], ['/driving-theory-test', 'Driving theory test'], ['/life-in-uk-test', 'Life in the UK test'], ['/', 'Auntie Tobi app']])}</div>
 <div class="fcopy">© ${new Date().getFullYear()} Auntie Tobi · Nigerian businesses across the UK</div></div></footer>`;
+}
 // 🧭 menu
 const MENU = [['/directory', 'Home'], ['/about-auntie-tobi', 'About us'], ['/directory/all', 'Businesses'], ['/marketplace', 'Marketplace'], ['/articles?c=News', 'News'], ['/articles', 'Articles'], ['/events', 'Events']].map(([h, t]) => `<a href="${h}">${t}</a>`).join('');
 const OTHERS = [['/directory/categories', '🗂️ Categories'], ['/cards', '🎉 Cards'], ['/driving-theory-test', '🚗 Driving theory test'], ['/life-in-uk-test', '🇬🇧 Life in the UK test']].map(([h, t]) => `<a href="${h}">${t}</a>`).join('');
 // 🎥 a London video behind the banner — a different one each time the page opens (free Pexels videos)
-const LONDON = [['35286691/14949191_960_540_60fps', 'Big Ben, Westminster'], ['5372949/5372949-sd_960_540_30fps', 'Houses of Parliament'], ['34313773/14536614_960_540_24fps', 'The Shard at sunset'], ['3555556/3555556-sd_960_540_30fps', 'Central London'], ['37315539/15805515_960_540_50fps', 'Westminster Bridge'], ['17631897/17631897-sd_960_540_30fps', 'London Eye'], ['18212760/18212760-sd_960_540_25fps', 'Black cab on Westminster Bridge'], ['2235745/2235745-sd_960_540_30fps', 'London at night'], ['7197886/7197886-sd_960_540_30fps', 'London Bridge']];
-const HERO_VIDEO = `<video class="hvid" id="hvid" muted loop playsinline autoplay preload="auto" aria-hidden="true"></video><span class="hvcap" id="hvcap"></span>
-<script>(function(){try{var L=${JSON.stringify(LONDON)},v=document.getElementById('hvid');if(matchMedia('(prefers-reduced-motion: reduce)').matches){v.remove();return}var x=L[Math.floor(Math.random()*L.length)];v.src='https://videos.pexels.com/video-files/'+x[0]+'.mp4';document.getElementById('hvcap').textContent='📍 '+x[1];v.oncanplay=function(){v.classList.add('on')};var p=v.play();if(p&&p.catch)p.catch(function(){})}catch(e){}})();</script>`;
+// 🎬 a London clip behind the banner, picked in the browser — only from the clips switched on in HQ (none = no video)
+function heroVideo() {
+  const w = web(); if (w.video === false) return '';
+  const L = require('../sitecfg').VIDEOS.filter(x => !(w.vidOff || []).includes(x[0])); if (!L.length) return '';
+  return `<video class="hvid" id="hvid" muted loop playsinline autoplay preload="auto" aria-hidden="true"></video><span class="hvcap" id="hvcap"></span>
+<script>(function(){try{var L=${JSON.stringify(L)},v=document.getElementById('hvid');if(matchMedia('(prefers-reduced-motion: reduce)').matches){v.remove();return}var x=L[Math.floor(Math.random()*L.length)];v.src='https://videos.pexels.com/video-files/'+x[0]+'.mp4';document.getElementById('hvcap').textContent='📍 '+x[1];v.oncanplay=function(){v.classList.add('on')};var p=v.play();if(p&&p.catch)p.catch(function(){})}catch(e){}})();</script>`;
+}
+// 🎨 colours chosen in HQ → 🌐 Website → Colours (only the ones that were changed)
+function themeCss() {
+  const c = web().colors || {}, o = [];
+  const R = (k, css) => { if (/^#[0-9A-F]{6}$/i.test(c[k] || '')) o.push(css.split('$').join(c[k])); };
+  R('main', ':root{--g:$}'); R('mainDark', ':root{--gd:$}');
+  R('header', '.hdr{background:$}.hbtn.w{color:$}'); R('headerText', '.hdr .nav>a,.hdr .dd summary,.mnav summary{color:$}.hbtn:not(.w){color:$;border-color:$}');
+  R('banner', '.hA,.hW{background:$}');
+  R('featBorder', '.card.feat,.spw{border-color:$}'); R('featBadge', '.badge,.fpill,.sg-f,.card-standard .card.feat .bd h3:after{background:$}'); R('featBadgeText', '.badge,.sg-f,.card-standard .card.feat .bd h3:after{color:$}');
+  R('verBg', '.vstrip{background:$;border-color:$}'); R('verText', '.vstrip b,.vstrip small{color:$}.vstrip small{opacity:.85}'); R('verIcon', '.vstrip{color:$}');
+  R('cardBg', '.card{background:$}'); R('cardBorder', '.card:not(.feat){border-color:$}'); R('cardTitle', '.card h3,.card h3 a{color:$}');
+  R('fpill', '.fpill{background:$}');
+  R('footerBg', '.fnav{background:$}'); R('footerText', '.fnav,.fnav .fcol a,.fnav .fg p,.fcopy{color:$}');
+  R('pageBg', 'body,body.bp{background:$}'); R('headings', 'h1.pg,.shead h2,.wh h2,h2.sec,.box h1,.box h2{color:$}');
+  return o.join('');
+}
 const CSP = "default-src 'none'; connect-src 'self'; media-src https://videos.pexels.com; img-src 'self' data: https:; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; script-src 'unsafe-inline'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'";
 function page({ title, desc, canonical, image, jsonld, main, noindex, app, cls }) {
   const og = abs(image) || `${SITE}/icon-512.png`;
@@ -255,13 +289,13 @@ function page({ title, desc, canonical, image, jsonld, main, noindex, app, cls }
 <meta name="twitter:card" content="${image ? 'summary_large_image' : 'summary'}"><meta name="theme-color" content="${G}"><link rel="icon" href="/favicon-32x32.png"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 ${jsonld ? `<script type="application/ld+json">${JSON.stringify(jsonld).replace(/</g, '\\u003c')}</script>` : ''}
 ${app ? `<script>try{if(!/[?&](web=1|pv=)/.test(location.search)&&(matchMedia('(display-mode: standalone)').matches||navigator.standalone))location.replace(${JSON.stringify(app)})}catch(e){}</script>` : ''}
-<style>${CSS}</style></head><body class="${[cls, dz('card') === 'standard' && 'card-standard', dz('imgFit') === 'fit' && 'img-fit', 'cols-' + dz('cols'), dz('page') === 'standard' && 'page-standard'].filter(Boolean).join(' ')}">${APP_PROMPT}
+<style>${CSS}</style>${(t => (t ? `<style>${t}</style>` : ''))(themeCss())}</head><body class="${[cls, dz('card') === 'standard' && 'card-standard', dz('imgFit') === 'fit' && 'img-fit', 'cols-' + dz('cols'), dz('page') === 'standard' && 'page-standard'].filter(Boolean).join(' ')}">${APP_PROMPT}
 <header class="hdr"><div class="wrap"><a class="logo" href="/directory" aria-label="Auntie Tobi directory"><img src="/tobi-face-128.png" alt="Auntie Tobi"></a>
 <nav class="nav" aria-label="Main">${MENU}<details class="dd"><summary>Others <span class="chev">▾</span></summary><div class="ddm">${OTHERS}</div></details></nav>
 <details class="mnav"><summary aria-label="Menu">☰</summary><div class="mnm">${MENU}<div class="mns">Others</div>${OTHERS}</div></details>
 <div class="hacts"><a class="hbtn o" href="${esc(app || '/')}">📱 Open the app</a><a class="hbtn w" href="/add-business">${ico('plus')} Add your Business</a></div></div></header>
 ${main}
-${FOOTER}
+${footerHtml()}
 </body></html>`;
 }
 function respond(status, body, extra) {
@@ -324,16 +358,16 @@ function sform(D, q, loc, col) {
 function heroBox(D, q, loc) {
   const h = esc((D.web && D.web.heading) || 'Find trusted Nigerian businesses near you'), p = esc((D.web && D.web.sub) || 'Caterers, makeup artists, wig vendors and more — across the UK.');
   const st = `<div class="stats"><div><b>${D.items.length}${D.items.length >= 100 ? '+' : ''}</b>businesses</div><div><b>${D.towns.size}</b>towns</div><div><b>${D.cats.size}</b>categories</div></div>`;
-  const v = dz('hero');
+  const v = dz('hero'), vid = v === 'classic' || v === 'card' ? heroVideo() : '';
   let html;
   if (v === 'split') html = `<section class="hx hl hS"><div class="wrap"><div class="hSt"><span class="hkick">💚 Nigerian businesses across the UK</span><h1>${h}</h1><p>${p}</p>${st}</div><div class="hSc"><h2>Find a business</h2>${sform(D, q, loc, 1)}</div></div></section>`;
   else if (v === 'minimal') html = `<section class="hx hl hM"><div class="wrap"><h1>${h}</h1><p>${p}</p>${sform(D, q, loc)}${st}</div></section>`;
   else if (v === 'wave') html = `<section class="hx hW"><div class="wrap"><h1>${h}</h1><p>${p}</p>${sform(D, q, loc)}${st}</div>${WAVE}</section>`;
-  else if (v === 'card') html = `<section class="hx hA hCd">${HERO_VIDEO}<div class="wrap"><div class="glass"><h1>${h}</h1><p>${p}</p>${sform(D, q, loc)}${st}</div></div></section>`;
+  else if (v === 'card') html = `<section class="hx hA hCd${vid ? '' : ' novid'}">${vid}<div class="wrap"><div class="glass"><h1>${h}</h1><p>${p}</p>${sform(D, q, loc)}${st}</div></div></section>`;
   else if (v === 'magazine') {
     const cats = [...D.cats.values()].sort((a, b) => b.list.length - a.list.length).slice(0, 6);
     html = `<section class="hx hl hG"><div class="wrap"><div class="hGt"><div class="hlabels">${cats.map(c => `<a href="/directory/${c.slug}">${esc(c.name)}</a>`).join('')}</div><h1>${h}</h1><p>${p}</p>${st}</div><aside class="hGc"><h2>Search the directory</h2>${sform(D, q, loc, 1)}<small>Free to search · free to list</small></aside></div></section>`;
-  } else html = `<section class="hx hA">${HERO_VIDEO}<div class="wrap"><div class="hAt"><h1>${h}</h1><p>${p}</p>${sform(D, q, loc)}${st}</div></div></section>`;
+  } else html = `<section class="hx hA${vid ? '' : ' novid'}">${vid}<div class="wrap"><div class="hAt"><h1>${h}</h1><p>${p}</p>${sform(D, q, loc)}${st}</div></div></section>`;
   return html + SUG_JS;
 }
 
@@ -342,13 +376,26 @@ const PER = 24;
 // 🧩 home widgets: Browse by Category + Browse by Location
 const CAT_ICON = { aesthetics: '💉', 'ankara & traditional wears': '👗', 'fashion & accessories': '👜', 'fashion designers': '🧵', 'gele stylists': '👑', 'hair care': '🧴', 'hair stylists/braiders': '💇🏾‍♀️', jewelry: '💍', 'makeup artists': '💄', microblading: '✏️', 'perfumes & fragrances': '🌸', skincare: '🧼', 'spa & massage': '💆🏾‍♀️', 'wig vendors': '👱🏾‍♀️', alaga: '🎤', djs: '🎧', decorators: '🎈', 'event planners': '🎉', mcs: '🎙️', photography: '📸', videography: '🎥', 'cakes & desert': '🎂', caterers: '🍲', drinks: '🥤', 'foodstores & groceries': '🛒', 'nigerian snacks': '🥮', 'private chef': '👩🏾‍🍳', restaurants: '🍽️', 'small chops': '🍢', 'suya spot': '🍖', 'baby essentials': '🍼', 'gifts & hampers': '🎁', 'home & kitchen': '🏠', 'education consultancy': '🎓', 'printing services': '🖨️', 'shipping & logistics': '📦', tutors: '📚' };
 // 📣 advert under the sidebar widgets (flyer → their page)
+// links that leave Auntie Tobi open in a new tab
+const ext = u => /^https?:/i.test(u) && !/^https?:\/\/(www\.)?auntietobi\.co\.uk(\/|$)/i.test(u);
+const tgt = u => (ext(u) ? ' target="_blank" rel="noopener"' : '');
+// 📣 adverts under the sidebar (HQ → 🌐 Website → Adverts): a business's flyer/photo, our own picture, or our own text banner
 function advert(D) {
-  const cfg = (D.web && D.web.ads && D.web.ads.length) ? D.web.ads : [{ slug: 'xander-afritrade-ltd', img: 'flyer', on: true }];
-  const list = cfg.filter(a => a.on !== false).map(a => { const b = D.items.find(x => x.slug === a.slug); if (!b) return null; const img = a.img === 'photo' ? (b.img || b.carImg) : (b.carImg || b.img); return img ? { b, img } : null; }).filter(Boolean);
+  const w = D.web || web(); if (w.adsOn === false) return '';
+  const list = (w.ads || []).filter(a => a.on !== false).map(a => {
+    if (a.kind === 'pic') return a.pic ? { a, img: a.pic, name: a.title, href: a.link } : null;
+    if (a.kind === 'text') return { a, text: 1, href: a.link };
+    const b = D.items.find(x => x.slug === a.slug); if (!b) return null;
+    const img = a.img === 'photo' ? (b.img || b.carImg) : (b.carImg || b.img);
+    return img ? { a, img, name: b.name, href: a.link || `/biz/${encodeURIComponent(b.slug)}` } : null;
+  }).filter(Boolean);
   if (!list.length) return '';
-  const one = (x, i) => `<a class="adv" data-ad="${i}" href="/biz/${encodeURIComponent(x.b.slug)}"${i ? ' hidden' : ''}><span class="advl">Advert</span><img src="${esc(x.img)}" alt="${esc(x.b.name)}" loading="lazy"><span class="advn">${esc(x.b.name)} →</span></a>`;
+  const open = (x, i, cls, st) => `<${x.href ? 'a' : 'div'} class="${cls}" data-ad="${i}"${x.href ? ` href="${esc(x.href)}"${tgt(x.href)}` : ''}${i ? ' hidden' : ''}${st || ''}>`, close = x => (x.href ? '</a>' : '</div>');
+  const one = (x, i) => (x.text
+    ? `${open(x, i, 'adv advt', ` style="background:${x.a.bg}"`)}<span class="advl">Advert</span><b style="color:${x.a.fg}">${esc(x.a.title)}</b>${x.a.text ? `<p>${esc(x.a.text)}</p>` : ''}${x.a.btn ? `<span class="advb" style="background:${x.a.fg};color:${x.a.bg}">${esc(x.a.btn)}</span>` : ''}${close(x)}`
+    : `${open(x, i, 'adv')}<span class="advl">Advert</span><img src="${esc(x.img)}" alt="${esc(x.name || 'Advert')}" loading="lazy">${x.name ? `<span class="advn">${esc(x.name)}${x.href ? ' →' : ''}</span>` : ''}${close(x)}`);
   // 🔁 a different advert on each visit (picked in the browser, so it changes even when the page is cached)
-  const rot = D.web && D.web.rotate !== false && list.length > 1 ? `<script>(function(){try{var a=document.querySelectorAll('.adv[data-ad]'),k=Math.floor(Math.random()*a.length);for(var i=0;i<a.length;i++)a[i].hidden=i!==k}catch(e){}})();</script>` : '';
+  const rot = w.rotate !== false && list.length > 1 ? `<script>(function(){try{var a=document.querySelectorAll('.adv[data-ad]'),k=Math.floor(Math.random()*a.length);for(var i=0;i<a.length;i++)a[i].hidden=i!==k}catch(e){}})();</script>` : '';
   return list.map(one).join('') + rot;
 }
 function widgets(D) {
@@ -445,9 +492,9 @@ if(!matchMedia('(prefers-reduced-motion: reduce)').matches){t=setInterval(functi
   }
   return spotlight(list);
 }
-function catStrip(D) {
+function catStrip(D, title) {
   const cats = [...D.cats.values()].sort((a, b) => b.list.length - a.list.length || a.name.localeCompare(b.name));
-  return `<section>${secHead('Browse by Category', '/directory/categories', `All ${cats.length} categories`)}<div class="cstrip">${cats.map(c => `<a class="ci2" href="/directory/${c.slug}"><span>${CAT_ICON[c.key] || CAT_EMOJI[c.group] || '🏪'}</span><b>${esc(c.name)}</b><small>${c.list.length} listed</small></a>`).join('')}</div></section>`;
+  return `<section>${secHead(esc(title || 'Browse by Category'), '/directory/categories', `All ${cats.length} categories`)}<div class="cstrip">${cats.map(c => `<a class="ci2" href="/directory/${c.slug}"><span>${CAT_ICON[c.key] || CAT_EMOJI[c.group] || '🏪'}</span><b>${esc(c.name)}</b><small>${c.list.length} listed</small></a>`).join('')}</div></section>`;
 }
 function townBox(D) {
   const towns = [...D.towns.values()].sort((a, b) => b.list.length - a.list.length || a.name.localeCompare(b.name));
@@ -459,15 +506,65 @@ function pinned(D, feat) {
   const pins = ((D.web && D.web.pins) || []).map(sl => feat.find(b => b.slug === sl)).filter(Boolean);
   return pins.concat(shuffle(feat.filter(b => !pins.includes(b))));
 }
+// 🧱 page blocks (HQ → 🌐 Website → Page blocks)
+const unesc = v => String(v || '').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&');
+const WIDE = new Set(['featured', 'cats', 'addcta', 'picture', 'text', 'wachannel', 'sunday']);
+async function blockData(w) {
+  const t = new Set(); Object.values(w.blocks || {}).forEach(l => (l || []).forEach(b => b.on && t.add(b.type)));
+  const o = {};
+  if (t.has('market')) o.market = await require('../market').feed().catch(() => []);
+  if (t.has('events') || t.has('news') || t.has('articles')) o.feed = await require('../apppub').publicFeed().catch(() => ({}));
+  return o;
+}
+function blockHtml(D, b, ctx) {
+  const T = def => esc(b.title || def), feed = ctx.feed || EXTRA.feed || {};
+  const arts = () => (feed.articles || []).slice().sort((x, y) => String(y.publishedAt).localeCompare(String(x.publishedAt)));
+  switch (b.type) {
+    case 'featured': { const feat = D.items.filter(x => x.featured); return feat.length ? `<section>${secHead(T('⭐ Featured Businesses'), '/directory/featured', `See all ${feat.length}`)}${featMixed(D, feat)}</section>` : ''; }
+    case 'cats': return catStrip(D, b.title);
+    case 'newbiz': return `<section>${secHead(T('🆕 New on Auntie Tobi'), '/directory/all', 'See more')}<div class="grid g3">${newest(D.items).slice(0, b.n || 6).map(card).join('')}</div>${moreBtn('/directory/all', 'See more businesses')}</section>`;
+    case 'news': { const l = arts().filter(a => a.category === 'News').slice(0, b.n || 3); return l.length ? `<section>${secHead(T('📰 Latest News'), '/articles?c=News', 'All news')}<div class="agrid">${l.map(artCard).join('')}</div></section>` : ''; }
+    case 'articles': { const l = arts().filter(a => a.category !== 'News').slice(0, b.n || 3); return l.length ? `<section>${secHead(T('📚 Latest Articles'), '/articles', 'All articles')}<div class="agrid">${l.map(artCard).join('')}</div></section>` : ''; }
+    case 'addcta': { const href = b.link || '/add-business'; return `<div class="cta"><div><h3>${T('Own a Nigerian business in the UK? 💚')}</h3><p>${esc(b.text || 'List it free on Auntie Tobi — it shows here, in the app, and in Auntie Tobi’s answers.')}</p></div><a class="gbtn" href="${esc(href)}"${tgt(href)}>${ico('plus')} ${esc(b.btn || 'Add your Business')}</a></div>`; }
+    case 'more': { const m = ctx.more; return m && m.list.length ? `<h2 class="sec">${b.title ? esc(b.title) : m.title}</h2>${grid(m.list)}<p style="margin-top:14px"><a href="${m.href}">${m.all}</a></p>` : ''; }
+    case 'market': {
+      const l = (EXTRA.market || []).slice(0, b.n || 6); if (!l.length) return '';
+      return `<section>${secHead(T('🛍️ From the Marketplace'), '/marketplace', 'See all')}<div class="mgrid">${l.map(m => `<a class="mcard" href="${esc(m.url)}"><span class="mimg">${m.img ? `<img src="${esc(m.img)}" alt="" loading="lazy">` : esc(m.emoji || '🛍️')}</span><b>${esc(unesc(m.name))}</b>${m.price ? `<span class="mpr">${esc(unesc(m.price))}</span>` : ''}<small>${esc(unesc(m.business))}</small></a>`).join('')}</div></section>`;
+    }
+    case 'events': {
+      const l = (feed.events || []).slice(0, b.n || 3); if (!l.length) return '';
+      const dd = d => { const x = new Date(String(d).slice(0, 10) + 'T12:00:00Z'); return isNaN(x) ? ['', ''] : [x.getUTCDate(), x.toLocaleDateString('en-GB', { month: 'short', timeZone: 'UTC' })]; };
+      return `<section>${secHead(T('📅 Upcoming Events'), '/events', 'All events')}<div class="evl">${l.map(e => { const [d, mo] = dd(e.eventDate); return `<a class="evc" href="/events"><span class="evd"><b>${d}</b><small>${esc(mo)}</small></span><span class="evt"><b>${esc(e.title)}</b><small>${esc([e.eventTime, e.location].filter(Boolean).join(' · '))}</small></span></a>`; }).join('')}</div></section>`;
+    }
+    case 'picture': { if (!b.pic) return ''; const img = `<img src="${esc(b.pic)}" alt="${T('')}" loading="lazy">`; return `<section>${b.link ? `<a class="bpic" href="${esc(b.link)}"${tgt(b.link)}>${img}</a>` : `<div class="bpic">${img}</div>`}</section>`; }
+    case 'text': return `<section class="btx" style="background:${b.bg};color:${b.fg}"><div><h2 style="color:${b.fg}">${T('Your heading')}</h2>${b.text ? `<p>${esc(b.text)}</p>` : ''}</div>${b.btn && b.link ? `<a class="btxb" style="background:${b.fg};color:${b.bg}" href="${esc(b.link)}"${tgt(b.link)}>${esc(b.btn)}</a>` : ''}</section>`;
+    case 'wachannel': { const f = (web().footer || {}).wa || {}, F = require('../sitecfg').FOOTER.wa; return `<section class="bcta"><span class="fic" style="background:#DCFCE7;color:#16A34A">${WA_SVG}</span><div><h3>${T(f.t || F.t)}</h3><p>${esc(f.p || F.p)}</p></div><a style="background:#25D366" href="${WA_CHANNEL}" target="_blank" rel="noopener">${esc(f.b || F.b)}</a></section>`; }
+    case 'sunday': { const f = (web().footer || {}).sunday || {}, F = require('../sitecfg').FOOTER.sunday; return `<section class="bcta"><span class="fic" style="background:#FEF3C7">📰</span><div><h3>${T(f.t || F.t)}</h3><p>${esc(f.p || F.p)}</p></div><a style="background:var(--g)" href="/sunday-update">${esc(f.b || F.b)}</a></section>`; }
+    case 'bizset': {
+      const c = b.cat ? D.cats.get(b.cat) : null, t = b.town ? D.towns.get(b.town) : null; if (!c && !t) return '';
+      let l = c ? c.list : t.list; if (c && t) l = l.filter(x => x._town === t.slug); if (!l.length) return '';
+      const href = `/directory/${[c && c.slug, t && t.slug].filter(Boolean).join('/')}`;
+      return `<section>${secHead(T(`${c ? c.name : 'Businesses'}${t ? ` in ${t.name}` : ''}`), href, `See all ${l.length}`)}<div class="grid g3">${order(l).slice(0, b.n || 6).map(card).join('')}</div></section>`;
+    }
+  }
+  return '';
+}
+function blocks(D, page, ctx, pos) {
+  return ((web().blocks || {})[page] || []).filter(b => b.on && (!pos || (b.pos || 'bottom') === pos)).map(b => blockHtml(D, b, ctx || {})).join('\n');
+}
+// 🏠 the home page: wide blocks go across the page; the others sit in the main column beside the sidebar (towns + adverts)
 function landing(D, feed) {
-  const feat = D.items.filter(b => b.featured), arts = (feed.articles || []).slice().sort((a, b) => String(b.publishedAt).localeCompare(String(a.publishedAt)));
-  const news = arts.filter(a => a.category === 'News').slice(0, 3), other = arts.filter(a => a.category !== 'News').slice(0, 3);
-  return `${feat.length ? `<section>${secHead('⭐ Featured Businesses', '/directory/featured', `See all ${feat.length}`)}${featMixed(D, feat)}</section>` : ''}
-${catStrip(D)}
-<div class="lay"><div class="mainc"><section>${secHead('🆕 New on Auntie Tobi', '/directory/all', 'See more')}<div class="grid g3">${newest(D.items).slice(0, 6).map(card).join('')}</div>${moreBtn('/directory/all', 'See more businesses')}</section>
-${news.length ? `<section>${secHead('📰 Latest News', '/articles?c=News', 'All news')}<div class="agrid">${news.map(artCard).join('')}</div></section>` : ''}
-${other.length ? `<section>${secHead('📚 Latest Articles', '/articles', 'All articles')}<div class="agrid">${other.map(artCard).join('')}</div></section>` : ''}</div>
-<aside class="side2"><div class="widgets">${townBox(D)}${advert(D)}</div></aside></div>`;
+  const side = `<aside class="side2"><div class="widgets">${townBox(D)}${advert(D)}</div></aside>`;
+  let out = '', nar = [], sideDone = false;
+  const flush = () => { if (!nar.length) return; out += `<div class="lay${sideDone ? ' solo' : ''}"><div class="mainc">${nar.join('\n')}</div>${sideDone ? '' : side}</div>`; sideDone = true; nar = []; };
+  for (const b of (web().blocks || {}).home || []) {
+    if (!b.on) continue;
+    const h = blockHtml(D, b, { feed }); if (!h) continue;
+    if (WIDE.has(b.type)) { flush(); out += h + '\n'; } else nar.push(h);
+  }
+  flush();
+  if (!sideDone) out += `<div class="lay"><div class="mainc"></div>${side}</div>`;
+  return out;
 }
 // /directory/featured and /directory/all (newest first)
 function fullList(D, kind, n) {
@@ -475,8 +572,8 @@ function fullList(D, kind, n) {
   const h1 = feat ? '⭐ Featured Nigerian businesses' : 'All Nigerian businesses in the UK';
   return page({ title: `${feat ? 'Featured Nigerian businesses' : 'All Nigerian businesses in the UK'} — Auntie Tobi`, desc: feat ? 'Business Club members — featured Nigerian businesses across the UK.' : `${list.length} Nigerian businesses across the UK, newest first.`,
     canonical: n > PER ? '' : `${SITE}/directory/${kind}`, noindex: n > PER,
-    main: `<div class="wrap"><div class="crumb" style="margin-top:22px"><a href="/directory">Home</a> &gt; ${feat ? 'Featured' : 'All businesses'}</div><h1 class="pg">${h1}</h1><p class="sub">${list.length} businesses${feat ? '' : ' · newest first'}</p>
-<div style="margin-top:20px">${(g => (feat ? g : withFilters(D, null, null, g)))(`<div class="grid">${list.slice(0, n).map(card).join('')}</div>${list.length > n ? moreBtn(`/directory/${kind}?n=${n + PER}`, 'Load More') : ''}`)}</div>${addCta}</div>` });
+    main: `<div class="wrap"><div class="crumb" style="margin-top:22px"><a href="/directory">Home</a> &gt; ${feat ? 'Featured' : 'All businesses'}</div><h1 class="pg">${h1}</h1><p class="sub">${list.length} businesses${feat ? '' : ' · newest first'}</p>${blocks(D, 'list', {}, 'top')}
+<div style="margin-top:20px">${(g => (feat ? g : withFilters(D, null, null, g)))(`<div class="grid">${list.slice(0, n).map(card).join('')}</div>${list.length > n ? moreBtn(`/directory/${kind}?n=${n + PER}`, 'Load More') : ''}`)}</div>${blocks(D, 'list', {}, 'bottom')}</div>` });
 }
 function home(D, q, loc, n, feed) {
   const town = loc ? D.towns.get(loc) : null;
@@ -488,8 +585,8 @@ function home(D, q, loc, n, feed) {
   return page({ title: q || town ? `${q ? `“${q}”` : 'Businesses'}${town ? ` in ${town.name}` : ''} — Auntie Tobi directory` : 'Nigerian Businesses in the UK — Auntie Tobi Directory', desc: `Discover ${total}+ Nigerian businesses across the UK — caterers, makeup artists, wig vendors, cakes, photographers and more. Free to search, free to list.`,
     canonical: q || loc || n > PER ? '' : `${SITE}/directory`, noindex: !!(q || loc || n > PER),
     jsonld: q ? null : { '@context': 'https://schema.org', '@type': 'WebSite', name: 'Auntie Tobi', url: `${SITE}/directory`, potentialAction: { '@type': 'SearchAction', target: `${SITE}/directory?q={search_term_string}`, 'query-input': 'required name=search_term_string' } },
-    main: !(q || loc || n > PER) ? `${heroBox(D, q, loc)}<div class="wrap">${landing(D, feed || {})}${addCta}</div>` : `${heroBox(D, q, loc)}<div class="wrap" style="margin-top:22px">${withFilters(D, null, town, `<div class="bar"><div class="chips">${q || loc ? `<a href="/directory">✕ Clear search</a>` : ''}</div><span>${list.length} Listings</span></div>
-${grid(shown)}${list.length > n ? `<div class="more"><a href="/directory${qs('n=' + (n + PER))}">Load More</a></div>` : ''}`)}${addCta}</div>` });
+    main: !(q || loc || n > PER) ? `${heroBox(D, q, loc)}<div class="wrap">${landing(D, feed || {})}</div>` : `${heroBox(D, q, loc)}<div class="wrap" style="margin-top:22px">${withFilters(D, null, town, `<div class="bar"><div class="chips">${q || loc ? `<a href="/directory">✕ Clear search</a>` : ''}</div><span>${list.length} Listings</span></div>
+${grid(shown)}${list.length > n ? `<div class="more"><a href="/directory${qs('n=' + (n + PER))}">Load More</a></div>` : ''}`)}${blocks(D, 'list', {}, 'bottom')}</div>` });
 }
 function categories(D) {
   const groups = {}; for (const c of D.cats.values()) (groups[c.group] = groups[c.group] || []).push(c);
@@ -541,7 +638,7 @@ function listing(D, cat, town) {
   const jsonld = { '@context': 'https://schema.org', '@type': 'ItemList', name: h1, numberOfItems: n, itemListElement: order(list).slice(0, 50).map((b, i) => ({ '@type': 'ListItem', position: i + 1, url: `${SITE}/biz/${b.slug}`, name: b.name })) };
   return page({ title: `${h1} — Auntie Tobi`, desc, canonical: SITE + path, jsonld, noindex: n === 0,
     main: `<div class="wrap"><div class="crumb" style="margin-top:22px"><a href="/directory">Home</a> &gt; <a href="/directory/categories">Categories</a>${cat && town ? ` &gt; <a href="/directory/${cat.slug}">${esc(cat.name)}</a>` : ''} &gt; ${esc(cat && town ? town.name : cat ? cat.name : town.name)}</div>
-<h1 class="pg">${esc(h1)}</h1>${withFilters(D, cat, town, `<div class="bar" style="margin-top:8px"><span>${n} Listings</span></div>${grid(list)}`)}${addCta}</div>` });
+<h1 class="pg">${esc(h1)}</h1>${blocks(D, 'list', {}, 'top')}${withFilters(D, cat, town, `<div class="bar" style="margin-top:8px"><span>${n} Listings</span></div>${grid(list)}`)}${blocks(D, 'list', {}, 'bottom')}</div>` });
 }
 
 function bizPage(D, b) {
@@ -572,8 +669,7 @@ function bizPage(D, b) {
 <div class="box">${b.img ? `<img class="plogo" src="${esc(b.img)}" alt="" loading="lazy">` : ''}<h1>${esc(b.name)}</h1><div class="meta2">${esc(cat.name)} · ${esc(where(b))}${b.verified ? ' · ✓ Verified' : ''}</div>${waUrl || b.phone || b.book ? `<div class="mact">${waUrl ? `<a class="w" href="${esc(waUrl)}" target="_blank" rel="noopener">💬 WhatsApp</a>` : ''}${b.phone ? `<a href="tel:${esc(String(b.phone).replace(/[^\d+]/g, ''))}">📞 Call</a>` : ''}${b.book ? `<a href="${esc(b.book)}" target="_blank" rel="noopener">📅 Book</a>` : ''}</div>` : ''}${b.desc || b.long ? `<div class="desc">${md(b.featured && b.long ? b.long : b.desc)}</div>` : ''}${trust}<p style="font-size:13px;color:var(--muted);margin:14px 0 0">Tell them you found them on Auntie Tobi 💚</p></div></div>
 <div class="side"><div class="box"><h2>Contact Information</h2><div class="ci"><span class="bub">${ico('pin')}</span><div><small>Address</small><b>${esc(place(b))}</b></div></div>${soc.length ? `<div class="ci"><span class="bub p">${ico('share')}</span><div><small>Follow us</small><div class="soc">${soc.join('')}</div></div></div>` : ''}</div>
 <div class="box qabox"><h2>Quick Actions</h2>${acts.join('')}</div></div></div></div>
-${more.length ? `<h2 class="sec">More ${esc(cat.name.toLowerCase())}${town ? ` in ${esc(town.name)}` : ''}</h2>${grid(more)}<p style="margin-top:14px"><a href="/directory/${cat.slug}${town ? '/' + town.slug : ''}">See all ${esc(cat.name.toLowerCase())} →</a></p>` : ''}
-${addCta}</div>` });
+${blocks(D, 'biz', { more: { list: more, title: `More ${esc(cat.name.toLowerCase())}${town ? ` in ${esc(town.name)}` : ''}`, href: `/directory/${cat.slug}${town ? '/' + town.slug : ''}`, all: `See all ${esc(cat.name.toLowerCase())} →` } })}</div>` });
 }
 
 function notFound(D, what) {
@@ -655,20 +751,21 @@ exports.handler = core.handler(async (ctx) => {
     return { statusCode: 200, headers: { 'Content-Type': im.type, 'Cache-Control': 'public, max-age=604800', 'X-Content-Type-Options': 'nosniff' }, body: im.b64, isBase64Encoded: true };
   }
   let D = await data();
-  DES = require('../sitecfg').design(D.web.design);
+  DES = require('../sitecfg').design(D.web.design); CUR = D.web;
   // 👁️ HQ → 🌐 Website live preview: unsaved settings ride along in ?pv= and change only this one view
   let pv = null;
   if (q.pv && !q.suggest && !q.map && q.old == null) {
-    try { pv = require('../sitecfg').norm(JSON.parse(Buffer.from(String(q.pv).slice(0, 8000), 'base64url').toString('utf8'))); } catch (_) { pv = null; }
-    if (pv) { D = Object.assign({}, D, { web: pv }); DES = pv.design; }
+    try { pv = require('../sitecfg').norm(JSON.parse(Buffer.from(String(q.pv).slice(0, 16000), 'base64url').toString('utf8'))); } catch (_) { pv = null; }
+    if (pv) { D = Object.assign({}, D, { web: pv }); DES = pv.design; CUR = pv; }
   }
+  EXTRA = !q.map && q.suggest == null && q.old == null ? await blockData(CUR) : {};
   const res = await route(D, q);
   if (pv && res && res.statusCode === 200 && /text\/html/.test(String(res.headers['Content-Type']))) {
     res.headers['Content-Security-Policy'] = CSP.replace("frame-ancestors 'none'", "frame-ancestors 'self'");
     res.headers['Cache-Control'] = 'no-store'; delete res.headers['Netlify-CDN-Cache-Control']; res.headers['X-Robots-Tag'] = 'noindex, nofollow';
     res.body = res.body.replace(APP_PROMPT, '').replace('</body>', `${PV_JS}</body>`);
   }
-  DES = require('../sitecfg').design(D === memo ? D.web.design : memo.web.design);
+  DES = require('../sitecfg').design(memo.web.design); CUR = memo.web; EXTRA = {};
   return res;
 }, { allowGet: true });
 
