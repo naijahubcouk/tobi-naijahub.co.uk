@@ -24,11 +24,12 @@
   // ✅ what was checked for a Verified business — shown in the navy trust strip on its page in the app
   var VCHK = [['ch', 'Registered with Companies House', 'limited companies — status Active on Companies House'], ['sole', 'Sole trader', 'the owner says they run it as a sole trader — shown in the app as information, without a tick'], ['council', 'Registered with the council', 'food businesses'], ['trading', 'Trading now', 'recent posts, sales or replies'], ['contact', 'Contact confirmed', 'phone, WhatsApp or email answered']];
   function when(d) { return d ? new Date(d + 'T12:00:00Z').toLocaleDateString('en-GB', { month: 'short', year: 'numeric', timeZone: 'UTC' }) : ''; }
-  function due(d) { return d && (Date.now() - new Date(d + 'T12:00:00Z').getTime()) > 91 * 864e5; }   // older than ~3 months
+  function yearOn(d) { var y = new Date(d + 'T12:00:00Z'); y.setUTCFullYear(y.getUTCFullYear() + 1); return y; }
+  function due(d) { return d && Date.now() >= yearOn(d).getTime(); }   // a year after the check — same rule as the app and the directory
   function checksLine(b) {
     if (!b.verified) return '';
     var v = b.vchk || {}, got = VCHK.filter(function (c) { return v[c[0]]; });
-    return '<div class="spchk' + (got.length ? '' : ' none') + '">' + (got.length ? '✓ ' + got.map(function (c) { return esc(c[1]); }).join(' · ') + (b.vAt ? ' · <b>Last checked ' + esc(when(b.vAt)) + '</b> <span class="muted">(app shows this month)</span>' + (due(b.vAt) ? ' <span style="background:#FFF4D6;color:#8A5A00;border-radius:6px;padding:1px 6px;font-weight:700">⏰ Due a re-check</span>' : '') : '') : '⚠️ No checks recorded — the app just says “Verified by Auntie Tobi”.') +
+    return '<div class="spchk' + (got.length ? '' : ' none') + '">' + (got.length ? '✓ ' + got.map(function (c) { return esc(c[1]); }).join(' · ') + (b.vAt ? ' · <b>Last checked ' + esc(when(b.vAt)) + '</b> <span class="muted">' + (due(b.vAt) ? '(app &amp; directory now show the real date)' : '(app &amp; directory show this month until ' + esc(when(yearOn(b.vAt).toISOString().slice(0, 10))) + ')') + '</span>' + (due(b.vAt) ? ' <span style="background:#FFF4D6;color:#8A5A00;border-radius:6px;padding:1px 6px;font-weight:700">⏰ A year since the check — re-check now</span>' : '') : '') : '⚠️ No checks recorded — the app just says “Verified by Auntie Tobi”.') +
       ' <button class="link" data-chk="' + esc(b.slug) + '">' + (got.length ? '✏️ Edit checks' : '➕ Add checks') + '</button></div>';
   }
   function checksSheet(slug) {
