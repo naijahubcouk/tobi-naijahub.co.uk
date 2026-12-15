@@ -112,6 +112,13 @@ section{margin-top:40px}.mainc>section:first-child{margin-top:26px}
 .side2 .wc:before{content:attr(data-n);font-size:12.5px;background:#F1F5F9;color:var(--muted);padding:1px 8px;border-radius:999px}.shead{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:14px}.shead h2{margin:0;font-size:24px;color:#111827}.shead a{font-weight:600;font-size:14.5px;text-decoration:none}
 .agrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}.acard{display:flex;flex-direction:column;background:#fff;border:.67px solid var(--line);border-radius:12px;overflow:hidden;text-decoration:none;color:var(--ink);box-shadow:0 10px 15px -3px rgba(0,0,0,.08),0 4px 6px -4px rgba(0,0,0,.08)}.acard:hover h3{color:var(--g)}
 .aph{aspect-ratio:16/9;background:#ECFDF5;display:flex;align-items:center;justify-content:center;font-size:44px;overflow:hidden}.aph img{width:100%;height:100%;object-fit:cover}.atx{padding:14px 16px 16px}.achip{display:inline-block;background:#ECFDF5;color:var(--gd);font-size:12px;font-weight:700;padding:2px 8px;border-radius:999px}.atx h3{margin:8px 0 6px;font-size:17px;line-height:1.35;color:var(--slate)}.atx p{margin:0 0 8px;font-size:14px;color:var(--muted)}.atx small{color:var(--muted);font-size:12.5px}
+.hA{margin-top:0!important;background:linear-gradient(135deg,#059669,#047857);color:#fff;padding:44px 0 56px}.hA .wrap{display:flex;align-items:center;gap:30px}.hAt{flex:1;min-width:0}.hA h1{font-size:40px;margin:0 0 8px;max-width:640px;line-height:1.15;letter-spacing:-.5px}.hA p{margin:0 0 22px;color:#D1FAE5;font-size:17px}
+.hAm{flex:none;width:250px;height:250px;border-radius:50%;border:6px solid rgba(255,255,255,.35);background:#fff url(/tobi-face-512.png) center 20%/115% no-repeat}
+.hA .sbox{max-width:720px;margin:0;background:#fff;color:var(--muted);padding:8px 8px 8px 18px}.hA .sbox select{flex:0 0 150px;border:0;border-left:1px solid var(--line);padding:10px 0 10px 12px;font-size:15px;color:var(--slate);background:transparent;font:inherit;cursor:pointer;outline:0;min-width:0}
+.stats{display:flex;gap:28px;margin-top:22px;font-size:14px;color:#D1FAE5}.stats b{display:block;font-size:22px;color:#fff}
+.cstrip{display:flex;gap:16px;overflow-x:auto;padding:6px 4px 10px;scrollbar-width:thin}.ci2{flex:0 0 104px;text-align:center;text-decoration:none;color:var(--ink)}.ci2 span{width:74px;height:74px;margin:0 auto 8px;border-radius:50%;background:#fff;box-shadow:0 8px 20px rgba(2,8,23,.10);display:flex;align-items:center;justify-content:center;font-size:32px;border:3px solid #ECFDF5;transition:.15s}.ci2:hover span{border-color:var(--g);transform:translateY(-2px)}.ci2 b{font-size:13.5px;font-weight:600;display:block;line-height:1.25}.ci2 small{color:var(--muted);font-size:12px}
+.fstrip{display:grid;grid-auto-flow:column;grid-auto-columns:290px;gap:18px;overflow-x:auto;padding:2px 2px 12px;scrollbar-width:thin}
+.tw{display:flex;flex-wrap:wrap;gap:8px}.tw a{padding:7px 12px;border-radius:999px;border:1px solid var(--line);font-size:14px;text-decoration:none;color:var(--slate);background:var(--soft)}.tw a:hover{border-color:var(--g);color:var(--g)}
 .empty{text-align:center;padding:40px 16px;color:var(--muted);border:1px dashed var(--line);border-radius:12px}
 .cta{display:flex;gap:16px;align-items:center;justify-content:space-between;flex-wrap:wrap;background:#ECFDF5;border:1px solid #A7F3D0;border-radius:16px;padding:22px 24px;margin:44px 0 10px}.cta h3{margin:0 0 4px;font-size:19px;color:#064E3B}.cta p{margin:0;color:#065F46;font-size:14.5px}
 /* business page */
@@ -127,11 +134,11 @@ section{margin-top:40px}.mainc>section:first-child{margin-top:26px}
 .qa{display:flex;gap:12px;align-items:center;border-radius:12px;padding:12px;margin-bottom:10px;text-decoration:none}.qa .bub{width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:#fff;flex:none}.qa b{display:block;font-size:14px;font-weight:600}.qa span{font-size:13px;opacity:.85;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block}
 .qa.gr{background:#F0FDF4;color:#15803D}.qa.or{background:#FFF7ED;color:#C2410C}.qa.bl{background:#EFF6FF;color:#1D4ED8}.qa.wa{background:#ECFDF5;color:#047857}.qa.nv{background:#F1F5F9;color:#0F172A}.qa div{min-width:0}
 .trust{background:#ECFDF5;border:1px solid #A7F3D0;border-radius:12px;padding:12px 14px;margin-top:14px;font-size:14px;color:#065F46}.trust ul{margin:6px 0 0;padding-left:18px}
-.appp{position:fixed;inset:0;z-index:100;background:rgba(2,8,23,.35);display:flex;align-items:flex-end;opacity:0;transition:opacity .25s}.appp.on{opacity:1}.appc{background:#fff;width:100%;border-radius:20px 20px 0 0;padding:20px 18px calc(18px + env(safe-area-inset-bottom));display:grid;grid-template-columns:56px 1fr;gap:12px 14px;transform:translateY(30px);transition:transform .25s}.appp.on .appc{transform:none}
+.appp[hidden]{display:none!important}.appp{position:fixed;inset:0;z-index:100;background:rgba(2,8,23,.35);display:flex;align-items:flex-end;opacity:0;transition:opacity .25s}.appp.on{opacity:1}.appc{background:#fff;width:100%;border-radius:20px 20px 0 0;padding:20px 18px calc(18px + env(safe-area-inset-bottom));display:grid;grid-template-columns:56px 1fr;gap:12px 14px;transform:translateY(30px);transition:transform .25s}.appp.on .appc{transform:none}
 .appc img{width:56px;height:56px;border-radius:14px;border:2px solid var(--g);object-fit:cover}.appt b{display:block;font-size:17px;margin-bottom:2px}.appt span{font-size:14px;color:var(--muted)}.appb{grid-column:1/-1;display:flex;gap:10px}.appb .gbtn{flex:1}.appb button{flex:1;background:#fff;border:2px solid var(--line);border-radius:10px;font:inherit;font-weight:600;font-size:15px;color:var(--ink)}
 .foot{background:var(--g);color:#D1FAE5;margin-top:50px;padding:26px 0;font-size:14px}.foot .wrap{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}.foot nav{display:flex;gap:16px;flex-wrap:wrap}.foot a{color:#fff;text-decoration:none}
 @media(max-width:1100px){.grid.g3,.agrid{grid-template-columns:repeat(2,minmax(0,1fr))}.grid{grid-template-columns:repeat(3,minmax(0,1fr))}.wg{grid-template-columns:repeat(4,minmax(0,1fr))}}
-@media(max-width:820px){.lay{grid-template-columns:minmax(0,1fr)}.side2,.mainc{grid-column:1;grid-row:auto}.side2{margin-top:6px}
+@media(max-width:820px){.hAm{display:none}.hA h1{font-size:30px}.hA .sbox{flex-wrap:wrap;padding:12px}.hA .sbox input{flex:1 1 calc(100% - 40px)}.hA .sbox select{flex:1 1 auto;border-left:0;border-top:1px solid var(--line)}.hA .sbox .gbtn{flex:0 0 auto}.fstrip{grid-auto-columns:82%}.lay{grid-template-columns:minmax(0,1fr)}.side2,.mainc{grid-column:1;grid-row:auto}.side2{margin-top:6px}
 .adv{max-width:520px;margin:0 auto}
 .grid.g3{grid-template-columns:repeat(2,minmax(0,1fr))}.agrid{grid-template-columns:1fr 1fr}.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.bcols{grid-template-columns:1fr}.nav{display:none}.hdr .wrap{justify-content:space-between;height:72px}.hero h1{font-size:30px}.hero p{font-size:16px}.hero .in{padding:48px 16px 80px}}
 @media(max-width:560px){.grid.g3{grid-template-columns:1fr}.agrid{grid-template-columns:1fr}.shead h2{font-size:20px}.widget{padding:16px}.wrap{padding:0 16px}.grid{grid-template-columns:1fr}.hbtn.o{display:none}}`;
@@ -192,12 +199,13 @@ i.addEventListener('input',function(){var v=i.value.trim();clearTimeout(t);if(v.
 i.addEventListener('keydown',function(e){if(box.hidden||!items.length)return;if(e.key==='ArrowDown'){sel=Math.min(items.length-1,sel+1);draw();e.preventDefault()}else if(e.key==='ArrowUp'){sel=Math.max(-1,sel-1);draw();e.preventDefault()}else if(e.key==='Enter'&&sel>=0){location.href=items[sel].href;e.preventDefault()}else if(e.key==='Escape')close()});
 document.addEventListener('click',function(e){if(!box.contains(e.target)&&e.target!==i)close()});i.addEventListener('focus',function(){if(items.length&&i.value.trim().length>1)draw()});})();</script>`;
 const WAVE = '<svg class="wave" viewBox="0 0 1440 80" preserveAspectRatio="none" aria-hidden="true"><path d="M0,32 C180,64 360,0 540,32 C720,64 900,0 1080,32 C1260,64 1440,40 1440,40 L1440,80 L0,80 Z"/></svg>';
+// 🟩 Design A "Marketplace" hero: green banner, one search bar (+ location), quick facts, Auntie Tobi in a circle
 function heroBox(D, q, loc) {
   const towns = [...D.towns.values()].sort((a, b) => a.name.localeCompare(b.name));
-  return `<section class="hero"><div class="in"><h1>Discover Nigerian Businesses and Events Across the UK</h1><p>Find Trusted Nigerian Businesses Across the UK</p>
-<form action="/directory" method="get" role="search" autocomplete="off"><div class="sbox sug-wrap">${ico('search')}<input id="dq" name="q" value="${esc(q || '')}" placeholder="Search Nigerian Businesses in UK" aria-label="Search Nigerian Businesses in UK" autocomplete="off" role="combobox" aria-autocomplete="list" aria-controls="dsug" aria-expanded="false"><div id="dsug" class="sug" role="listbox" hidden></div><button class="gbtn" type="submit">${ico('search')} Search</button></div>
-<div class="sbox loc">${ico('pin')}<select name="loc" aria-label="Choose your location" onchange="this.form.submit()"><option value="">Choose your location...</option>${towns.map(t => `<option value="${t.slug}"${loc === t.slug ? ' selected' : ''}>${esc(t.name)} (${t.list.length})</option>`).join('')}</select></div></form>
-<a class="gbtn" href="/add-business" style="margin-top:8px">${ico('plus')} Add your Business</a></div></section>${WAVE}${SUG_JS}`;
+  return `<section class="hA"><div class="wrap"><div class="hAt"><h1>Find trusted Nigerian businesses near you</h1><p>Caterers, makeup artists, wig vendors and more — across the UK.</p>
+<form action="/directory" method="get" role="search" autocomplete="off"><div class="sbox sug-wrap">${ico('search')}<input id="dq" name="q" value="${esc(q || '')}" placeholder="Search Nigerian Businesses in UK" aria-label="Search Nigerian Businesses in UK" autocomplete="off" role="combobox" aria-autocomplete="list" aria-controls="dsug" aria-expanded="false">
+<select name="loc" aria-label="Choose your location" onchange="this.form.submit()"><option value="">📍 All UK</option>${towns.map(t => `<option value="${t.slug}"${loc === t.slug ? ' selected' : ''}>${esc(t.name)} (${t.list.length})</option>`).join('')}</select><button class="gbtn" type="submit">Search</button><div id="dsug" class="sug" role="listbox" hidden></div></div></form>
+<div class="stats"><div><b>${D.items.length}${D.items.length >= 100 ? '+' : ''}</b>businesses</div><div><b>${D.towns.size}</b>towns</div><div><b>${D.cats.size}</b>categories</div></div></div><div class="hAm" aria-hidden="true"></div></div></section>${SUG_JS}`;
 }
 
 // ── pages ──
@@ -229,14 +237,24 @@ function artCard(a) {
 }
 const secHead = (t, href, label) => `<div class="shead"><h2>${t}</h2>${href ? `<a href="${href}">${label} →</a>` : ''}</div>`;
 const moreBtn = (href, label) => `<div class="more"><a href="${href}">${label}</a></div>`;
+function catStrip(D) {
+  const cats = [...D.cats.values()].sort((a, b) => b.list.length - a.list.length || a.name.localeCompare(b.name));
+  return `<section>${secHead('Browse by Category', '/directory/categories', `All ${cats.length} categories`)}<div class="cstrip">${cats.map(c => `<a class="ci2" href="/directory/${c.slug}"><span>${CAT_ICON[c.key] || CAT_EMOJI[c.group] || '🏪'}</span><b>${esc(c.name)}</b><small>${c.list.length} listed</small></a>`).join('')}</div></section>`;
+}
+function townBox(D) {
+  const towns = [...D.towns.values()].sort((a, b) => b.list.length - a.list.length || a.name.localeCompare(b.name));
+  const chip = t => `<a href="/directory/${t.slug}">${esc(t.name)} · ${t.list.length}</a>`;
+  return `<section class="widget"><div class="wh"><h2>📍 Browse by Location</h2></div><div class="tw">${towns.slice(0, 8).map(chip).join('')}</div>${towns.length > 8 ? `<details class="wmore"><summary>More locations (${towns.length - 8}) <span class="chev">▾</span></summary><div class="tw" style="margin-top:6px">${towns.slice(8).map(chip).join('')}</div></details>` : ''}</section>`;
+}
 function landing(D, feed) {
   const feat = D.items.filter(b => b.featured), arts = (feed.articles || []).slice().sort((a, b) => String(b.publishedAt).localeCompare(String(a.publishedAt)));
   const news = arts.filter(a => a.category === 'News').slice(0, 3), other = arts.filter(a => a.category !== 'News').slice(0, 3);
-  return `<div class="lay"><aside class="side2">${widgets(D)}</aside><div class="mainc">
-${feat.length ? `<section>${secHead('⭐ Featured Businesses', '', '')}<div class="grid g3">${shuffle(feat).slice(0, 6).map(card).join('')}</div>${feat.length > 6 ? moreBtn('/directory/featured', `See more featured businesses (${feat.length})`) : ''}</section>` : ''}
-<section>${secHead('🆕 All Businesses', '', '')}<p class="sub" style="margin:-6px 0 14px">Newest first · ${D.items.length} businesses</p><div class="grid g3">${newest(D.items).slice(0, 6).map(card).join('')}</div>${moreBtn('/directory/all', 'See more businesses')}</section>
+  return `${feat.length ? `<section>${secHead('⭐ Featured Businesses', '/directory/featured', `See all ${feat.length}`)}<div class="fstrip">${shuffle(feat).slice(0, 6).map(card).join('')}</div></section>` : ''}
+${catStrip(D)}
+<div class="lay"><div class="mainc"><section>${secHead('🆕 New on Auntie Tobi', '/directory/all', 'See more')}<div class="grid g3">${newest(D.items).slice(0, 6).map(card).join('')}</div>${moreBtn('/directory/all', 'See more businesses')}</section>
 ${news.length ? `<section>${secHead('📰 Latest News', '/articles?c=News', 'All news')}<div class="agrid">${news.map(artCard).join('')}</div></section>` : ''}
-${other.length ? `<section>${secHead('📚 Latest Articles', '/articles', 'All articles')}<div class="agrid">${other.map(artCard).join('')}</div></section>` : ''}</div></div>`;
+${other.length ? `<section>${secHead('📚 Latest Articles', '/articles', 'All articles')}<div class="agrid">${other.map(artCard).join('')}</div></section>` : ''}</div>
+<aside class="side2"><div class="widgets">${townBox(D)}${advert(D)}</div></aside></div>`;
 }
 // /directory/featured and /directory/all (newest first)
 function fullList(D, kind, n) {
