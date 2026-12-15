@@ -7167,7 +7167,7 @@ var claimBox = function () { return (b.claimable ? '<div style="background:#F3FA
     btn(dirUrl, '🌐 View on website', '#F3FAF6', '#057A44', '#CFE3D8')
   ].filter(Boolean);
   if (contacts.length % 2) contacts[contacts.length - 1] = contacts[contacts.length - 1].replace(/^<(a|button) /, '<$1 data-wide="1" ');   // odd number: last button fills the row (no gap)
-  var full = b.long && b.long.length > (b.desc || '').length ? b.long : (b.desc || '');
+  var full = (b.long && b.long.length > (b.desc || '').length ? b.long : (b.desc || '')).replace(/^\s*#{1,6}\s*/gm, '').replace(/\*\*|__/g, '');   // no stray ** / ### from the old website
   var own = function (u) { return String(u || '').replace(/^https:\/\/(www\.)?auntietobi\.co\.uk(?=\/bimg\/)/, ''); };   // our own pictures load from this site
   var photos = (b.gallery || []).slice(0, 6).map(own);
   var back = '<button onclick="tobiBizBack()" style="background:none;border:0;color:#057A44;font-weight:800;font-size:14px;cursor:pointer;font-family:inherit;padding:2px 0 8px">‹ Back</button>';
