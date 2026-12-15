@@ -131,7 +131,7 @@ function normalise(b) {
   if (b.carRank != null && b.carRank !== '' && isFinite(+b.carRank) && +b.carRank > 0) out.carRank = +b.carRank;   // 📌 pinned to the front of the carousel, in this order
   if (b.short) out.short = str(b.short, 200);
   if (b.long) out.long = String(b.long).replace(/\r/g, '').replace(/[ \t]+/g, ' ').replace(/\n{3,}/g, '\n\n').trim().slice(0, 4000);   // full description (website "detailed description")
-  if (Array.isArray(b.gallery) && b.gallery.length) out.gallery = b.gallery.map(u => str(u, 300)).filter(u => /^https:\/\//.test(u)).slice(0, 6);                    // one-line description (website "description")
+  if (Array.isArray(b.gallery) && b.gallery.length) out.gallery = b.gallery.map(u => str(u, 300)).filter(u => /^https:\/\//.test(u) && !/(tiktok|instagram|facebook|fb|youtube|youtu|wa|whatsapp|x|twitter)\.(com|me|be)\//i.test(u))   // photos only — never a social media link.slice(0, 6);                    // one-line description (website "description")
   if (Array.isArray(b.tags) && b.tags.length) out.tags = b.tags.map(t => str(t, 40)).filter(Boolean).slice(0, 10);
   if (isFinite(+b.lat) && isFinite(+b.lng) && b.lat !== '' && b.lat != null && +b.lat !== 0) { out.lat = +b.lat; out.lng = +b.lng; }
   if (b.uploadedAt) out.uploadedAt = str(b.uploadedAt, 40);   // HQ-added business already put in a website CSV
