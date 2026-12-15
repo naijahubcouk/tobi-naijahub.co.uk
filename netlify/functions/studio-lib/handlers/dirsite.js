@@ -49,7 +49,7 @@ async function data() {
 const order = list => list.slice().sort((a, b) => (!!b.featured - !!a.featured) || (!!b.verified - !!a.verified) || (!!b.img - !!a.img) || a.name.localeCompare(b.name));
 const abs = u => (u && u.startsWith('/') ? SITE + u : u || '');
 const where = b => (b._town ? titleCase(String(b.loc).toLowerCase()) : 'UK-wide');
-const short = (s, n) => { s = String(s || '').replace(/\s+/g, ' ').trim(); return s.length > n ? s.slice(0, n - 1).replace(/\s+\S*$/, '') + '…' : s; };
+const short = (s, n) => { s = String(s || '').replace(/\*\*|__/g, '').replace(/\s+/g, ' ').trim(); return s.length > n ? s.slice(0, n - 1).replace(/\s+\S*$/, '') + '…' : s; };
 
 // ── page shell — same look as the old directory website (green bar, faded Auntie Tobi hero, Inter, #059669) ──
 const G = '#059669';
@@ -228,6 +228,8 @@ function vstrip(b) {
   if (b.vAt) what.push(checkedWhen(b.vAt, 'short'));
   return `<div class="vstrip">${SHIELD}<div><b>Verified by Auntie Tobi</b><small>${esc(what.join(' · ') || 'Checked by the Auntie Tobi team')}</small></div></div>`;
 }
+// descriptions written with **bold** (from the old website) show as bold, not stars
+const md = t => esc(String(t || '')).replace(/\*\*([^*\n]+?)\*\*/g, '<b>$1</b>').replace(/\*\*/g, '');
 const webUrl = w => (w ? (/^https?:\/\//i.test(w) ? w : 'https://' + w) : '');
 const place = b => (b.featured && b.addr ? b.addr : b._town ? `${titleCase(String(b.loc).toLowerCase())}, UK` : 'United Kingdom');
 function card(b) {
@@ -418,7 +420,7 @@ function bizPage(D, b) {
     main: `<div class="wrap"><div class="panel">${b.featured ? `<span class="fpill">${ico('star')} Featured</span>` : ''}
 <div class="ptop"><div class="crumb"><a href="/directory">Home</a> &gt; <a href="/directory/${cat.slug}">${esc(cat.name)}</a> &gt; ${esc(b.name)}</div>${b.claimable ? `<a class="claimb" href="/add-business?claim=${encodeURIComponent(b.slug)}">${ico('key')} Claim This Listing</a>` : ''}</div>
 <div class="bcols"><div><div class="hero-img">${b.img ? `<img src="${esc(b.img)}" alt="${esc(b.name)}">` : (CAT_EMOJI[cat.group] || '🏪')}</div>${b.gallery && b.gallery.length ? `<div class="thumbs">${b.gallery.map(u => `<img src="${esc(u)}" alt="${esc(b.name)}" loading="lazy">`).join('')}</div>` : ''}
-<div class="box"><h1>${esc(b.name)}</h1><div class="meta2">${esc(cat.name)} · ${esc(where(b))}${b.verified ? ' · ✓ Verified' : ''}</div>${b.desc || b.long ? `<div class="desc">${esc(b.featured && b.long ? b.long : b.desc)}</div>` : ''}${trust}<p style="font-size:13px;color:var(--muted);margin:14px 0 0">Tell them you found them on Auntie Tobi 💚</p></div></div>
+<div class="box"><h1>${esc(b.name)}</h1><div class="meta2">${esc(cat.name)} · ${esc(where(b))}${b.verified ? ' · ✓ Verified' : ''}</div>${b.desc || b.long ? `<div class="desc">${md(b.featured && b.long ? b.long : b.desc)}</div>` : ''}${trust}<p style="font-size:13px;color:var(--muted);margin:14px 0 0">Tell them you found them on Auntie Tobi 💚</p></div></div>
 <div class="side"><div class="box"><h2>Contact Information</h2><div class="ci"><span class="bub">${ico('pin')}</span><div><small>Address</small><b>${esc(place(b))}</b></div></div>${soc.length ? `<div class="ci"><span class="bub p">${ico('share')}</span><div><small>Follow us</small><div class="soc">${soc.join('')}</div></div></div>` : ''}</div>
 <div class="box"><h2>Quick Actions</h2>${acts.join('')}</div></div></div></div>
 ${more.length ? `<h2 class="sec">More ${esc(cat.name.toLowerCase())}${town ? ` in ${esc(town.name)}` : ''}</h2>${grid(more)}<p style="margin-top:14px"><a href="/directory/${cat.slug}${town ? '/' + town.slug : ''}">See all ${esc(cat.name.toLowerCase())} →</a></p>` : ''}

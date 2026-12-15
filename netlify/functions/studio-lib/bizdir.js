@@ -50,6 +50,7 @@ async function all() {
   const rec = await runOnce(await getJson(KEY).catch(() => null)).catch(() => null);
   const items = (rec && Array.isArray(rec.items) && rec.items.length ? rec.items : seed.map(normalise))
     .map(b => (typeof b.claimedSet === 'boolean' || !b.contact ? b : Object.assign({}, b, { claimed: ownerContact(b) })))
+    .map(b => (/^0?7\d{9}$/.test(String(b.wa || '')) || /^7\d{3}\s?\d{6}$/.test(String(b.phone || '')) ? Object.assign({}, b, { wa: String(b.wa || '').replace(/^0?(7\d{9})$/, '44$1'), phone: String(b.phone || '').replace(/^(7\d{3})\s?(\d{6})$/, '0$1 $2') }) : b))   // UK numbers saved without 0/44
     .map(b => (IMG_UPDATES[b.slug] && (!b.img || b.img === IMG_UPDATES[b.slug].from) ? Object.assign({}, b, { img: IMG_UPDATES[b.slug].to }) : b));   // the claimed rule always applies, also to saved listings
   memo = { at: Date.now(), items };
   return items;
@@ -101,8 +102,8 @@ function normalise(b) {
   const out = {
     // an existing link name (slug) is never changed
     slug: b.slug ? String(b.slug).trim().replace(/[^A-Za-z0-9._~-]/g, '').slice(0, 100) : slugify(b.name), name: str(b.name, 120), cat: str(b.cat, 60).toLowerCase(), cats: Array.isArray(b.cats) ? b.cats.map(c => str(c, 120)).filter(Boolean) : [],
-    loc: str(b.loc, 60), addr: str(b.addr, 200), desc: String(b.desc || '').replace(/\r/g, '').replace(/[ \t]+/g, ' ').replace(/\n{3,}/g, '\n\n').trim().slice(0, 3000), ig: igHandle(b.ig), wa: String(b.wa || '').replace(/\D/g, '').slice(0, 15),
-    phone: str(b.phone, 30), email: str(b.email, 120).toLowerCase(), website: str(b.website, 300), featured: !!b.featured, verified: !!b.verified,
+    loc: str(b.loc, 60), addr: str(b.addr, 200), desc: String(b.desc || '').replace(/\r/g, '').replace(/[ \t]+/g, ' ').replace(/\n{3,}/g, '\n\n').trim().slice(0, 3000), ig: igHandle(b.ig), wa: String(b.wa || '').replace(/\D/g, '').replace(/^0?(7\d{9})$/, '44$1').slice(0, 15),   // UK mobile saved without 0/44 → 447…
+    phone: str(b.phone, 30).replace(/^(7\d{3})\s?(\d{6})$/, '0$1 $2'), email: str(b.email, 120).toLowerCase(), website: str(b.website, 300), featured: !!b.featured, verified: !!b.verified,
     contact: str(b.contact, 120), status: b.status === 'pending' ? 'pending' : 'published', hidden: !!b.hidden, src: b.src === 'hq' ? 'hq' : 'website',
     updatedAt: b.updatedAt || '',
   };
