@@ -17,6 +17,7 @@ function toV2(lambdaHandler) {
       httpMethod: req.method,
       headers,
       path: url.pathname,
+      host: url.hostname,
       queryStringParameters: Object.fromEntries(url.searchParams),
       body: hasBody ? await req.text() : '',
       isBase64Encoded: false,

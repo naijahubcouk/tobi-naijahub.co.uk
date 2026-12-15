@@ -489,7 +489,15 @@ async function oldAddress(D, path) {
 
 exports.handler = core.handler(async (ctx) => {
   if (ctx.event.httpMethod !== 'GET' && ctx.event.httpMethod !== 'HEAD') throw new core.HttpError(405, 'method_not_allowed');
-  const q = ctx.event.queryStringParameters || {};
+  const q = Object.assign({}, ctx.event.queryStringParameters || {});
+  // the address itself (rewrites don't always pass ?biz= / ?p= on), so read it from the path too
+  const path = String(ctx.event.path || ''), host = String(ctx.event.host || (ctx.event.headers || {}).host || '').toLowerCase();
+  let m;
+  if (/^directory\.auntietobi\.co\.uk/.test(host) && q.old == null) q.old = path.replace(/^\/+/, '');
+  else if (!q.biz && (m = path.match(/^\/biz\/([^/?#]+)/))) q.biz = decodeURIComponent(m[1]);
+  else if (q.p == null && (m = path.match(/^\/directory\/(.+)$/))) q.p = decodeURIComponent(m[1]).replace(/\/+$/, '');
+  else if (path === '/directory-sitemap.xml') q.map = '1';
+  else if (!q.oimg && (m = path.match(/^\/oldblog-img\/([^/]+)/))) q.oimg = decodeURIComponent(m[1]);
   if (q.oimg) {
     const im = await require('../oldblog').img(String(q.oimg));
     if (!im) return { statusCode: 404, headers: { 'Content-Type': 'text/plain' }, body: 'Not found' };
