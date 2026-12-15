@@ -3,6 +3,7 @@
  *  • Banner heading + line under it
  *  • Adverts under the sidebar: choose businesses, flyer or photo, on/off, order; rotate a different one each visit
  *  • Featured spotlight: pin who leads it (in order); the rest follow in a fresh mix
+ *  • 🎨 Design: banner style, Featured style, filters, cards, pictures, business page, businesses per row
  *   HQWeb.init({ api, toast, esc })   HQWeb.view()
  */
 (function () {
@@ -23,8 +24,34 @@
       '.wbn{display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:50%;background:var(--gold);color:#102A43;font-weight:800;font-size:13px;flex:none}' +
       '.wbadd{display:flex;gap:8px;flex-wrap:wrap}.wbadd select{flex:1;min-width:220px}.wbsave{position:sticky;bottom:0;background:#fff;border-top:1px solid var(--line);padding:12px 0;display:flex;gap:10px;align-items:center;z-index:2}' +
       '.wbprev{border-radius:12px;padding:20px;background:linear-gradient(100deg,rgba(0,0,0,.55),rgba(0,0,0,.25)),#334155;color:#fff}.wbprev b{display:block;font-size:22px;line-height:1.2;margin-bottom:6px}.wbprev span{color:#E2E8F0}' +
+      '.wbd{display:grid;gap:16px}.wbg h4{margin:0 0 8px;font-size:14.5px}.wbo{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px}' +
+      '.wbo button{text-align:left;border:2px solid var(--line);background:#fff;border-radius:12px;padding:10px 12px;cursor:pointer;font:inherit;color:inherit}.wbo button b{display:block;font-size:14px}.wbo button small{display:block;color:var(--muted);font-size:12.5px;line-height:1.35;margin-top:2px}' +
+      '.wbo button:hover{border-color:#A7F3D0}.wbo button.on{border-color:#059669;background:#ECFDF5}.wbo button.on b:before{content:"✓ ";color:#059669}' +
       '.wbtog{display:flex !important;gap:8px;align-items:center;justify-content:flex-start;font-weight:600;margin:6px 0 10px}.wbtog input{width:18px !important;height:18px;margin:0;flex:none}';
     document.head.appendChild(st);
+  }
+  // 🎨 Design choices (the website reads these from hq/website → design; first one is the standard look)
+  var DZ = [
+    ['hero', '🏞️ Banner style', [['classic', 'Classic', 'London video, heading and search bar'], ['split', 'Split', 'Words on the left, search card on the right'], ['minimal', 'Minimal', 'Big bold heading, no picture'], ['wave', 'Wave', 'Bold green colour with a wave at the bottom'], ['card', 'Card', 'Frosted-glass card over the video'], ['magazine', 'Magazine', 'Huge heading, category labels, search at the side']]],
+    ['featured', '⭐ Featured businesses style', [['spotlight', 'Spotlight', 'One big business at a time, small tiles underneath'], ['marquee', 'Marquee', 'Cards slide past by themselves, in a loop'], ['grid', 'Grid', '6 cards that lift when you point at them'], ['carousel', 'Carousel', 'A row of cards with ‹ › arrows'], ['minimal', 'Minimal', 'Neat rows: logo, name and an arrow'], ['stack', 'Stack', 'Cards piled on each other, changing by themselves']]],
+    ['filters', '🧭 Where the filters go', [['above', 'Above the list', 'A panel above the businesses'], ['sidebar', 'Sidebar', 'A panel down the left side'], ['drawer', 'Drawer', 'A “Filters” button that slides a panel out']]],
+    ['catStyle', '🗂️ Category filter style', [['pills', 'Pills', 'Round buttons'], ['tree', 'Classic tree', 'Grouped under each main category'], ['cards', 'Cards', 'Little tiles with icons'], ['accordion', 'Accordion', 'Groups that open and close'], ['minimal', 'Minimal', 'A plain text list']]],
+    ['card', '🪪 Business card design', [['business', 'Business', 'Photo first, then the details'], ['standard', 'Standard', 'Small logo beside the details']]],
+    ['imgFit', '🖼️ Pictures on cards', [['fill', 'Fill & crop', 'Fills the space — edges may be cut'], ['fit', 'Fit whole picture', 'Shows the full picture, nothing cut off']]],
+    ['page', '📄 Business page layout', [['business', 'Business', 'Big photo first, details beside it'], ['standard', 'Standard', 'Logo and details in one tidy column']]],
+    ['cols', '🔢 Businesses per row (on a computer)', [['4', '4 in a row', ''], ['3', '3 in a row', ''], ['2', '2 in a row', ''], ['1', '1 in a row', 'Wide cards']]]
+  ];
+  function designCard() {
+    var d = S.design || {};
+    return '<div class="card"><h3>🎨 Design</h3><p class="sub">Change how the directory website looks. Phones always get a layout that fits the screen.</p><div class="wbd">' +
+      DZ.map(function (g) {
+        var cur = d[g[0]] || g[2][0][0];
+        return '<div class="wbg"><h4>' + g[1] + '</h4><div class="wbo">' + g[2].map(function (o) {
+          return '<button type="button" data-dz="' + g[0] + '" data-v="' + o[0] + '" aria-pressed="' + (cur === o[0]) + '"' + (cur === o[0] ? ' class="on"' : '') + '><b>' + esc(o[1]) + '</b>' + (o[2] ? '<small>' + esc(o[2]) + '</small>' : '') + '</button>';
+        }).join('') + '</div></div>';
+      }).join('') +
+      '<div class="wbg"><h4>🧩 Custom fields filter style</h4><p class="muted" style="margin:0;font-size:13px">Classic · Card · Floating · Inline — this switches on once businesses have custom fields (for example “Halal”, “Delivers”).</p></div>' +
+      '</div></div>';
   }
   function opt(b) { return '<option value="' + esc(b.slug) + '">' + esc(b.name) + (b.featured ? ' ⭐' : '') + (b.flyer ? ' · has flyer' : '') + '</option>'; }
   function pic(b, which) { var u = b && (which === 'photo' ? (b.img || b.flyer) : (b.flyer || b.img)); return u ? '<img src="' + esc(u) + '" alt="">' : '<span class="ph">🏪</span>'; }
@@ -49,6 +76,7 @@
         '<label>Heading</label><input id="wbH" maxlength="90" placeholder="' + esc(d.heading) + '" value="' + esc(S.heading) + '">' +
         '<label style="margin-top:8px;display:block">Line under it</label><input id="wbS" maxlength="160" placeholder="' + esc(d.sub) + '" value="' + esc(S.sub) + '">' +
         '<div class="wbprev" style="margin-top:12px"><b id="wbPH">' + esc(S.heading || d.heading) + '</b><span id="wbPS">' + esc(S.sub || d.sub) + '</span></div></div>' +
+      designCard() +
       '<div class="card"><h3>📣 Adverts</h3><p class="sub">Shown under “Browse by Location” on the directory home. Use a Business Club member’s flyer (or their photo).</p>' +
         '<label class="wbtog"><input type="checkbox" id="wbRot"' + (S.rotate ? ' checked' : '') + '> 🔁 Show a different advert on each visit</label>' +
         (S.ads.length ? ads : '<p class="muted">No adverts — the space stays empty.</p>') +
@@ -73,6 +101,7 @@
     $$('[data-on]').forEach(function (el) { el.onclick = function () { var a = S.ads[+el.dataset.on]; a.on = !a.on; mark(); draw(); }; });
     $$('[data-del]').forEach(function (el) { el.onclick = function () { S.ads.splice(+el.dataset.del, 1); mark(); draw(); }; });
     $$('[data-pup]').forEach(function (el) { el.onclick = function () { var i = +el.dataset.pup; S.pins.splice(i - 1, 0, S.pins.splice(i, 1)[0]); mark(); draw(); }; });
+    $$('[data-dz]').forEach(function (el) { el.onclick = function () { S.design = S.design || {}; S.design[el.dataset.dz] = el.dataset.v; mark(); draw(); }; });
     $$('[data-pdel]').forEach(function (el) { el.onclick = function () { S.pins.splice(+el.dataset.pdel, 1); mark(); draw(); }; });
     $('#wbSave').onclick = async function () {
       var b = this; b.disabled = true; b.textContent = 'Saving…';
