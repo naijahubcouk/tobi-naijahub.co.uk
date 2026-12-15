@@ -10424,6 +10424,7 @@ function tobiOpenBiz(slug){window.history.pushState({},'','/?biz='+slug);handleD
 (function(){
   function add(root){
     (root.querySelectorAll ? root.querySelectorAll('[onclick^="tobiOpenBiz("]') : []).forEach(function(btn){
+      if(!/View Details/i.test(btn.textContent||'')) return;   // only under the View Details button, not on names/photos
       var row=btn.parentElement; if(!row||row.dataset.web) return;
       var m=/tobiOpenBiz\('([^']+)'\)/.exec(btn.getAttribute('onclick')||''); if(!m) return;
       row.dataset.web='1';
