@@ -402,10 +402,29 @@ function fcard(b, dup) {
   const img = bImg(b);
   return `<a class="fc" href="/biz/${encodeURIComponent(b.slug)}"${dup ? ' aria-hidden="true" tabindex="-1"' : ''}><span class="fci">${img ? `<img src="${esc(img)}" alt="${dup ? '' : esc(b.name)}" loading="lazy">` : emo(b)}<span class="badge">⭐ Featured</span></span><b>${esc(b.name)}</b><small>${esc(b._cat.name)} · ${esc(where(b))}</small></a>`;
 }
+// 🔀 a fresh mix on EVERY refresh: the page is cached for 2 minutes, so the mixing happens in the visitor's browser.
+// All Featured businesses are sent (pinned ones first, in order); the browser shuffles the rest and keeps as many as the style shows.
+const FEAT_KEEP = { spotlight: 8, marquee: 12, grid: 6, carousel: 12, minimal: 8, stack: 6 };
+const FEAT_MIX = `<script>(function(){var r=document.getElementById('fblk');if(!r)return;var P=+r.dataset.pins||0,K=+r.dataset.keep||99,st=r.dataset.st;
+function kids(sel,item){var c=r.querySelector(sel);return c?[].filter.call(c.children,function(e){return e.matches(item)}):[]}
+var G=st==='spotlight'?[['.spw','.sps'],['.spths','.spth']]:st==='marquee'?[['.mqt','.fc:not([aria-hidden])'],['.mqt','.fc[aria-hidden]']]:st==='grid'?[['.fgrid','.card']]:st==='carousel'?[['.fcs','.card']]:st==='minimal'?[['.frows','.frow']]:[['.stk','.stc']];
+var n=kids(G[0][0],G[0][1]).length,o=[];for(var i=0;i<n;i++)o.push(i);for(i=n-1;i>P;i--){var j=P+Math.floor(Math.random()*(i-P+1)),t=o[i];o[i]=o[j];o[j]=t}
+G.forEach(function(g){var c=r.querySelector(g[0]),L=kids(g[0],g[1]);if(!c||L.length!==n)return;var after=L[n-1].nextSibling;o.forEach(function(k,x){if(x<K)c.insertBefore(L[k],after);else L[k].remove()})});
+var m=Math.min(n,K);
+if(st==='spotlight'){kids('.spw','.sps').forEach(function(e,k){e.classList.toggle('on',!k);e.dataset.i=k;e.setAttribute('aria-hidden',k?'true':'false');var im=e.querySelector('img');if(!k&&im)im.removeAttribute('loading')});kids('.spths','.spth').forEach(function(e,k){e.classList.toggle('on',!k);e.dataset.go=k})}
+if(st==='stack'){kids('.stk','.stc').forEach(function(e,k){e.dataset.p=Math.min(k,3);e.setAttribute('aria-hidden',k?'true':'false');[].forEach.call(e.querySelectorAll('a'),function(a){if(k)a.setAttribute('tabindex','-1');else a.removeAttribute('tabindex')})});var c=document.getElementById('stkn');if(c)c.textContent='1 / '+m}
+})();</script>`;
+function featMixed(D, feat) {
+  const st = dz('featured'), list = pinned(D, feat).slice(0, 12);
+  const np = ((D.web && D.web.pins) || []).filter(sl => list.some(b => b.slug === sl)).length;
+  // the server sends the full list in a fresh mix too (only matters for the first visitor of each 2 minutes)
+  const inner = featBlock(list), k = inner.indexOf('<script>');
+  return `<div id="fblk" data-st="${st}" data-pins="${np}" data-keep="${FEAT_KEEP[st] || 8}">${k < 0 ? inner + FEAT_MIX : inner.slice(0, k) + FEAT_MIX + inner.slice(k)}</div>`;
+}
 function featBlock(list) {
   const v = dz('featured');
   if (v === 'marquee') return `<div class="mq" style="--n:${list.length}"><div class="mqt">${list.map(b => fcard(b)).join('')}${list.map(b => fcard(b, 1)).join('')}</div></div>`;
-  if (v === 'grid') return `<div class="grid g3 fgrid">${list.slice(0, 6).map(card).join('')}</div>`;
+  if (v === 'grid') return `<div class="grid g3 fgrid">${list.map(card).join('')}</div>`;
   if (v === 'carousel') return `<div class="fcar"><button type="button" class="ar l" data-s="-1" aria-label="Previous">‹</button><div class="fcs" id="fcs">${list.map(card).join('')}</div><button type="button" class="ar r" data-s="1" aria-label="Next">›</button></div>
 <script>(function(){var s=document.getElementById('fcs');if(!s)return;var t,hold=false,MS=4000;
 function step(d){var c=s.firstElementChild,w=c?c.getBoundingClientRect().width+20:s.clientWidth*.9;if(d>0&&s.scrollLeft+s.clientWidth>=s.scrollWidth-8)s.scrollTo({left:0,behavior:'smooth'});else if(d<0&&s.scrollLeft<=8)s.scrollTo({left:s.scrollWidth,behavior:'smooth'});else s.scrollBy({left:d*w,behavior:'smooth'})}
@@ -415,7 +434,7 @@ var r=s.parentNode;r.addEventListener('mouseenter',function(){hold=true});r.addE
 s.addEventListener('touchstart',function(){hold=true},{passive:true});s.addEventListener('touchend',function(){setTimeout(function(){hold=false;go()},3000)},{passive:true});go()})();</script>`;
   if (v === 'minimal') return `<div class="frows">${list.map(b => { const img = bImg(b); return `<a class="frow" href="/biz/${encodeURIComponent(b.slug)}"><span class="frl">${img ? `<img src="${esc(img)}" alt="" loading="lazy">` : emo(b)}</span><span class="frt"><b>${esc(b.name)}</b><small>${esc(b._cat.name)} · ${esc(where(b))}</small><em>${esc(short(b.short || b.desc, 90))}</em></span><span class="fra">→</span></a>`; }).join('')}</div>`;
   if (v === 'stack') {
-    const top = list.slice(0, 6);
+    const top = list;
     const one = (b, i) => { const href = `/biz/${encodeURIComponent(b.slug)}`, img = bImg(b), wa = b.wa ? `https://wa.me/${b.wa}?text=${encodeURIComponent(`Hi ${b.name}, I found you on Auntie Tobi 💚`)}` : '';
       return `<div class="stc" data-p="${Math.min(i, 3)}"${i ? ' aria-hidden="true"' : ''}><a class="sti" href="${href}"${i ? ' tabindex="-1"' : ''}>${img ? `<img src="${esc(img)}" alt="${esc(b.name)}" loading="lazy">` : `<span class="spe">${emo(b)}</span>`}<span class="badge">⭐ Featured</span></a><div class="stt"><span class="spk">${esc(b._cat.name)} · ${esc(where(b))}</span><h3><a href="${href}"${i ? ' tabindex="-1"' : ''}>${esc(b.name)}</a></h3><p>${esc(short(b.featured && b.long ? b.long : b.desc || b.short, 170))}</p><div class="spb"><a href="${href}"${i ? ' tabindex="-1"' : ''}>View Details</a>${wa ? `<a class="go" href="${esc(wa)}" target="_blank" rel="noopener"${i ? ' tabindex="-1"' : ''}>💬 WhatsApp</a>` : ''}</div></div></div>`; };
     return `<div class="stk" id="stk">${top.map(one).join('')}</div>${top.length > 1 ? `<div class="stn"><button type="button" data-s="-1" aria-label="Previous">‹</button><span id="stkn">1 / ${top.length}</span><button type="button" data-s="1" aria-label="Next">›</button></div>
@@ -443,7 +462,7 @@ function pinned(D, feat) {
 function landing(D, feed) {
   const feat = D.items.filter(b => b.featured), arts = (feed.articles || []).slice().sort((a, b) => String(b.publishedAt).localeCompare(String(a.publishedAt)));
   const news = arts.filter(a => a.category === 'News').slice(0, 3), other = arts.filter(a => a.category !== 'News').slice(0, 3);
-  return `${feat.length ? `<section>${secHead('⭐ Featured Businesses', '/directory/featured', `See all ${feat.length}`)}${featBlock(pinned(D, feat).slice(0, dz('featured') === 'marquee' || dz('featured') === 'carousel' ? 12 : 8))}</section>` : ''}
+  return `${feat.length ? `<section>${secHead('⭐ Featured Businesses', '/directory/featured', `See all ${feat.length}`)}${featMixed(D, feat)}</section>` : ''}
 ${catStrip(D)}
 <div class="lay"><div class="mainc"><section>${secHead('🆕 New on Auntie Tobi', '/directory/all', 'See more')}<div class="grid g3">${newest(D.items).slice(0, 6).map(card).join('')}</div>${moreBtn('/directory/all', 'See more businesses')}</section>
 ${news.length ? `<section>${secHead('📰 Latest News', '/articles?c=News', 'All news')}<div class="agrid">${news.map(artCard).join('')}</div></section>` : ''}
