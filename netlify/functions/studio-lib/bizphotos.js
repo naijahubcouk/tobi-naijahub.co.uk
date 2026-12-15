@@ -79,6 +79,11 @@ async function copyOne(b) {
 // 🖼 Featured businesses' extra photos (gallery) on the old website are copied too, so nothing breaks when it closes.
 async function copyGallery(end) {
   const bizdir = require('./bizdir'), bizimg = require('./bizimg'); let copied = 0;
+  // 🎠 carousel / advert flyers (carImg) too
+  for (const b of (await bizdir.all()).filter(x => !x.hidden && external(x.carImg))) {
+    if (Date.now() > end - 4000) break;
+    try { const url = await bizimg.put(`${b.slug}~car`, await download(b.carImg), 'site'); const cur = (await bizdir.all()).find(x => x.slug === b.slug); if (cur && cur.carImg === b.carImg) { await bizdir.save(Object.assign({}, cur, { origSlug: cur.slug, carImg: url.replace(/^https?:\/\/[^/]+/, '') }), 'photo copy'); copied++; } } catch (_) { /* tried again next run */ }
+  }
   for (const b of (await bizdir.all()).filter(x => !x.hidden && Array.isArray(x.gallery) && x.gallery.some(external))) {
     if (Date.now() > end - 4000) break;
     const out = [];
@@ -111,7 +116,7 @@ async function summary() {
   const withPhoto = all.filter(b => b.img), copied = withPhoto.filter(b => ours(b.img)).length;
   const waiting = all.filter(b => external(b.img));
   const gaveUp = waiting.filter(b => (st.failed[b.slug] || {}).url === b.img && st.failed[b.slug].n >= MAX_TRIES);
-  const galLeft = all.reduce((n, b) => n + (Array.isArray(b.gallery) ? b.gallery.filter(external).length : 0), 0);
+  const galLeft = all.reduce((n, b) => n + (Array.isArray(b.gallery) ? b.gallery.filter(external).length : 0) + (external(b.carImg) ? 1 : 0), 0);
   return { galleryLeft: galLeft, total: all.length, withPhoto: withPhoto.length, copied, left: waiting.length - gaveUp.length, gaveUp: gaveUp.map(b => ({ slug: b.slug, name: b.name, why: st.failed[b.slug].why, url: b.img })).slice(0, 40), trying: waiting.filter(b => st.failed[b.slug] && !gaveUp.includes(b)).map(b => ({ name: b.name, why: st.failed[b.slug].why })).slice(0, 40), noPhoto: all.length - withPhoto.length, lastRun: st.lastRun || '' };
 }
 // 🔍 Checks the copies already made: anything that isn't really a photo, or is too big to send, is copied again.
