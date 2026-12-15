@@ -236,7 +236,7 @@ function vstrip(b) {
 // descriptions written with **bold** (from the old website) show as bold, not stars
 const md = t => esc(String(t || '')).replace(/^\s*#{1,6}\s*(.+)$/gm, '<b class="mdh">$1</b>').replace(/\*\*([^*\n]+?)\*\*/g, '<b>$1</b>').replace(/\*\*/g, '');
 const webUrl = w => (w ? (/^https?:\/\//i.test(w) ? w : 'https://' + w) : '');
-const place = b => (b.featured && b.addr ? b.addr : b._town ? `${titleCase(String(b.loc).toLowerCase())}, UK` : 'United Kingdom');
+const place = b => (b.addr ? b.addr : b._town ? `${titleCase(String(b.loc).toLowerCase())}, UK` : 'United Kingdom');
 function card(b) {
   const em = CAT_EMOJI[b._cat.group] || '🏪', href = `/biz/${encodeURIComponent(b.slug)}`;
   const rows = [`<div class="r">${ico('pin')}<span>${esc(place(b))}</span></div>`];
@@ -412,7 +412,7 @@ function bizPage(D, b) {
   if (b.phone) acts.push(qa('gr', 'phone', 'Call Now', b.phone, 'tel:' + String(b.phone).replace(/[^\d+]/g, '')));
   if (b.email) acts.push(qa('or', 'mail', 'Send Email', b.email, 'mailto:' + b.email));
   if (site) acts.push(qa('gr', 'globe', 'Visit Website', site.replace(/^https?:\/\/(www\.)?/, ''), site, 1));
-  acts.push(qa('bl', 'pin', 'Get Directions', 'Open in Maps', 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(b.lat ? `${b.lat},${b.lng}` : `${b.name} ${b.featured && b.addr ? b.addr : place(b)}`), 1));
+  acts.push(qa('bl', 'pin', 'Get Directions', 'Open in Maps', 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(b.lat ? `${b.lat},${b.lng}` : `${b.name} ${place(b)}`), 1));
   acts.push(qa('nv', 'phone', 'Open in the Auntie Tobi app', 'Save it, share it, ask Auntie Tobi', app));
   const soc = [igUrl && `<a href="${esc(igUrl)}" target="_blank" rel="noopener" aria-label="Instagram">${ico('ig')}</a>`, b.fb && `<a class="fb" href="${esc(b.fb)}" target="_blank" rel="noopener nofollow" aria-label="Facebook">f</a>`, b.tt && `<a class="tt" href="${esc(b.tt)}" target="_blank" rel="noopener nofollow" aria-label="TikTok">♪</a>`].filter(Boolean);
   const trust = b.verified ? `<div class="trust"><b>✓ Verified Business</b> — checked by Auntie Tobi${b.vchk ? `<ul>${Object.keys(VCHK).filter(k => b.vchk[k]).map(k => `<li>${VCHK[k]}</li>`).join('')}</ul>` : ''}${b.vAt ? `<div style="font-size:12.5px;margin-top:4px;opacity:.8">${checkedWhen(b.vAt, 'long')}</div>` : ''}</div>` : '';

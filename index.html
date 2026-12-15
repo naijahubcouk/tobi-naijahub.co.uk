@@ -7148,7 +7148,7 @@ function tobiBizPage(b) {
   var head = '<div style="display:flex;align-items:flex-start;justify-content:space-between;gap:8px;margin-bottom:6px">'
     + '<div style="font-size:20px;font-weight:800;color:#0F1E36;line-height:1.3">' + E(b.name) + (b.verified && typeof tobiTick === 'function' ? tobiTick(16, b) : '') + '</div>'
     + (cat ? '<span style="background:#057A44;color:white;font-size:10px;font-weight:700;padding:3px 9px;border-radius:10px;white-space:nowrap;flex-shrink:0">' + E(cat) + '</span>' : '') + '</div>'
-    + '<div style="font-size:13.5px;font-weight:700;color:#374151;margin-bottom:10px">📍 ' + E(b.featured && b.addr ? b.addr : loc) + '</div>';
+    + '<div style="font-size:13.5px;font-weight:700;color:#374151;margin-bottom:10px">📍 ' + E(b.addr ? b.addr : loc) + '</div>';
 var claimBox = function () { return (b.claimable ? '<div style="background:#F3FAF6;border:1.5px solid #CFE3D8;border-radius:14px;padding:14px;margin:4px 0 8px"><div style="display:flex;gap:10px;align-items:flex-start"><div style="font-size:26px;line-height:1">🏪</div><div style="flex:1"><div style="font-weight:800;color:#0F1E36;font-size:15px">Own ' + E(b.name) + '?</div><div style="font-size:14px;font-weight:600;color:#1F2937;margin-top:3px;line-height:1.5">Claim this page free — update your details and add photos.</div></div></div><a href="/claim/' + encodeURIComponent(b.slug) + '" onclick="try{gtag(\'event\',\'biz_claim_tap\',{slug:\'' + E(b.slug) + '\'})}catch(e){}" style="display:block;margin-top:11px;text-align:center;background:#057A44;color:#fff;font-weight:800;font-size:14px;border-radius:10px;padding:11px;text-decoration:none">🔑 Claim this business</a><a href="https://wa.me/447594674940?text=' + encodeURIComponent('Hi Auntie Tobi, I have a question about claiming my business on Auntie Tobi') + '" target="_blank" rel="noopener" style="display:block;margin-top:9px;text-align:center;font-size:13.5px;font-weight:600;color:#1F2937;text-decoration:none">Have questions? <b style="color:#128C4A">💬 Chat with Auntie Tobi on WhatsApp</b></a></div>' : ''); };
   // 📇 Every business gets its full page right here in the app (photo, description, contacts, photos, Verified) — no website hop.
   // Phone and email show for Featured businesses only (a Business Club benefit).
@@ -7162,7 +7162,7 @@ var claimBox = function () { return (b.claimable ? '<div style="background:#F3FA
     b.ig && btn('https://www.instagram.com/' + b.ig + '/', '📸 Instagram', 'linear-gradient(45deg,#F58529,#DD2A7B,#8134AF)'),
     b.fb && btn(b.fb, '📘 Facebook', '#1877F2'),
     b.tt && btn(b.tt, '🎵 TikTok', '#111111'),
-    btn('https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(b.lat ? b.lat + ',' + b.lng : b.name + ' ' + (b.featured && b.addr ? b.addr : loc + ', UK')), '📍 Directions', '#EFF6FF', '#1D4ED8', '#BFDBFE'),
+    btn('https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(b.lat ? b.lat + ',' + b.lng : b.name + ' ' + (b.addr ? b.addr : loc + ', UK')), '📍 Directions', '#EFF6FF', '#1D4ED8', '#BFDBFE'),
     shareBtn.replace('flex:1;padding:10px 8px;', 'display:flex;align-items:center;justify-content:center;padding:11px 8px;'),
     btn(dirUrl, '🌐 View on website', '#F3FAF6', '#057A44', '#CFE3D8')
   ].filter(Boolean);
