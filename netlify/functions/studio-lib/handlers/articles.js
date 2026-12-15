@@ -14,7 +14,8 @@ let OLD = [];
 try { OLD = require('../../../../blog-posts.json'); } catch (_) { OLD = []; }
 
 const SITE = 'https://www.auntietobi.co.uk';
-const DIRECTORY = 'https://directory.auntietobi.co.uk';
+const DIRECTORY = 'https://directory.auntietobi.co.uk';   // old website — only for blog posts not copied yet
+const DIR_PAGE = '/directory';
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const CSP = "default-src 'none'; img-src 'self' data: https:; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
 const CAT_EMOJI = { News: '📰', Money: '💷', Housing: '🏠', Lifestyle: '✨', Business: '💼', 'Did You Know': '💡', Travel: '✈️', Family: '👨‍👩‍👧', Health: '🩺', Education: '🎓', Food: '🍲', Jobs: '🧑🏾‍💼' };
@@ -28,15 +29,18 @@ function emojiOf(a) { return a.emoji || CAT_EMOJI[a.category] || '📰'; }
 function href(a) { return a.href || `/articles/${encodeURIComponent(a.slug)}`; }
 const OLD_CAT = { 'Food & Lifestyle': 'Food' };
 const FILTERS = [...apppub.CATEGORIES.slice(0, 1), 'Events', ...apppub.CATEGORIES.slice(1)];
-function oldPosts() {
+// copied posts (oldblog.js) open here at /articles/old-<slug>; any not copied yet still link to the old website
+async function oldPosts() {
+  const ob = require('../oldblog'), c = await ob.copied().catch(() => ({ done: {}, img: {} }));
   return (Array.isArray(OLD) ? OLD : []).filter(p => p && p.slug && p.title).map(p => {
-    const d = new Date(`${p.date} 12:00 UTC`);
+    const d = new Date(`${p.date} 12:00 UTC`), k = ob.key(p.slug), have = !!c.done[k];
     return {
       old: true, slug: `old-${p.slug}`, title: String(p.title), summary: String(p.summary || ''),
       category: OLD_CAT[p.label] || p.label || 'News', emoji: p.emoji || '',
       publishedAt: isNaN(d) ? '2026-01-01T12:00:00.000Z' : d.toISOString(),
-      img: /^https:\/\/[^\s"'<>]+$/.test(String(p.image || '')) ? p.image : '',
-      href: `${DIRECTORY}/blog/${encodeURIComponent(p.slug).replace(/%2C/g, ',').replace(/%26/g, '&')}`,
+      img: have ? (c.img[k] ? `/oldblog-img/${encodeURIComponent(k)}.jpg` : '') : (/^https:\/\/[^\s"'<>]+$/.test(String(p.image || '')) ? p.image : ''),
+      href: have ? `/articles/old-${encodeURIComponent(k)}` : `${DIRECTORY}/blog/${encodeURIComponent(p.slug).replace(/%2C/g, ',').replace(/%26/g, '&')}`,
+      key: k, have,
     };
   });
 }
@@ -185,9 +189,9 @@ function page({ title, desc, canonical, image, jsonld, main }) {
 ${jsonld ? `<script type="application/ld+json">${JSON.stringify(jsonld).replace(/</g, '\\u003c')}</script>` : ''}
 <style>${CSS}</style></head><body>
 <header class="hdr"><div class="wrap"><a class="brand" href="/articles"><img src="/icon-192.png" alt="">Auntie Tobi</a>
-<nav class="nav"><a href="${DIRECTORY}">Directory</a><a class="on" href="/articles">Articles</a><a href="/?action=events">Events</a><a class="app" href="/">Get the app</a></nav></div></header>
+<nav class="nav"><a href="${DIR_PAGE}">Directory</a><a class="on" href="/articles">Articles</a><a href="/?action=events">Events</a><a class="app" href="/">Get the app</a></nav></div></header>
 ${main}
-<footer class="foot"><div class="wrap"><span>© ${new Date().getFullYear()} Auntie Tobi · Helping Nigerians in the UK live, work and thrive</span><nav><a href="${DIRECTORY}">Directory</a><a href="/articles">Articles</a><a href="/business-club">Business Club</a><a href="/">Auntie Tobi app</a></nav></div></footer>
+<footer class="foot"><div class="wrap"><span>© ${new Date().getFullYear()} Auntie Tobi · Helping Nigerians in the UK live, work and thrive</span><nav><a href="${DIR_PAGE}">Directory</a><a href="/articles">Articles</a><a href="/business-club">Business Club</a><a href="/">Auntie Tobi app</a></nav></div></footer>
 </body></html>`;
 }
 
@@ -246,7 +250,7 @@ ${img ? `<div class="sheet-img"><img src="${esc(img)}" alt=""></div>` : ''}
 <div class="sheet-meta">${esc(a.category || 'News')} · ${day(a.publishedAt)} · ${readMins(a.html)} min read</div>
 <div class="body">${a.html || ''}</div>
 ${a.link ? `<a class="sheet-link" href="${esc(a.link)}" target="_blank" rel="noopener">${esc(a.linkText || 'Find out more')} →</a>` : ''}
-<div class="sheet-btns"><a class="b-share" href="${esc(wa)}" target="_blank" rel="noopener">📤 Share</a><a class="b-app" href="/blog/${encodeURIComponent(a.slug)}">📱 Open in app</a></div>
+<div class="sheet-btns"><a class="b-share" href="${esc(wa)}" target="_blank" rel="noopener">📤 Share</a><a class="b-app" href="${a.old ? '/' : '/blog/' + encodeURIComponent(a.slug)}">📱 Open in app</a></div>
 </div></div>
 </article>
 <section class="more">${related.length ? `<h2>More from Auntie Tobi</h2><div class="grid">${related.map(card).join('')}</div>` : ''}${CTA}</section>`,
@@ -266,14 +270,19 @@ exports.handler = core.handler(async (ctx) => {
   try { slug = decodeURIComponent(slug); } catch (e) { slug = ''; }
   const feed = await apppub.publicFeed();
   const articles = feed.articles || [];
+  const olds = await oldPosts();
   if (slug) {
-    const a = articles.find(x => x.slug === slug);
+    let a = articles.find(x => x.slug === slug);
+    if (!a && slug.startsWith('old-')) {   // 📰 an old directory blog post, copied into Auntie Tobi
+      const o = olds.find(x => x.have && x.key === require('../oldblog').key(slug.slice(4))), rec = o && await require('../oldblog').get(o.key);
+      if (rec) a = Object.assign({}, o, { html: rec.html });
+    }
     if (!a) return notFound();
-    const all = [...articles, ...oldPosts()].sort((x, y) => String(y.publishedAt).localeCompare(String(x.publishedAt)));
+    const all = [...articles, ...olds].sort((x, y) => String(y.publishedAt).localeCompare(String(x.publishedAt)));
     return respond(200, article(a, all));
   }
   const cat = FILTERS.includes(q.c) ? q.c : '';
-  const all = [...articles, ...oldPosts()].sort((x, y) => String(y.publishedAt).localeCompare(String(x.publishedAt)));
+  const all = [...articles, ...olds].sort((x, y) => String(y.publishedAt).localeCompare(String(x.publishedAt)));
   return respond(200, home(all, cat));
 }, { allowGet: true });
 

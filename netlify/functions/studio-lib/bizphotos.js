@@ -76,6 +76,22 @@ async function copyOne(b) {
   }
 }
 
+// 🖼 Featured businesses' extra photos (gallery) on the old website are copied too, so nothing breaks when it closes.
+async function copyGallery(end) {
+  const bizdir = require('./bizdir'), bizimg = require('./bizimg'); let copied = 0;
+  for (const b of (await bizdir.all()).filter(x => !x.hidden && Array.isArray(x.gallery) && x.gallery.some(external))) {
+    if (Date.now() > end - 4000) break;
+    const out = [];
+    for (let i = 0; i < b.gallery.length; i++) {
+      const u = b.gallery[i];
+      if (!external(u) || Date.now() > end - 3000) { out.push(u); continue; }
+      try { out.push(await bizimg.put(`${b.slug}~g${i + 1}`, await download(u), 'site')); copied++; } catch (_) { out.push(u); }
+    }
+    const cur = (await bizdir.all()).find(x => x.slug === b.slug);
+    if (cur && JSON.stringify(cur.gallery) === JSON.stringify(b.gallery)) await bizdir.save(Object.assign({}, cur, { origSlug: cur.slug, gallery: out }), 'photo copy');
+  }
+  return copied;
+}
 // Copies as many photos as fit in the time given (a few at a time).
 async function run(budgetMs) {
   const end = Date.now() + (budgetMs || 15000);
@@ -85,8 +101,9 @@ async function run(budgetMs) {
     const res = await Promise.all(list.slice(i, i + 3).map(copyOne));
     res.forEach(r => { if (r.ok) copied++; else failed++; });
   }
+  const gal = Date.now() < end - 5000 ? await copyGallery(end).catch(() => 0) : 0;
   await cas(KEY, s => Object.assign(s || { failed: {} }, { lastRun: core.nowIso() })).catch(() => {});
-  return Object.assign({ copiedNow: copied, failedNow: failed }, await summary());
+  return Object.assign({ copiedNow: copied, failedNow: failed, galleryNow: gal }, await summary());
 }
 
 async function summary() {
@@ -94,7 +111,8 @@ async function summary() {
   const withPhoto = all.filter(b => b.img), copied = withPhoto.filter(b => ours(b.img)).length;
   const waiting = all.filter(b => external(b.img));
   const gaveUp = waiting.filter(b => (st.failed[b.slug] || {}).url === b.img && st.failed[b.slug].n >= MAX_TRIES);
-  return { total: all.length, withPhoto: withPhoto.length, copied, left: waiting.length - gaveUp.length, gaveUp: gaveUp.map(b => ({ slug: b.slug, name: b.name, why: st.failed[b.slug].why, url: b.img })).slice(0, 40), trying: waiting.filter(b => st.failed[b.slug] && !gaveUp.includes(b)).map(b => ({ name: b.name, why: st.failed[b.slug].why })).slice(0, 40), noPhoto: all.length - withPhoto.length, lastRun: st.lastRun || '' };
+  const galLeft = all.reduce((n, b) => n + (Array.isArray(b.gallery) ? b.gallery.filter(external).length : 0), 0);
+  return { galleryLeft: galLeft, total: all.length, withPhoto: withPhoto.length, copied, left: waiting.length - gaveUp.length, gaveUp: gaveUp.map(b => ({ slug: b.slug, name: b.name, why: st.failed[b.slug].why, url: b.img })).slice(0, 40), trying: waiting.filter(b => st.failed[b.slug] && !gaveUp.includes(b)).map(b => ({ name: b.name, why: st.failed[b.slug].why })).slice(0, 40), noPhoto: all.length - withPhoto.length, lastRun: st.lastRun || '' };
 }
 // 🔍 Checks the copies already made: anything that isn't really a photo, or is too big to send, is copied again.
 async function check(budgetMs) {

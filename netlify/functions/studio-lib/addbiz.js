@@ -522,8 +522,8 @@ async function hqList() {
   return {
     subs: items.slice(0, 300).map(s => Object.assign({}, s, { biz: bySlug.get(s.slug) ? hqBiz(bySlug.get(s.slug)) : null, hasStudio: members.has(s.email) || s.status !== 'new' })),
     listed: listedQueue(signups, started).map(b => ({ slug: b.slug, name: b.name, email: b.ownerEmail, ownerName: b.ownerName || '', uploadedAt: b.uploadedAt, via: b.via })),
-    waitingCsv: all.filter(b => b.via && b.status === 'published' && !b.hidden && b.src === 'hq' && !b.uploadedAt).map(b => ({ slug: b.slug, name: b.name })),
-    ownerEdits: all.filter(b => b.ownerEd && (b.src === 'website' || b.uploadedAt)).map(b => ({ slug: b.slug, name: b.name, at: b.ownerEdAt || '', fields: Object.keys(b.ownerEd), values: b.ownerEd })),
+    waitingCsv: bizdir.OWN_DIRECTORY ? [] : all.filter(b => b.via && b.status === 'published' && !b.hidden && b.src === 'hq' && !b.uploadedAt).map(b => ({ slug: b.slug, name: b.name })),
+    ownerEdits: bizdir.OWN_DIRECTORY ? [] : all.filter(b => b.ownerEd && (b.src === 'website' || b.uploadedAt)).map(b => ({ slug: b.slug, name: b.name, at: b.ownerEdAt || '', fields: Object.keys(b.ownerEd), values: b.ownerEd })),
     announce,
   };
 }
@@ -574,7 +574,7 @@ async function review(id, decision, edits, who) {
 async function removeSub(id) { await cas(KEY, cur => { if (!cur || !cur.items[id]) return undefined; delete cur.items[id]; return cur; }); }
 
 // ── "You're listed" emails: owners' new listings that are now on the website (CSV uploaded) ──
-function listedQueue(all, started) { return all.filter(b => b.via && b.ownerEmail && b.status === 'published' && !b.hidden && b.uploadedAt && !b.listedMailAt && !(started && started.has(b.slug))); }
+function listedQueue(all, started) { return all.filter(b => b.via && b.ownerEmail && b.status === 'published' && !b.hidden && (b.uploadedAt || bizdir.OWN_DIRECTORY) && !b.listedMailAt && !(started && started.has(b.slug))); }
 // One-off: website sign-ups the sync added in the last few weeks (before it marked them) go on the “You’re listed” card too
 async function siteSignupsOnce(all) {
   if ((await getJson('addbiz/siteSignups').catch(() => null))) return all;

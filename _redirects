@@ -1,3 +1,6 @@
+# ── 🏠 Old directory website (DirectoryEasy) → Auntie Tobi's own directory. Only matches once directory.auntietobi.co.uk is added as a domain in Netlify. ──
+https://directory.auntietobi.co.uk/*   /.netlify/functions/dir-site?old=:splat  200!
+
 # ── 🌸 Hello Periodz (helloperiodz.com) — Bloomly bundle page moved from GoHighLevel (Nov 2026). Only matches once helloperiodz.com + www are added as domains in Netlify. ──
 https://helloperiodz.com/*                      https://www.helloperiodz.com/:splat  301!
 https://www.helloperiodz.com/                   /bloomly-bundle  302!
@@ -104,7 +107,13 @@ https://ukdrivingtheorytest.auntietobi.co.uk/robots.txt        /ukdriving-robots
 /biz            /?action=businesses     301
 
 # Business deep links — wildcard catches all /biz/SLUG
-/biz/:slug    /index.html    200
+/biz/:slug    /.netlify/functions/dir-site?biz=:slug    200
+# ── 🏠 Auntie Tobi directory (Dec 2026) — built from the HQ business list ──
+/directory               /.netlify/functions/dir-site            200
+/directory/              /.netlify/functions/dir-site            200
+/directory/*             /.netlify/functions/dir-site?p=:splat   200
+/directory-sitemap.xml   /.netlify/functions/dir-site?map=1      200
+/oldblog-img/:f          /.netlify/functions/dir-site?oimg=:f    200
 
 # Dynamic blog deep links — catches all /blog/KEY automatically
 /blog/at-*    /.netlify/functions/blog-page?slug=at-:splat    200
@@ -112,7 +121,7 @@ https://ukdrivingtheorytest.auntietobi.co.uk/robots.txt        /ukdriving-robots
 
 /kb              /.netlify/functions/kb-index     200
 /kb/sitemap.xml  /.netlify/functions/kb-sitemap   200
-/sitemap.xml     /.netlify/functions/kb-sitemap   200
+/sitemap.xml     /sitemap-index.xml   200
 /kb/:slug        /.netlify/functions/kb-serve/:slug 200
 
 /social-content    /social-manager.html    200

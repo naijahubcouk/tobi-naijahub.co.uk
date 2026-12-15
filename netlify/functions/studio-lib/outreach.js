@@ -50,7 +50,7 @@ async function memberInfo() {
 
 function eligible(b) {
   if (b.hidden || b.status === 'pending' || b.featured) return false;
-  if (b.src === 'hq' && !b.uploadedAt) return false;          // not on the directory website yet
+  if (!require('./bizdir').OWN_DIRECTORY && b.src === 'hq' && !b.uploadedAt) return false;          // not on the directory website yet
   return !!(b.email || b.ownerEmail || b.wa || b.ig);
 }
 // “You’re listed” uses the owner's first name and their Business Studio link
@@ -73,7 +73,7 @@ async function status(slug) {
   if (b.listedMailAt && !out.sent.some(s => s.name === 'You’re listed')) out.sent.unshift({ name: 'You’re listed', at: b.listedMailAt });
   if (it) { out.j = it.j; out.next = { name: STEP_NAME[it.step] || 'Email', dueAt: it.dueAt }; }
   out.series = SERIES_NAME[out.j] || '';
-  if (out.inSeries && !out.stop && !it && isApp && b.src === 'hq' && !b.uploadedAt) out.waitWebsite = true;
+  if (out.inSeries && !out.stop && !it && isApp && b.src === 'hq' && !b.uploadedAt && !require('./bizdir').OWN_DIRECTORY) out.waitWebsite = true;
   return out;
 }
 function vars(b) {
@@ -314,7 +314,7 @@ async function publicPage(q) {
   await bizdir.save(Object.assign({}, b, { origSlug: b.slug, hidden: true, notes: ((b.notes || '') + ' Asked to be removed (' + core.dayKey() + ').').trim() }), 'business');
   await require('./finder').neverAdd(b, 'Asked to be removed (email link)').catch(() => {});
   await cas('out/state', cur => { cur = cur || { biz: {} }; const r = cur.biz[slug] || (cur.biz[slug] = { j: 'u', start: Date.now(), sent: [] }); r.stop = 'removed'; r.stopAt = core.nowIso(); return cur; });
-  await core.emailAdmins(`Remove from directory: ${b.name}`, `${b.name} asked to be removed using the link in their email.\n\nIt's already hidden in the Auntie Tobi app and won't be suggested by the Business Finder again.\nPlease delete it on the directory website: ${DIR_SITE}/${slug}`);
+  await core.emailAdmins(`Remove from directory: ${b.name}`, `${b.name} asked to be removed using the link in their email.\n\nIt's already hidden in the Auntie Tobi app and won't be suggested by the Business Finder again.\n(Nothing else to do — the Auntie Tobi directory reads from the same list.)`);
   return page('Listing removed', `<h1 style="font-size:22px">Done — ${name} has been removed</h1><p>It’s off the Auntie Tobi app now and will be off the directory website within a few days. Sorry for any bother, and all the best with your business.</p>`);
 }
 

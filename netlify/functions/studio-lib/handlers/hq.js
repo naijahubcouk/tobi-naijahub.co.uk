@@ -731,6 +731,15 @@ exports.handler = handler(async (ctx) => {
       if (body.action === 'photos-check') { const c = await bp.check(12000); return Object.assign(await bp.summary(), { check: c }); }
       return await bp.summary();
     }
+    case 'owndir-status': case 'oldblog-run': case 'oldblog-retry': {
+      // 🏠 moving off DirectoryEasy: what's been saved so far (admin only)
+      if (!has(['dir'])) throw new HttpError(403, 'forbidden', 'Only Auntie Tobi can use this.');
+      const ob = require('../oldblog');
+      if (body.action === 'oldblog-retry') await ob.retry();
+      if (body.action !== 'owndir-status') return { blog: await ob.run(16000) };
+      const D = await require('./dirsite')._t.data();
+      return { photos: await require('../bizphotos').summary(), blog: await ob.summary(), live: { businesses: D.items.length, cats: D.cats.size, towns: D.towns.size } };
+    }
     case 'dirhook-status': case 'dirsync-test': case 'dirsync-live': case 'dirsync-retry': case 'dirsync-dismiss': {
       // 🔄 live sync from the directory website (admin only)
       if (!has(['dir'])) throw new HttpError(403, 'forbidden', 'Only Auntie Tobi can use this.');

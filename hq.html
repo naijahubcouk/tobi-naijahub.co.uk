@@ -1116,7 +1116,7 @@ window.__hqBoot = fetch('/.netlify/functions/studio-hq', { method: 'POST', crede
       for (var i = 0; i < 60; i++) {
         var r = await api(i === 0 && retry ? 'photos-retry' : 'photos-run');
         S.photos = r; total += r.copiedNow; S.photoBusy = total + ' copied so far'; redraw();
-        if (!r.left || (!r.copiedNow && !r.failedNow)) break;
+        if ((!r.left && !r.galleryLeft) || (!r.copiedNow && !r.failedNow && !r.galleryNow)) break;
       }
       toast('📷 ' + total + ' photo' + (total === 1 ? '' : 's') + ' copied'); S.dir = null;
     } catch (e) { toast(e.message); }
@@ -1124,9 +1124,9 @@ window.__hqBoot = fetch('/.netlify/functions/studio-hq', { method: 'POST', crede
   }
   function vDir() {
     $('#ttl').textContent = 'Business directory';
-    $('#topRight').innerHTML = '<button class="btn ghost" id="dSync">🔄 Website sync</button> <button class="btn ghost" id="dImp">📥 Import</button> <button class="btn ghost" id="dWa">💬 WhatsApp messages</button> <button class="btn primary" id="dAdd">＋ Add</button>';
+    $('#topRight').innerHTML = '<button class="btn ghost" id="dOwn">🏠 Own directory</button> <button class="btn ghost" id="dSync">🔄 Website sync</button> <button class="btn ghost" id="dImp">📥 Import</button> <button class="btn ghost" id="dWa">💬 WhatsApp messages</button> <button class="btn primary" id="dAdd">＋ Add</button>';
     setTimeout(bindPhotoLine, 0);
-    $('#dSync').onclick = dirSyncSheet; $('#dImp').onclick = dirImportSheet; $('#dAdd').onclick = function () { dirEdit(null); }; $('#dWa').onclick = crmWaTemplates;
+    $('#dOwn').onclick = ownDirSheet; $('#dSync').onclick = dirSyncSheet; $('#dImp').onclick = dirImportSheet; $('#dAdd').onclick = function () { dirEdit(null); }; $('#dWa').onclick = crmWaTemplates;
     if (!S.crm || !S.dir) { $('#view').innerHTML = '<div class="wrap"><p class="muted">Loading your businesses…</p></div>'; loadDirData().then(function () { if (S.view === 'dir') vDir(); }, function (x) { $('#view').innerHTML = '<div class="wrap"><div class="err">' + esc(x.message) + '</div></div>'; }); return; }
     var C = S.crm, info = S.dir.info || {}, rows = C.rows;
     S.dirF = S.dirF || 'today'; S.dirQ = S.dirQ || ''; S.dirKind = S.dirKind || ''; S.dirCat = S.dirCat || ''; S.dirTown = S.dirTown || ''; S.dirHas = S.dirHas || '';
@@ -1272,6 +1272,33 @@ window.__hqBoot = fetch('/.netlify/functions/studio-hq', { method: 'POST', crede
     }, function (x) { toast(x.message); });
   }
   function dirCats() { var set = {}; (S.dir.items || []).forEach(function (b) { if (b.cat) set[b.cat] = 1; }); return Object.keys(set).sort(); }
+  // 🏠 Own directory (Dec 2026): save everything off DirectoryEasy, then move the old address to www.auntietobi.co.uk/directory
+  async function ownDirSheet() {
+    var s = sheet('<h2>🏠 Your own directory</h2><p class="muted" style="margin:4px 0 12px">Your directory now lives at <a href="/directory" target="_blank" rel="noopener"><b>auntietobi.co.uk/directory</b></a> and every business at <b>auntietobi.co.uk/biz/name</b> — built from this list, so changes here show there by themselves. Save everything below before you cancel DirectoryEasy.</p><div id="odB"><p class="muted">Loading…</p></div><div class="row" style="justify-content:flex-end;gap:8px;margin-top:12px"><button class="btn ghost" id="odX">Close</button></div>');
+    $('#odX', s).onclick = function () { s.remove(); };
+    var busy = '';
+    var step = function (ok, title, body) { return '<div class="card" style="padding:12px 14px;margin-bottom:10px;border-left:4px solid ' + (ok ? '#1FA463' : '#D4AF37') + '"><div style="font-weight:800">' + (ok ? '✅ ' : '⏳ ') + title + '</div><div style="font-size:13.5px;line-height:1.6;margin-top:4px">' + body + '</div></div>'; };
+    var draw = async function (r) {
+      try {
+        r = r || await api('owndir-status'); var P = r.photos, B = r.blog, L = r.live;
+        var photosOk = !P.left && !P.galleryLeft, blogOk = !B.left;
+        $('#odB', s).innerHTML =
+          step(true, '1. Directory pages are live', '<b>' + L.businesses + '</b> businesses · <b>' + L.cats + '</b> categories · <b>' + L.towns + '</b> towns. <a href="/directory" target="_blank" rel="noopener">Open the directory ↗</a>') +
+          step(photosOk, '2. Business photos saved in Auntie Tobi', P.copied + ' of ' + P.withPhoto + ' main photos copied' + (P.left ? ' · <b>' + P.left + ' still on DirectoryEasy</b>' : '') + (P.galleryLeft ? ' · <b>' + P.galleryLeft + ' extra photos</b> of Featured businesses to copy' : '') + (P.gaveUp && P.gaveUp.length ? '<br>⚠️ ' + P.gaveUp.length + ' couldn’t be copied — add a new photo for these in the business: ' + P.gaveUp.slice(0, 8).map(function (x) { return esc(x.name); }).join(', ') : '') +
+            (photosOk ? '' : '<div style="margin-top:6px"><button class="btn primary" id="odP"' + (busy ? ' disabled' : '') + '>' + (busy === 'p' ? 'Copying…' : '📷 Copy photos now') + '</button></div>')) +
+          step(blogOk, '3. Old blog posts saved in Auntie Tobi', B.copied + ' of ' + B.total + ' posts copied' + (B.sample ? ' · <a href="' + esc(B.sample) + '" target="_blank" rel="noopener">see one ↗</a>' : '') + (B.failed && B.failed.length ? '<br>⚠️ Couldn’t copy: ' + B.failed.map(function (f) { return esc(f.title) + ' <span class="muted">(' + esc(f.why) + ')</span>'; }).join(' · ') : '') +
+            (blogOk ? '' : '<div style="margin-top:6px"><button class="btn primary" id="odBl"' + (busy ? ' disabled' : '') + '>' + (busy === 'b' ? 'Copying…' : '📰 Copy blog posts now') + '</button>' + (B.failed && B.failed.length ? ' <button class="btn ghost" id="odBr">↻ Try the failed ones again</button>' : '') + '</div>')) +
+          step(false, '4. One last import from DirectoryEasy', 'In DirectoryEasy, download the <b>listings CSV export</b> (and the <b>users export</b> if it has one), then use <b>📥 Import</b> here — or attach them in chat with Claude. This catches anything added on the old website since the last sync.') +
+          step(false, '5. Move the old address (about 10 minutes)', 'Only once 2–4 are done. In <b>Netlify → Domain management</b>, add <b>directory.auntietobi.co.uk</b> to the Auntie Tobi site and let Netlify point it there. After that, every old DirectoryEasy link (businesses, categories, blog) opens its new page by itself.') +
+          step(false, '6. Cancel DirectoryEasy', 'After step 5, open an old link (e.g. a business’s old address) and check it lands on its new page. Then you can cancel DirectoryEasy.');
+        if ($('#odP', s)) $('#odP', s).onclick = async function () { busy = 'p'; draw(r); try { for (var i = 0; i < 40; i++) { var x = await api('photos-run'); if ((!x.left && !x.galleryLeft) || (!x.copiedNow && !x.failedNow && !x.galleryNow)) break; } } catch (e) { toast(e.message); } busy = ''; S.dir = null; draw(); };
+        var blog = async function (again) { busy = 'b'; draw(r); try { for (var i = 0; i < 12; i++) { var x = (await api(i === 0 && again ? 'oldblog-retry' : 'oldblog-run')).blog; if (!x.left || (!x.copiedNow && !x.failedNow)) break; } } catch (e) { toast(e.message); } busy = ''; draw(); };
+        if ($('#odBl', s)) $('#odBl', s).onclick = function () { blog(false); };
+        if ($('#odBr', s)) $('#odBr', s).onclick = function () { blog(true); };
+      } catch (e) { $('#odB', s).innerHTML = '<p class="err">' + esc(e.message) + '</p>'; }
+    };
+    draw();
+  }
   // 🔄 Live sync from the directory website (DirectoryEasy webhook) — step 1: listening only
   async function dirSyncSheet() {
     var s = sheet('<h2>🔄 Website sync</h2><div id="dsB"><p class="muted">Loading…</p></div><div class="row" style="justify-content:flex-end;gap:8px;margin-top:12px"><button class="btn ghost" id="dsR">↻ Refresh</button><button class="btn primary" id="dsX">Close</button></div>');
@@ -1695,8 +1722,8 @@ window.__hqBoot = fetch('/.netlify/functions/studio-hq', { method: 'POST', crede
   function findAgo(iso) { if (!iso) return 'not yet'; var m = Math.round((Date.now() - new Date(iso)) / 60000); return m < 1 ? 'just now' : m < 60 ? m + ' min ago' : m < 1440 ? Math.round(m / 60) + ' h ago' : new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }); }
   function vFind() {
     $('#ttl').textContent = 'Business Finder';
-    $('#topRight').innerHTML = '<button class="btn ghost" id="fQuick">⚡ Quick add</button> <button class="btn ghost" id="fCsv" title="Backup: download a file for the website">⬇️ Website CSV</button>';
-    $('#fQuick').onclick = findQuick; $('#fCsv').onclick = findCsv;
+    $('#topRight').innerHTML = '<button class="btn ghost" id="fQuick">⚡ Quick add</button>';   // 🏠 own directory: no Website CSV any more
+    $('#fQuick').onclick = findQuick;
     if (!S.web && !S.webLoading) { S.webLoading = 1; api('web-status').then(function (r) { S.web = r; S.webLoading = 0; if (S.view === 'find') vFind(); }, function () { S.webLoading = 0; }); }
     if (!S.find) { $('#view').innerHTML = '<div class="wrap"><p class="muted">Loading the Finder…</p></div>'; api('find-list').then(function (r) { S.find = r.finder; if (S.view === 'find') vFind(); }, function (x) { $('#view').innerHTML = '<div class="wrap"><div class="err">' + esc(x.message) + '</div></div>'; }); return; }
     var F = S.find, tab = S.findTab || 'new', items = F.items || [];
@@ -1808,7 +1835,7 @@ window.__hqBoot = fetch('/.netlify/functions/studio-hq', { method: 'POST', crede
   // 🌐 Website sync — approved businesses go to the website's Google Sheet as PENDING; HQ notices when they're published
   function webStrip(F) {
     var W = S.web;
-    if (!W) return '';
+    if (!W || true) return '';   // 🏠 own directory (Dec 2026): approved businesses are on the directory at once — no website upload
     var box = function (inner) { return '<div style="margin-top:12px;border:1.5px solid #CFE3D8;background:#F3FAF6;border-radius:12px;padding:10px 12px;font-size:13.5px">' + inner + '</div>'; };
     if (!W.connected) return box('🌐 <b>Send approved businesses to the website by themselves</b><div class="muted" style="font-size:13px;margin:2px 0 8px">They arrive as <b>Pending</b> so you can check them before they go live. One-time setup, about 5 minutes.</div><button class="btn primary" id="wSet">Set it up</button>' +
       (F.toUpload ? '<div class="muted" style="font-size:12.5px;margin-top:8px">Until then: ' + F.toUpload + ' waiting — use <b>⬇️ Website CSV</b>.</div>' : ''));
@@ -2156,9 +2183,9 @@ window.__hqBoot = fetch('/.netlify/functions/studio-hq', { method: 'POST', crede
       '<div class="note" style="margin-bottom:12px"><b>How it works</b>' +
         '<div style="margin-top:6px;line-height:1.6">1️⃣ Owners add their business at <b>auntietobi.co.uk/add-business</b> (or in Business Studio) and confirm their email with a code. This also gives them a free Business Studio.<br>' +
         '2️⃣ You check it here and tap <b>Approve</b>. It shows in the app straight away.<br>' +
-        '3️⃣ With <b>🌐 Website sync</b> on, it goes to your directory website as <b>Pending</b> by itself. Open your directory and tap <b>Publish</b>. <span class="muted">(Sync off? Use <b>⬇️ Website CSV</b> in 🔎 Business Finder instead.)</span><br>' +
-        '4️⃣ Once it’s live on the website, the <b>“You’re listed”</b> email shows up here. Nothing goes out until you tap <b>Send</b>.</div></div>' +
-      (a.listed.length ? '<div class="card" style="margin-bottom:12px;border:2px solid var(--gold)"><b>🆕 New business series — email 1 “You’re listed” (' + a.listed.length + ')</b><div class="muted" style="font-size:13px;margin:2px 0 8px">These are now on the website. Sending email 1 starts their <b>New business</b> series: <b>Club invite</b> 2 days later and <b>Club benefits</b> on day 5 (both wait in 📧 Outreach for you to tap Send). Nothing is sent until you press send.</div>' +
+        '3️⃣ It’s on your directory website at the same moment (<b>auntietobi.co.uk/biz/name</b>) — nothing to upload.<br>' +
+        '4️⃣ The <b>“You’re listed”</b> email then shows up here. Nothing goes out until you tap <b>Send</b>.</div></div>' +
+      (a.listed.length ? '<div class="card" style="margin-bottom:12px;border:2px solid var(--gold)"><b>🆕 New business series — email 1 “You’re listed” (' + a.listed.length + ')</b><div class="muted" style="font-size:13px;margin:2px 0 8px">These are live in the app and on the directory. Sending email 1 starts their <b>New business</b> series: <b>Club invite</b> 2 days later and <b>Club benefits</b> on day 5 (both wait in 📧 Outreach for you to tap Send). Nothing is sent until you press send.</div>' +
         a.listed.map(function (b) { return '<div style="font-size:14px;padding:3px 0">• <b>' + esc(b.name) + '</b> — ' + esc(b.ownerName || '') + ' ' + esc(b.email) + ' <span class="muted" style="font-size:12px">' + (b.via === 'website' ? '· 🌐 signed up on the website' : '· 📱 added in the app') + '</span> <button class="btn ghost sm" data-abpv="biz.listed" data-slug="' + esc(b.slug) + '" style="padding:2px 8px;font-size:12px">👀</button></div>'; }).join('') +
         '<div class="apact" style="margin-top:10px"><button class="btn ghost sm" data-abpv="biz.listed" data-slug="' + esc(a.listed[0].slug) + '">👀 Preview the email</button><button class="btn primary sm" id="abSendListed">📧 Send email 1 & start series' + (a.listed.length > 1 ? ' (' + a.listed.length + ')' : '') + '</button></div></div>' : '') +
       (a.waitingCsv.length ? '<div class="card" style="margin-bottom:12px"><b>⏳ In the app, on its way to the website (' + a.waitingCsv.length + ')</b><div class="muted" style="font-size:13px;margin-top:2px">' + a.waitingCsv.map(function (b) { return esc(b.name); }).join(', ') + '</div><div class="muted" style="font-size:13px;margin-top:6px">With 🌐 Website sync on (in 🔎 Business Finder) these go to your directory as Pending by themselves — publish them there. Without it, use the Website CSV.</div></div>' : '') +

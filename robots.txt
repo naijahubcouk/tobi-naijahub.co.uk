@@ -1,0 +1,7 @@
+User-agent: *
+Allow: /
+Disallow: /hq
+Disallow: /studio-admin
+Disallow: /.netlify/
+
+Sitemap: https://www.auntietobi.co.uk/sitemap.xml
