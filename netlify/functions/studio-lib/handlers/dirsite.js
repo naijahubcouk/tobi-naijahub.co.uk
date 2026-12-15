@@ -32,7 +32,7 @@ async function data() {
   let items = (await bizdir.publicList()).filter(b => b.slug && b.name && !bizdir.waitingSite(full.get(b.slug) || {}))
     .map(b => { const f = full.get(b.slug) || {}; return Object.assign({}, b, { short: f.short || '', tags: f.tags || [], updatedAt: f.updatedAt || '' }, b.featured && f.lat ? { lat: f.lat, lng: f.lng } : {}); });
   const bm = await require('../booking').listingMap().catch(() => ({}));
-  items = items.map(b => Object.assign({}, b, { book: bm[b.slug] || '' }));
+  items = items.map((b, i) => Object.assign({}, b, { book: bm[b.slug] || '', _i: i }));   // _i: place in the HQ list — new businesses are added at the end
   const tree = require('../finder').CATS.map(c => { const [g, ch] = c.split('>').map(x => x.trim()); return { group: g, name: ch, key: ch.toLowerCase(), slug: slugify(ch) }; });
   const cats = new Map(), towns = new Map();
   for (const b of items) {
@@ -85,7 +85,7 @@ a{color:var(--g)}img{max-width:100%;display:block}.wrap{max-width:1232px;margin:
 .sbox.loc{background:#fff;padding:14px 20px}.gbtn{display:inline-flex;align-items:center;justify-content:center;gap:8px;background:var(--g);color:#fff;border:0;border-radius:10px;height:46px;padding:0 22px;font:inherit;font-weight:600;font-size:15px;text-decoration:none;cursor:pointer}.gbtn:hover{background:var(--gd)}
 .wave{display:block;width:100%;height:60px;margin-top:-58px;position:relative;fill:#fff}
 .bar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:14px 0 18px;color:var(--muted);font-size:14px}.chips{display:flex;flex-wrap:wrap;gap:8px}.chips a{font-size:13px;font-weight:600;padding:6px 12px;border-radius:999px;border:1px solid var(--line);text-decoration:none;color:var(--slate);background:#fff}.chips a.on{background:var(--g);border-color:var(--g);color:#fff}
-.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:20px}
+.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:20px}.grid.g3{grid-template-columns:repeat(3,minmax(0,1fr))}
 .card{display:flex;flex-direction:column;background:#fff;border-radius:12px;overflow:hidden;border:.67px solid var(--line);box-shadow:0 10px 15px -3px rgba(0,0,0,.1),0 4px 6px -4px rgba(0,0,0,.1)}.card.feat{border:2px solid var(--g)}
 .card .ph{position:relative;height:192px;background:rgba(241,245,249,.6);overflow:hidden;display:flex;align-items:center;justify-content:center;font-size:54px}.card .ph img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:transform .3s}.card .ph:hover img{transform:scale(1.05)}
 .badge{position:absolute;top:12px;left:12px;background:var(--g);color:#fff;font-size:12px;font-weight:600;padding:4px 8px;border-radius:6px}
@@ -103,6 +103,9 @@ h2.sec{font-size:22px;margin:40px 0 14px;color:#111827}
 .wh{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:14px}.wh h2{margin:0;font-size:20px;color:#111827}.wh a{font-size:14px;font-weight:600;text-decoration:none}
 .wg{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px}.wt{display:flex;flex-direction:column;align-items:center;text-align:center;gap:4px;padding:14px 8px;border:1px solid var(--line);border-radius:12px;text-decoration:none;color:var(--ink);background:var(--soft);transition:.15s}.wt:hover{border-color:var(--g);background:#ECFDF5;transform:translateY(-2px)}
 .wi{width:48px;height:48px;border-radius:50%;background:#fff;display:flex;align-items:center;justify-content:center;font-size:24px;box-shadow:0 1px 3px rgba(0,0,0,.08)}.wn{font-weight:600;font-size:14px;line-height:1.3}.wc{font-size:12.5px;color:var(--muted)}
+section{margin-top:40px}.shead{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:14px}.shead h2{margin:0;font-size:24px;color:#111827}.shead a{font-weight:600;font-size:14.5px;text-decoration:none}
+.agrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}.acard{display:flex;flex-direction:column;background:#fff;border:.67px solid var(--line);border-radius:12px;overflow:hidden;text-decoration:none;color:var(--ink);box-shadow:0 10px 15px -3px rgba(0,0,0,.08),0 4px 6px -4px rgba(0,0,0,.08)}.acard:hover h3{color:var(--g)}
+.aph{aspect-ratio:16/9;background:#ECFDF5;display:flex;align-items:center;justify-content:center;font-size:44px;overflow:hidden}.aph img{width:100%;height:100%;object-fit:cover}.atx{padding:14px 16px 16px}.achip{display:inline-block;background:#ECFDF5;color:var(--gd);font-size:12px;font-weight:700;padding:2px 8px;border-radius:999px}.atx h3{margin:8px 0 6px;font-size:17px;line-height:1.35;color:var(--slate)}.atx p{margin:0 0 8px;font-size:14px;color:var(--muted)}.atx small{color:var(--muted);font-size:12.5px}
 .empty{text-align:center;padding:40px 16px;color:var(--muted);border:1px dashed var(--line);border-radius:12px}
 .cta{display:flex;gap:16px;align-items:center;justify-content:space-between;flex-wrap:wrap;background:#ECFDF5;border:1px solid #A7F3D0;border-radius:16px;padding:22px 24px;margin:44px 0 10px}.cta h3{margin:0 0 4px;font-size:19px;color:#064E3B}.cta p{margin:0;color:#065F46;font-size:14.5px}
 /* business page */
@@ -120,8 +123,8 @@ h2.sec{font-size:22px;margin:40px 0 14px;color:#111827}
 .trust{background:#ECFDF5;border:1px solid #A7F3D0;border-radius:12px;padding:12px 14px;margin-top:14px;font-size:14px;color:#065F46}.trust ul{margin:6px 0 0;padding-left:18px}
 .foot{background:var(--g);color:#D1FAE5;margin-top:50px;padding:26px 0;font-size:14px}.foot .wrap{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}.foot nav{display:flex;gap:16px;flex-wrap:wrap}.foot a{color:#fff;text-decoration:none}
 @media(max-width:1100px){.grid{grid-template-columns:repeat(3,minmax(0,1fr))}.wg{grid-template-columns:repeat(4,minmax(0,1fr))}}
-@media(max-width:820px){.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.bcols{grid-template-columns:1fr}.nav{display:none}.hdr .wrap{justify-content:space-between;height:72px}.hero h1{font-size:30px}.hero p{font-size:16px}.hero .in{padding:48px 16px 80px}}
-@media(max-width:560px){.wg{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:4px}.wt{flex:0 0 120px;scroll-snap-align:start}.widget{padding:16px}.wrap{padding:0 16px}.grid{grid-template-columns:1fr}.hbtn.o{display:none}}`;
+@media(max-width:820px){.grid.g3{grid-template-columns:repeat(2,minmax(0,1fr))}.agrid{grid-template-columns:1fr 1fr}.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.bcols{grid-template-columns:1fr}.nav{display:none}.hdr .wrap{justify-content:space-between;height:72px}.hero h1{font-size:30px}.hero p{font-size:16px}.hero .in{padding:48px 16px 80px}}
+@media(max-width:560px){.grid.g3{grid-template-columns:1fr}.agrid{grid-template-columns:1fr}.shead h2{font-size:20px}.wg{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:4px}.wt{flex:0 0 120px;scroll-snap-align:start}.widget{padding:16px}.wrap{padding:0 16px}.grid{grid-template-columns:1fr}.hbtn.o{display:none}}`;
 
 const CSP = "default-src 'none'; connect-src 'self'; img-src 'self' data: https:; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; script-src 'unsafe-inline'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'";
 function page({ title, desc, canonical, image, jsonld, main, noindex, app, cls }) {
@@ -135,7 +138,7 @@ ${app ? `<script>try{if(matchMedia('(display-mode: standalone)').matches||naviga
 <style>${CSS}</style></head><body${cls ? ` class="${cls}"` : ''}>
 <header class="hdr"><div class="wrap"><a class="logo" href="/directory" aria-label="Auntie Tobi directory"><img src="/tobi-face-128.png" alt="Auntie Tobi"></a>
 <nav class="nav"><a href="/directory/categories">Categories</a><a href="/articles">Blog</a></nav>
-<div style="display:flex;gap:8px"><a class="hbtn o" href="${esc(app || '/')}">📱 Open the app</a><a class="hbtn w" href="/add-business">${ico('plus')} Add listing</a></div></div></header>
+<div style="display:flex;gap:8px"><a class="hbtn o" href="${esc(app || '/')}">📱 Open the app</a><a class="hbtn w" href="/add-business">${ico('plus')} Add your Business</a></div></div></header>
 ${main}
 <footer class="foot"><div class="wrap"><span>© ${new Date().getFullYear()} Auntie Tobi · Nigerian businesses across the UK</span><nav><a href="/directory">Directory</a><a href="/directory/categories">Categories</a><a href="/add-business">Add your business</a><a href="/articles">Blog</a><a href="/business-club">Business Club</a><a href="/">Auntie Tobi app</a></nav></div></footer>
 </body></html>`;
@@ -163,7 +166,7 @@ function card(b) {
 <div class="ft"><a href="${href}">View Details</a>${site ? `<a class="go" href="${esc(site)}" target="_blank" rel="noopener nofollow">Visit Website</a>` : b.book ? `<a class="go" href="${esc(b.book)}" target="_blank" rel="noopener">Book Now</a>` : ''}</div></div></div>`;
 }
 const grid = list => (list.length ? `<div class="grid">${order(list).map(card).join('')}</div>` : '<div class="empty">No businesses here yet. Know one? <a href="/add-business">Add it free →</a></div>');
-const addCta = `<div class="cta"><div><h3>Own a Nigerian business in the UK? 💚</h3><p>List it free on Auntie Tobi — it shows here, in the app, and in Auntie Tobi’s answers.</p></div><a class="gbtn" href="/add-business">${ico('plus')} Add New Listing</a></div>`;
+const addCta = `<div class="cta"><div><h3>Own a Nigerian business in the UK? 💚</h3><p>List it free on Auntie Tobi — it shows here, in the app, and in Auntie Tobi’s answers.</p></div><a class="gbtn" href="/add-business">${ico('plus')} Add your Business</a></div>`;
 // 🔎 businesses come up as you type (from /directory?suggest=…)
 const SUG_JS = `<script>(function(){var i=document.getElementById('dq'),box=document.getElementById('dsug');if(!i||!box)return;var t,last='',sel=-1,items=[];
 function esc(s){return String(s||'').replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
@@ -179,7 +182,7 @@ function heroBox(D, q, loc) {
   return `<section class="hero"><div class="in"><h1>Discover Nigerian Businesses and Events Across the UK</h1><p>Find Trusted Nigerian Businesses Across the UK</p>
 <form action="/directory" method="get" role="search" autocomplete="off"><div class="sbox sug-wrap">${ico('search')}<input id="dq" name="q" value="${esc(q || '')}" placeholder="Search Nigerian Businesses in UK" aria-label="Search Nigerian Businesses in UK" autocomplete="off" role="combobox" aria-autocomplete="list" aria-controls="dsug" aria-expanded="false"><div id="dsug" class="sug" role="listbox" hidden></div><button class="gbtn" type="submit">${ico('search')} Search</button></div>
 <div class="sbox loc">${ico('pin')}<select name="loc" aria-label="Choose your location" onchange="this.form.submit()"><option value="">Choose your location...</option>${towns.map(t => `<option value="${t.slug}"${loc === t.slug ? ' selected' : ''}>${esc(t.name)} (${t.list.length})</option>`).join('')}</select></div></form>
-<a class="gbtn" href="/add-business" style="margin-top:8px">${ico('plus')} Add New Listing</a></div></section>${WAVE}${SUG_JS}`;
+<a class="gbtn" href="/add-business" style="margin-top:8px">${ico('plus')} Add your Business</a></div></section>${WAVE}${SUG_JS}`;
 }
 
 // ── pages ──
@@ -193,7 +196,36 @@ function widgets(D) {
   return `<div class="widgets"><section class="widget"><div class="wh"><h2>Browse by Category</h2><a href="/directory/categories">View all ${cats.length} →</a></div><div class="wg">${cats.slice(0, 12).map(c => tile(`/directory/${c.slug}`, CAT_ICON[c.key] || CAT_EMOJI[c.group] || '🏪', c.name, c.list.length)).join('')}</div></section>
 <section class="widget"><div class="wh"><h2>Browse by Location</h2><a href="/directory/categories#towns">View all ${towns.length} →</a></div><div class="wg">${towns.slice(0, 12).map(t => tile(`/directory/${t.slug}`, '📍', t.name, t.list.length)).join('')}</div></section></div>`;
 }
-function home(D, q, loc, n) {
+// 🏠 directory home (no search): widgets → ⭐ Featured (6, a new mix each visit) → 🆕 All businesses (6 newest) → 📰 Latest News → 📚 Latest Articles
+const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const newest = list => list.slice().sort((a, b) => b._i - a._i);
+const artImg = a => a.img || (a.imgId ? `/.netlify/functions/app-content?img=${encodeURIComponent(a.imgId)}` : '');
+const artDay = iso => { const d = new Date(iso); return isNaN(d) ? '' : d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Europe/London' }); };
+function artCard(a) {
+  const img = artImg(a);
+  return `<a class="acard" href="/articles/${encodeURIComponent(a.slug)}"><div class="aph">${img ? `<img src="${esc(img)}" alt="" loading="lazy">` : `<span>${esc(a.emoji || '📰')}</span>`}</div><div class="atx"><span class="achip">${esc(a.category || 'News')}</span><h3>${esc(a.title)}</h3><p>${esc(short(a.summary, 110))}</p><small>${artDay(a.publishedAt)}</small></div></a>`;
+}
+const secHead = (t, href, label) => `<div class="shead"><h2>${t}</h2>${href ? `<a href="${href}">${label} →</a>` : ''}</div>`;
+const moreBtn = (href, label) => `<div class="more"><a href="${href}">${label}</a></div>`;
+function landing(D, feed) {
+  const feat = D.items.filter(b => b.featured), arts = (feed.articles || []).slice().sort((a, b) => String(b.publishedAt).localeCompare(String(a.publishedAt)));
+  const news = arts.filter(a => a.category === 'News').slice(0, 3), other = arts.filter(a => a.category !== 'News').slice(0, 6);
+  return `${widgets(D)}
+${feat.length ? `<section>${secHead('⭐ Featured Businesses', '', '')}<div class="grid g3">${shuffle(feat).slice(0, 6).map(card).join('')}</div>${feat.length > 6 ? moreBtn('/directory/featured', `See more featured businesses (${feat.length})`) : ''}</section>` : ''}
+<section>${secHead('🆕 All Businesses', '', '')}<p class="sub" style="margin:-6px 0 14px">Newest first · ${D.items.length} businesses</p><div class="grid g3">${newest(D.items).slice(0, 6).map(card).join('')}</div>${moreBtn('/directory/all', 'See more businesses')}</section>
+${news.length ? `<section>${secHead('📰 Latest News', '/articles?c=News', 'All news')}<div class="agrid">${news.map(artCard).join('')}</div></section>` : ''}
+${other.length ? `<section>${secHead('📚 Latest Articles', '/articles', 'All articles')}<div class="agrid">${other.map(artCard).join('')}</div></section>` : ''}`;
+}
+// /directory/featured and /directory/all (newest first)
+function fullList(D, kind, n) {
+  const feat = kind === 'featured', list = feat ? shuffle(D.items.filter(b => b.featured)) : newest(D.items);
+  const h1 = feat ? '⭐ Featured Nigerian businesses' : 'All Nigerian businesses in the UK';
+  return page({ title: `${feat ? 'Featured Nigerian businesses' : 'All Nigerian businesses in the UK'} — Auntie Tobi`, desc: feat ? 'Business Club members — featured Nigerian businesses across the UK.' : `${list.length} Nigerian businesses across the UK, newest first.`,
+    canonical: n > PER ? '' : `${SITE}/directory/${kind}`, noindex: n > PER,
+    main: `<div class="wrap"><div class="crumb" style="margin-top:22px"><a href="/directory">Home</a> &gt; ${feat ? 'Featured' : 'All businesses'}</div><h1 class="pg">${h1}</h1><p class="sub">${list.length} businesses${feat ? '' : ' · newest first'}</p>
+<div style="margin-top:20px"><div class="grid">${list.slice(0, n).map(card).join('')}</div></div>${list.length > n ? moreBtn(`/directory/${kind}?n=${n + PER}`, 'Load More') : ''}${addCta}</div>` });
+}
+function home(D, q, loc, n, feed) {
   const town = loc ? D.towns.get(loc) : null;
   let list = town ? town.list : D.items;
   if (q) { const words = q.toLowerCase().split(/\s+/).filter(Boolean); const hay = b => `${b.name} ${b._cat.name} ${b.loc} ${b.desc || ''} ${b.short || ''} ${(b.tags || []).join(' ')}`.toLowerCase(); list = list.filter(b => words.every(w => hay(b).includes(w))); }
@@ -204,7 +236,7 @@ function home(D, q, loc, n) {
   return page({ title: q || town ? `${q ? `“${q}”` : 'Businesses'}${town ? ` in ${town.name}` : ''} — Auntie Tobi directory` : 'Nigerian Businesses in the UK — Auntie Tobi Directory', desc: `Discover ${total}+ Nigerian businesses across the UK — caterers, makeup artists, wig vendors, cakes, photographers and more. Free to search, free to list.`,
     canonical: q || loc || n > PER ? '' : `${SITE}/directory`, noindex: !!(q || loc || n > PER),
     jsonld: q ? null : { '@context': 'https://schema.org', '@type': 'WebSite', name: 'Auntie Tobi', url: `${SITE}/directory`, potentialAction: { '@type': 'SearchAction', target: `${SITE}/directory?q={search_term_string}`, 'query-input': 'required name=search_term_string' } },
-    main: `${heroBox(D, q, loc)}<div class="wrap">${q || loc || n > PER ? '' : widgets(D)}${q || loc || n > PER ? '' : '<h2 class="sec" style="margin-bottom:0">All businesses</h2>'}<div class="bar"><div class="chips">${q || loc ? `<a href="/directory">✕ Clear</a>` : ''}${popular.map(c => `<a href="/directory/${c.slug}${town ? '/' + town.slug : ''}">${esc(c.name)}</a>`).join('')}</div><span>${list.length} Listings</span></div>
+    main: !(q || loc || n > PER) ? `${heroBox(D, q, loc)}<div class="wrap">${landing(D, feed || {})}${addCta}</div>` : `${heroBox(D, q, loc)}<div class="wrap"><div class="bar"><div class="chips">${q || loc ? `<a href="/directory">✕ Clear</a>` : ''}${popular.map(c => `<a href="/directory/${c.slug}${town ? '/' + town.slug : ''}">${esc(c.name)}</a>`).join('')}</div><span>${list.length} Listings</span></div>
 ${grid(shown)}${list.length > n ? `<div class="more"><a href="/directory${qs('n=' + (n + PER))}">Load More</a></div>` : ''}${addCta}</div>` });
 }
 function categories(D) {
@@ -297,7 +329,7 @@ function suggest(D, v) {
 // ── sitemap ──
 async function sitemap(D) {
   const day = iso => String(iso || '').slice(0, 10);
-  const urls = [[`${SITE}/directory`, '', 'daily', '0.9'], [`${SITE}/directory/categories`, '', 'weekly', '0.7']];
+  const urls = [[`${SITE}/directory`, '', 'daily', '0.9'], [`${SITE}/directory/featured`, '', 'daily', '0.7'], [`${SITE}/directory/all`, '', 'daily', '0.6'], [`${SITE}/directory/categories`, '', 'weekly', '0.7']];
   for (const c of D.cats.values()) {
     urls.push([`${SITE}/directory/${c.slug}`, '', 'weekly', '0.8']);
     const ts = {}; c.list.forEach(b => { if (b._town) ts[b._town] = (ts[b._town] || 0) + 1; });
@@ -354,7 +386,9 @@ exports.handler = core.handler(async (ctx) => {
     return respond(200, bizPage(D, b));
   }
   const segs = String(q.p || '').split('/').map(x => x.trim().toLowerCase()).filter(Boolean).slice(0, 2);
-  if (!segs.length) { const loc = D.towns.has(String(q.loc || '')) ? String(q.loc) : ''; return respond(200, home(D, String(q.q || '').trim().slice(0, 80), loc, Math.min(2000, Math.max(PER, parseInt(q.n, 10) || PER)))); }
+  const nn = Math.min(2000, Math.max(PER, parseInt(q.n, 10) || PER));
+  if (!segs.length) { const loc = D.towns.has(String(q.loc || '')) ? String(q.loc) : ''; const feed = await require('../apppub').publicFeed().catch(() => ({})); return respond(200, home(D, String(q.q || '').trim().slice(0, 80), loc, nn, feed)); }
+  if ((segs[0] === 'featured' || segs[0] === 'all') && !segs[1]) return respond(200, fullList(D, segs[0], nn));
   if (segs[0] === 'categories' && !segs[1]) return respond(200, categories(D));
   const cat = D.cats.get(segs[0]), town = cat ? (segs[1] ? D.towns.get(segs[1]) : null) : D.towns.get(segs[0]);
   if (!cat && !town) return notFound(D);
