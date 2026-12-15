@@ -10431,23 +10431,7 @@ function tobi_imgZoom(src) {
 function tobiOpenBiz(slug){ try { var m = document.getElementById('messages'); if (m && m.innerHTML.trim()) (window._tobiBack = window._tobiBack || []).push({ html: m.innerHTML, top: (document.scrollingElement || document.documentElement).scrollTop, mtop: m.scrollTop }); if (window._tobiBack && window._tobiBack.length > 8) window._tobiBack.shift(); } catch (e) {} window.history.pushState({},'','/?biz='+slug);handleDeepLink();}
 // ‹ Back on a business page: return to exactly where people were (or Home if they came from a link)
 function tobiBizBack(){ var st = (window._tobiBack || []).pop(), m = document.getElementById('messages'); if (!st || !m) { resetToWelcome(); return; } m.innerHTML = st.html; setTimeout(function () { m.scrollTop = st.mtop; (document.scrollingElement || document.documentElement).scrollTop = st.top; }, 30); }
-// 🌐 "View on website" under every business card's buttons (for people who'd like the website view)
-(function(){
-  function add(root){
-    (root.querySelectorAll ? root.querySelectorAll('[onclick^="tobiOpenBiz("]') : []).forEach(function(btn){
-      if(!/View Details/i.test(btn.textContent||'')) return;   // only under the View Details button, not on names/photos
-      var row=btn.parentElement; if(!row||row.dataset.web) return;
-      var m=/tobiOpenBiz\('([^']+)'\)/.exec(btn.getAttribute('onclick')||''); if(!m) return;
-      row.dataset.web='1';
-      var a=document.createElement('a'); a.href='https://www.auntietobi.co.uk/biz/'+encodeURIComponent(m[1])+'?web=1'; a.target='_blank'; a.rel='noopener';
-      a.textContent='🌐 View on website'; a.style.cssText='display:block;text-align:center;font-size:12px;font-weight:700;color:#057A44;text-decoration:none;margin-top:7px';
-      a.onclick=function(e){e.stopPropagation();};
-      row.parentNode.insertBefore(a,row.nextSibling);
-    });
-  }
-  function start(){ add(document); new MutationObserver(function(ms){ ms.forEach(function(x){ x.addedNodes.forEach(function(n){ if(n.nodeType===1) add(n.parentNode||n); }); }); }).observe(document.body,{childList:true,subtree:true}); }
-  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',start); else start();
-})();
+// 🌐 "View on website" is on each business's own page only (not under the list cards)
 </script>
 
 <script>
