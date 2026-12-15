@@ -254,7 +254,7 @@ function page({ title, desc, canonical, image, jsonld, main, noindex, app, cls }
 <meta property="og:type" content="website"><meta property="og:site_name" content="Auntie Tobi"><meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(desc)}">${canonical ? `<meta property="og:url" content="${esc(canonical)}">` : ''}<meta property="og:image" content="${esc(og)}">
 <meta name="twitter:card" content="${image ? 'summary_large_image' : 'summary'}"><meta name="theme-color" content="${G}"><link rel="icon" href="/favicon-32x32.png"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 ${jsonld ? `<script type="application/ld+json">${JSON.stringify(jsonld).replace(/</g, '\\u003c')}</script>` : ''}
-${app ? `<script>try{if(!/[?&]web=1/.test(location.search)&&(matchMedia('(display-mode: standalone)').matches||navigator.standalone))location.replace(${JSON.stringify(app)})}catch(e){}</script>` : ''}
+${app ? `<script>try{if(!/[?&](web=1|pv=)/.test(location.search)&&(matchMedia('(display-mode: standalone)').matches||navigator.standalone))location.replace(${JSON.stringify(app)})}catch(e){}</script>` : ''}
 <style>${CSS}</style></head><body class="${[cls, dz('card') === 'standard' && 'card-standard', dz('imgFit') === 'fit' && 'img-fit', 'cols-' + dz('cols'), dz('page') === 'standard' && 'page-standard'].filter(Boolean).join(' ')}">${APP_PROMPT}
 <header class="hdr"><div class="wrap"><a class="logo" href="/directory" aria-label="Auntie Tobi directory"><img src="/tobi-face-128.png" alt="Auntie Tobi"></a>
 <nav class="nav" aria-label="Main">${MENU}<details class="dd"><summary>Others <span class="chev">▾</span></summary><div class="ddm">${OTHERS}</div></details></nav>
@@ -630,7 +630,28 @@ exports.handler = core.handler(async (ctx) => {
     if (!im) return { statusCode: 404, headers: { 'Content-Type': 'text/plain' }, body: 'Not found' };
     return { statusCode: 200, headers: { 'Content-Type': im.type, 'Cache-Control': 'public, max-age=604800', 'X-Content-Type-Options': 'nosniff' }, body: im.b64, isBase64Encoded: true };
   }
-  const D = await data();
+  let D = await data();
+  DES = require('../sitecfg').design(D.web.design);
+  // 👁️ HQ → 🌐 Website live preview: unsaved settings ride along in ?pv= and change only this one view
+  let pv = null;
+  if (q.pv && !q.suggest && !q.map && q.old == null) {
+    try { pv = require('../sitecfg').norm(JSON.parse(Buffer.from(String(q.pv).slice(0, 8000), 'base64url').toString('utf8'))); } catch (_) { pv = null; }
+    if (pv) { D = Object.assign({}, D, { web: pv }); DES = pv.design; }
+  }
+  const res = await route(D, q);
+  if (pv && res && res.statusCode === 200 && /text\/html/.test(String(res.headers['Content-Type']))) {
+    res.headers['Content-Security-Policy'] = CSP.replace("frame-ancestors 'none'", "frame-ancestors 'self'");
+    res.headers['Cache-Control'] = 'no-store'; delete res.headers['Netlify-CDN-Cache-Control']; res.headers['X-Robots-Tag'] = 'noindex, nofollow';
+    res.body = res.body.replace(APP_PROMPT, '').replace('</body>', `${PV_JS}</body>`);
+  }
+  DES = require('../sitecfg').design(D === memo ? D.web.design : memo.web.design);
+  return res;
+}, { allowGet: true });
+
+// in the preview, links to other directory pages keep the preview settings, and the page tells HQ where it is
+const PV_JS = `<script>(function(){var pv=new URLSearchParams(location.search).get('pv');if(!pv)return;[].forEach.call(document.querySelectorAll('a[href^="/directory"],a[href^="/biz/"]'),function(a){var u=new URL(a.getAttribute('href'),location.origin);u.searchParams.set('pv',pv);a.setAttribute('href',u.pathname+u.search+u.hash)});[].forEach.call(document.querySelectorAll('form[action="/directory"]'),function(f){var i=document.createElement('input');i.type='hidden';i.name='pv';i.value=pv;f.appendChild(i)});try{parent.postMessage({wbPreview:location.pathname},location.origin)}catch(e){}})();</script>`;
+
+async function route(D, q) {
   if (q.map) return sitemap(D);
   if (q.suggest != null) return suggest(D, String(q.suggest).trim().slice(0, 60));
   if (q.old != null) return oldAddress(D, q.old);
@@ -650,6 +671,6 @@ exports.handler = core.handler(async (ctx) => {
   if (!cat && !town) return notFound(D);
   if (segs[1] && (!cat || !town)) return notFound(D);
   return respond(200, listing(D, cat, town));
-}, { allowGet: true });
+}
 
 exports._t = { data, home, listing, bizPage, sitemap, oldAddress, forget: () => { memo = null; } };

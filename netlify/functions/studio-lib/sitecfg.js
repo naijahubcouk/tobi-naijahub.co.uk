@@ -63,4 +63,4 @@ async function forHq() {
   return { settings: await get(), businesses: list, defaults: { heading: DEFAULT_HEADING, sub: DEFAULT_SUB }, design: DESIGN };
 }
 
-module.exports = { get, save, forHq, DESIGN, design, DEFAULT_HEADING, DEFAULT_SUB };
+module.exports = { get, save, forHq, norm, DESIGN, design, DEFAULT_HEADING, DEFAULT_SUB };
