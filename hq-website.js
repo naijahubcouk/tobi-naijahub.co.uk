@@ -176,11 +176,13 @@
         '<div style="display:grid;gap:4px">' + colorIn(p + 'bg', a.bg).replace('>', ' title="Background">') + colorIn(p + 'fg', a.fg).replace('>', ' title="Heading and button">') + '</div>' + tools + link + pagesOf(a, i) + '</div>';
       var b = biz(a.slug);
       return '<div class="wbrow' + (a.on ? '' : ' off') + '">' + pic(b, a.img) + '<div class="nm"><b>' + esc(b ? b.name : a.slug) + '</b><small>' + (b ? '' : '⚠️ not showing on the directory any more · ') + (a.on ? 'Showing' : 'Paused') + '</small></div>' +
-        '<select data-f="' + p + 'img" aria-label="Picture"><option value="flyer"' + (a.img === 'flyer' ? ' selected' : '') + '>Flyer</option><option value="photo"' + (a.img === 'photo' ? ' selected' : '') + '>Photo</option></select>' + tools + link + pagesOf(a, i) + '</div>';
+        '<select data-f="' + p + 'img" aria-label="Picture"><option value="flyer"' + (a.img === 'flyer' ? ' selected' : '') + '>Flyer</option><option value="photo"' + (a.img === 'photo' ? ' selected' : '') + '>Photo</option></select>' + tools + '<div style="flex-basis:100%;display:flex;gap:8px;align-items:center"><small style="white-space:nowrap;color:var(--muted)">✏️ Subject</small>' + inp(p + 'title', a.title, (b ? b.name : 'Business name') + ' (shows under the picture)', 80) + '</div>' + link + pagesOf(a, i) + '</div>';
     }).join('');
     return card('📣 Adverts', 'Use a Business Club member’s flyer, your own picture, or a text banner — and choose which pages they show on.',
       '<label class="wbtog"><input type="checkbox" data-f="adsOn"' + (S.adsOn ? ' checked' : '') + '> Show adverts on the website</label>' +
-      (S.adsOn ? '<label class="wbtog"><input type="checkbox" data-f="rotate"' + (S.rotate ? ' checked' : '') + '> 🔁 Show a different mix of adverts on each visit</label>' + placesBox() +
+      (S.adsOn ? '<label class="wbtog"><input type="checkbox" data-f="rotate"' + (S.rotate ? ' checked' : '') + '> 🔁 Show a different mix of adverts on each visit</label>' +
+        '<div class="two" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:4px 0 6px"><div><label>Heading above the adverts</label>' + inp('adTitle', S.adTitle, 'e.g. Sponsored · Our partners (blank = none)', 60) + '</div>' +
+        '<div><label>Word on each advert’s badge</label>' + inp('adLabel', S.adLabel, 'blank = no badge', 24) + '</div></div>' + placesBox() +
         (S.ads.length ? rows : '<p class="muted">No adverts — the space stays empty.</p>') +
         '<div class="wbadd"><select data-add="ad"><option value="">➕ Add a business’s advert…</option>' + D.businesses.filter(function (b) { return !S.ads.some(function (a) { return a.slug === b.slug; }); }).map(opt).join('') + '</select></div>' +
         '<div class="wbadd" style="margin-top:8px">' + upBtn('ad:new', '🖼️ Add a picture banner') + '<button class="btn ghost" type="button" data-act="ad-text">✍️ Add a text banner</button><button class="btn ghost" type="button" data-act="ad-club">⭐ Add the Business Club banner</button></div>' +
@@ -319,7 +321,7 @@
     var feat = D.businesses.filter(function (b) { return b.featured; }), slug = S.pins[0] || (feat[0] || D.businesses[0] || {}).slug || '';
     var cat = (D.cats || []).slice().sort(function (a, b) { return b.n - a.n; })[0];
     var path = PV.page === 'all' ? '/directory/all' : PV.page === 'cat' ? '/directory/' + (cat ? cat.slug : 'caterers') : PV.page === 'cats' ? '/directory/categories' : PV.page === 'biz' && slug ? '/biz/' + encodeURIComponent(slug) : '/directory';
-    var o = {}; ['heading', 'sub', 'video', 'vidOff', 'adsOn', 'ads', 'adPlaces', 'rotate', 'pins', 'design', 'colors', 'blocks', 'footer'].forEach(function (k) { o[k] = S[k]; });
+    var o = {}; ['heading', 'sub', 'video', 'vidOff', 'adsOn', 'ads', 'adPlaces', 'adTitle', 'adLabel', 'rotate', 'pins', 'design', 'colors', 'blocks', 'footer'].forEach(function (k) { o[k] = S[k]; });
     return path + '?pv=' + b64(o);
   }
   function preview(now) {

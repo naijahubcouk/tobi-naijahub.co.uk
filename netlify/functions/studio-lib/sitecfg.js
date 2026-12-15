@@ -11,6 +11,7 @@
  *       (every advert also has pages: ['home','list',…] — the pages it may show on; missing = all of them)
  *     adPlaces: { home: {on, n}, list: {on, n, pos}, biz: {on, n, pos}, cats: {on, n}, articles: {on, n, pos}, market: {on, n} }
  *                                         // 📍 where adverts show, how many at once, and where on the page (see PLACES)
+ *     adTitle: '', adLabel: 'Advert',     // a heading above the adverts (blank = none) and the word on each advert's badge (blank = no badge)
  *     rotate: true,                       // true: a different advert on each visit; false: always the first one that's on
  *     pins:  [slug, …],                   // these Featured businesses lead the Featured block, in this order
  *     design: { hero, featured, filters, catStyle, cfStyle, card, imgFit, page, cols }   // 🎨 the look (see DESIGN)
@@ -94,7 +95,7 @@ const idOk = s => (/^[a-z0-9-]{1,40}$/i.test(String(s || '')) ? String(s) : Math
 function normAd(a) {
   const kind = a.kind === 'pic' || a.kind === 'text' ? a.kind : 'biz', on = a.on !== false, ln = link(a.link);
   const pages = Array.isArray(a.pages) ? [...new Set(a.pages.filter(p => PLACES[p]))] : Object.keys(PLACES);
-  if (kind === 'biz') return slugOk(a.slug) ? { kind, slug: a.slug, img: a.img === 'photo' ? 'photo' : 'flyer', link: ln, on, pages } : null;
+  if (kind === 'biz') return slugOk(a.slug) ? { kind, slug: a.slug, img: a.img === 'photo' ? 'photo' : 'flyer', title: clean(a.title, 80), link: ln, on, pages } : null;
   if (kind === 'pic') { const pic = link(a.pic); return pic ? { kind, id: idOk(a.id), pic, title: clean(a.title, 80), link: ln, on, pages } : null; }
   return { kind, id: idOk(a.id), title: clean(a.title, 80) || 'Your banner', text: clean(a.text, 200), btn: clean(a.btn, 30), link: ln, bg: hex(a.bg) || '#102A43', fg: hex(a.fg) || '#D4AF37', on, pages };
 }
@@ -125,7 +126,7 @@ function norm(v) {
   for (const k of Object.keys(PLACES)) { const P = PLACES[k], a = (v.adPlaces && v.adPlaces[k]) || {}; adPlaces[k] = { on: a.on == null ? P[2] : !!a.on, n: Math.min(4, Math.max(1, parseInt(a.n, 10) || P[3])) }; if (P[1].length) adPlaces[k].pos = P[1].includes(a.pos) ? a.pos : P[1][0]; }
   const footer = {}; for (const k of Object.keys(FOOTER)) { const f = (v.footer && v.footer[k]) || {}; footer[k] = { t: clean(f.t, 60), p: clean(f.p, 160), b: clean(f.b, 30) }; }
   return { heading: clean(v.heading, 90), sub: clean(v.sub, 160), video: v.video !== false, vidOff: [...new Set((Array.isArray(v.vidOff) ? v.vidOff : []).filter(x => vids.has(x)))],
-    adsOn: v.adsOn !== false, ads, adPlaces, rotate: v.rotate !== false, pins, design: design(v.design), colors, blocks, footer, updatedAt: v.updatedAt || '', by: v.by || '' };
+    adsOn: v.adsOn !== false, ads, adPlaces, adTitle: clean(v.adTitle, 60), adLabel: v.adLabel == null ? 'Advert' : clean(v.adLabel, 24), rotate: v.rotate !== false, pins, design: design(v.design), colors, blocks, footer, updatedAt: v.updatedAt || '', by: v.by || '' };
 }
 
 async function get() {
