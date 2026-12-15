@@ -42,7 +42,8 @@ async function data() {
     const town = String(b.loc || '').trim();
     if (!GENERIC.test(town)) { const ts = slugify(town); b._town = ts; if (!towns.has(ts)) towns.set(ts, { slug: ts, name: titleCase(town.toLowerCase()), list: [] }); towns.get(ts).list.push(b); }
   }
-  memo = { at: Date.now(), items, cats, towns, tree };
+  const web = await require('../sitecfg').get().catch(() => null);
+  memo = { at: Date.now(), items, cats, towns, tree, web: web || { heading: '', sub: '', ads: [], rotate: true, pins: [] } };
   return memo;
 }
 // Same as the old directory website: Featured businesses first (Business Club), then the rest
@@ -111,7 +112,7 @@ section{margin-top:40px}.mainc>section:first-child{margin-top:26px}
 .side2 .widgets{margin:0;gap:18px}.side2 section.widget{margin-top:0}.side2 .widget{padding:16px}.side2 .wh{margin-bottom:8px}.side2 .wh h2{font-size:17px}.side2 .wh a{font-size:13px}
 .side2 .wg{display:flex;flex-direction:column;gap:2px}.side2 .wt{flex-direction:row;align-items:center;text-align:left;gap:10px;padding:7px 8px;border:0;background:transparent;border-radius:8px}.side2 .wt:hover{transform:none;background:#ECFDF5}
 .side2 .wi{width:30px;height:30px;font-size:16px;box-shadow:none;background:#F1F5F9}.side2 .wn{flex:1;font-size:14px;font-weight:500}.side2 .wc{font-size:0}.wmore{margin-top:4px;border-top:1px solid #F1F5F9;padding-top:6px}.wmore summary{list-style:none;cursor:pointer;font-weight:600;font-size:14px;color:var(--g);padding:6px 8px;border-radius:8px;display:flex;justify-content:space-between}.wmore summary::-webkit-details-marker{display:none}.wmore summary:hover{background:#ECFDF5}.wmore[open] .chev{transform:rotate(180deg)}.chev{display:inline-block;transition:.15s}.wmore .wg{max-height:320px;overflow:auto;margin-top:4px}.wall{display:block;font-size:13px;font-weight:600;padding:8px;text-decoration:none}
-.adv{display:block;position:relative;border-radius:16px;overflow:hidden;border:.67px solid var(--line);box-shadow:0 10px 15px -3px rgba(0,0,0,.08);text-decoration:none;background:#fff}.adv img{width:100%;height:auto}.advl{position:absolute;top:10px;left:10px;background:rgba(2,8,23,.65);color:#fff;font-size:11px;font-weight:600;padding:2px 8px;border-radius:999px;letter-spacing:.3px}.advn{display:block;padding:10px 14px;font-weight:600;font-size:14px;color:var(--g)}
+.adv[hidden]{display:none!important}.adv{display:block;position:relative;border-radius:16px;overflow:hidden;border:.67px solid var(--line);box-shadow:0 10px 15px -3px rgba(0,0,0,.08);text-decoration:none;background:#fff}.adv img{width:100%;height:auto}.advl{position:absolute;top:10px;left:10px;background:rgba(2,8,23,.65);color:#fff;font-size:11px;font-weight:600;padding:2px 8px;border-radius:999px;letter-spacing:.3px}.advn{display:block;padding:10px 14px;font-weight:600;font-size:14px;color:var(--g)}
 .side2 .wc:before{content:attr(data-n);font-size:12.5px;background:#F1F5F9;color:var(--muted);padding:1px 8px;border-radius:999px}.shead{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:14px}.shead h2{margin:0;font-size:24px;color:#111827}.shead a{font-weight:600;font-size:14.5px;text-decoration:none}
 .agrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}.acard{display:flex;flex-direction:column;background:#fff;border:.67px solid var(--line);border-radius:12px;overflow:hidden;text-decoration:none;color:var(--ink);box-shadow:0 10px 15px -3px rgba(0,0,0,.08),0 4px 6px -4px rgba(0,0,0,.08)}.acard:hover h3{color:var(--g)}
 .aph{aspect-ratio:16/9;background:#ECFDF5;display:flex;align-items:center;justify-content:center;font-size:44px;overflow:hidden}.aph img{width:100%;height:100%;object-fit:cover}.atx{padding:14px 16px 16px}.achip{display:inline-block;background:#ECFDF5;color:var(--gd);font-size:12px;font-weight:700;padding:2px 8px;border-radius:999px}.atx h3{margin:8px 0 6px;font-size:17px;line-height:1.35;color:var(--slate)}.atx p{margin:0 0 8px;font-size:14px;color:var(--muted)}.atx small{color:var(--muted);font-size:12.5px}
@@ -265,7 +266,7 @@ const WAVE = '<svg class="wave" viewBox="0 0 1440 80" preserveAspectRatio="none"
 // 🟩 Design A "Marketplace" hero: green banner, one search bar (+ location), quick facts, Auntie Tobi in a circle
 function heroBox(D, q, loc) {
   const towns = [...D.towns.values()].sort((a, b) => a.name.localeCompare(b.name));
-  return `<section class="hA">${HERO_VIDEO}<div class="wrap"><div class="hAt"><h1>Find trusted Nigerian businesses near you</h1><p>Caterers, makeup artists, wig vendors and more — across the UK.</p>
+  return `<section class="hA">${HERO_VIDEO}<div class="wrap"><div class="hAt"><h1>${esc((D.web && D.web.heading) || 'Find trusted Nigerian businesses near you')}</h1><p>${esc((D.web && D.web.sub) || 'Caterers, makeup artists, wig vendors and more — across the UK.')}</p>
 <form action="/directory" method="get" role="search" autocomplete="off"><div class="sbox sug-wrap">${ico('search')}<input id="dq" name="q" value="${esc(q || '')}" placeholder="Search Nigerian Businesses in UK" aria-label="Search Nigerian Businesses in UK" autocomplete="off" role="combobox" aria-autocomplete="list" aria-controls="dsug" aria-expanded="false">
 <select name="loc" aria-label="Choose your location" onchange="this.form.submit()"><option value="">📍 All UK</option>${towns.map(t => `<option value="${t.slug}"${loc === t.slug ? ' selected' : ''}>${esc(t.name)} (${t.list.length})</option>`).join('')}</select><button class="gbtn" type="submit">Search</button><div id="dsug" class="sug" role="listbox" hidden></div></div></form>
 <div class="stats"><div><b>${D.items.length}${D.items.length >= 100 ? '+' : ''}</b>businesses</div><div><b>${D.towns.size}</b>towns</div><div><b>${D.cats.size}</b>categories</div></div></div></div></section>${SUG_JS}`;
@@ -276,10 +277,14 @@ const PER = 24;
 // 🧩 home widgets: Browse by Category + Browse by Location
 const CAT_ICON = { aesthetics: '💉', 'ankara & traditional wears': '👗', 'fashion & accessories': '👜', 'fashion designers': '🧵', 'gele stylists': '👑', 'hair care': '🧴', 'hair stylists/braiders': '💇🏾‍♀️', jewelry: '💍', 'makeup artists': '💄', microblading: '✏️', 'perfumes & fragrances': '🌸', skincare: '🧼', 'spa & massage': '💆🏾‍♀️', 'wig vendors': '👱🏾‍♀️', alaga: '🎤', djs: '🎧', decorators: '🎈', 'event planners': '🎉', mcs: '🎙️', photography: '📸', videography: '🎥', 'cakes & desert': '🎂', caterers: '🍲', drinks: '🥤', 'foodstores & groceries': '🛒', 'nigerian snacks': '🥮', 'private chef': '👩🏾‍🍳', restaurants: '🍽️', 'small chops': '🍢', 'suya spot': '🍖', 'baby essentials': '🍼', 'gifts & hampers': '🎁', 'home & kitchen': '🏠', 'education consultancy': '🎓', 'printing services': '🖨️', 'shipping & logistics': '📦', tutors: '📚' };
 // 📣 advert under the sidebar widgets (flyer → their page)
-const ADS = ['xander-afritrade-ltd'];
 function advert(D) {
-  const b = ADS.map(sl => D.items.find(x => x.slug === sl)).find(Boolean); const img = b && (b.carImg || b.img);
-  return img ? `<a class="adv" href="/biz/${encodeURIComponent(b.slug)}"><span class="advl">Advert</span><img src="${esc(img)}" alt="${esc(b.name)}" loading="lazy"><span class="advn">${esc(b.name)} →</span></a>` : '';
+  const cfg = (D.web && D.web.ads && D.web.ads.length) ? D.web.ads : [{ slug: 'xander-afritrade-ltd', img: 'flyer', on: true }];
+  const list = cfg.filter(a => a.on !== false).map(a => { const b = D.items.find(x => x.slug === a.slug); if (!b) return null; const img = a.img === 'photo' ? (b.img || b.carImg) : (b.carImg || b.img); return img ? { b, img } : null; }).filter(Boolean);
+  if (!list.length) return '';
+  const one = (x, i) => `<a class="adv" data-ad="${i}" href="/biz/${encodeURIComponent(x.b.slug)}"${i ? ' hidden' : ''}><span class="advl">Advert</span><img src="${esc(x.img)}" alt="${esc(x.b.name)}" loading="lazy"><span class="advn">${esc(x.b.name)} →</span></a>`;
+  // 🔁 a different advert on each visit (picked in the browser, so it changes even when the page is cached)
+  const rot = D.web && D.web.rotate !== false && list.length > 1 ? `<script>(function(){try{var a=document.querySelectorAll('.adv[data-ad]'),k=Math.floor(Math.random()*a.length);for(var i=0;i<a.length;i++)a[i].hidden=i!==k}catch(e){}})();</script>` : '';
+  return list.map(one).join('') + rot;
 }
 function widgets(D) {
   const cats = [...D.cats.values()].sort((a, b) => b.list.length - a.list.length || a.name.localeCompare(b.name));
@@ -334,10 +339,15 @@ function townBox(D) {
   const chip = t => `<a href="/directory/${t.slug}">${esc(t.name)} · ${t.list.length}</a>`;
   return `<section class="widget"><div class="wh"><h2>📍 Browse by Location</h2></div><div class="tw">${towns.slice(0, 8).map(chip).join('')}</div>${towns.length > 8 ? `<details class="wmore"><summary>More locations (${towns.length - 8}) <span class="chev">▾</span></summary><div class="tw" style="margin-top:6px">${towns.slice(8).map(chip).join('')}</div></details>` : ''}</section>`;
 }
+// 📌 pinned Featured businesses (HQ → 🌐 Website) lead the spotlight in their order; the rest follow in a fresh mix
+function pinned(D, feat) {
+  const pins = ((D.web && D.web.pins) || []).map(sl => feat.find(b => b.slug === sl)).filter(Boolean);
+  return pins.concat(shuffle(feat.filter(b => !pins.includes(b))));
+}
 function landing(D, feed) {
   const feat = D.items.filter(b => b.featured), arts = (feed.articles || []).slice().sort((a, b) => String(b.publishedAt).localeCompare(String(a.publishedAt)));
   const news = arts.filter(a => a.category === 'News').slice(0, 3), other = arts.filter(a => a.category !== 'News').slice(0, 3);
-  return `${feat.length ? `<section>${secHead('⭐ Featured Businesses', '/directory/featured', `See all ${feat.length}`)}${spotlight(shuffle(feat).slice(0, 8))}</section>` : ''}
+  return `${feat.length ? `<section>${secHead('⭐ Featured Businesses', '/directory/featured', `See all ${feat.length}`)}${spotlight(pinned(D, feat).slice(0, 8))}</section>` : ''}
 ${catStrip(D)}
 <div class="lay"><div class="mainc"><section>${secHead('🆕 New on Auntie Tobi', '/directory/all', 'See more')}<div class="grid g3">${newest(D.items).slice(0, 6).map(card).join('')}</div>${moreBtn('/directory/all', 'See more businesses')}</section>
 ${news.length ? `<section>${secHead('📰 Latest News', '/articles?c=News', 'All news')}<div class="agrid">${news.map(artCard).join('')}</div></section>` : ''}
