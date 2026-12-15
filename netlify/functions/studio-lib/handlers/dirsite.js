@@ -407,7 +407,12 @@ function featBlock(list) {
   if (v === 'marquee') return `<div class="mq" style="--n:${list.length}"><div class="mqt">${list.map(b => fcard(b)).join('')}${list.map(b => fcard(b, 1)).join('')}</div></div>`;
   if (v === 'grid') return `<div class="grid g3 fgrid">${list.slice(0, 6).map(card).join('')}</div>`;
   if (v === 'carousel') return `<div class="fcar"><button type="button" class="ar l" data-s="-1" aria-label="Previous">‹</button><div class="fcs" id="fcs">${list.map(card).join('')}</div><button type="button" class="ar r" data-s="1" aria-label="Next">›</button></div>
-<script>(function(){var s=document.getElementById('fcs');if(!s)return;[].forEach.call(document.querySelectorAll('.fcar [data-s]'),function(b){b.onclick=function(){s.scrollBy({left:+b.dataset.s*s.clientWidth*.9,behavior:'smooth'})}})})();</script>`;
+<script>(function(){var s=document.getElementById('fcs');if(!s)return;var t,hold=false,MS=4000;
+function step(d){var c=s.firstElementChild,w=c?c.getBoundingClientRect().width+20:s.clientWidth*.9;if(d>0&&s.scrollLeft+s.clientWidth>=s.scrollWidth-8)s.scrollTo({left:0,behavior:'smooth'});else if(d<0&&s.scrollLeft<=8)s.scrollTo({left:s.scrollWidth,behavior:'smooth'});else s.scrollBy({left:d*w,behavior:'smooth'})}
+function go(){clearInterval(t);if(!matchMedia('(prefers-reduced-motion: reduce)').matches)t=setInterval(function(){if(!hold&&!document.hidden)step(1)},MS)}
+[].forEach.call(document.querySelectorAll('.fcar [data-s]'),function(b){b.onclick=function(){step(+b.dataset.s);go()}});
+var r=s.parentNode;r.addEventListener('mouseenter',function(){hold=true});r.addEventListener('mouseleave',function(){hold=false});r.addEventListener('focusin',function(){hold=true});r.addEventListener('focusout',function(){hold=false});
+s.addEventListener('touchstart',function(){hold=true},{passive:true});s.addEventListener('touchend',function(){setTimeout(function(){hold=false;go()},3000)},{passive:true});go()})();</script>`;
   if (v === 'minimal') return `<div class="frows">${list.map(b => { const img = bImg(b); return `<a class="frow" href="/biz/${encodeURIComponent(b.slug)}"><span class="frl">${img ? `<img src="${esc(img)}" alt="" loading="lazy">` : emo(b)}</span><span class="frt"><b>${esc(b.name)}</b><small>${esc(b._cat.name)} · ${esc(where(b))}</small><em>${esc(short(b.short || b.desc, 90))}</em></span><span class="fra">→</span></a>`; }).join('')}</div>`;
   if (v === 'stack') {
     const top = list.slice(0, 6);
