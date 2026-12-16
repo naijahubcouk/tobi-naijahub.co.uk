@@ -359,4 +359,17 @@ async function reviewAct(token, act, edits) {
   return { live: true, url };
 }
 
-module.exports = { sendReview, reviews, reviewLoad, reviewAct, settings, writeBiz, bizState, setApp, saveSettings, topics, suggest, addTopic, topicOp, writeNow, jobRun, jobCheck, tick, overview, publish, saveDraft, discard, recheck, THEMES, CATS };
+// 🖼️ change (or remove) the cover picture of an article that isn't live yet — from HQ or from the business's review page
+async function setImage(postId, dataUrl, who) {
+  const p = (await apppub.list()).find(x => x.id === postId && x.kind === 'article' && x.seo); if (!p) throw new HttpError(404, 'not_found', 'That article has gone.');
+  const imgId = dataUrl ? await require('./eventsub').saveImage(dataUrl) : '';
+  await apppub.save({ id: postId, kind: 'article', imgId }, who);
+  return { imgId };
+}
+async function reviewImg(token, dataUrl) {
+  const { p } = await reviewLoad(token);
+  if (p.status === 'live') throw new HttpError(400, 'live', 'This post is already live.');
+  return setImage(p.id, dataUrl, `business:${p.seo.biz}`);
+}
+
+module.exports = { setImage, reviewImg, sendReview, reviews, reviewLoad, reviewAct, settings, writeBiz, bizState, setApp, saveSettings, topics, suggest, addTopic, topicOp, writeNow, jobRun, jobCheck, tick, overview, publish, saveDraft, discard, recheck, THEMES, CATS };

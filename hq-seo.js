@@ -27,6 +27,7 @@
       '.seot .n{display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:50%;background:var(--gold);color:#102A43;font-weight:800;font-size:13px;flex:none}' +
       '.seoic{border:1px solid var(--line);background:#fff;border-radius:8px;min-width:34px;height:34px;padding:0 8px;cursor:pointer;font-size:14px;flex:none}.seoic:disabled{opacity:.35;cursor:default}' +
       '.seopill{display:inline-block;font-size:11.5px;font-weight:700;padding:2px 8px;border-radius:999px;background:#F1F5F9;color:#475569;margin-left:6px;vertical-align:middle}.seopill.w{background:#FEF3C7;color:#92400E}.seopill.r{background:#FEE2E2;color:#991B1B}.seopill.g{background:#DCFCE7;color:#166534}' +
+      '.seoup{display:inline-flex !important;align-items:center;gap:6px;border:1.5px dashed #059669;color:#047857;background:#F0FDF4;border-radius:10px;padding:8px 12px;font-weight:700;font-size:13.5px;cursor:pointer;margin:0 !important}.seoup input{display:none}' +
       '.seosend{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:8px 10px;border-top:1px dashed var(--line);background:#FFFBEB;font-size:13.5px}' +
       '.seoadd{display:grid;grid-template-columns:2fr 1fr 1fr auto;gap:8px;margin-top:10px}@media(max-width:760px){.seoadd{grid-template-columns:1fr}}';
     document.head.appendChild(st);
@@ -59,6 +60,8 @@
         '<button class="btn ghost" type="button" data-act="open" data-id="' + p.id + '">' + (open ? 'Close' : '👀 Read & edit') + '</button>' + whereSel(p.id) + '<button class="btn primary" type="button" data-act="publish" data-id="' + p.id + '">✅ Publish</button></div>' +
         (sv.biz ? sendRow(p) : '') +
         (open ? '<div class="seoed" data-ed="' + p.id + '">' +
+          '<label>Cover picture</label><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">' + (img ? '<img src="' + esc(img) + '" alt="" style="width:120px;height:90px;object-fit:cover;border-radius:10px;border:1px solid var(--line)">' : '<span class="muted">No picture — the article shows a coloured header.</span>') +
+            '<label class="seoup">🖼️ ' + (img ? 'Change picture' : 'Add a picture') + '<input type="file" accept="image/*" data-img="' + p.id + '"></label>' + (img ? '<button class="seoic" type="button" data-act="noimg" data-id="' + p.id + '">✕ Remove</button>' : '') + '</div>' +
           '<label>Title on the page</label><input data-e="title" value="' + esc(p.title) + '" maxlength="160">' +
           '<label>Google title <span class="cnt" data-c="metaTitle"></span></label><input data-e="metaTitle" value="' + esc(mt) + '" maxlength="70">' +
           '<label>Google description <span class="cnt" data-c="metaDesc"></span></label><textarea data-e="metaDesc" rows="2" maxlength="170" style="min-height:0">' + esc(md) + '</textarea>' +
@@ -133,6 +136,14 @@
       t.oninput = d.oninput = upd; upd();
     });
   }
+  // pictures are made smaller in the browser first (max 1600px, JPEG)
+  function shrink(file) {
+    return new Promise(function (ok, bad) {
+      var r = new FileReader(); r.onerror = bad;
+      r.onload = function () { var im = new Image(); im.onerror = function () { bad(new Error('That file isn’t a picture.')); }; im.onload = function () { var m = 1600, sc = Math.min(1, m / Math.max(im.width, im.height)), c = document.createElement('canvas'); c.width = Math.round(im.width * sc); c.height = Math.round(im.height * sc); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); ok(c.toDataURL('image/jpeg', 0.86)); }; im.src = r.result; };
+      r.readAsDataURL(file);
+    });
+  }
   function edits(id) { var ed = $('[data-ed="' + id + '"]'), o = {}; if (!ed) return null; $$('[data-e]', ed).forEach(function (el) { o[el.dataset.e] = el.value; }); return o; }
   async function call(action, data, msg) {
     try { D = Object.assign(D, await X.api(action, data || {})); if (msg) X.toast(msg); draw(); return true; }
@@ -159,6 +170,7 @@
     if (a === 'suggest') { b.disabled = true; b.textContent = '✨ Thinking of topics… (about 30 seconds)'; var ok = await call('seo-suggest', { n: 30 }); if (ok) X.toast('💡 ' + (D.added || 0) + ' new topic ideas'); return; }
     if (a === 'queueall') { call('seo-topic', { id: '*', op: 'queue' }, '✓ All ideas are in the queue'); return; }
     if (a === 'publish') { var app = !!WHERE[id]; if (!confirm(app ? 'Publish this article on the website and in the app?' : 'Publish this article on the website (not in the app)?')) return; b.disabled = true; var ed = edits(id) || {}; ed.app = app; call('seo-publish', { id: id, edits: ed }, app ? '✅ Published on the website and in the app' : '✅ Published on the website'); return; }
+    if (a === 'noimg') { if (!confirm('Remove the cover picture?')) return; call('seo-img', { id: id, dataUrl: '' }, '🖼️ Picture removed'); return; }
     if (a === 'send') {
       var via = b.dataset.via; if (via === 'email' && !confirm('Email the business a private link to approve or edit this post? It goes live as soon as they do.')) return;
       b.disabled = true;
@@ -174,7 +186,9 @@
     if (a === 'recheck') { if (!confirm('Re-check this article against today’s official pages and update it? It keeps its title and link. Takes about a minute.')) return; b.disabled = true; b.textContent = '⏳ Checking…'; call('seo-recheck', { id: id }, '🔁 Re-checked and updated'); return; }
   }
   function onChange(e) {
-    var el = e.target; if (el.dataset.where) { WHERE[el.dataset.where] = el.value === '1'; $$('[data-where="' + el.dataset.where + '"]').forEach(function (x) { x.value = el.value; }); return; }
+    var el = e.target;
+    if (el.dataset.img && el.files && el.files[0]) { var pid = el.dataset.img; X.toast('Uploading the picture…'); shrink(el.files[0]).then(function (d) { return call('seo-img', { id: pid, dataUrl: d }, '🖼️ Picture changed'); }).catch(function (er) { X.toast(er.message || 'That file isn’t a picture.'); }); return; }
+    if (el.dataset.where) { WHERE[el.dataset.where] = el.value === '1'; $$('[data-where="' + el.dataset.where + '"]').forEach(function (x) { x.value = el.value; }); return; }
     if (!el.dataset.s) return;
     var s = Object.assign({}, D.settings); s[el.dataset.s] = el.type === 'checkbox' ? el.checked : el.dataset.s === 'auto' ? el.value === '1' : +el.value;
     call('seo-settings', { settings: s }, '✅ Saved');

@@ -32,9 +32,8 @@ exports.handler = core.handler(async (ctx) => {
   if (q.bimg) return require('../bizimg').serve(q.bimg);   // 🖼 business pictures kept by Auntie Tobi
   const img = q.img;
   if (img) {
-    // Event flyers — only for events that are live in the app
-    const feed = await apppub.publicFeed();
-    const live = [].concat(feed.events, feed.articles, feed.updates).some(p => p.imgId && p.imgId === img);
+    // Pictures of posts made in HQ (live ones, and drafts so HQ and the 📤 business review page can show their cover)
+    const live = (await apppub.list()).some(p => p.imgId && p.imgId === img);
     const rec = live ? await eventsub.getImage(img) : null;
     const m = rec && /^data:([^;]+);base64,(.*)$/.exec(rec.dataUrl);
     if (!m) throw new core.HttpError(404, 'not_found', 'Not found.');
