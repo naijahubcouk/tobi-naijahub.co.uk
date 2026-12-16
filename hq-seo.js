@@ -27,6 +27,7 @@
       '.seot .n{display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:50%;background:var(--gold);color:#102A43;font-weight:800;font-size:13px;flex:none}' +
       '.seoic{border:1px solid var(--line);background:#fff;border-radius:8px;min-width:34px;height:34px;padding:0 8px;cursor:pointer;font-size:14px;flex:none}.seoic:disabled{opacity:.35;cursor:default}' +
       '.seopill{display:inline-block;font-size:11.5px;font-weight:700;padding:2px 8px;border-radius:999px;background:#F1F5F9;color:#475569;margin-left:6px;vertical-align:middle}.seopill.w{background:#FEF3C7;color:#92400E}.seopill.r{background:#FEE2E2;color:#991B1B}.seopill.g{background:#DCFCE7;color:#166534}' +
+      '.seosend{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:8px 10px;border-top:1px dashed var(--line);background:#FFFBEB;font-size:13.5px}' +
       '.seoadd{display:grid;grid-template-columns:2fr 1fr 1fr auto;gap:8px;margin-top:10px}@media(max-width:760px){.seoadd{grid-template-columns:1fr}}';
     document.head.appendChild(st);
   }
@@ -56,6 +57,7 @@
       var sv = p.seo || {}, img = imgOf(p), open = OPEN[p.id], mt = sv.metaTitle || p.title, md = sv.metaDesc || p.summary;
       return '<div class="seod"><div class="seodh">' + (img ? '<img src="' + esc(img) + '" alt="">' : '<span class="ph">📝</span>') + '<div class="nm"><b>' + esc(p.title) + '</b><small>🔎 ' + esc(sv.phrase || '') + (sv.dirCat ? ' · 🏪 ' + esc(catName(sv.dirCat) || sv.dirCat) : '') + ' · ' + esc(p.category) + '</small><small>' + esc(p.summary) + '</small></div>' +
         '<button class="btn ghost" type="button" data-act="open" data-id="' + p.id + '">' + (open ? 'Close' : '👀 Read & edit') + '</button>' + whereSel(p.id) + '<button class="btn primary" type="button" data-act="publish" data-id="' + p.id + '">✅ Publish</button></div>' +
+        (sv.biz ? sendRow(p) : '') +
         (open ? '<div class="seoed" data-ed="' + p.id + '">' +
           '<label>Title on the page</label><input data-e="title" value="' + esc(p.title) + '" maxlength="160">' +
           '<label>Google title <span class="cnt" data-c="metaTitle"></span></label><input data-e="metaTitle" value="' + esc(mt) + '" maxlength="70">' +
@@ -65,6 +67,18 @@
           '<label>Article <span class="muted" style="font-weight:500">same format as Publish to App</span></label><textarea data-e="body">' + esc(p.body) + '</textarea>' +
           '<div style="display:flex;gap:8px;flex-wrap:wrap">' + whereSel(p.id) + '<button class="btn primary" type="button" data-act="publish" data-id="' + p.id + '">✅ Publish</button><button class="btn ghost" type="button" data-act="save" data-id="' + p.id + '">💾 Save, publish later</button><button class="btn ghost" type="button" data-act="discard" data-id="' + p.id + '" style="color:#B91C1C">🗑️ Discard</button></div></div>' : '') + '</div>';
     }).join('') + '</div>';
+  }
+  // 📤 business blogs: send to the business to approve or edit themselves (it goes live when they do)
+  function sendRow(p) {
+    var r = (D.revs || {})[p.id], c = (D.contacts || {})[p.id] || {}, row = '<div class="seosend">';
+    var btns = function (lbl) {
+      return '<button class="seoic" type="button" data-act="send" data-via="email" data-id="' + p.id + '"' + (c.email ? '' : ' disabled title="No email on their listing"') + '>✉️ ' + lbl + ' by email</button>' +
+        '<button class="seoic" type="button" data-act="send" data-via="wa" data-id="' + p.id + '"' + (c.wa ? '' : ' disabled title="No WhatsApp on their listing"') + '>💬 ' + lbl + ' on WhatsApp</button>';
+    };
+    if (!r) return row + '<span>📤 <b>Send to ' + esc(c.name || 'the business') + '</b> to approve or edit — it goes live when they do:</span>' + btns('Send') + '</div>';
+    var days = Math.floor((Date.now() - Date.parse(r.lastSent || r.sentAt)) / 864e5);
+    return row + '<span class="seopill' + (days >= 3 ? ' w' : '') + '">📤 Sent ' + (r.via === 'email' ? 'by email' : 'on WhatsApp') + ' ' + day(r.lastSent || r.sentAt) + (r.reminders ? ' · ' + r.reminders + ' reminder' + (r.reminders > 1 ? 's' : '') : '') + '</span>' +
+      (days >= 3 ? '<span>⏳ No reply yet</span>' + btns('🔁 Remind') : '<span class="muted">Waiting for them — you can still publish it yourself.</span>') + '</div>';
   }
   // 📱 where a blog goes when it's published (website only unless you choose the app too)
   var WHERE = {};
@@ -145,6 +159,15 @@
     if (a === 'suggest') { b.disabled = true; b.textContent = '✨ Thinking of topics… (about 30 seconds)'; var ok = await call('seo-suggest', { n: 30 }); if (ok) X.toast('💡 ' + (D.added || 0) + ' new topic ideas'); return; }
     if (a === 'queueall') { call('seo-topic', { id: '*', op: 'queue' }, '✓ All ideas are in the queue'); return; }
     if (a === 'publish') { var app = !!WHERE[id]; if (!confirm(app ? 'Publish this article on the website and in the app?' : 'Publish this article on the website (not in the app)?')) return; b.disabled = true; var ed = edits(id) || {}; ed.app = app; call('seo-publish', { id: id, edits: ed }, app ? '✅ Published on the website and in the app' : '✅ Published on the website'); return; }
+    if (a === 'send') {
+      var via = b.dataset.via; if (via === 'email' && !confirm('Email the business a private link to approve or edit this post? It goes live as soon as they do.')) return;
+      b.disabled = true;
+      try { var r = await X.api('seo-send', { id: id, via: via }); D = Object.assign(D, r); draw();
+        if (via === 'wa') window.open('https://wa.me/' + encodeURIComponent(r.sent.wa) + '?text=' + encodeURIComponent(r.sent.text), '_blank', 'noopener');
+        X.toast(via === 'email' ? '✉️ Sent to ' + r.sent.name : '💬 WhatsApp opened — press send'); }
+      catch (er) { X.toast(er.message); b.disabled = false; }
+      return;
+    }
     if (a === 'app') { call('seo-app', { id: id, on: b.dataset.on === '1' }, b.dataset.on === '1' ? '📱 Now in the app too' : '🌐 Taken out of the app — still on the website'); return; }
     if (a === 'save') { call('seo-save', { id: id, edits: edits(id) || {} }, '💾 Saved'); return; }
     if (a === 'discard') { if (!confirm('Discard this draft? The topic moves to Skipped.')) return; call('seo-discard', { id: id }, '🗑️ Discarded'); return; }

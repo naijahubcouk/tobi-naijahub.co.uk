@@ -253,7 +253,9 @@ async function overview() {
   const live = seoPosts.filter(p => p.status === 'live');
   const due = live.filter(p => Date.now() - Date.parse((p.seo.checkedAt || String(p.publishedAt).slice(0, 10)) + 'T12:00:00Z') > 182 * 864e5);
   const rec = (await getJson(DK(core.dayKey())).catch(() => null)) || { n: 0 };
-  return { settings: s, topics: items, review, live: live.map(p => ({ id: p.id, title: p.title, slug: p.slug, publishedAt: p.publishedAt, checkedAt: p.seo.checkedAt, phrase: p.seo.phrase, app: p.app !== false, biz: p.seo.biz || '' })),
+  const revs = await reviews(review.filter(p => p.seo.biz).map(p => p.id));
+  const contacts = {}; for (const p of review.filter(x => x.seo.biz)) { const b = await bizInfo(p.seo.biz).catch(() => null); contacts[p.id] = { name: b ? b.name : p.seo.biz, email: !!(b && core.normalizeEmail(b.email)), wa: !!(b && b.wa) }; }
+  return { revs, contacts, settings: s, topics: items, review, live: live.map(p => ({ id: p.id, title: p.title, slug: p.slug, publishedAt: p.publishedAt, checkedAt: p.seo.checkedAt, phrase: p.seo.phrase, app: p.app !== false, biz: p.seo.biz || '' })),
     due: due.map(p => p.id), today: { n: rec.n || 0, running: !!rec.running }, themes: THEMES, cats: CATS, dirCats: await dirCats() };
 }
 async function publish(id, edits, who) {
@@ -303,4 +305,57 @@ async function bizState() {
   return out;
 }
 
-module.exports = { settings, writeBiz, bizState, setApp, saveSettings, topics, suggest, addTopic, topicOp, writeNow, jobRun, jobCheck, tick, overview, publish, saveDraft, discard, recheck, THEMES, CATS };
+// ── 📤 business review: the business edits or approves its own blog post, and it goes live straight away ──
+//   hq/seo/rev/<postId>    { token, via, sentAt, reminders, state: 'sent'|'approved'|'edited', respondedAt, biz }
+//   hq/seo/revtok/<token>  { postId, exp }      — the private link (14 days; stops working once the post is live)
+const RV = id => `hq/seo/rev/${id}`, RT = t => `hq/seo/revtok/${t}`;
+const wwwBase = () => core.siteBase().replace('://auntietobi', '://www.auntietobi');
+async function sendReview(postId, via, who) {
+  const p = (await apppub.list()).find(x => x.id === postId && x.seo && x.seo.biz); if (!p) throw new HttpError(404, 'not_found', 'That business blog has gone.');
+  if (p.status === 'live') throw new HttpError(400, 'live', 'That post is already live.');
+  const b = await bizInfo(p.seo.biz); if (!b) throw new HttpError(404, 'not_found', 'That business isn’t showing on the directory.');
+  const old = await getJson(RV(postId)).catch(() => null);
+  const token = (old && old.token) || crypto.randomBytes(18).toString('hex');
+  await setJson(RT(token), { postId, exp: Date.now() + 14 * 864e5 });
+  const url = `${wwwBase()}/blog-review/${token}`;
+  const text = `Hi ${b.name} 💚 Auntie Tobi has written a blog post about your business for our website. Please have a look — you can edit it yourself or approve it, and it goes live as soon as you do: ${url}`;
+  if (via === 'email') {
+    const to = core.normalizeEmail(b.email); if (!to) throw new HttpError(400, 'no_email', 'This business has no email address on its listing — use WhatsApp instead.');
+    await core.sendEmail(to, `Please check your Auntie Tobi blog post 💚`, `${text}\n\nThe link works for 14 days.\n\nThank you,\nAuntie Tobi\nwww.auntietobi.co.uk`);
+  }
+  await setJson(RV(postId), { token, via: via === 'email' ? 'email' : 'wa', sentAt: (old && old.sentAt) || core.nowIso(), lastSent: core.nowIso(), reminders: old ? (old.reminders || 0) + 1 : 0, state: 'sent', biz: b.slug, by: who || '' });
+  return { url, text, wa: b.wa || '', name: b.name, emailed: via === 'email' };
+}
+async function reviews(ids) { const o = {}; for (const id of ids) { const r = await getJson(RV(id)).catch(() => null); if (r) o[id] = { via: r.via, sentAt: r.sentAt, lastSent: r.lastSent, reminders: r.reminders || 0, state: r.state }; } return o; }
+async function reviewLoad(token) {
+  if (!/^[a-f0-9]{36}$/.test(String(token || ''))) throw new HttpError(404, 'not_found', 'This link isn’t right — please check it, or ask Auntie Tobi to send it again.');
+  const t = await getJson(RT(token)).catch(() => null);
+  if (!t || t.exp < Date.now()) throw new HttpError(410, 'expired', 'This link has expired — ask Auntie Tobi to send it again.');
+  const p = (await apppub.list()).find(x => x.id === t.postId && x.seo && x.seo.biz);
+  if (!p) throw new HttpError(404, 'not_found', 'This post isn’t available any more.');
+  const b = await bizInfo(p.seo.biz);
+  return { p, b, t };
+}
+// keep the business's own words, but no new web links (stops spam slipping into our blog)
+function noNewLinks(txt, orig) { const keep = new Set(String(orig || '').match(/https?:\/\/\S+|www\.\S+/gi) || []); return String(txt || '').replace(/https?:\/\/\S+|www\.\S+/gi, m => (keep.has(m) ? m : '')); }
+async function reviewAct(token, act, edits) {
+  const { p, b } = await reviewLoad(token);
+  if (p.status === 'live') return { live: true, url: `${wwwBase()}/articles/${p.slug}` };
+  const e = {};
+  if (act === 'edit') {
+    const ed = edits || {};
+    e.title = core.cleanText(ed.title, 160); e.summary = core.cleanText(ed.summary, 400); e.body = noNewLinks(String(ed.body || '').slice(0, 20000), p.body);
+    if (!e.title || e.body.trim().length < 80) throw new HttpError(400, 'short', 'The post looks too short — please check the title and text.');
+    if (e.summary) e.metaDesc = e.summary.slice(0, 160);
+  }
+  const post = await publish(p.id, e, `business:${p.seo.biz}`);
+  const rec = (await getJson(RV(p.id)).catch(() => null)) || {};
+  await setJson(RV(p.id), Object.assign(rec, { state: act === 'edit' ? 'edited' : 'approved', respondedAt: core.nowIso() }));
+  await setJson(RT(token), { postId: p.id, exp: 0 });   // one use: the link stops working
+  const url = `${wwwBase()}/articles/${post.slug}`;
+  await core.sendEmail(core.adminEmails(), `${act === 'edit' ? '✏️ Edited' : '✅ Approved'} by ${b ? b.name : 'the business'} — the blog is live`,
+    `${b ? b.name : 'The business'} ${act === 'edit' ? 'edited their blog post and it is now live' : 'approved their blog post and it is now live'}:\n\n${post.title}\n${url}\n\nIt’s on the website only — switch it into the app in HQ → 📝 SEO Blog → Published if you like.\n\n— Auntie Tobi HQ`).catch(() => {});
+  return { live: true, url };
+}
+
+module.exports = { sendReview, reviews, reviewLoad, reviewAct, settings, writeBiz, bizState, setApp, saveSettings, topics, suggest, addTopic, topicOp, writeNow, jobRun, jobCheck, tick, overview, publish, saveDraft, discard, recheck, THEMES, CATS };
