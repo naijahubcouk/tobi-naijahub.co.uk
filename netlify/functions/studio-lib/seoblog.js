@@ -121,7 +121,59 @@ async function start(topicId, by) {
 }
 async function nextQueued() { return (await topics()).find(t => t.status === 'queued') || null; }
 
+// 🏪 a "meet the business" article for a Business Club member (from ⭐ Spotlight) — only facts from their listing
+async function bizInfo(slug) {
+  const D = await require('./handlers/dirsite')._t.data();
+  return D.items.find(x => x.slug === slug) || null;
+}
+async function writeBiz(slug, who) {
+  const b = await bizInfo(String(slug || '')); if (!b) throw new HttpError(404, 'not_found', 'That business isn’t showing on the directory.');
+  const cat = (b._cat && b._cat.name) || b.cat || 'business', town = String(b.loc || '').split(',')[0].trim();
+  const t = await editTopics(items => {
+    const x = { id: newId('t'), phrase: `nigerian ${cat.toLowerCase()} in ${(town || 'the uk').toLowerCase()}`, title: b.name, theme: 'Business', cat: 'Lifestyle', dir: (b._cat && b._cat.slug) || '', biz: b.slug, status: 'writing', at: core.nowIso(), by: who || '' };
+    items.push(x); return x;
+  });
+  return Object.assign(await start(t.id, who), { topic: b.name });
+}
+async function writeBizArticle(topic) {
+  const b = await bizInfo(topic.biz); if (!b) throw new Error('That business isn’t showing on the directory any more.');
+  const cat = (b._cat && b._cat.name) || b.cat || 'business', town = String(b.loc || '').split(',')[0].trim() || 'the UK';
+  const facts = { name: b.name, category: cat, location: b.loc || '', about: String(b.long || b.desc || '').slice(0, 2500), services: b.lines || b.text || '',
+    contact: [b.wa && 'WhatsApp', b.ig && 'Instagram @' + b.ig, b.website && 'website', b.phone && 'phone'].filter(Boolean).join(', '), checkedByAuntieTobi: !!b.verified, businessClubMember: !!b.featured };
+  const settingsAi = await core.getSettings(), gen = require('./generate');
+  const msgs = [
+    { role: 'system', content: `You write for Auntie Tobi — a warm, trusted UK guide and business directory for Nigerians living in the UK.
+Write a "meet the business" spotlight article about ONE Business Club member. It must also help people who search Google for "${topic.phrase}".
+STRICT RULES:
+- Use ONLY the BUSINESS FACTS given. Never invent prices, awards, years in business, staff, reviews, quotes, opening hours, delivery areas or services that are not in the facts. If something isn't given, leave it out.
+- The tips section is general, common-sense advice for choosing this kind of business (no figures, no claims about this business).
+- Warm, trustworthy, UK English, not salesy. 450–750 words.
+FORMAT (plain text, exactly like this):
+- First line: a heading in CAPITALS with one emoji.
+- Then two short sentences that use the search phrase naturally and say who this business is.
+- Then numbered sections, each heading on its own line like "🍲 1. Meet ${b.name}", "📋 2. What they offer", "🎉 3. Who it's great for", "💡 4. Tips for choosing a Nigerian ${cat.toLowerCase()} in ${town}", "❓ 5. Frequently Asked Questions".
+- Use short paragraphs and "• " bullet lines.
+- In the FAQ: 3–4 questions, each on its own line ending with "?", answered on the next line (answers must stick to the facts or general advice).
+- End with a line "---", then "💚 Auntie Tobi Says" and one warm sentence inviting readers to contact them through Auntie Tobi.
+Return ONLY JSON: {"title": string (starts with one emoji, max 90 characters, includes the business name), "summary": string (1–2 sentences), "body": string, "metaTitle": string (45–58 characters, no emoji, includes the search phrase idea), "metaDesc": string (135–155 characters)}` },
+    { role: 'user', content: 'BUSINESS FACTS:\n' + JSON.stringify(facts, null, 1) },
+  ];
+  const out = await gen.callModel(msgs, 3500, settingsAi, { json: true, raw: true });
+  gen.addGlobal(core.monthKey(), { cost: 0, inTok: out.inTok, outTok: out.outTok, costUsd: out.costUsd }, settingsAi).catch(() => {});
+  let j; try { j = JSON.parse(String(out.text).replace(/^```(?:json)?\s*|\s*```$/g, '')); } catch (_) { throw new Error('The AI reply came back garbled — please try again.'); }
+  if (!j.title || !j.body) throw new Error('The AI couldn’t write that just now — please try again.');
+  const draft = { title: str(j.title, 160), summary: str(j.summary, 400), body: String(j.body).slice(0, 20000), category: 'Lifestyle', link: `${core.siteBase()}/biz/${encodeURIComponent(b.slug)}`,
+    seo: { phrase: topic.phrase, metaTitle: str(j.metaTitle, 70).replace(/^[^\p{L}\p{N}]+/u, ''), metaDesc: str(j.metaDesc, 170), faq: require('./appai').faqOf(j.body), biz: b.slug } };
+  let imgId = '';
+  try {   // 🖼️ their own photo as the cover (our saved copy)
+    const rec = await getJson('bizimg/' + b.slug).catch(() => null);
+    if (rec && /^data:image\//.test(rec.dataUrl || '') && rec.dataUrl.length < 3.4 * 1024 * 1024) imgId = await require('./eventsub').saveImage(rec.dataUrl);
+  } catch (e) { console.log('[seoblog] no business photo:', e && e.message); }
+  return { draft, imgId };
+}
+
 async function writeTopic(topic) {
+  if (topic.biz) return writeBizArticle(topic);
   const cats = await dirCats(), dc = cats.find(c => c.slug === topic.dir);
   const notes = `SEO BRIEF for an evergreen Auntie Tobi guide.
 Topic: ${topic.title || topic.phrase}
@@ -150,7 +202,7 @@ async function jobRun(id, t) {
     const { draft, imgId } = await writeTopic(topic);
     const live = !!s.auto;
     const post = await apppub.save({ kind: 'article', title: draft.title, summary: draft.summary, body: draft.body, category: draft.category, link: draft.link, imgId,
-      status: live ? 'live' : 'hidden', seo: Object.assign({}, draft.seo, { dirCat: topic.dir || '', state: live ? 'live' : 'review', topicId: topic.id, checkedAt: core.dayKey() }) }, 'seo-blog');
+      status: live ? 'live' : 'hidden', app: false, seo: Object.assign({}, draft.seo, { dirCat: topic.dir || '', state: live ? 'live' : 'review', topicId: topic.id, checkedAt: core.dayKey() }) }, 'seo-blog');
     await editTopics(items => { const x = items.find(y => y.id === topic.id); if (x) { x.status = live ? 'published' : 'review'; x.postId = post.id; x.error = ''; } });
     j.status = 'done'; j.postId = post.id;
     const link = live ? `${core.siteBase()}/articles/${encodeURIComponent(post.slug)}` : `${core.siteBase()}/hq.html#seo`;
@@ -201,13 +253,13 @@ async function overview() {
   const live = seoPosts.filter(p => p.status === 'live');
   const due = live.filter(p => Date.now() - Date.parse((p.seo.checkedAt || String(p.publishedAt).slice(0, 10)) + 'T12:00:00Z') > 182 * 864e5);
   const rec = (await getJson(DK(core.dayKey())).catch(() => null)) || { n: 0 };
-  return { settings: s, topics: items, review, live: live.map(p => ({ id: p.id, title: p.title, slug: p.slug, publishedAt: p.publishedAt, checkedAt: p.seo.checkedAt, phrase: p.seo.phrase })),
+  return { settings: s, topics: items, review, live: live.map(p => ({ id: p.id, title: p.title, slug: p.slug, publishedAt: p.publishedAt, checkedAt: p.seo.checkedAt, phrase: p.seo.phrase, app: p.app !== false, biz: p.seo.biz || '' })),
     due: due.map(p => p.id), today: { n: rec.n || 0, running: !!rec.running }, themes: THEMES, cats: CATS, dirCats: await dirCats() };
 }
 async function publish(id, edits, who) {
   const p = (await apppub.list()).find(x => x.id === id && x.seo); if (!p) throw new HttpError(404, 'not_found', 'That draft has gone.');
   const e = edits || {};
-  const post = await apppub.save(Object.assign({ id, kind: 'article', status: 'live', publishNow: p.status !== 'live' }, pickEdits(e), { seo: Object.assign({}, p.seo, seoEdits(e), { state: 'live' }) }), who);
+  const post = await apppub.save(Object.assign({ id, kind: 'article', status: 'live', publishNow: p.status !== 'live', app: e.app === true }, pickEdits(e), { seo: Object.assign({}, p.seo, seoEdits(e), { state: 'live' }) }), who);
   await editTopics(items => { const x = items.find(y => y.id === p.seo.topicId); if (x) x.status = 'published'; });
   return post;
 }
@@ -231,4 +283,24 @@ async function recheck(id, who) {
   return apppub.save({ id, kind: 'article', summary: d.summary, body: d.body, seo: Object.assign({}, p.seo, { metaDesc: (d.seo && d.seo.metaDesc) || p.seo.metaDesc, faq: (d.seo && d.seo.faq) || p.seo.faq, checkedAt: core.dayKey() }) }, who);
 }
 
-module.exports = { settings, saveSettings, topics, suggest, addTopic, topicOp, writeNow, jobRun, jobCheck, tick, overview, publish, saveDraft, discard, recheck, THEMES, CATS };
+// 📱 show / hide a published blog in the app (it always stays on the website)
+async function setApp(id, on, who) {
+  const p = (await apppub.list()).find(x => x.id === id && x.kind === 'article'); if (!p) throw new HttpError(404, 'not_found', 'That article has gone.');
+  return apppub.save({ id, kind: 'article', app: !!on }, who);
+}
+// ⭐ Spotlight: each business's blog — writing / waiting / live (+ what's needed for "Tell them")
+async function bizState() {
+  const items = (await topics()).filter(t => t.biz), posts = await apppub.list(), out = {};
+  let D = null; try { D = await require('./handlers/dirsite')._t.data(); } catch (_) {}
+  for (const t of items) {
+    const p = t.postId ? posts.find(x => x.id === t.postId) : null;
+    const st = p ? (p.status === 'live' ? 'live' : 'review') : t.status === 'writing' ? 'writing' : t.status === 'failed' ? 'failed' : '';
+    if (!st || (out[t.biz] && out[t.biz].status === 'live' && st !== 'live')) continue;
+    const b = D && D.items.find(x => x.slug === t.biz);
+    out[t.biz] = { status: st, error: t.error || '', at: (p && p.publishedAt) || t.at, url: p && p.status === 'live' ? `${core.siteBase().replace('://auntietobi', '://www.auntietobi')}/articles/${p.slug}` : '', title: p ? p.title : '', job: t.job || '',
+      wa: (b && b.wa) || '', email: (b && b.email) || '', name: (b && b.name) || '' };
+  }
+  return out;
+}
+
+module.exports = { settings, writeBiz, bizState, setApp, saveSettings, topics, suggest, addTopic, topicOp, writeNow, jobRun, jobCheck, tick, overview, publish, saveDraft, discard, recheck, THEMES, CATS };

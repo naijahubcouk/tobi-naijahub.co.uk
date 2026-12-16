@@ -107,7 +107,7 @@ function slugify(title, taken) {
 function cleanSeo(x) {
   if (!x || typeof x !== 'object') return null;
   return { phrase: cleanText(x.phrase, 120), metaTitle: cleanText(x.metaTitle, 70), metaDesc: cleanText(x.metaDesc, 170),
-    dirCat: /^[a-z0-9-]{1,80}$/.test(String(x.dirCat || '')) ? x.dirCat : '',
+    dirCat: /^[a-z0-9-]{1,80}$/.test(String(x.dirCat || '')) ? x.dirCat : '', biz: /^[a-z0-9][a-z0-9-]{0,100}$/.test(String(x.biz || '')) ? x.biz : '',
     faq: (Array.isArray(x.faq) ? x.faq : []).slice(0, 8).map(f => ({ q: cleanText(f && f.q, 200), a: cleanText(f && f.a, 600) })).filter(f => f.q && f.a),
     state: ['review', 'live'].includes(x.state) ? x.state : 'live', topicId: cleanText(x.topicId, 40), checkedAt: isDay(String(x.checkedAt || '').slice(0, 10)) ? String(x.checkedAt).slice(0, 10) : '' };
 }
@@ -137,6 +137,8 @@ function clean(raw, prev) {
     imgId: has('imgId') ? (/^e[a-z0-9]{6,30}$/.test(String(raw.imgId)) ? String(raw.imgId) : '') : (p.imgId || ''),
     // 📝 SEO Blog articles (seoblog.js): search phrase, Google title/description, FAQ, related directory category
     seo: kind === 'article' ? (has('seo') ? cleanSeo(raw.seo) : (p.seo || null)) : null,
+    // 📱 false = website only (www.auntietobi.co.uk/articles), not in the app's feed
+    app: kind === 'article' ? (has('app') ? raw.app !== false : p.app !== false) : true,
   };
   if (!out.title) throw new HttpError(400, 'title_required', 'Please add a title.');
   if (!out.body && kind !== 'event') throw new HttpError(400, 'body_required', 'Please add the message.');
@@ -210,7 +212,8 @@ async function publicFeed() {
   const pick = p => ({ id: p.id, kind: p.kind, slug: p.slug, title: p.title, emoji: p.emoji, html: p.html, summary: p.summary,
     category: p.category, link: p.link, linkText: p.linkText, showUntil: p.showUntil, eventDate: p.eventDate,
     eventTime: p.eventTime, location: p.location, deadline: p.deadline || '', imgId: p.imgId || '', featured: !!p.featured, publishedAt: p.publishedAt, updatedAt: p.updatedAt,
-    ...(p.seo ? { seo: { metaTitle: p.seo.metaTitle, metaDesc: p.seo.metaDesc, faq: p.seo.faq, dirCat: p.seo.dirCat, checkedAt: p.seo.checkedAt } } : {}) });
+    ...(p.seo ? { seo: { metaTitle: p.seo.metaTitle, metaDesc: p.seo.metaDesc, faq: p.seo.faq, dirCat: p.seo.dirCat, biz: p.seo.biz || '', checkedAt: p.seo.checkedAt } } : {}),
+    ...(p.kind === 'article' && p.app === false ? { app: false } : {}) });
   return {
     updates: all.filter(p => p.kind === 'update' && (!p.showUntil || p.showUntil >= today)).map(pick),
     articles: all.filter(p => p.kind === 'article').map(pick),

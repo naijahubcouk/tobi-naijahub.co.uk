@@ -980,7 +980,7 @@ exports.handler = handler(async (ctx) => {
       return Object.assign(await ac.state(who.email), { isAdmin: who.isAdmin });
     }
     case 'seo-get': case 'seo-settings': case 'seo-suggest': case 'seo-add': case 'seo-topic': case 'seo-write': case 'seo-job':
-    case 'seo-publish': case 'seo-save': case 'seo-discard': case 'seo-recheck': {   // 📝 SEO Blog — daily evergreen articles
+    case 'seo-publish': case 'seo-save': case 'seo-discard': case 'seo-recheck': case 'seo-biz': case 'seo-bizstate': case 'seo-app': {   // 📝 SEO Blog — daily evergreen articles
       if (!has(['app'])) throw new HttpError(403, 'forbidden', 'Only Auntie Tobi can run the SEO blog.');
       const sb = require('../seoblog'), act = body.action;
       if (act === 'seo-settings') await sb.saveSettings(body.settings || {});
@@ -989,6 +989,9 @@ exports.handler = handler(async (ctx) => {
       else if (act === 'seo-topic') await sb.topicOp(String(body.id || ''), String(body.op || ''), body.topic || {});
       else if (act === 'seo-write') { await core.rateLimit('hq-ai', who.email, 60, 60 * 60 * 1000, 'That\u2019s a lot of AI drafts this hour — please wait a little.'); return sb.writeNow(who.email, body.id); }
       else if (act === 'seo-job') return sb.jobCheck(body.job);
+      else if (act === 'seo-biz') { await core.rateLimit('hq-ai', who.email, 60, 60 * 60 * 1000, 'That\u2019s a lot of AI drafts this hour — please wait a little.'); return sb.writeBiz(body.slug, who.email); }
+      else if (act === 'seo-bizstate') return { blogs: await sb.bizState() };
+      else if (act === 'seo-app') await sb.setApp(String(body.id || ''), !!body.on, who.email);
       else if (act === 'seo-publish') { await sb.publish(String(body.id || ''), body.edits, who.email); await core.audit(who.email, 'seo_publish', { id: body.id }); }
       else if (act === 'seo-save') await sb.saveDraft(String(body.id || ''), body.edits, who.email);
       else if (act === 'seo-discard') await sb.discard(String(body.id || ''));

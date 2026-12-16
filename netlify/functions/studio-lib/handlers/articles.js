@@ -179,6 +179,7 @@ a{color:inherit}
   .art{padding:18px 12px 10px}.sheet-in{padding:20px 18px 22px}.sheet h1{font-size:26px}.sheet .body p,.sheet .body li{font-size:18px}.sheet .body h3{font-size:22px}.sheet .body .at-call,.sheet .body .at-cta,.sheet .body .at-kicker{font-size:17.5px}.sheet .body h4.at-q{font-size:19px}.sheet .body .at-tbl table{font-size:16.5px}.sheet .body .at-fact{font-size:15px}
   .body p,.body li{font-size:17.5px}.byline .share a span{display:none}
 }
+.cbox{display:flex;gap:18px;align-items:center;margin:0 0 22px;padding:20px;border:2px solid #D4AF37;border-radius:18px;background:#FFFBEB}.cbox img{width:110px;height:110px;border-radius:14px;object-fit:cover;flex:none}.cbox h2{margin:0 0 4px;font-size:21px}.cbox p{margin:0 0 12px;color:#64748B}.cbtns{display:flex;gap:8px;flex-wrap:wrap}.cbtn{display:inline-flex;align-items:center;padding:10px 16px;border-radius:10px;color:#fff;font-weight:700;text-decoration:none;font-size:14.5px}@media(max-width:640px){.cbox{flex-direction:column;align-items:flex-start}}
 .dbox{margin:0 0 28px;padding:22px;border:1px solid #E2E8F0;border-radius:18px;background:#F8FAFC}.dbox h2{margin:0 0 14px;font-size:20px}.dgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:16px}.dcard{display:block;background:#fff;border:1px solid #E2E8F0;border-radius:14px;overflow:hidden;text-decoration:none;color:#0F1E36}.dcard img,.dph{display:flex;align-items:center;justify-content:center;width:100%;aspect-ratio:4/3;object-fit:cover;background:#ECFDF5;font-size:34px}.dcard b{display:block;padding:8px 10px 0;font-size:14.5px}.dcard small{display:block;padding:0 10px 10px;color:#64748B;font-size:12.5px}@media(max-width:640px){.dgrid{grid-template-columns:1fr 1fr}}`;
 
 function page({ title, desc, canonical, image, jsonld, main }) {
@@ -238,6 +239,19 @@ async function dirBox(slug) {
     const D = await require('./dirsite')._t.data(), c = D.cats.get(slug); if (!c || !c.list.length) return '';
     const list = c.list.slice().sort((x, y) => (y.featured ? 1 : 0) - (x.featured ? 1 : 0) || (Math.random() - 0.5)).slice(0, 3);
     return `<section class="dbox"><h2>🏪 Find trusted Nigerian ${esc(c.name.toLowerCase())} near you</h2><div class="dgrid">${list.map(b => `<a class="dcard" href="/biz/${encodeURIComponent(b.slug)}">${b.img ? `<img src="${esc(b.img)}" alt="" loading="lazy">` : '<span class="dph">🏪</span>'}<b>${esc(b.name)}</b><small>${esc(b.loc || 'United Kingdom')}${b.featured ? ' · ⭐ Featured' : ''}</small></a>`).join('')}</div><a class="btn" href="/directory/${esc(c.slug)}">See all ${c.list.length} ${esc(c.name.toLowerCase())} →</a></section>`;
+  } catch (_) { return ''; }
+}
+
+// 📞 under a ⭐ Spotlight business blog: how to contact that business
+async function bizBox(slug) {
+  if (!slug) return '';
+  try {
+    const D = await require('./dirsite')._t.data(), b = D.items.find(x => x.slug === slug); if (!b) return '';
+    const wa = b.wa ? `https://wa.me/${b.wa}?text=${encodeURIComponent(`Hi ${b.name}, I read about you on Auntie Tobi 💚`)}` : '';
+    const btn = (h, t, c) => `<a class="cbtn" style="background:${c}" href="${esc(h)}" target="_blank" rel="noopener">${t}</a>`;
+    return `<section class="cbox">${b.img ? `<img src="${esc(b.img)}" alt="" loading="lazy">` : ''}<div><h2>📞 Contact ${esc(b.name)}</h2><p>${esc([(b._cat && b._cat.name) || b.cat, b.loc].filter(Boolean).join(' · '))}${b.verified ? ' · ✅ Checked by Auntie Tobi' : ''}</p><div class="cbtns">` +
+      (wa ? btn(wa, '💬 WhatsApp', '#25D366') : '') + (b.ig ? btn(`https://instagram.com/${encodeURIComponent(b.ig)}`, '📸 Instagram', '#C13584') : '') + (b.website ? btn(b.website, '🌐 Website', '#2563EB') : '') +
+      `<a class="cbtn" style="background:#102A43" href="/biz/${encodeURIComponent(b.slug)}">💚 See them on Auntie Tobi</a></div></div></section>`;
   } catch (_) { return ''; }
 }
 
@@ -313,7 +327,7 @@ exports.handler = core.handler(async (ctx) => {
     }
     if (!a) return notFound();
     const all = [...articles, ...olds].sort((x, y) => String(y.publishedAt).localeCompare(String(x.publishedAt)));
-    return respond(200, await withAds(article(a, all, await dirBox(a.seo && a.seo.dirCat)), true));
+    return respond(200, await withAds(article(a, all, (await bizBox(a.seo && a.seo.biz)) + (await dirBox(a.seo && a.seo.dirCat))), true));
   }
   const cat = FILTERS.includes(q.c) ? q.c : '';
   const all = [...articles, ...olds].sort((x, y) => String(y.publishedAt).localeCompare(String(x.publishedAt)));

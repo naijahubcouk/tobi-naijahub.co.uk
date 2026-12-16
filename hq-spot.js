@@ -4,7 +4,7 @@
  */
 (function () {
   'use strict';
-  var X = null, L = null, q = '', CD = null, CDTXT = {}, CDNOTE = true;
+  var X = null, L = null, q = '', CD = null, CDTXT = {}, CDNOTE = true, BLOG = {}, BPOLL = null;
   var $ = function (s, r) { return (r || document).querySelector(s); }, $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
   var esc = function (s) { return X.esc(s == null ? '' : String(s)); };
   var norm = function (s) { return String(s || '').toLowerCase().replace(/[^a-z0-9]/g, ''); };
@@ -14,7 +14,8 @@
     $('#ttl').textContent = 'Spotlight'; $('#topRight').innerHTML = '';
     if (!L) $('#view').innerHTML = '<div class="wrap"><p class="muted">Loading…</p></div>';
     X.api('cd-get').then(function (r) { CD = r; if (L) draw(); }).catch(function (e) { CD = { err: e.message }; if (L) draw(); });
-    try { L = (await X.api('spot-list')).items; } catch (e) { $('#view').innerHTML = '<div class="wrap"><div class="err">' + esc(e.message) + '</div></div>'; return; }
+    var bl = loadBlogs();
+    try { L = (await X.api('spot-list')).items; await bl; } catch (e) { $('#view').innerHTML = '<div class="wrap"><div class="err">' + esc(e.message) + '</div></div>'; return; }
     draw();
   }
 
@@ -60,9 +61,29 @@
       (warn ? '<div class="spwarn">⚠️ No photo, so it won’t show in the carousel. <button class="link" data-photo="' + esc(b.slug) + '">Add a picture</button></div>' : '') +
       '<div class="spsws">' + sw(b, 'featured', b.featured, '⭐ Featured') + sw(b, 'verified', b.verified, '✅ Verified') +
       sw(b, 'home', car, '🏠 Home & Links', b.featured ? '' : 'Make it Featured first') +
-      (car ? sw(b, 'pin', b.rank > 0, '📌 Pin first') : '') + '</div>' + checksLine(b) + '</div>' +
+      (car ? sw(b, 'pin', b.rank > 0, '📌 Pin first') : '') + '</div>' + checksLine(b) + blogLine(b) + '</div>' +
       (opt.move ? '<div class="spmv"><button data-up="' + esc(b.slug) + '" aria-label="Move up"' + (opt.first ? ' disabled' : '') + '>⬆️</button><button data-dn="' + esc(b.slug) + '" aria-label="Move down"' + (opt.last ? ' disabled' : '') + '>⬇️</button></div>' : '') +
       '</div>';
+  }
+  // 📝 a "meet the business" blog for Business Club members (goes to HQ → 📝 SEO Blog for approval)
+  function blogLine(b) {
+    if (!b.featured) return '';
+    var s = BLOG[b.slug] || {}, w = '<div class="spblog">';
+    if (s.status === 'writing') return w + '⏳ Writing their blog post… about 2 minutes.</div>';
+    if (s.status === 'review') return w + '📝 Blog waiting for your approval — <a href="#" data-goseo="1">open 📝 SEO Blog</a></div>';
+    if (s.status === 'live') return w + '📝 Blog live ✓ ' + new Date(s.at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) + ' · <a href="' + esc(s.url) + '" target="_blank" rel="noopener">View ↗</a> · ' +
+      (s.wa ? '<a href="#" data-tell="wa" data-slug="' + esc(b.slug) + '">💬 Tell them on WhatsApp</a> · ' : '') + (s.email ? '<a href="#" data-tell="em" data-slug="' + esc(b.slug) + '">✉️ Email them</a> · ' : '') +
+      '<button class="link" data-blog="' + esc(b.slug) + '">✍️ Write another</button></div>';
+    return w + (s.status === 'failed' ? '<span style="color:#B91C1C">⚠️ ' + esc(s.error || 'The blog didn’t work.') + '</span> ' : '') + '<button class="btn ghost" style="padding:6px 12px;font-size:13px" data-blog="' + esc(b.slug) + '">📝 ' + (s.status === 'failed' ? 'Try again' : 'Write a blog post') + '</button></div>';
+  }
+  function tellText(s) { return 'Hi ' + s.name + ' 💚 Auntie Tobi has written a blog post about your business: ' + s.url + ' — feel free to share it with your customers!'; }
+  function loadBlogs() { return X.api('seo-bizstate').then(function (r) { BLOG = r.blogs || {}; }).catch(function () {}); }
+  function pollBlog(job) {
+    clearInterval(BPOLL); var n = 0;
+    BPOLL = setInterval(async function () {
+      if (++n > 100) { clearInterval(BPOLL); return; }
+      try { var r = await X.api('seo-job', { job: job }); if (r.status === 'done' || r.status === 'error') { clearInterval(BPOLL); X.toast(r.status === 'done' ? '📝 The blog is ready — check it in 📝 SEO Blog' : '⚠️ ' + r.error); await loadBlogs(); if ($('#spQ')) draw(); } } catch (e) { clearInterval(BPOLL); }
+    }, 8000);
   }
   function list(title, sub, items, opt) {
     return '<h2 style="margin:22px 0 4px">' + title + ' <span class="muted" style="font-weight:600">(' + items.length + ')</span></h2>' + (sub ? '<p class="muted" style="margin:0 0 8px;font-size:13.5px">' + sub + '</p>' : '') +
@@ -136,6 +157,23 @@
       list('✅ Verified', '', ver) + '</div>';
     $('#view').innerHTML = h;
     cdBind();
+    $$('[data-blog]').forEach(function (bt) {
+      bt.onclick = async function () {
+        var sl = bt.dataset.blog, s = BLOG[sl] || {};
+        if (!confirm((s.status === 'live' ? 'Write another blog post about this business? ' : 'Write a blog post about this business? ') + 'It uses only the facts in their listing and waits in 📝 SEO Blog for your approval.')) return;
+        bt.disabled = true;
+        try { var r = await X.api('seo-biz', { slug: sl }); BLOG[sl] = Object.assign({}, s, { status: 'writing' }); X.toast('✍️ Writing a blog about ' + r.topic + ' — about 2 minutes'); draw(); pollBlog(r.job); }
+        catch (e) { X.toast(e.message); bt.disabled = false; }
+      };
+    });
+    $$('[data-tell]').forEach(function (a) {
+      a.onclick = function (ev) {
+        ev.preventDefault(); var s = BLOG[a.dataset.slug] || {}, t = tellText(s);
+        if (a.dataset.tell === 'wa') window.open('https://wa.me/' + encodeURIComponent(s.wa) + '?text=' + encodeURIComponent(t), '_blank', 'noopener');
+        else location.href = 'mailto:' + encodeURIComponent(s.email) + '?subject=' + encodeURIComponent('Your business on the Auntie Tobi blog 💚') + '&body=' + encodeURIComponent(t + '\n\nAuntie Tobi');
+      };
+    });
+    $$('[data-goseo]').forEach(function (a) { a.onclick = function (ev) { ev.preventDefault(); var n = document.querySelector('[data-nav="seo"]'); if (n) n.click(); }; });
 
     var qi = $('#spQ'); qi.oninput = function () { q = qi.value; var p = qi.selectionStart; draw(); var n = $('#spQ'); n.focus(); try { n.setSelectionRange(p, p); } catch (e) {} };
     $$('.spsw').forEach(function (b) {
@@ -166,7 +204,7 @@
   function css() {
     return '<style>.cdbox{padding:14px 16px;margin-bottom:16px;border:2px solid #DDF5E8}.cdg{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:10px}.cdc{border:1px solid #E5E7EB;border-radius:14px;padding:12px;background:#fff}.cdc.ok{background:#F2FBF6;border-color:#DDF5E8}.cdn{width:auto!important;flex:0 0 auto;min-width:0;font:inherit;font-size:13px;font-weight:700;padding:4px 8px;border:1px solid #DDF5E8;border-radius:999px;background:#F2FBF6;color:#057A44;text-transform:none;letter-spacing:0}.sprow{display:flex;gap:12px;align-items:flex-start;padding:12px 0;border-top:1px solid var(--line,#ECE7DC)}.card>.sprow:first-child,.card input+.sprow{border-top:0}.card input+.sprow{margin-top:8px}' +
       '.sprow img,.spnoimg{width:56px;height:56px;border-radius:10px;object-fit:cover;flex-shrink:0;background:#F1EEE6}.spnoimg{display:flex;align-items:center;justify-content:center;font-size:24px}' +
-      '.spmain{flex:1;min-width:0}.spname{font-weight:800;font-size:15px}.spsws{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}' +
+      '.spblog{margin-top:8px;font-size:13px;display:flex;gap:4px;align-items:center;flex-wrap:wrap}.spmain{flex:1;min-width:0}.spname{font-weight:800;font-size:15px}.spsws{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}' +
       '.spsw{border:1.5px solid #D9D3C5;background:#fff;color:#4B5563;border-radius:20px;padding:6px 12px;font:inherit;font-size:13px;font-weight:700;cursor:pointer;min-height:0}' +
       '.spsw.on{background:#057A44;border-color:#057A44;color:#fff}.spsw[data-k=featured].on{background:#0F1E36;border-color:#0F1E36;color:#FFB81C}.spsw[data-k=pin].on{background:#FFB81C;border-color:#FFB81C;color:#0F1E36}.spsw:disabled{opacity:.45;cursor:not-allowed}' +
       '.spchk{margin-top:8px;font-size:12.5px;background:#F0F7F3;color:#0F1E36;border-radius:8px;padding:6px 9px}.spchk.none{background:#FFF4D6;color:#7A5300}.spchk .link{font-weight:800;color:#057A44;background:none;border:0;padding:0;cursor:pointer;font:inherit;margin-left:4px}.spwarn{margin-top:6px;font-size:13px;background:#FFF4D6;color:#7A5300;border-radius:8px;padding:6px 9px}.spwarn .link{font-weight:800;color:#7A5300;text-decoration:underline;background:none;border:0;padding:0;cursor:pointer;font:inherit}' +

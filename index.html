@@ -8987,7 +8987,7 @@ function tobiApplyHqFeed(f) {
   });
   window._tobiUpdates = tobiMergeUpdates((window._tobiUpdates || []).filter(function (u) { return !u._hq; }));
   var _today = new Date(); _today = _today.getFullYear() + '-' + String(_today.getMonth() + 1).padStart(2, '0') + '-' + String(_today.getDate()).padStart(2, '0');
-  window._hqArticles = (f.articles || []).filter(function (a) { return !(a.deadline && a.deadline < _today); }).map(function (a) {
+  window._hqArticles = (f.articles || []).filter(function (a) { return !(a.deadline && a.deadline < _today) && a.app !== false; }).map(function (a) {   // 📱 app:false = website-only blog
     var t = tobiSplitEmoji(a.title);
     var url = TOBI_APP_SITE + '/blog/' + a.slug;
     return { emoji: t.emoji || (typeof _allNewsCategoryEmojis !== 'undefined' && _allNewsCategoryEmojis[a.category]) || '📰', title: t.title, summary: a.summary,

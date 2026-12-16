@@ -55,7 +55,7 @@
     return '<div class="card"><h3>✅ Waiting for your approval (' + D.review.length + ')</h3><p class="sub">Read it, add anything from your own experience, then publish. It goes on the website and in the app.</p>' + D.review.map(function (p) {
       var sv = p.seo || {}, img = imgOf(p), open = OPEN[p.id], mt = sv.metaTitle || p.title, md = sv.metaDesc || p.summary;
       return '<div class="seod"><div class="seodh">' + (img ? '<img src="' + esc(img) + '" alt="">' : '<span class="ph">📝</span>') + '<div class="nm"><b>' + esc(p.title) + '</b><small>🔎 ' + esc(sv.phrase || '') + (sv.dirCat ? ' · 🏪 ' + esc(catName(sv.dirCat) || sv.dirCat) : '') + ' · ' + esc(p.category) + '</small><small>' + esc(p.summary) + '</small></div>' +
-        '<button class="btn ghost" type="button" data-act="open" data-id="' + p.id + '">' + (open ? 'Close' : '👀 Read & edit') + '</button><button class="btn primary" type="button" data-act="publish" data-id="' + p.id + '">✅ Publish</button></div>' +
+        '<button class="btn ghost" type="button" data-act="open" data-id="' + p.id + '">' + (open ? 'Close' : '👀 Read & edit') + '</button>' + whereSel(p.id) + '<button class="btn primary" type="button" data-act="publish" data-id="' + p.id + '">✅ Publish</button></div>' +
         (open ? '<div class="seoed" data-ed="' + p.id + '">' +
           '<label>Title on the page</label><input data-e="title" value="' + esc(p.title) + '" maxlength="160">' +
           '<label>Google title <span class="cnt" data-c="metaTitle"></span></label><input data-e="metaTitle" value="' + esc(mt) + '" maxlength="70">' +
@@ -63,9 +63,12 @@
           '<div class="gsn"><i>www.auntietobi.co.uk › articles</i><b data-g="t">' + esc(mt) + ' — Auntie Tobi</b><span data-g="d">' + esc(md) + '</span></div>' +
           '<label>Summary (on cards and in the app)</label><textarea data-e="summary" rows="2" style="min-height:0" maxlength="400">' + esc(p.summary) + '</textarea>' +
           '<label>Article <span class="muted" style="font-weight:500">same format as Publish to App</span></label><textarea data-e="body">' + esc(p.body) + '</textarea>' +
-          '<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn primary" type="button" data-act="publish" data-id="' + p.id + '">✅ Publish</button><button class="btn ghost" type="button" data-act="save" data-id="' + p.id + '">💾 Save, publish later</button><button class="btn ghost" type="button" data-act="discard" data-id="' + p.id + '" style="color:#B91C1C">🗑️ Discard</button></div></div>' : '') + '</div>';
+          '<div style="display:flex;gap:8px;flex-wrap:wrap">' + whereSel(p.id) + '<button class="btn primary" type="button" data-act="publish" data-id="' + p.id + '">✅ Publish</button><button class="btn ghost" type="button" data-act="save" data-id="' + p.id + '">💾 Save, publish later</button><button class="btn ghost" type="button" data-act="discard" data-id="' + p.id + '" style="color:#B91C1C">🗑️ Discard</button></div></div>' : '') + '</div>';
     }).join('') + '</div>';
   }
+  // 📱 where a blog goes when it's published (website only unless you choose the app too)
+  var WHERE = {};
+  function whereSel(id) { return '<select data-where="' + id + '" aria-label="Where it goes" style="width:auto"><option value="0"' + (WHERE[id] ? '' : ' selected') + '>🌐 Website only</option><option value="1"' + (WHERE[id] ? ' selected' : '') + '>🌐📱 Website + app</option></select>'; }
   function topicsCard() {
     var tabs = [['queue', '📋 Queue', count(['queued', 'writing', 'failed'])], ['ideas', '💡 Ideas', count(['idea'])], ['done', '✅ Published', D.live.length], ['skip', '🙈 Skipped', count(['skipped'])]];
     var body = '';
@@ -88,8 +91,9 @@
     } else if (TAB === 'done') {
       body = D.live.length ? D.live.map(function (p) {
         var due = D.due.indexOf(p.id) >= 0;
-        return '<div class="seot"><div class="nm"><b><a href="/articles/' + encodeURIComponent(p.slug) + '" target="_blank" rel="noopener">' + esc(p.title) + ' ↗</a>' + (due ? '<span class="seopill w">🔁 due for a re-check</span>' : '') + '</b><small>🔎 ' + esc(p.phrase || '') + ' · published ' + day(p.publishedAt) + (p.checkedAt ? ' · last checked ' + day(p.checkedAt + 'T12:00:00Z') : '') + '</small></div>' +
-          '<button class="seoic" type="button" data-act="recheck" data-id="' + p.id + '" title="Check it against today’s official pages">🔁 Re-check</button></div>';
+        return '<div class="seot"><div class="nm"><b><a href="/articles/' + encodeURIComponent(p.slug) + '" target="_blank" rel="noopener">' + esc(p.title) + ' ↗</a>' + (p.biz ? '<span class="seopill g">🏪 business blog</span>' : '') + (due && !p.biz ? '<span class="seopill w">🔁 due for a re-check</span>' : '') + '</b><small>🔎 ' + esc(p.phrase || '') + ' · published ' + day(p.publishedAt) + (p.checkedAt ? ' · last checked ' + day(p.checkedAt + 'T12:00:00Z') : '') + '</small></div>' +
+          '<button class="seoic" type="button" data-act="app" data-id="' + p.id + '" data-on="' + (p.app ? '0' : '1') + '" title="' + (p.app ? 'Take it out of the app (it stays on the website)' : 'Also show it in the app') + '">' + (p.app ? '📱 In the app ✓' : '🌐 Website only · ➕ app') + '</button>' +
+          (p.biz ? '' : '<button class="seoic" type="button" data-act="recheck" data-id="' + p.id + '" title="Check it against today’s official pages">🔁 Re-check</button>') + '</div>';
       }).join('') : '<p class="muted">Nothing published yet.</p>';
     } else {
       var sk = D.topics.filter(function (t) { return t.status === 'skipped'; });
@@ -140,13 +144,15 @@
     if (a === 'add') { var ph = $('#seoP').value.trim(); if (!ph) return; call('seo-add', { topic: { phrase: ph, cat: $('#seoC').value, dir: $('#seoDc').value } }, '➕ Added to the queue'); return; }
     if (a === 'suggest') { b.disabled = true; b.textContent = '✨ Thinking of topics… (about 30 seconds)'; var ok = await call('seo-suggest', { n: 30 }); if (ok) X.toast('💡 ' + (D.added || 0) + ' new topic ideas'); return; }
     if (a === 'queueall') { call('seo-topic', { id: '*', op: 'queue' }, '✓ All ideas are in the queue'); return; }
-    if (a === 'publish') { if (!confirm('Publish this article on the website and in the app?')) return; b.disabled = true; call('seo-publish', { id: id, edits: edits(id) || {} }, '✅ Published — it’s live on the website and in the app'); return; }
+    if (a === 'publish') { var app = !!WHERE[id]; if (!confirm(app ? 'Publish this article on the website and in the app?' : 'Publish this article on the website (not in the app)?')) return; b.disabled = true; var ed = edits(id) || {}; ed.app = app; call('seo-publish', { id: id, edits: ed }, app ? '✅ Published on the website and in the app' : '✅ Published on the website'); return; }
+    if (a === 'app') { call('seo-app', { id: id, on: b.dataset.on === '1' }, b.dataset.on === '1' ? '📱 Now in the app too' : '🌐 Taken out of the app — still on the website'); return; }
     if (a === 'save') { call('seo-save', { id: id, edits: edits(id) || {} }, '💾 Saved'); return; }
     if (a === 'discard') { if (!confirm('Discard this draft? The topic moves to Skipped.')) return; call('seo-discard', { id: id }, '🗑️ Discarded'); return; }
     if (a === 'recheck') { if (!confirm('Re-check this article against today’s official pages and update it? It keeps its title and link. Takes about a minute.')) return; b.disabled = true; b.textContent = '⏳ Checking…'; call('seo-recheck', { id: id }, '🔁 Re-checked and updated'); return; }
   }
   function onChange(e) {
-    var el = e.target; if (!el.dataset.s) return;
+    var el = e.target; if (el.dataset.where) { WHERE[el.dataset.where] = el.value === '1'; $$('[data-where="' + el.dataset.where + '"]').forEach(function (x) { x.value = el.value; }); return; }
+    if (!el.dataset.s) return;
     var s = Object.assign({}, D.settings); s[el.dataset.s] = el.type === 'checkbox' ? el.checked : el.dataset.s === 'auto' ? el.value === '1' : +el.value;
     call('seo-settings', { settings: s }, '✅ Saved');
   }
