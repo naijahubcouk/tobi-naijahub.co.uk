@@ -249,7 +249,8 @@ async function tick() {
 async function overview() {
   const s = await settings(), items = await topics(), posts = await apppub.list();
   const seoPosts = posts.filter(p => p.kind === 'article' && p.seo);
-  const review = seoPosts.filter(p => p.status === 'hidden' && p.seo.state === 'review');
+  // waiting = any SEO article that isn't live (a new draft, or one that was published and then hidden again, e.g. to send it to the business first)
+  const review = seoPosts.filter(p => p.status === 'hidden');
   const live = seoPosts.filter(p => p.status === 'live');
   const due = live.filter(p => Date.now() - Date.parse((p.seo.checkedAt || String(p.publishedAt).slice(0, 10)) + 'T12:00:00Z') > 182 * 864e5);
   const rec = (await getJson(DK(core.dayKey())).catch(() => null)) || { n: 0 };
