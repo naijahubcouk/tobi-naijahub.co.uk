@@ -178,7 +178,8 @@ a{color:inherit}
   .art{padding:24px 16px 10px}.art h1{font-size:29px}.art .lead{font-size:18px}
   .art{padding:18px 12px 10px}.sheet-in{padding:20px 18px 22px}.sheet h1{font-size:26px}.sheet .body p,.sheet .body li{font-size:18px}.sheet .body h3{font-size:22px}.sheet .body .at-call,.sheet .body .at-cta,.sheet .body .at-kicker{font-size:17.5px}.sheet .body h4.at-q{font-size:19px}.sheet .body .at-tbl table{font-size:16.5px}.sheet .body .at-fact{font-size:15px}
   .body p,.body li{font-size:17.5px}.byline .share a span{display:none}
-}`;
+}
+.dbox{margin:0 0 28px;padding:22px;border:1px solid #E2E8F0;border-radius:18px;background:#F8FAFC}.dbox h2{margin:0 0 14px;font-size:20px}.dgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:16px}.dcard{display:block;background:#fff;border:1px solid #E2E8F0;border-radius:14px;overflow:hidden;text-decoration:none;color:#0F1E36}.dcard img,.dph{display:flex;align-items:center;justify-content:center;width:100%;aspect-ratio:4/3;object-fit:cover;background:#ECFDF5;font-size:34px}.dcard b{display:block;padding:8px 10px 0;font-size:14.5px}.dcard small{display:block;padding:0 10px 10px;color:#64748B;font-size:12.5px}@media(max-width:640px){.dgrid{grid-template-columns:1fr 1fr}}`;
 
 function page({ title, desc, canonical, image, jsonld, main }) {
   const og = image ? `${SITE}${image}` : `${SITE}/icon-512.png`;
@@ -230,7 +231,26 @@ function home(articles, cat) {
   });
 }
 
-function article(a, articles) {
+// 🏪 under SEO Blog articles: trusted Nigerian businesses from the matching directory category
+async function dirBox(slug) {
+  if (!slug) return '';
+  try {
+    const D = await require('./dirsite')._t.data(), c = D.cats.get(slug); if (!c || !c.list.length) return '';
+    const list = c.list.slice().sort((x, y) => (y.featured ? 1 : 0) - (x.featured ? 1 : 0) || (Math.random() - 0.5)).slice(0, 3);
+    return `<section class="dbox"><h2>🏪 Find trusted Nigerian ${esc(c.name.toLowerCase())} near you</h2><div class="dgrid">${list.map(b => `<a class="dcard" href="/biz/${encodeURIComponent(b.slug)}">${b.img ? `<img src="${esc(b.img)}" alt="" loading="lazy">` : '<span class="dph">🏪</span>'}<b>${esc(b.name)}</b><small>${esc(b.loc || 'United Kingdom')}${b.featured ? ' · ⭐ Featured' : ''}</small></a>`).join('')}</div><a class="btn" href="/directory/${esc(c.slug)}">See all ${c.list.length} ${esc(c.name.toLowerCase())} →</a></section>`;
+  } catch (_) { return ''; }
+}
+
+// 🗺️ /articles-sitemap.xml — every live article (and the copied old blog posts) for Google
+function sitemap(articles) {
+  const x = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;');
+  const urls = [`<url><loc>${SITE}/articles</loc><changefreq>daily</changefreq></url>`].concat(articles.filter(a => a.slug && !a.href || (a.href && a.href.startsWith('/articles/')))
+    .map(a => `<url><loc>${x(SITE + href(a))}</loc>${a.updatedAt || a.publishedAt ? `<lastmod>${x(String(a.updatedAt || a.publishedAt).slice(0, 10))}</lastmod>` : ''}</url>`));
+  return { statusCode: 200, headers: { 'Content-Type': 'application/xml; charset=utf-8', 'Cache-Control': 'public, max-age=0, must-revalidate', 'Netlify-CDN-Cache-Control': 'public, max-age=600' },
+    body: `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.join('\n')}\n</urlset>` };
+}
+
+function article(a, articles, extra) {
   const url = `${SITE}${href(a)}`;
   const others = articles.filter(x => x.slug !== a.slug);
   const related = [...others.filter(x => x.category === a.category), ...others.filter(x => x.category !== a.category)].slice(0, 3);
@@ -239,8 +259,11 @@ function article(a, articles) {
   const jsonld = { '@context': 'https://schema.org', '@type': 'Article', headline: a.title.slice(0, 110), description: a.summary, datePublished: a.publishedAt, dateModified: a.updatedAt || a.publishedAt,
     author: { '@type': 'Organization', name: 'Auntie Tobi', url: SITE }, publisher: { '@type': 'Organization', name: 'Auntie Tobi', logo: { '@type': 'ImageObject', url: `${SITE}/icon-512.png` } },
     mainEntityOfPage: url, ...(img ? { image: `${SITE}${img}` } : {}) };
+  const seo = a.seo || {}, faq = (seo.faq || []).filter(f => f.q && f.a);
+  // 📝 SEO Blog articles: Google title/description, and the FAQ as FAQ markup
+  const ld = faq.length >= 2 ? [jsonld, { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: faq.map(f => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })) }] : jsonld;
   return page({
-    title: `${a.title} — Auntie Tobi`, desc: a.summary, canonical: url, image: img, jsonld,
+    title: `${seo.metaTitle || a.title} — Auntie Tobi`, desc: seo.metaDesc || a.summary, canonical: url, image: img, jsonld: ld,
     main: `<article class="art">
 <div class="crumb"><a href="/articles">Articles</a> › <a href="/articles?c=${encodeURIComponent(a.category || 'News')}">${esc(a.category || 'News')}</a></div>
 <div class="sheet">
@@ -253,7 +276,7 @@ ${a.link ? `<a class="sheet-link" href="${esc(a.link)}" target="_blank" rel="noo
 <div class="sheet-btns"><a class="b-share" href="${esc(wa)}" target="_blank" rel="noopener">📤 Share</a><a class="b-app" href="${a.old ? '/' : '/blog/' + encodeURIComponent(a.slug)}">📱 Open in app</a></div>
 </div></div>
 </article>
-<section class="more">${related.length ? `<h2>More from Auntie Tobi</h2><div class="grid">${related.map(card).join('')}</div>` : ''}${CTA}</section>`,
+<section class="more">${extra || ''}${related.length ? `<h2>More from Auntie Tobi</h2><div class="grid">${related.map(card).join('')}</div>` : ''}${CTA}</section>`,
   });
 }
 
@@ -275,6 +298,7 @@ async function withAds(html, isArticle) {
 exports.handler = core.handler(async (ctx) => {
   if (ctx.event.httpMethod !== 'GET' && ctx.event.httpMethod !== 'HEAD') throw new core.HttpError(405, 'method_not_allowed');
   const q = ctx.event.queryStringParameters || {};
+  if (q.map || /articles-sitemap\.xml$/.test(String(ctx.event.path || ''))) { const f = await apppub.publicFeed(); return sitemap([...(f.articles || []), ...(await oldPosts())]); }
   const fromPath = (String(ctx.event.path || '').match(/^\/articles\/([^/?#]+)/) || [])[1] || '';
   let slug = String(q.s || fromPath || '').slice(0, 220);   // old blog posts have long names
   try { slug = decodeURIComponent(slug); } catch (e) { slug = ''; }
@@ -289,7 +313,7 @@ exports.handler = core.handler(async (ctx) => {
     }
     if (!a) return notFound();
     const all = [...articles, ...olds].sort((x, y) => String(y.publishedAt).localeCompare(String(x.publishedAt)));
-    return respond(200, await withAds(article(a, all), true));
+    return respond(200, await withAds(article(a, all, await dirBox(a.seo && a.seo.dirCat)), true));
   }
   const cat = FILTERS.includes(q.c) ? q.c : '';
   const all = [...articles, ...olds].sort((x, y) => String(y.publishedAt).localeCompare(String(x.publishedAt)));

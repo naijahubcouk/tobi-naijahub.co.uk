@@ -1,0 +1,234 @@
+'use strict';
+/*
+ * 📝 SEO Blog (HQ → 📝 SEO Blog) — file: seoblog.js
+ * A daily writer for evergreen, search-friendly articles at www.auntietobi.co.uk/articles/…
+ *
+ *   hq/seo/settings   { on, perDay (1–3), hour (UK, 5–20), auto (publish without approval) }
+ *   hq/seo/topics     { items: [topic…] }   topic = { id, phrase, title, theme, cat, dir, status, postId, error, at, by }
+ *                      status: idea → queued → writing → review → published   (or skipped / failed)
+ *   hq/seo/day/<day>  { n, running, runningAt }   — how many were started on that UK day
+ *   hq/seo/job/<id>   { id, t, topicId, status, postId, error, at }
+ *
+ * The 5-minute runner (hq-schedule) calls tick(): from the chosen hour, it starts the next queued topic in the
+ * background function seoblog-background (writing an article with official-site checks takes a minute or two).
+ * Each article is saved to Publish to App as HIDDEN and waits for approval in HQ (an email says it's ready),
+ * unless "publish automatically" is on. Nothing is ever emailed to anyone but the HQ admins.
+ */
+const crypto = require('crypto');
+const core = require('./core');
+const { HttpError, getJson, setJson, cas } = core;
+const apppub = require('./apppub');
+
+const SK = 'hq/seo/settings', TK = 'hq/seo/topics', DK = d => `hq/seo/day/${d}`, JK = id => `hq/seo/job/${id}`;
+const DEF = { on: true, perDay: 1, hour: 7, auto: false };
+const THEMES = ['Money', 'Family & school', 'Food & culture', 'Work & jobs', 'Health', 'Driving & travel', 'Celebrations & events', 'Business', 'Housing', 'Settling in the UK'];
+const CATS = apppub.CATEGORIES.filter(c => c !== 'News' && c !== apppub.DEADLINES);
+const MAXT = 600;
+const str = (s, n) => core.cleanText(s, n);
+const norm = s => String(s || '').toLowerCase().replace(/[^a-z0-9 ]+/g, ' ').replace(/\s+/g, ' ').trim();
+const newId = p => p + crypto.randomBytes(5).toString('hex');
+
+async function settings() { return Object.assign({}, DEF, (await getJson(SK).catch(() => null)) || {}); }
+async function saveSettings(raw) {
+  const s = { on: !!raw.on, perDay: Math.min(3, Math.max(1, parseInt(raw.perDay, 10) || 1)), hour: Math.min(20, Math.max(5, parseInt(raw.hour, 10) || 7)), auto: !!raw.auto };
+  await setJson(SK, s); return s;
+}
+async function topics() { return ((await getJson(TK).catch(() => null)) || { items: [] }).items; }
+async function editTopics(fn) { let out; await cas(TK, cur => { cur = cur || { items: [] }; out = fn(cur.items) ; return cur; }); return out; }
+
+// directory categories the articles can point readers to (slug → name)
+async function dirCats() {
+  try { const D = await require('./handlers/dirsite')._t.data(); return [...D.cats.values()].map(c => ({ slug: c.slug, name: c.name, n: c.list.length })).sort((a, b) => b.n - a.n); }
+  catch (_) { return []; }
+}
+
+// ✨ AI suggests evergreen topics (real search phrases), avoiding ones we already have or have written
+async function suggest(n, who) {
+  n = Math.min(40, Math.max(5, parseInt(n, 10) || 30));
+  const have = await topics(), posts = (await apppub.list()).filter(p => p.kind === 'article');
+  const cats = await dirCats();
+  const avoid = [...have.map(t => t.phrase), ...posts.map(p => p.title)].slice(-250).join('\n');
+  const settingsAi = await core.getSettings();
+  const msgs = [
+    { role: 'system', content: `You plan an SEO blog for Auntie Tobi — a warm, trusted UK guide and business directory for Nigerians living in the UK (website: www.auntietobi.co.uk).
+Suggest EVERGREEN article topics: questions Nigerians in the UK (and Nigerians about to move) type into Google all year round. Mix very practical "how to" searches with Nigerian life in the UK (food, culture, celebrations, family, money to Nigeria, finding Nigerian businesses and services near you).
+Rules:
+- Each topic has ONE real search phrase, the way people actually type it (lower case, 3–9 words, UK spelling), e.g. "how to send money to nigeria from uk", "where to buy nigerian food in manchester", "how to plan a nigerian wedding in the uk".
+- Evergreen only: no news, no dates, no "2027".
+- No topics that need personal legal or immigration advice (visa applications, asylum, appeals). General "settling in" guidance is fine.
+- Prefer topics where a Nigerian business in our directory could help the reader (caterers, makeup artists, event planners, food shops, photographers, tailors, hair, cakes…).
+- Don't repeat or closely overlap anything in the AVOID list.
+Return ONLY JSON: {"topics":[{"phrase": string, "title": string (a clear article title, max 80 chars, no emoji), "theme": one of ${JSON.stringify(THEMES)}, "category": one of ${JSON.stringify(CATS)}, "dirCat": one slug from ${JSON.stringify(cats.slice(0, 60).map(c => c.slug))} that fits, or ""}]}` },
+    { role: 'user', content: `Suggest ${n} new topics.\n\nAVOID:\n${avoid || '(nothing yet)'}` },
+  ];
+  const out = await require('./generate').callModel(msgs, 5000, settingsAi, { json: true, raw: true });
+  require('./generate').addGlobal(core.monthKey(), { cost: 0, inTok: out.inTok, outTok: out.outTok, costUsd: out.costUsd }, settingsAi).catch(() => {});
+  let j; try { j = JSON.parse(String(out.text).replace(/^```(?:json)?\s*|\s*```$/g, '')); } catch (_) { throw new HttpError(502, 'ai_error', 'The AI reply came back garbled — please try again.'); }
+  const okCat = new Set(cats.map(c => c.slug));
+  let added = 0;
+  await editTopics(items => {
+    const seen = new Set(items.map(t => norm(t.phrase)));
+    for (const x of (Array.isArray(j.topics) ? j.topics : [])) {
+      const phrase = str(x && x.phrase, 120).toLowerCase(); if (!phrase || seen.has(norm(phrase)) || items.length >= MAXT) continue;
+      seen.add(norm(phrase)); added++;
+      items.push({ id: newId('t'), phrase, title: str(x.title, 100), theme: THEMES.includes(x.theme) ? x.theme : 'Settling in the UK', cat: CATS.includes(x.category) ? x.category : 'Lifestyle', dir: okCat.has(x.dirCat) ? x.dirCat : '', status: 'idea', at: core.nowIso(), by: who || '' });
+    }
+  });
+  return { added };
+}
+
+async function addTopic(raw, who) {
+  const phrase = str(raw.phrase, 120).toLowerCase(); if (phrase.length < 6) throw new HttpError(400, 'short', 'Type the search phrase — e.g. “how to find a nigerian caterer in london”.');
+  return editTopics(items => {
+    if (items.some(t => norm(t.phrase) === norm(phrase))) throw new HttpError(400, 'dup', 'That topic is already in the list.');
+    const t = { id: newId('t'), phrase, title: str(raw.title, 100), theme: THEMES.includes(raw.theme) ? raw.theme : 'Settling in the UK', cat: CATS.includes(raw.cat) ? raw.cat : 'Lifestyle', dir: /^[a-z0-9-]{1,80}$/.test(String(raw.dir || '')) ? raw.dir : '', status: 'queued', at: core.nowIso(), by: who || '' };
+    items.push(t); return t;
+  });
+}
+
+// queue / skip / back to ideas / move / remove / edit
+async function topicOp(id, op, raw) {
+  if (id === '*' && op === 'queue') return editTopics(items => { items.filter(t => t.status === 'idea').forEach(t => { t.status = 'queued'; }); return true; });   // ✓ queue every idea
+  return editTopics(items => {
+    const i = items.findIndex(t => t.id === id); if (i < 0) throw new HttpError(404, 'not_found', 'That topic has gone.');
+    const t = items[i];
+    if (op === 'queue') { t.status = 'queued'; t.error = ''; items.splice(i, 1); const last = items.map(x => x.status).lastIndexOf('queued'); items.splice(last + 1, 0, t); }
+    else if (op === 'skip') t.status = 'skipped';
+    else if (op === 'idea') t.status = 'idea';
+    else if (op === 'del') items.splice(i, 1);
+    else if (op === 'up' || op === 'down') {   // move among the queued ones
+      const q = items.map((x, k) => (x.status === 'queued' ? k : -1)).filter(k => k >= 0), at = q.indexOf(i), j = q[at + (op === 'up' ? -1 : 1)];
+      if (j != null) { items[i] = items[j]; items[j] = t; }
+    } else if (op === 'edit') {
+      if (raw.phrase) t.phrase = str(raw.phrase, 120).toLowerCase();
+      if (raw.title != null) t.title = str(raw.title, 100);
+      if (CATS.includes(raw.cat)) t.cat = raw.cat;
+      if (raw.dir != null) t.dir = /^[a-z0-9-]{1,80}$/.test(String(raw.dir)) ? raw.dir : '';
+    }
+    return true;
+  });
+}
+
+// ── ✍️ writing one article (in the background function — it takes a minute or two) ──
+async function start(topicId, by) {
+  const id = newId('j'), t = crypto.randomBytes(16).toString('hex');
+  await setJson(JK(id), { id, t, topicId, status: 'waiting', by: by || 'daily', at: core.nowIso() });
+  await editTopics(items => { const x = items.find(y => y.id === topicId); if (x) { x.status = 'writing'; x.error = ''; x.job = id; } });
+  // hand it to the background function (answers straight away with 202)
+  try { await fetch(`${core.siteBase()}/.netlify/functions/seoblog-background`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ job: id, t }) }); }
+  catch (e) { console.error('[seoblog] could not start the background writer', e && e.message); }
+  return { job: id };
+}
+async function nextQueued() { return (await topics()).find(t => t.status === 'queued') || null; }
+
+async function writeTopic(topic) {
+  const cats = await dirCats(), dc = cats.find(c => c.slug === topic.dir);
+  const notes = `SEO BRIEF for an evergreen Auntie Tobi guide.
+Topic: ${topic.title || topic.phrase}
+Main search phrase: "${topic.phrase}"
+Readers: Nigerians living in the UK (and Nigerians planning to move), searching Google for help.
+Cover what they really need: the direct answer, step-by-step how-to, costs or what to expect (only figures confirmed by official sources), common mistakes, tips that are specific to Nigerians in the UK, and where to get help.
+${dc ? `Where it fits naturally, mention that readers can find trusted Nigerian ${dc.name.toLowerCase()} across the UK in the Auntie Tobi directory (no link needed — the page adds one).` : ''}`;
+  const draft = await require('./appai').write(notes, 'article', topic.cat, { seo: { phrase: topic.phrase } });
+  let imgId = '';
+  try {   // 🖼️ a cover picture (if it can't be made, the article shows its coloured emoji header instead)
+    const pic = await require('./eventmedia').makePicture({ kind: 'article', title: draft.title, body: draft.summary });
+    if (pic && String(pic).length < 3.4 * 1024 * 1024) imgId = await require('./eventsub').saveImage(pic);
+  } catch (e) { console.log('[seoblog] no cover picture:', e && e.message); }
+  return { draft, imgId };
+}
+
+async function jobRun(id, t) {
+  if (!/^j[a-f0-9]{10}$/.test(String(id || '')) || !/^[a-f0-9]{32}$/.test(String(t || ''))) return;
+  const j = await getJson(JK(id)).catch(() => null);
+  if (!j || j.t !== t || j.status !== 'waiting') return;
+  j.status = 'working'; j.started = core.nowIso(); await setJson(JK(id), j);
+  const topic = (await topics()).find(x => x.id === j.topicId);
+  const s = await settings();
+  try {
+    if (!topic) throw new Error('That topic has gone.');
+    const { draft, imgId } = await writeTopic(topic);
+    const live = !!s.auto;
+    const post = await apppub.save({ kind: 'article', title: draft.title, summary: draft.summary, body: draft.body, category: draft.category, link: draft.link, imgId,
+      status: live ? 'live' : 'hidden', seo: Object.assign({}, draft.seo, { dirCat: topic.dir || '', state: live ? 'live' : 'review', topicId: topic.id, checkedAt: core.dayKey() }) }, 'seo-blog');
+    await editTopics(items => { const x = items.find(y => y.id === topic.id); if (x) { x.status = live ? 'published' : 'review'; x.postId = post.id; x.error = ''; } });
+    j.status = 'done'; j.postId = post.id;
+    const link = live ? `${core.siteBase()}/articles/${encodeURIComponent(post.slug)}` : `${core.siteBase()}/hq.html#seo`;
+    await core.sendEmail(core.adminEmails(), live ? `📝 New article published: ${draft.title}` : `📝 New article ready to check: ${draft.title}`,
+      `${live ? 'Today’s SEO article is live' : 'Today’s SEO article is ready for you to read, tweak and publish'}:\n\n${draft.title}\n${draft.summary}\n\nSearch phrase: ${topic.phrase}\n\n${link}\n\n— Auntie Tobi HQ`).catch(e => console.error('[seoblog] email', e && e.message));
+  } catch (e) {
+    j.status = 'error'; j.error = (e && e.message) || 'Something went wrong.';
+    await editTopics(items => { const x = items.find(y => y.id === j.topicId); if (x) { x.status = 'failed'; x.error = j.error; } }).catch(() => {});
+  }
+  j.ended = core.nowIso(); await setJson(JK(id), j);
+  await cas(DK(core.dayKey()), cur => (cur ? Object.assign(cur, { running: false }) : undefined)).catch(() => {});
+}
+async function jobCheck(id) {
+  const j = await getJson(JK(String(id || ''))).catch(() => null); if (!j) throw new HttpError(404, 'not_found', 'That job has gone.');
+  const age = (Date.now() - Date.parse(j.at)) / 1000;
+  if (j.status === 'waiting' && age > 120) return { status: 'error', error: 'The writer didn’t start — please try again.' };
+  if (j.status === 'working' && age > 16 * 60) return { status: 'error', error: 'That took too long — please try again.' };
+  return { status: j.status, postId: j.postId || '', error: j.error || '' };
+}
+// "Write the next one now" from HQ (counts towards today)
+async function writeNow(who, topicId) {
+  const t = topicId ? (await topics()).find(x => x.id === topicId && ['queued', 'failed', 'idea'].includes(x.status)) : await nextQueued();
+  if (!t) throw new HttpError(400, 'empty', 'There are no topics in the queue — add some first.');
+  await cas(DK(core.dayKey()), cur => Object.assign(cur || { n: 0 }, { n: ((cur && cur.n) || 0) + 1, running: true, runningAt: core.nowIso() }));
+  return Object.assign(await start(t.id, who), { topic: t.phrase });
+}
+
+// ⏱️ from the 5-minute runner: start today's articles from the chosen hour (UK time)
+async function tick() {
+  const s = await settings(); if (!s.on) return null;
+  const hour = Number(new Intl.DateTimeFormat('en-GB', { hour: '2-digit', hourCycle: 'h23', timeZone: 'Europe/London' }).format(new Date()));
+  if (hour < s.hour) return null;
+  const day = core.dayKey(), rec = (await getJson(DK(day)).catch(() => null)) || { n: 0 };
+  if (rec.n >= s.perDay) return null;
+  if (rec.running && Date.now() - Date.parse(rec.runningAt || 0) < 20 * 60 * 1000) return null;
+  const t = await nextQueued(); if (!t) return null;
+  let go = false;
+  await cas(DK(day), cur => { cur = cur || { n: 0 }; if (cur.n >= s.perDay || (cur.running && Date.now() - Date.parse(cur.runningAt || 0) < 20 * 60 * 1000)) return undefined; go = true; return Object.assign(cur, { n: cur.n + 1, running: true, runningAt: core.nowIso() }); });
+  if (!go) return null;
+  return start(t.id, 'daily');
+}
+
+// ── HQ page ──
+async function overview() {
+  const s = await settings(), items = await topics(), posts = await apppub.list();
+  const seoPosts = posts.filter(p => p.kind === 'article' && p.seo);
+  const review = seoPosts.filter(p => p.status === 'hidden' && p.seo.state === 'review');
+  const live = seoPosts.filter(p => p.status === 'live');
+  const due = live.filter(p => Date.now() - Date.parse((p.seo.checkedAt || String(p.publishedAt).slice(0, 10)) + 'T12:00:00Z') > 182 * 864e5);
+  const rec = (await getJson(DK(core.dayKey())).catch(() => null)) || { n: 0 };
+  return { settings: s, topics: items, review, live: live.map(p => ({ id: p.id, title: p.title, slug: p.slug, publishedAt: p.publishedAt, checkedAt: p.seo.checkedAt, phrase: p.seo.phrase })),
+    due: due.map(p => p.id), today: { n: rec.n || 0, running: !!rec.running }, themes: THEMES, cats: CATS, dirCats: await dirCats() };
+}
+async function publish(id, edits, who) {
+  const p = (await apppub.list()).find(x => x.id === id && x.seo); if (!p) throw new HttpError(404, 'not_found', 'That draft has gone.');
+  const e = edits || {};
+  const post = await apppub.save(Object.assign({ id, kind: 'article', status: 'live', publishNow: p.status !== 'live' }, pickEdits(e), { seo: Object.assign({}, p.seo, seoEdits(e), { state: 'live' }) }), who);
+  await editTopics(items => { const x = items.find(y => y.id === p.seo.topicId); if (x) x.status = 'published'; });
+  return post;
+}
+async function saveDraft(id, edits, who) {
+  const p = (await apppub.list()).find(x => x.id === id && x.seo); if (!p) throw new HttpError(404, 'not_found', 'That draft has gone.');
+  return apppub.save(Object.assign({ id, kind: 'article' }, pickEdits(edits || {}), { seo: Object.assign({}, p.seo, seoEdits(edits || {})) }), who);
+}
+function pickEdits(e) { const o = {}; ['title', 'summary', 'body'].forEach(k => { if (typeof e[k] === 'string' && e[k].trim()) o[k] = e[k]; }); return o; }
+function seoEdits(e) { const o = {}; if (typeof e.metaTitle === 'string') o.metaTitle = e.metaTitle; if (typeof e.metaDesc === 'string') o.metaDesc = e.metaDesc; if (typeof e.body === 'string' && e.body.trim()) o.faq = require('./appai').faqOf(e.body); return o; }
+async function discard(id) {
+  const p = (await apppub.list()).find(x => x.id === id && x.seo); if (!p) throw new HttpError(404, 'not_found', 'That draft has gone.');
+  if (p.status === 'live') throw new HttpError(400, 'live', 'That article is live — hide or delete it in Publish to App.');
+  await apppub.remove(id);
+  await editTopics(items => { const x = items.find(y => y.id === p.seo.topicId); if (x) { x.status = 'skipped'; x.postId = ''; } });
+  return true;
+}
+// 🔁 re-check an older article against today's official pages (keeps its title, link and date)
+async function recheck(id, who) {
+  const p = (await apppub.list()).find(x => x.id === id && x.seo); if (!p) throw new HttpError(404, 'not_found', 'That article has gone.');
+  const d = await require('./appai').write(`${p.title}\n\n${p.body}`, 'article', p.category, { rewrite: true, seo: { phrase: p.seo.phrase || p.title } });
+  return apppub.save({ id, kind: 'article', summary: d.summary, body: d.body, seo: Object.assign({}, p.seo, { metaDesc: (d.seo && d.seo.metaDesc) || p.seo.metaDesc, faq: (d.seo && d.seo.faq) || p.seo.faq, checkedAt: core.dayKey() }) }, who);
+}
+
+module.exports = { settings, saveSettings, topics, suggest, addTopic, topicOp, writeNow, jobRun, jobCheck, tick, overview, publish, saveDraft, discard, recheck, THEMES, CATS };

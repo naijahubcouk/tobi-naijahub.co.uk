@@ -104,6 +104,13 @@ function slugify(title, taken) {
   return s;
 }
 
+function cleanSeo(x) {
+  if (!x || typeof x !== 'object') return null;
+  return { phrase: cleanText(x.phrase, 120), metaTitle: cleanText(x.metaTitle, 70), metaDesc: cleanText(x.metaDesc, 170),
+    dirCat: /^[a-z0-9-]{1,80}$/.test(String(x.dirCat || '')) ? x.dirCat : '',
+    faq: (Array.isArray(x.faq) ? x.faq : []).slice(0, 8).map(f => ({ q: cleanText(f && f.q, 200), a: cleanText(f && f.a, 600) })).filter(f => f.q && f.a),
+    state: ['review', 'live'].includes(x.state) ? x.state : 'live', topicId: cleanText(x.topicId, 40), checkedAt: isDay(String(x.checkedAt || '').slice(0, 10)) ? String(x.checkedAt).slice(0, 10) : '' };
+}
 function clean(raw, prev) {
   raw = raw && typeof raw === 'object' ? raw : {};
   const p = prev || {};
@@ -128,6 +135,8 @@ function clean(raw, prev) {
     orgEmail: kind === 'event' ? (has('orgEmail') ? cleanEmail(raw.orgEmail) : (p.orgEmail || '')) : '',
     deadline: kind === 'article' && (has('category') ? raw.category : p.category) === DEADLINES ? (has('deadline') ? (isDay(raw.deadline) ? raw.deadline : '') : (p.deadline || '')) : '',
     imgId: has('imgId') ? (/^e[a-z0-9]{6,30}$/.test(String(raw.imgId)) ? String(raw.imgId) : '') : (p.imgId || ''),
+    // 📝 SEO Blog articles (seoblog.js): search phrase, Google title/description, FAQ, related directory category
+    seo: kind === 'article' ? (has('seo') ? cleanSeo(raw.seo) : (p.seo || null)) : null,
   };
   if (!out.title) throw new HttpError(400, 'title_required', 'Please add a title.');
   if (!out.body && kind !== 'event') throw new HttpError(400, 'body_required', 'Please add the message.');
@@ -153,6 +162,7 @@ async function save(raw, by) {
     const taken = new Set(Object.values(cur.items).filter(x => x.id !== id).map(x => x.slug));
     saved = { ...(prev || {}), ...c, id: id || newId(), updatedAt: now, by: by || '' };
     if (!prev) { saved.createdAt = now; saved.publishedAt = now; saved.slug = slugify(c.title, taken); }
+    else if (raw.publishNow) saved.publishedAt = now;   // 📝 an approved SEO draft goes out dated today
     cur.items[saved.id] = saved;
     return cur;
   });
@@ -199,7 +209,8 @@ async function publicFeed() {
   const all = (await list()).filter(p => p.status === 'live');
   const pick = p => ({ id: p.id, kind: p.kind, slug: p.slug, title: p.title, emoji: p.emoji, html: p.html, summary: p.summary,
     category: p.category, link: p.link, linkText: p.linkText, showUntil: p.showUntil, eventDate: p.eventDate,
-    eventTime: p.eventTime, location: p.location, deadline: p.deadline || '', imgId: p.imgId || '', featured: !!p.featured, publishedAt: p.publishedAt, updatedAt: p.updatedAt });
+    eventTime: p.eventTime, location: p.location, deadline: p.deadline || '', imgId: p.imgId || '', featured: !!p.featured, publishedAt: p.publishedAt, updatedAt: p.updatedAt,
+    ...(p.seo ? { seo: { metaTitle: p.seo.metaTitle, metaDesc: p.seo.metaDesc, faq: p.seo.faq, dirCat: p.seo.dirCat, checkedAt: p.seo.checkedAt } } : {}) });
   return {
     updates: all.filter(p => p.kind === 'update' && (!p.showUntil || p.showUntil >= today)).map(pick),
     articles: all.filter(p => p.kind === 'article').map(pick),

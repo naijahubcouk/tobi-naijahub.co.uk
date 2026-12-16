@@ -72,7 +72,18 @@ const ARTICLE_LAYOUT = `ARTICLE LAYOUT — follow this shape (it is how every Au
 9. "Last fact-checked: <today's date, e.g. 4 November 2026>. This article provides general information, not personalised <legal/immigration/financial/medical> advice. Rules may change after publication." (fit the advice type to the topic)
 10. "Sources:" — bullet lines "• <site name> — <full URL>" for the official pages you used (only real URLs from the notes or official results).`;
 
-function prompt(notes, kind, category, today, facts, rewrite) {
+// 📝 SEO Blog (seoblog.js): an evergreen guide built around one search phrase
+function seoRules(phrase) {
+  return `
+SEO — this is an EVERGREEN guide that people will find on Google by searching: "${phrase}"
+- It must stay useful for years: no "this week", "recently" or news framing. In the opening, skip "what happened and when" — instead say who this helps and ANSWER the search in the first two sentences.
+- Use the search phrase (or a very close, natural form of it) in: the title, the first two sentences, and at least one numbered heading. Use related words people also search for. Never stuff keywords.
+- Headings should be the questions people really type into Google.
+- The FAQ answers must be complete on their own (2–3 sentences each), because Google may show them.
+- Also return "metaTitle": 45–58 characters, contains the search phrase, NO emoji, no "Auntie Tobi" (it is added after), and "metaDesc": 135–155 characters, contains the search phrase, says what the reader gets, plain and inviting.`;
+}
+
+function prompt(notes, kind, category, today, facts, rewrite, seo) {
   const long = LONG[kind];
   const longDay = new Date(today + 'T12:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Europe/London' });
   const factRules = long
@@ -91,7 +102,7 @@ ${long ? VOICE_LONG : VOICE}
 ${factRules}
 - Ignore working notes such as "Priority:", "Content angle:", "Caption idea:", hashtags or instructions to the writer.
 - Today is ${today}. Dates without a year are the next upcoming date.
-${facts ? `\nTRUSTED FACTS (checked by the Auntie Tobi team — correct, and they override anything you remember):\n${facts}\n` : ''}
+${seo && seo.phrase ? seoRules(seo.phrase) + '\n' : ''}${facts ? `\nTRUSTED FACTS (checked by the Auntie Tobi team — correct, and they override anything you remember):\n${facts}\n` : ''}
 BODY FORMAT (plain text — no markdown "#" headings, no "**" around headings):
 - Short paragraphs separated by a blank line.
 ${long ? '- Headings exactly as in the ARTICLE LAYOUT. Bullet lines start with "• ". Numbered steps start with "1. ". Tables use " | " between columns. Use **bold** only for a few key facts inside sentences.' : '- A short heading is its own line ending with "?" or ":" (max 60 characters).\n- Bullet lines start with "• ". Numbered steps start with "1. ", "2. ". Use **bold** sparingly for key facts.\n- One or two relevant emojis at most per section.'}
@@ -107,7 +118,7 @@ Return ONLY a JSON object with these keys:
  "eventDate": "YYYY-MM-DD" or "",
  "eventTime": e.g. "10:30am – 2pm" or "",
  "location": full venue/address from the notes or "",
- "relevantUntil": "YYYY-MM-DD" — the last day this matters (the date of the thing, or "" if it doesn't expire)}` },
+ "relevantUntil": "YYYY-MM-DD" — the last day this matters (the date of the thing, or "" if it doesn't expire)${seo && seo.phrase ? ',\n "metaTitle": string, "metaDesc": string' : ''}}` },
     { role: 'user', content: rewrite
       ? `REWRITE this existing Auntie Tobi ${kind === 'article' ? 'article' : 'post'} as ${STYLE[kind]}${category ? ` Category: ${category}.` : ''} Keep its topic, meaning, facts and links. You may add detail confirmed by the official results or trusted facts. Fix anything an official source shows is out of date.\n\nEXISTING POST:\n${notes}`
       : `Write ${STYLE[kind]}${kind === 'article' && category ? ` Category: ${category}.` : ''}\n\nNOTES:\n${notes}` },
@@ -123,7 +134,7 @@ async function write(notes, kind, category, opts) {
   const settings = await core.getSettings();
   const today = core.dayKey();
   const factsRec = await core.getJson('app/facts').catch(() => null);
-  const msgs = prompt(notes, kind, category, today, (factsRec && factsRec.text) || '', !!opts.rewrite);
+  const msgs = prompt(notes, kind, category, today, (factsRec && factsRec.text) || '', !!opts.rewrite, opts.seo);
   const maxTok = LONG[kind] ? (kind === 'article' ? 6000 : 4500) : kind === 'deadline' ? 2500 : 1400;
   let out;
   if (LONG[kind] || kind === 'deadline') {
@@ -158,7 +169,21 @@ async function write(notes, kind, category, opts) {
     showUntil: kind === 'update' && until ? new Date(Date.parse(until + 'T12:00:00Z') + 864e5).toISOString().slice(0, 10) : '',
   };
   if (!draft.title || !draft.body) throw new HttpError(502, 'ai_error', 'The AI couldn\'t write that just now — please try again.');
+  if (opts.seo && opts.seo.phrase) draft.seo = { phrase: core.cleanText(opts.seo.phrase, 120), metaTitle: core.cleanText(j.metaTitle, 70).replace(/^[^\p{L}\p{N}]+/u, ''), metaDesc: core.cleanText(j.metaDesc, 170), faq: faqOf(draft.body) };
   return draft;
 }
 
-module.exports = { write, cleanLink, KINDS };
+// the "Frequently Asked Questions" section as [{q, a}] (for Google's FAQ markup)
+function faqOf(body) {
+  const lines = String(body || '').split('\n').map(l => l.replace(/\*\*/g, '').trim());
+  const i = lines.findIndex(l => /frequently asked questions/i.test(l)); if (i < 0) return [];
+  const out = [];
+  for (let k = i + 1; k < lines.length && out.length < 8; k++) {
+    const l = lines[k]; if (!l) continue;
+    if (l === '---' || /^💚|^📌|^📤|^📲|^👇|^Last fact-checked|^Sources:/i.test(l) || /^\S+\s+\d+\.\s/u.test(l)) break;
+    if (/\?$/.test(l) && l.length < 200) { let a = ''; for (k++; k < lines.length; k++) { if (!lines[k]) { if (a) break; continue; } if (/\?$/.test(lines[k]) && lines[k].length < 200) { k--; break; } a += (a ? ' ' : '') + lines[k]; } if (a) out.push({ q: l.replace(/^[•\-\d.\s]+/, ''), a: a.slice(0, 600) }); }
+  }
+  return out;
+}
+
+module.exports = { write, cleanLink, faqOf, KINDS };

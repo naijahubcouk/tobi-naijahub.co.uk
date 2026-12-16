@@ -161,6 +161,7 @@ https://studio.auntietobi.co.uk/index.html          https://www.auntietobi.co.uk
 /studio-admin    /studio-admin.html  200
 /p/:slug         /.netlify/functions/studio-page?s=:slug  200
 # ── Website articles (from Auntie Tobi HQ "Publish to App") ──
+/articles-sitemap.xml  /.netlify/functions/articles?map=1  200
 /articles        /.netlify/functions/articles  200
 /articles/       /.netlify/functions/articles  200
 /articles/:slug  /.netlify/functions/articles?s=:slug  200
