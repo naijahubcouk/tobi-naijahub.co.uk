@@ -299,6 +299,64 @@ ${main}
 ${footerHtml()}
 </body></html>`;
 }
+// 🧭 the same menu + footer on every website page (articles, marketplace products and the static pages via /site-chrome.js).
+// The header/footer CSS is copied from the directory CSS and scoped under .atc so it can't clash with a page's own styles.
+const CHROME_RX = /\.(hdr|logo|nav|dd|ddm|mnav|mnm|mns|hacts|hbtn|chev|fctas|fcta|fic|fnav|fg|fcol|fbrand|fsoc|fcopy|wrap|ic)\b/;
+function scopeCss(css, pre) {
+  let out = '', i = 0;
+  const block = from => { let d = 0, k = css.indexOf('{', from); for (let x = k; x < css.length; x++) { if (css[x] === '{') d++; else if (css[x] === '}' && --d === 0) return [k, x]; } return [k, css.length - 1]; };
+  while (i < css.length) {
+    while (i < css.length && /\s/.test(css[i])) i++;
+    if (i >= css.length) break;
+    const [a, b] = block(i); if (a < 0) break;
+    const head = css.slice(i, a).trim(), body = css.slice(a + 1, b);
+    if (/^@media/.test(head)) { const inner = scopeCss(body, pre); if (inner) out += `${head}{${inner}}`; }
+    else if (!/^@/.test(head)) {
+      const sels = head.split(',').map(x => x.trim()).filter(x => CHROME_RX.test(x) || x === ':root');
+      if (sels.length) out += `${sels.map(x => (x === ':root' ? pre : `${pre} ${x}`)).join(',')}{${body}}`;
+    }
+    i = b + 1;
+  }
+  return out;
+}
+let CHROME_CSS = '';
+function chromeCss() {
+  if (!CHROME_CSS) CHROME_CSS = `.atc{--g:${G};--gd:#047857;--ink:#020817;--slate:#334155;--muted:#64748B;--line:#E2E8F0;--soft:#F8FAFC;font-family:Inter,ui-sans-serif,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:var(--ink);line-height:1.5;-webkit-font-smoothing:antialiased;text-align:left}.atc *{box-sizing:border-box}.atc img{max-width:100%;display:block}.atc a{color:var(--g)}.atc h3,.atc p{font-family:inherit}` + scopeCss(CSS, '.atc');
+  return CHROME_CSS + scopeCss(themeCss(), '.atc');
+}
+function chromeHeader(app) {
+  return `<div class="atc atc-h"><header class="hdr"><div class="wrap"><a class="logo" href="/directory" aria-label="Auntie Tobi home"><img src="/tobi-face-128.png" alt="Auntie Tobi"></a>
+<nav class="nav" aria-label="Main">${MENU}<details class="dd"><summary>Others <span class="chev">▾</span></summary><div class="ddm">${OTHERS}</div></details></nav>
+<details class="mnav"><summary aria-label="Menu">☰</summary><div class="mnm">${MENU}<div class="mns">Others</div>${OTHERS}</div></details>
+<div class="hacts"><a class="hbtn o" href="${esc(app || '/')}">📱 Open the app</a><a class="hbtn w" href="/add-business">${ico('plus')} Add your Business</a></div></div></header></div>`;
+}
+// for other handlers: { css, header, footer } with the saved colours and footer words
+async function chromeParts() {
+  const D = await data(); CUR = D.web; DES = require('../sitecfg').design(D.web.design);
+  return { css: chromeCss(), header: chromeHeader(), footer: `<div class="atc atc-f">${footerHtml()}</div>` };
+}
+// /site-chrome.js — static pages add <script src="/site-chrome.js"></script> straight after <body>
+async function chromeJs() {
+  const c = await chromeParts();
+  // (inside the installed app the page keeps its own app header — the site menu is only for the website)
+  // The menu and footer live in a shadow root, so the page's own styles can't change them (and theirs can't leak out);
+  // the box is stretched to the full window width even when the page's body is narrow or padded.
+  const js = `(function(){var d=document;try{if(matchMedia('(display-mode: standalone)').matches||navigator.standalone||/[?&]inapp=1/.test(location.search))return}catch(e){}
+d.documentElement.classList.add('atc-on');var CSS=${JSON.stringify(c.css)},HS=[];
+function box(html,first){var h=d.createElement('div');h.className=first?'atc-host atc-host-h':'atc-host atc-host-f';
+h.setAttribute('style','display:block!important;position:relative!important;width:100%!important;max-width:none!important;min-width:0!important;margin:0!important;padding:0!important;border:0!important;flex:0 0 auto!important;align-self:stretch!important;grid-column:1/-1!important;float:none!important;box-sizing:border-box!important;text-align:left!important;transform:none!important;z-index:50');
+var r=h.attachShadow?h.attachShadow({mode:'open'}):h;r.innerHTML='<style>:host{all:initial;display:block}'+CSS+'</style>'+html;HS.push(h);return h}
+function fit(){var W=d.documentElement.clientWidth;HS.forEach(function(h){h.style.setProperty('margin-left','0px','important');h.style.setProperty('width',W+'px','important');var x=h.getBoundingClientRect().left+(window.scrollX||0);if(Math.abs(x)>0.5)h.style.setProperty('margin-left',(-x)+'px','important')})}
+function go(){if(d.querySelector('.atc-host-h'))return;
+if(!d.querySelector('link[href*="family=Inter"]')){var l=d.createElement('link');l.rel='stylesheet';l.href='https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap';d.head.appendChild(l)}
+var s=d.createElement('style');s.textContent='.atc-on [data-oldhdr]{display:none!important}html.atc-on,html.atc-on body{overflow-x:hidden}';d.head.appendChild(s);
+d.body.insertBefore(box(${JSON.stringify(c.header)},1),d.body.firstChild);
+var put=function(){d.body.appendChild(box(${JSON.stringify(c.footer)},0));fit()};if(d.readyState==='loading')d.addEventListener('DOMContentLoaded',put);else put();
+fit();addEventListener('resize',fit);addEventListener('load',fit)}
+if(d.body)go();else d.addEventListener('DOMContentLoaded',go)})();`;
+  return { statusCode: 200, headers: { 'Content-Type': 'application/javascript; charset=utf-8', 'Cache-Control': 'public, max-age=0, must-revalidate', 'Netlify-CDN-Cache-Control': 'public, max-age=120, stale-while-revalidate=600', 'X-Content-Type-Options': 'nosniff' }, body: js };
+}
+
 function respond(status, body, extra) {
   return { statusCode: status, headers: Object.assign({ 'Content-Type': 'text/html; charset=utf-8', 'Content-Security-Policy': CSP, 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'strict-origin-when-cross-origin',
     'Cache-Control': status === 200 ? 'public, max-age=0, must-revalidate' : 'no-store', ...(status === 200 ? { 'Netlify-CDN-Cache-Control': 'public, max-age=120, stale-while-revalidate=600' } : {}) }, extra || {}), body };
@@ -771,6 +829,7 @@ exports.handler = core.handler(async (ctx) => {
   else if (!q.biz && (m = path.match(/^\/biz\/([^/?#]+)/))) q.biz = decodeURIComponent(m[1]);
   else if (q.p == null && (m = path.match(/^\/directory\/(.+)$/))) q.p = decodeURIComponent(m[1]).replace(/\/+$/, '');
   else if (path === '/directory-sitemap.xml') q.map = '1';
+else if (path === '/site-chrome.js') q.chrome = '1';
   else if (!q.oimg && (m = path.match(/^\/oldblog-img\/([^/]+)/))) q.oimg = decodeURIComponent(m[1]);
   if (q.oimg) {
     const im = await require('../oldblog').img(String(q.oimg));
@@ -800,6 +859,7 @@ exports.handler = core.handler(async (ctx) => {
 const PV_JS = `<script>(function(){var pv=new URLSearchParams(location.search).get('pv');if(!pv)return;[].forEach.call(document.querySelectorAll('a[href^="/directory"],a[href^="/biz/"]'),function(a){var u=new URL(a.getAttribute('href'),location.origin);u.searchParams.set('pv',pv);a.setAttribute('href',u.pathname+u.search+u.hash)});[].forEach.call(document.querySelectorAll('form[action="/directory"]'),function(f){var i=document.createElement('input');i.type='hidden';i.name='pv';i.value=pv;f.appendChild(i)});try{parent.postMessage({wbPreview:location.pathname},location.origin)}catch(e){}})();</script>`;
 
 async function route(D, q) {
+  if (q.chrome) return chromeJs();
   if (q.map) return sitemap(D);
   if (q.suggest != null) return suggest(D, String(q.suggest).trim().slice(0, 60));
   if (q.old != null) return oldAddress(D, q.old);
@@ -822,4 +882,5 @@ async function route(D, q) {
 }
 
 exports.adsFor = adsFor;
+exports.chromeParts = chromeParts;
 exports._t = { data, home, listing, bizPage, sitemap, oldAddress, forget: () => { memo = null; } };

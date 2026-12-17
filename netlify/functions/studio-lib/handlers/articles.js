@@ -183,6 +183,10 @@ a{color:inherit}
 .cbox{display:flex;gap:18px;align-items:center;margin:0 0 22px;padding:20px;border:2px solid #D4AF37;border-radius:18px;background:#FFFBEB}.cbox img{width:110px;height:110px;border-radius:14px;object-fit:cover;flex:none}.cbox h2{margin:0 0 4px;font-size:21px}.cbox p{margin:0 0 12px;color:#64748B}.cbtns{display:flex;gap:8px;flex-wrap:wrap}.cbtn{display:inline-flex;align-items:center;padding:10px 16px;border-radius:10px;color:#fff;font-weight:700;text-decoration:none;font-size:14.5px}@media(max-width:640px){.cbox{flex-direction:column;align-items:flex-start}}
 .dbox{margin:0 0 28px;padding:22px;border:1px solid #E2E8F0;border-radius:18px;background:#F8FAFC}.dbox h2{margin:0 0 14px;font-size:20px}.dgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:16px}.dcard{display:block;background:#fff;border:1px solid #E2E8F0;border-radius:14px;overflow:hidden;text-decoration:none;color:#0F1E36}.dcard img,.dph{display:flex;align-items:center;justify-content:center;width:100%;aspect-ratio:4/3;object-fit:cover;background:#ECFDF5;font-size:34px}.dcard b{display:block;padding:8px 10px 0;font-size:14.5px}.dcard small{display:block;padding:0 10px 10px;color:#64748B;font-size:12.5px}@media(max-width:640px){.dgrid{grid-template-columns:1fr 1fr}}`;
 
+// 🧭 the website's shared menu + footer (from dirsite.js), loaded at the start of each request
+let CH = null;
+// this page's old header/footer styles are dropped so they can't mix with the shared ones
+const CSS_PAGE = CSS.replace(/(^|[}\n])\s*\.(hdr|brand|nav|foot)\b[^{}]*\{[^{}]*\}/g, '$1');
 function page({ title, desc, canonical, image, jsonld, main }) {
   const og = image ? `${SITE}${image}` : `${SITE}/icon-512.png`;
   return `<!doctype html><html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -190,12 +194,16 @@ function page({ title, desc, canonical, image, jsonld, main }) {
 <meta property="og:type" content="${jsonld ? 'article' : 'website'}"><meta property="og:site_name" content="Auntie Tobi"><meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(desc)}"><meta property="og:url" content="${esc(canonical)}"><meta property="og:image" content="${esc(og)}">
 <meta name="twitter:card" content="${image ? 'summary_large_image' : 'summary'}"><meta name="theme-color" content="#0F1E36"><link rel="icon" href="/favicon-32x32.png"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 ${jsonld ? `<script type="application/ld+json">${JSON.stringify(jsonld).replace(/</g, '\\u003c')}</script>` : ''}
-<style>${CSS}</style></head><body>
+${CH ? `<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet"><style>${CSS_PAGE}${CH.css}</style></head><body>
+${CH.header}
+${main}
+${CH.footer}
+</body></html>` : `<style>${CSS}</style></head><body>
 <header class="hdr"><div class="wrap"><a class="brand" href="/articles"><img src="/icon-192.png" alt="">Auntie Tobi</a>
 <nav class="nav"><a href="${DIR_PAGE}">Directory</a><a class="on" href="/articles">Articles</a><a href="/?action=events">Events</a><a class="app" href="/">Get the app</a></nav></div></header>
 ${main}
 <footer class="foot"><div class="wrap"><span>© ${new Date().getFullYear()} Auntie Tobi · Helping Nigerians in the UK live, work and thrive</span><nav><a href="${DIR_PAGE}">Directory</a><a href="/articles">Articles</a><a href="/business-club">Business Club</a><a href="/">Auntie Tobi app</a></nav></div></footer>
-</body></html>`;
+</body></html>`}`;
 }
 
 const CTA = `<div class="cta"><div><h3>Get every article in the Auntie Tobi app 💚</h3><p>News, events, businesses and answers to your UK questions — all in one place.</p></div><a class="btn" href="/">Open the app →</a></div>`;
@@ -320,6 +328,7 @@ async function withAds(html, isArticle) {
 exports.handler = core.handler(async (ctx) => {
   if (ctx.event.httpMethod !== 'GET' && ctx.event.httpMethod !== 'HEAD') throw new core.HttpError(405, 'method_not_allowed');
   const q = ctx.event.queryStringParameters || {};
+  CH = await require('./dirsite').chromeParts().catch(e => { console.error('[articles] shared menu', e && e.message); return null; });
   if (q.map || /articles-sitemap\.xml$/.test(String(ctx.event.path || ''))) { const f = await apppub.publicFeed(); return sitemap([...(f.articles || []), ...(await oldPosts())]); }
   const fromPath = (String(ctx.event.path || '').match(/^\/articles\/([^/?#]+)/) || [])[1] || '';
   let slug = String(q.s || fromPath || '').slice(0, 220);   // old blog posts have long names

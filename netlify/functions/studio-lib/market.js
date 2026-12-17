@@ -433,6 +433,8 @@ async function productPage(slug) {
   const esc = escH, canon = r ? urlOf(r) : core.siteBase() + '/marketplace';
   // 📣 adverts chosen in HQ → 🌐 Website → Adverts (🛍️ Marketplace product pages)
   let ads = ''; try { ads = (await require('./handlers/dirsite').adsFor('market')).html || ''; } catch (e) { ads = ''; }
+  // 🧭 the website's shared menu + footer
+  let ch = null; try { ch = await require('./handlers/dirsite').chromeParts(); } catch (e) { ch = null; }
   const html = `<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>${esc(title)}</title><meta name="description" content="${esc(desc)}"><link rel="canonical" href="${esc(canon)}">
 <meta property="og:type" content="product"><meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(desc)}"><meta property="og:url" content="${esc(canon)}"><meta property="og:site_name" content="Auntie Tobi Marketplace">${img ? `<meta property="og:image" content="${esc(img)}"><meta name="twitter:card" content="summary_large_image">` : ''}${r ? '' : '<meta name="robots" content="noindex">'}
@@ -450,10 +452,10 @@ ${ld ? `<script type="application/ld+json">${ld}</script>` : ''}<link rel="icon"
 h2{font-size:16px;margin:4px 2px -4px}.more{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}.mc{background:#fff;border-radius:12px;overflow:hidden;text-decoration:none;color:#0F1E36;display:flex;flex-direction:column;box-shadow:0 1px 3px rgba(0,0,0,.06)}.mc img,.mc span{width:100%;aspect-ratio:1/1;object-fit:contain;background:#f8f8f8;padding:6px;display:flex;align-items:center;justify-content:center;font-size:40px}.mc b{font-size:13.5px;padding:8px 10px 0;line-height:1.35}.mc em{font-style:normal;font-weight:800;font-size:14px;padding:4px 10px 10px}
 .gone{padding:26px 20px;text-align:center}.gone h1{font-size:21px;margin:8px 0}.gone p{color:#6B7280;font-size:15px}
 .sell{background:#0F1E36;color:#fff;border-radius:16px;padding:18px;text-align:center}.sell b{display:block;font-size:16.5px}.sell p{font-size:13.5px;opacity:.75;margin:4px 0 12px}.sell a{display:inline-block;background:#FFB81C;color:#0F1E36;font-weight:800;text-decoration:none;border-radius:10px;padding:10px 16px;font-size:14px}
-.foot{text-align:center;font-size:12.5px;color:#6B7280;line-height:1.6}</style></head><body>
-<div class="top"><img src="/tobi-face-128.png" alt=""><div><b>Auntie Tobi</b><span>Marketplace</span></div><a href="/marketplace">← All products</a></div>
+.foot{text-align:center;font-size:12.5px;color:#6B7280;line-height:1.6}${ch ? `.atc-f{margin-top:30px}` : ''}</style>${ch ? `<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet"><style>${ch.css}</style>` : ''}</head><body>
+${ch ? ch.header : `<div class="top"><img src="/tobi-face-128.png" alt=""><div><b>Auntie Tobi</b><span>Marketplace</span></div><a href="/marketplace">← All products</a></div>`}
 <div class="wrap">${body}<div class="sell"><b>🛍️ Sell on Auntie Tobi</b><p>Listing on the Marketplace is for Auntie Tobi Business Club members.</p><a href="/business-club">💚 Join the Business Club →</a></div>
-${ads}<p class="foot">💚 Auntie Tobi — Your UK Guide for Nigerians<br>Products are sold by the businesses shown, not by Auntie Tobi.</p></div></body></html>`;
+${ads}<p class="foot">💚 Auntie Tobi — Your UK Guide for Nigerians<br>Products are sold by the businesses shown, not by Auntie Tobi.</p></div>${ch ? ch.footer : ''}</body></html>`;
   return { statusCode: status, headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'public, max-age=60', 'Netlify-CDN-Cache-Control': 'public, max-age=120, stale-while-revalidate=600, durable', 'X-Content-Type-Options': 'nosniff' }, body: html };
 }
 

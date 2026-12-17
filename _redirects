@@ -113,6 +113,7 @@ https://ukdrivingtheorytest.auntietobi.co.uk/robots.txt        /ukdriving-robots
 /directory/              /.netlify/functions/dir-site            200
 /directory/*             /.netlify/functions/dir-site?p=:splat   200
 /directory-sitemap.xml   /.netlify/functions/dir-site?map=1      200
+/site-chrome.js  /.netlify/functions/dir-site  200
 /oldblog-img/:f          /.netlify/functions/dir-site?oimg=:f    200
 
 # Dynamic blog deep links — catches all /blog/KEY automatically
