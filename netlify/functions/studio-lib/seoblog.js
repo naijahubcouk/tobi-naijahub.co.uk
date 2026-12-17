@@ -311,18 +311,40 @@ async function bizState() {
 //   hq/seo/revtok/<token>  { postId, exp }      — the private link (14 days; stops working once the post is live)
 const RV = id => `hq/seo/rev/${id}`, RT = t => `hq/seo/revtok/${t}`;
 const wwwBase = () => core.siteBase().replace('://auntietobi', '://www.auntietobi');
-async function sendReview(postId, via, who) {
+// ✉️ the review message (your saved standard wording, or ours) — {name} and {link} are filled in
+const TPL_KEY = 'hq/seo/revtpl';
+const DEF_TPL = { subject: 'Please check your Auntie Tobi blog post 💚', text: 'Hi {name} 💚 Auntie Tobi has written a blog post about your business for our website. Please have a look — you can edit it, add your own photos, or approve it, and it goes live as soon as you do:\n\n{link}\n\nThe link works for 14 days.\n\nThank you,\nAuntie Tobi\nwww.auntietobi.co.uk' };
+async function reviewTpl() { return Object.assign({}, DEF_TPL, (await getJson(TPL_KEY).catch(() => null)) || {}); }
+const fill = (s, name, link) => String(s || '').split('{name}').join(name).split('{link}').join(link);
+async function reviewLink(postId, b) {
+  const old = await getJson(RV(postId)).catch(() => null);
+  const token = (old && old.token) || crypto.randomBytes(18).toString('hex');
+  return { token, old, url: `${wwwBase()}/blog-review/${token}` };
+}
+// 👀 what will be sent (nothing is sent here)
+async function reviewPreview(postId) {
+  const p = (await apppub.list()).find(x => x.id === postId && x.seo && x.seo.biz); if (!p) throw new HttpError(404, 'not_found', 'That business blog has gone.');
+  const b = await bizInfo(p.seo.biz); if (!b) throw new HttpError(404, 'not_found', 'That business isn’t showing on the directory.');
+  const t = await reviewTpl(), { url } = await reviewLink(postId, b);
+  return { name: b.name, email: core.normalizeEmail(b.email) || '', wa: b.wa || '', subject: fill(t.subject, b.name, url), text: fill(t.text, b.name, url), link: url };
+}
+async function sendReview(postId, via, who, msg) {
   const p = (await apppub.list()).find(x => x.id === postId && x.seo && x.seo.biz); if (!p) throw new HttpError(404, 'not_found', 'That business blog has gone.');
   if (p.status === 'live') throw new HttpError(400, 'live', 'That post is already live.');
   const b = await bizInfo(p.seo.biz); if (!b) throw new HttpError(404, 'not_found', 'That business isn’t showing on the directory.');
-  const old = await getJson(RV(postId)).catch(() => null);
-  const token = (old && old.token) || crypto.randomBytes(18).toString('hex');
+  const { token, old, url } = await reviewLink(postId, b);
   await setJson(RT(token), { postId, exp: Date.now() + 14 * 864e5 });
-  const url = `${wwwBase()}/blog-review/${token}`;
-  const text = `Hi ${b.name} 💚 Auntie Tobi has written a blog post about your business for our website. Please have a look — you can edit it yourself or approve it, and it goes live as soon as you do: ${url}`;
+  const m = msg || {}, t = await reviewTpl();
+  const subject = core.cleanText(m.subject, 150) || fill(t.subject, b.name, url);
+  let text = String(m.text || '').trim().slice(0, 3000) || fill(t.text, b.name, url);
+  if (!text.includes(url)) text += `\n\n${url}`;   // the link must always be there
+  if (m.saveTpl && m.text) {   // 💾 "save as my standard message": keep the wording with {name} and {link} in place
+    await setJson(TPL_KEY, { subject: (m.subject ? core.cleanText(String(m.subject).split(b.name).join('{name}'), 150) : '') || t.subject, text: text.split(url).join('{link}').split(b.name).join('{name}').slice(0, 3000) });
+  }
   if (via === 'email') {
     const to = core.normalizeEmail(b.email); if (!to) throw new HttpError(400, 'no_email', 'This business has no email address on its listing — use WhatsApp instead.');
-    await core.sendEmail(to, `Please check your Auntie Tobi blog post 💚`, `${text}\n\nThe link works for 14 days.\n\nThank you,\nAuntie Tobi\nwww.auntietobi.co.uk`);
+    await core.sendEmail(to, subject, text);
+    await core.sendEmail(core.adminEmails(), `Copy: ${subject} → ${b.name}`, `This is a copy of the email sent to ${b.name} (${to}):\n\n— — —\n\n${text}`).catch(() => {});
   }
   await setJson(RV(postId), { token, via: via === 'email' ? 'email' : 'wa', sentAt: (old && old.sentAt) || core.nowIso(), lastSent: core.nowIso(), reminders: old ? (old.reminders || 0) + 1 : 0, state: 'sent', biz: b.slug, by: who || '' });
   return { url, text, wa: b.wa || '', name: b.name, emailed: via === 'email' };
@@ -360,6 +382,22 @@ async function reviewAct(token, act, edits) {
 }
 
 // 🖼️ change (or remove) the cover picture of an article that isn't live yet — from HQ or from the business's review page
+// 📷 the photo gallery (up to 6): add / remove / move up / caption
+async function galleryOp(postId, op, raw, who) {
+  const p = (await apppub.list()).find(x => x.id === postId && x.kind === 'article' && x.seo); if (!p) throw new HttpError(404, 'not_found', 'That article has gone.');
+  const g = (p.gallery || []).slice(), r = raw || {}, i = g.findIndex(x => x.imgId === r.imgId);
+  if (op === 'add') { if (g.length >= 6) throw new HttpError(400, 'full', 'There are already 6 photos — remove one first.'); g.push({ imgId: await require('./eventsub').saveImage(r.dataUrl), cap: core.cleanText(r.cap, 120) }); }
+  else if (op === 'del' && i >= 0) g.splice(i, 1);
+  else if (op === 'up' && i > 0) g.splice(i - 1, 0, g.splice(i, 1)[0]);
+  else if (op === 'cap' && i >= 0) g[i].cap = core.cleanText(r.cap, 120);
+  await apppub.save({ id: postId, kind: 'article', gallery: g }, who);
+  return { gallery: g };
+}
+async function reviewGallery(token, op, raw) {
+  const { p } = await reviewLoad(token);
+  if (p.status === 'live') throw new HttpError(400, 'live', 'This post is already live.');
+  return galleryOp(p.id, op, raw, `business:${p.seo.biz}`);
+}
 async function setImage(postId, dataUrl, who) {
   const p = (await apppub.list()).find(x => x.id === postId && x.kind === 'article' && x.seo); if (!p) throw new HttpError(404, 'not_found', 'That article has gone.');
   const imgId = dataUrl ? await require('./eventsub').saveImage(dataUrl) : '';
@@ -372,4 +410,4 @@ async function reviewImg(token, dataUrl) {
   return setImage(p.id, dataUrl, `business:${p.seo.biz}`);
 }
 
-module.exports = { setImage, reviewImg, sendReview, reviews, reviewLoad, reviewAct, settings, writeBiz, bizState, setApp, saveSettings, topics, suggest, addTopic, topicOp, writeNow, jobRun, jobCheck, tick, overview, publish, saveDraft, discard, recheck, THEMES, CATS };
+module.exports = { reviewPreview, galleryOp, reviewGallery, setImage, reviewImg, sendReview, reviews, reviewLoad, reviewAct, settings, writeBiz, bizState, setApp, saveSettings, topics, suggest, addTopic, topicOp, writeNow, jobRun, jobCheck, tick, overview, publish, saveDraft, discard, recheck, THEMES, CATS };

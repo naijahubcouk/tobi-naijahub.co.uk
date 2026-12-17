@@ -139,6 +139,8 @@ function clean(raw, prev) {
     seo: kind === 'article' ? (has('seo') ? cleanSeo(raw.seo) : (p.seo || null)) : null,
     // 📱 false = website only (www.auntietobi.co.uk/articles), not in the app's feed
     app: kind === 'article' ? (has('app') ? raw.app !== false : p.app !== false) : true,
+    // 📷 extra photos shown as a gallery on the website article (up to 6, each with an optional caption)
+    gallery: kind === 'article' ? (has('gallery') ? (Array.isArray(raw.gallery) ? raw.gallery : []).filter(g => g && /^e[a-z0-9]{6,30}$/.test(String(g.imgId))).slice(0, 6).map(g => ({ imgId: String(g.imgId), cap: cleanText(g.cap, 120) })) : (p.gallery || [])) : [],
   };
   if (!out.title) throw new HttpError(400, 'title_required', 'Please add a title.');
   if (!out.body && kind !== 'event') throw new HttpError(400, 'body_required', 'Please add the message.');
@@ -213,7 +215,8 @@ async function publicFeed() {
     category: p.category, link: p.link, linkText: p.linkText, showUntil: p.showUntil, eventDate: p.eventDate,
     eventTime: p.eventTime, location: p.location, deadline: p.deadline || '', imgId: p.imgId || '', featured: !!p.featured, publishedAt: p.publishedAt, updatedAt: p.updatedAt,
     ...(p.seo ? { seo: { metaTitle: p.seo.metaTitle, metaDesc: p.seo.metaDesc, faq: p.seo.faq, dirCat: p.seo.dirCat, biz: p.seo.biz || '', checkedAt: p.seo.checkedAt } } : {}),
-    ...(p.kind === 'article' && p.app === false ? { app: false } : {}) });
+    ...(p.kind === 'article' && p.app === false ? { app: false } : {}),
+    ...(p.gallery && p.gallery.length ? { gallery: p.gallery } : {}) });
   return {
     updates: all.filter(p => p.kind === 'update' && (!p.showUntil || p.showUntil >= today)).map(pick),
     articles: all.filter(p => p.kind === 'article').map(pick),

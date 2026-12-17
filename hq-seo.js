@@ -28,6 +28,8 @@
       '.seoic{border:1px solid var(--line);background:#fff;border-radius:8px;min-width:34px;height:34px;padding:0 8px;cursor:pointer;font-size:14px;flex:none}.seoic:disabled{opacity:.35;cursor:default}' +
       '.seopill{display:inline-block;font-size:11.5px;font-weight:700;padding:2px 8px;border-radius:999px;background:#F1F5F9;color:#475569;margin-left:6px;vertical-align:middle}.seopill.w{background:#FEF3C7;color:#92400E}.seopill.r{background:#FEE2E2;color:#991B1B}.seopill.g{background:#DCFCE7;color:#166534}' +
       '.seoup{display:inline-flex !important;align-items:center;gap:6px;border:1.5px dashed #059669;color:#047857;background:#F0FDF4;border-radius:10px;padding:8px 12px;font-weight:700;font-size:13.5px;cursor:pointer;margin:0 !important}.seoup input{display:none}' +
+      '.seosh{position:fixed;inset:0;z-index:300;background:rgba(2,8,23,.45);display:flex;align-items:center;justify-content:center;padding:16px}.seoshb{background:#fff;border-radius:16px;padding:20px;width:min(620px,100%);max-height:92vh;overflow:auto;box-shadow:0 30px 60px -20px rgba(2,8,23,.5)}.seoshb label{display:block;font-size:12.5px;font-weight:700;color:var(--muted);margin:8px 0 4px}' +
+      '.seogal{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}.seogi img{width:100%;aspect-ratio:1/1;object-fit:cover;border-radius:10px;border:1px solid var(--line);display:block}.seogi{position:relative}.seogt{position:absolute;top:4px;right:4px;display:flex;gap:4px}.seogt .seoic{min-width:28px;height:28px;padding:0 6px;background:rgba(255,255,255,.92)}.seogi input{margin-top:4px;font-size:12.5px;padding:6px 8px}' +
       '.seosend{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:8px 10px;border-top:1px dashed var(--line);background:#FFFBEB;font-size:13.5px}' +
       '.seoadd{display:grid;grid-template-columns:2fr 1fr 1fr auto;gap:8px;margin-top:10px}@media(max-width:760px){.seoadd{grid-template-columns:1fr}}';
     document.head.appendChild(st);
@@ -62,6 +64,7 @@
         (open ? '<div class="seoed" data-ed="' + p.id + '">' +
           '<label>Cover picture</label><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">' + (img ? '<img src="' + esc(img) + '" alt="" style="width:120px;height:90px;object-fit:cover;border-radius:10px;border:1px solid var(--line)">' : '<span class="muted">No picture — the article shows a coloured header.</span>') +
             '<label class="seoup">🖼️ ' + (img ? 'Change picture' : 'Add a picture') + '<input type="file" accept="image/*" data-img="' + p.id + '"></label>' + (img ? '<button class="seoic" type="button" data-act="noimg" data-id="' + p.id + '">✕ Remove</button>' : '') + '</div>' +
+          galBox(p) +
           '<label>Title on the page</label><input data-e="title" value="' + esc(p.title) + '" maxlength="160">' +
           '<label>Google title <span class="cnt" data-c="metaTitle"></span></label><input data-e="metaTitle" value="' + esc(mt) + '" maxlength="70">' +
           '<label>Google description <span class="cnt" data-c="metaDesc"></span></label><textarea data-e="metaDesc" rows="2" maxlength="170" style="min-height:0">' + esc(md) + '</textarea>' +
@@ -82,6 +85,38 @@
     var days = Math.floor((Date.now() - Date.parse(r.lastSent || r.sentAt)) / 864e5);
     return row + '<span class="seopill' + (days >= 3 ? ' w' : '') + '">📤 Sent ' + (r.via === 'email' ? 'by email' : 'on WhatsApp') + ' ' + day(r.lastSent || r.sentAt) + (r.reminders ? ' · ' + r.reminders + ' reminder' + (r.reminders > 1 ? 's' : '') : '') + '</span>' +
       (days >= 3 ? '<span>⏳ No reply yet</span>' + btns('🔁 Remind') : '<span class="muted">Waiting for them — you can still publish it yourself.</span>') + '</div>';
+  }
+  // ✉️ / 💬 see (and change) exactly what the business gets before it goes
+  function sendSheet(id, via, pv) {
+    var old = $('#seoSheet'); if (old) old.remove();
+    var el = document.createElement('div'); el.id = 'seoSheet';
+    el.innerHTML = '<div class="seosh"><div class="seoshb" role="dialog" aria-label="Check the message"><h3>' + (via === 'email' ? '✉️ Email to ' : '💬 WhatsApp to ') + esc(pv.name) + '</h3>' +
+      '<p class="sub" style="margin:0 0 10px">' + (via === 'email' ? 'To: <b>' + esc(pv.email || 'no email on their listing') + '</b> · you get a copy' : 'WhatsApp opens with this message — you press send.') + '</p>' +
+      (via === 'email' ? '<label>Subject</label><input id="shS" maxlength="150" value="' + esc(pv.subject) + '">' : '') +
+      '<label>Message</label><textarea id="shT" rows="11">' + esc(pv.text) + '</textarea>' +
+      '<p class="muted" style="font-size:12.5px;margin:4px 0 8px">Their private link is in the message — if you delete it, HQ adds it back at the end.</p>' +
+      '<label class="seotog" style="margin:0 0 12px"><input type="checkbox" id="shK"> 💾 Save as my standard message (their name and link are filled in each time)</label>' +
+      '<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn primary" type="button" id="shGo">' + (via === 'email' ? '✉️ Send now' : '💬 Open WhatsApp') + '</button><button class="btn ghost" type="button" id="shX">Cancel</button></div></div></div>';
+    document.body.appendChild(el);
+    $('#shX').onclick = function () { el.remove(); };
+    el.firstChild.onclick = function (e) { if (e.target === el.firstChild) el.remove(); };
+    $('#shGo').onclick = async function () {
+      var go = this; go.disabled = true;
+      try {
+        var r = await X.api('seo-send', { id: id, via: via, subject: via === 'email' ? $('#shS').value : '', text: $('#shT').value, saveTpl: $('#shK').checked });
+        el.remove(); D = Object.assign(D, r); draw();
+        if (via === 'wa') window.open('https://wa.me/' + encodeURIComponent(r.sent.wa) + '?text=' + encodeURIComponent(r.sent.text), '_blank', 'noopener');
+        X.toast(via === 'email' ? '✉️ Sent to ' + r.sent.name + ' — a copy is in your inbox' : '💬 WhatsApp opened — press send');
+      } catch (er) { X.toast(er.message); go.disabled = false; }
+    };
+  }
+  // 📷 the photo gallery in the editor (up to 6)
+  function galBox(p) {
+    var g = p.gallery || [], img = function (x) { return '/.netlify/functions/app-content?img=' + encodeURIComponent(x.imgId); };
+    return '<label>More photos <span class="muted" style="font-weight:500">' + g.length + ' / 6 — shown as a gallery on the article</span></label><div class="seogal">' + g.map(function (x, i) {
+      return '<div class="seogi"><img src="' + esc(img(x)) + '" alt=""><div class="seogt">' + (i ? '<button class="seoic" type="button" data-act="gfirst" data-id="' + p.id + '" data-img="' + esc(x.imgId) + '" title="Move left">←</button>' : '') +
+        '<button class="seoic" type="button" data-act="gdel" data-id="' + p.id + '" data-img="' + esc(x.imgId) + '" title="Remove">✕</button></div><input data-gcap="' + p.id + '" data-img="' + esc(x.imgId) + '" value="' + esc(x.cap || '') + '" placeholder="Caption (optional)" maxlength="120"></div>';
+    }).join('') + '</div>' + (g.length < 6 ? '<label class="seoup">➕ Add photos<input type="file" accept="image/*" multiple data-gadd="' + p.id + '"></label>' : '');
   }
   // 📱 where a blog goes when it's published (website only unless you choose the app too)
   var WHERE = {};
@@ -172,14 +207,13 @@
     if (a === 'publish') { var app = !!WHERE[id]; if (!confirm(app ? 'Publish this article on the website and in the app?' : 'Publish this article on the website (not in the app)?')) return; b.disabled = true; var ed = edits(id) || {}; ed.app = app; call('seo-publish', { id: id, edits: ed }, app ? '✅ Published on the website and in the app' : '✅ Published on the website'); return; }
     if (a === 'noimg') { if (!confirm('Remove the cover picture?')) return; call('seo-img', { id: id, dataUrl: '' }, '🖼️ Picture removed'); return; }
     if (a === 'send') {
-      var via = b.dataset.via; if (via === 'email' && !confirm('Email the business a private link to approve or edit this post? It goes live as soon as they do.')) return;
       b.disabled = true;
-      try { var r = await X.api('seo-send', { id: id, via: via }); D = Object.assign(D, r); draw();
-        if (via === 'wa') window.open('https://wa.me/' + encodeURIComponent(r.sent.wa) + '?text=' + encodeURIComponent(r.sent.text), '_blank', 'noopener');
-        X.toast(via === 'email' ? '✉️ Sent to ' + r.sent.name : '💬 WhatsApp opened — press send'); }
+      try { var pv = await X.api('seo-sendprep', { id: id }); b.disabled = false; sendSheet(id, b.dataset.via, pv); }
       catch (er) { X.toast(er.message); b.disabled = false; }
       return;
     }
+    if (a === 'gdel') { if (!confirm('Remove this photo?')) return; call('seo-gal', { id: id, op: 'del', imgId: b.dataset.img }, '📷 Photo removed'); return; }
+    if (a === 'gfirst') { call('seo-gal', { id: id, op: 'up', imgId: b.dataset.img }); return; }
     if (a === 'app') { call('seo-app', { id: id, on: b.dataset.on === '1' }, b.dataset.on === '1' ? '📱 Now in the app too' : '🌐 Taken out of the app — still on the website'); return; }
     if (a === 'save') { call('seo-save', { id: id, edits: edits(id) || {} }, '💾 Saved'); return; }
     if (a === 'discard') { if (!confirm('Discard this draft? The topic moves to Skipped.')) return; call('seo-discard', { id: id }, '🗑️ Discarded'); return; }
@@ -188,6 +222,16 @@
   function onChange(e) {
     var el = e.target;
     if (el.dataset.img && el.files && el.files[0]) { var pid = el.dataset.img; X.toast('Uploading the picture…'); shrink(el.files[0]).then(function (d) { return call('seo-img', { id: pid, dataUrl: d }, '🖼️ Picture changed'); }).catch(function (er) { X.toast(er.message || 'That file isn’t a picture.'); }); return; }
+    if (el.dataset.gadd && el.files && el.files.length) {
+      var gid = el.dataset.gadd, fs = [].slice.call(el.files), n = 0;
+      (async function next() {
+        if (!fs.length) { X.toast('📷 ' + n + ' photo' + (n === 1 ? '' : 's') + ' added'); return; }
+        try { X.toast('Uploading photo ' + (n + 1) + '…'); var d = await shrink(fs.shift()); D = Object.assign(D, await X.api('seo-gal', { id: gid, op: 'add', dataUrl: d })); n++; draw(); next(); }
+        catch (er) { X.toast(er.message); draw(); }
+      })();
+      return;
+    }
+    if (el.dataset.gcap) { call('seo-gal', { id: el.dataset.gcap, op: 'cap', imgId: el.dataset.img, cap: el.value }, '✅ Caption saved'); return; }
     if (el.dataset.where) { WHERE[el.dataset.where] = el.value === '1'; $$('[data-where="' + el.dataset.where + '"]').forEach(function (x) { x.value = el.value; }); return; }
     if (!el.dataset.s) return;
     var s = Object.assign({}, D.settings); s[el.dataset.s] = el.type === 'checkbox' ? el.checked : el.dataset.s === 'auto' ? el.value === '1' : +el.value;

@@ -33,7 +33,7 @@ exports.handler = core.handler(async (ctx) => {
   const img = q.img;
   if (img) {
     // Pictures of posts made in HQ (live ones, and drafts so HQ and the 📤 business review page can show their cover)
-    const live = (await apppub.list()).some(p => p.imgId && p.imgId === img);
+    const live = (await apppub.list()).some(p => (p.imgId && p.imgId === img) || (p.gallery || []).some(g => g.imgId === img));
     const rec = live ? await eventsub.getImage(img) : null;
     const m = rec && /^data:([^;]+);base64,(.*)$/.exec(rec.dataUrl);
     if (!m) throw new core.HttpError(404, 'not_found', 'Not found.');
