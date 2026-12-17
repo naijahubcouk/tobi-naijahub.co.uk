@@ -493,9 +493,9 @@ const place = b => (b.addr ? b.addr : b._town ? `${titleCase(String(b.loc).toLow
 function card(b) {
   const em = CAT_EMOJI[b._cat.group] || '🏪', href = `/biz/${encodeURIComponent(b.slug)}`;
   const rows = [`<div class="r">${ico('pin')}<span>${esc(place(b))}</span></div>`];
-  if (b.phone) rows.push(`<div class="r">${ico('phone')}<a href="tel:${esc(String(b.phone).replace(/[^\d+]/g, ''))}">${esc(b.phone)}</a></div>`);
-  if (b.email) rows.push(`<div class="r">${ico('mail')}<a href="mailto:${esc(b.email)}">${esc(b.email)}</a></div>`);
-  // Instagram and WhatsApp on the card are a Featured (Business Club) perk — everyone else still shows them on their own business page
+  if (b.phone && b.featured) rows.push(`<div class="r">${ico('phone')}<a href="tel:${esc(String(b.phone).replace(/[^\d+]/g, ''))}">${esc(b.phone)}</a></div>`);
+  if (b.email && b.featured) rows.push(`<div class="r">${ico('mail')}<a href="mailto:${esc(b.email)}">${esc(b.email)}</a></div>`);
+  // phone, email, Instagram and WhatsApp on the card are a Featured (Business Club) perk — everyone else shows location + short description, and their contacts on their own business page
   if (b.ig && b.featured) rows.push(`<div class="r">${ico('ig')}<a href="https://www.instagram.com/${esc(b.ig)}/" target="_blank" rel="noopener">@${esc(b.ig)}</a></div>`);
   if (b.wa && b.featured) rows.push(`<div class="r">${ico('wa')}<a class="wachip" href="https://wa.me/${esc(b.wa)}?text=${encodeURIComponent(`Hi ${b.name}, I found you on Auntie Tobi 💚`)}" target="_blank" rel="noopener">Contact via WhatsApp</a></div>`);
   if (b.verified) rows.push(vstrip(b));
