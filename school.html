@@ -102,7 +102,7 @@ input:focus,textarea:focus,select:focus{outline:2px solid var(--green);border-co
   function sheet(html) { var bg = document.createElement('div'); bg.className = 'sheetbg'; bg.innerHTML = '<div class="sheet"><button class="x" aria-label="Close">×</button>' + html + '</div>'; document.body.appendChild(bg); bg.onclick = function (e) { if (e.target === bg) bg.remove(); }; $('.x', bg).onclick = function () { bg.remove(); }; return bg; }
 
   // ── dates ──
-  var TODAY = function () { return (S.boot && S.boot.today) || new Date().toLocaleDateString('en-CA'); };
+  var TODAY = function () { var here = new Date().toLocaleDateString('en-CA'), b = S.boot && S.boot.today; return b && b > here ? b : here; };   // never older than this device's date (the app may have been left open overnight)
   var ms = function (d) { return Date.parse(d + 'T12:00:00Z'); };
   function rel(day) {
     if (!day) return '';
@@ -342,12 +342,16 @@ input:focus,textarea:focus,select:focus{outline:2px solid var(--green);border-co
     return '<div class="card"><h2>✅ To do <small>' + open.length + ' open</small></h2>' + (open.length ? open.map(row).join('') : '<div class="empty">Nothing to do right now 🎉</div>') +
       (done.length ? '<details style="margin-top:6px"><summary class="sub" style="cursor:pointer;margin:6px 0 0">Done (' + done.length + ')</summary>' + done.map(row).join('') + '</details>' : '') + '</div>';
   }
+  // A date is "coming up" if it's today or later. Something that started already only stays while it's still on
+  // and lasts 2 weeks or less (a trip, a residential, a book week) — long ranges like a whole term drop off once they start.
+  function isUpcoming(d, t) { if (d.date >= t) return true; return !!d.end && d.end >= t && (ms(d.end) - ms(d.date)) <= 14 * 864e5; }
   function datesHtml(list, opts) {
     opts = opts || {}; var t = TODAY();
-    var up = list.filter(function (d) { return (d.end || d.date) >= t; }).sort(function (a, b) { return (a.date + (a.time || '')).localeCompare(b.date + (b.time || '')); }).slice(0, opts.max || 40);
+    var key = function (d) { return (d.date < t ? t : d.date) + (d.time || ''); };
+    var up = list.filter(function (d) { return isUpcoming(d, t); }).sort(function (a, b) { return key(a).localeCompare(key(b)); }).slice(0, opts.max || 40);
     return '<div class="card"><h2>📅 Coming up <small>' + up.length + '</small></h2>' + (up.length ? up.map(function (d) {
-      var dd = new Date(ms(d.date));
-      return '<div class="row"><div class="dt"><b>' + dd.getUTCDate() + '</b><span>' + dd.toLocaleDateString('en-GB', { month: 'short', timeZone: 'UTC' }) + '</span></div><div class="txt"' + (d.mid ? ' data-mail="' + d.mid + '" style="cursor:pointer"' : '') + '><b>' + esc(d.title) + '</b><div class="meta">' + (opts.noKid ? '' : kidTags(d.childIds)) + '<span>' + esc(rel(d.date)) + (d.time ? ' · ' + esc(d.time) : '') + (d.end && d.end !== d.date ? ' – ' + esc(rel(d.end)) : '') + '</span>' + (d.where ? '<span>📍 ' + esc(d.where) + '</span>' : '') + '</div></div>' +
+      var now = d.date < t, dd = new Date(ms(now ? d.end : d.date));   // a short trip/week already under way shows when it ends
+      return '<div class="row"><div class="dt"><b>' + dd.getUTCDate() + '</b><span>' + dd.toLocaleDateString('en-GB', { month: 'short', timeZone: 'UTC' }) + '</span></div><div class="txt"' + (d.mid ? ' data-mail="' + d.mid + '" style="cursor:pointer"' : '') + '><b>' + esc(d.title) + '</b><div class="meta">' + (opts.noKid ? '' : kidTags(d.childIds)) + '<span>' + (now ? 'On now · until ' + esc(rel(d.end)) : esc(rel(d.date)) + (d.time ? ' · ' + esc(d.time) : '') + (d.end && d.end !== d.date ? ' – ' + esc(rel(d.end)) : '')) + '</span>' + (d.where ? '<span>📍 ' + esc(d.where) + '</span>' : '') + '</div></div>' +
         '<button class="btn ghost small" data-cal="' + d.id + '" style="flex:none">＋ Calendar</button></div>';
     }).join('') : '<div class="empty">No dates coming up.</div>') + '</div>';
   }
@@ -465,7 +469,7 @@ input:focus,textarea:focus,select:focus{outline:2px solid var(--green);border-co
       (m.status === 'error' || m.canRefetch ? '<div class="note" style="margin:10px 0">' + esc(m.fetchErr || m.error || 'We couldn’t read this one automatically — tap Try again.') + ' <button class="btn small" id="retry">Try again</button></div>' : '') +
       (m.summary ? '<p style="font-size:16px;margin:10px 0">' + esc(m.summary) + '</p>' : '') +
       (acts.length ? '<div style="font-weight:800;margin-top:12px">To do</div>' + acts.map(function (a) { return '<div class="row' + (a.done ? ' done' : '') + '"><button class="chk' + (a.done ? ' on' : '') + '" data-tick="' + a.id + '">' + (a.done ? '✓' : '') + '</button><div class="txt"><b>' + esc(a.text) + '</b><div class="meta">' + (a.done ? '✓ Done by ' + esc(a.doneBy) : a.due ? 'Due ' + rel(a.due) : '') + '</div></div></div>'; }).join('') : '') +
-      (dts.length ? '<div style="font-weight:800;margin-top:12px">Dates</div>' + dts.map(function (d) { return '<div class="row" style="align-items:center"><div class="txt"><b>' + esc(d.title) + '</b><div class="meta">' + esc(rel(d.date)) + (d.time ? ' · ' + esc(d.time) : '') + '</div></div><button class="btn ghost small" data-cal="' + d.id + '">＋ Calendar</button></div>'; }).join('') : '') +
+      (dts.length ? '<div style="font-weight:800;margin-top:12px">Dates</div>' + dts.map(function (d) { var gone = !isUpcoming(d, TODAY()); return '<div class="row' + (gone ? ' done' : '') + '" style="align-items:center"><div class="txt"><b>' + esc(d.title) + '</b><div class="meta">' + (gone ? 'Passed · ' + esc(rel(d.date)) : d.date < TODAY() ? 'On now · until ' + esc(rel(d.end)) : esc(rel(d.date)) + (d.time ? ' · ' + esc(d.time) : '')) + '</div></div>' + (gone ? '' : '<button class="btn ghost small" data-cal="' + d.id + '">＋ Calendar</button>') + '</div>'; }).join('') : '') +
       (aws.length ? '<div style="font-weight:800;margin-top:12px">🏅 Award' + (aws.length > 1 ? 's' : '') + '</div>' + aws.map(function (w) { return awardRow(w); }).join('') : '') +
       (m.kind !== 'confirm' && kids().length > 1 ? '<div style="font-weight:800;margin-top:14px">This is about</div><p class="sub" style="margin:0 0 6px;font-size:13px">Change it if we got it wrong — we’ll remember this sender.</p>' + kidPicker(st.sel, false) : '') +
       ((m.atts || []).length ? '<div style="font-weight:800;margin-top:14px">📎 Attachments</div>' + (m.readAtts ? '<p class="sub" style="margin:2px 0 0;font-size:13px">We read the attached letter' + (m.atts.length > 1 ? 's' : '') + ' too, for to-dos and dates.</p>' : '') + m.atts.map(function (a) {
