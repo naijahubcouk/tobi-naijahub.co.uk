@@ -207,6 +207,21 @@ ${AD_CSS}
 .flay{display:grid;grid-template-columns:270px minmax(0,1fr);gap:26px;align-items:start;margin-top:14px}.fside{position:sticky;top:16px;max-height:calc(100vh - 32px);overflow:auto;border:1px solid var(--line);border-radius:16px;padding:16px;background:#fff;box-shadow:0 10px 15px -3px rgba(0,0,0,.05)}.flay .grid:not(.g3){grid-template-columns:repeat(3,minmax(0,1fr))}.fmain>.bar:first-child{margin-top:0!important}
 .fbtn{display:inline-flex;align-items:center;gap:8px;height:44px;padding:0 18px;border-radius:10px;border:2px solid var(--line);background:#fff;font:inherit;font-weight:700;font-size:15px;color:var(--ink);cursor:pointer;margin-top:14px}.fbtn:hover{border-color:var(--g)}
 .fdr{position:fixed;inset:0;z-index:95;background:rgba(2,8,23,.45)}.fdr[hidden]{display:none!important}.fdp{position:absolute;left:0;top:0;bottom:0;width:min(360px,88vw);background:#fff;overflow:auto;padding:18px;box-shadow:20px 0 40px rgba(2,8,23,.25);animation:fdin .25s ease}@keyframes fdin{from{transform:translateX(-100%)}}.fdh{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}.fdh b{font-size:19px}.fdh button{border:0;background:#F1F5F9;border-radius:50%;width:36px;height:36px;font-size:16px;cursor:pointer}
+/* 🧭 design C — sidebar with icons */
+.isb-lay{display:grid;grid-template-columns:280px minmax(0,1fr);gap:24px;align-items:start;margin-top:14px}.isb-side{position:sticky;top:16px;max-height:calc(100vh - 32px);overflow:auto;display:grid;gap:14px;scrollbar-width:thin}
+.isb{border:1px solid var(--line);border-radius:18px;padding:14px;background:#fff;box-shadow:0 10px 15px -8px rgba(2,8,23,.08)}.isb h3{margin:2px 4px 10px;font-size:16.5px;color:var(--ink)}
+.isb-q{width:100%;box-sizing:border-box;border:1.5px solid var(--line);border-radius:10px;padding:9px 11px;font:inherit;font-size:14px;margin-bottom:6px;background:#F8FAFC}.isb-q:focus{outline:none;border-color:var(--g);background:#fff}
+.isb-l{display:grid;gap:2px}.isb-i{display:flex;gap:10px;align-items:center;padding:7px 8px;border-radius:12px;color:var(--ink);text-decoration:none;font-weight:600;font-size:14.5px;line-height:1.25}.isb-i[hidden]{display:none}.isb-i:hover{background:#F0FDF4}
+.isb-ic{flex:none;width:32px;height:32px;border-radius:50%;background:#F0FDF4;display:flex;align-items:center;justify-content:center;font-size:17px}.isb-n{flex:1;min-width:0}.isb-i small{flex:none;background:#F1F5F9;color:#475569;border-radius:999px;padding:2px 9px;font-size:12px;font-weight:700}
+.isb-i.on{background:var(--g);color:#fff}.isb-i.on .isb-ic{background:#fff}.isb-i.on small{background:rgba(255,255,255,.22);color:#fff}
+.isb-more{display:flex;gap:6px;align-items:center;background:none;border:0;color:var(--g);font:inherit;font-weight:800;font-size:14px;padding:10px 8px 4px;cursor:pointer}.isb-more[hidden],.isb-none[hidden]{display:none}.isb-none{margin:8px;color:var(--muted);font-size:14px}
+.isb-clear{display:block;text-align:center;border:1.5px dashed var(--line);border-radius:12px;padding:10px;color:#B42318;font-weight:700;text-decoration:none;font-size:14px;background:#fff}
+.isb-btn,.isb-top{display:none}
+.isb-lay .grid:not(.g3){grid-template-columns:repeat(3,minmax(0,1fr))}.isb-main>.bar:first-child{margin-top:0!important}
+@media(max-width:1100px){.isb-lay .grid:not(.g3){grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:820px){.isb-lay{grid-template-columns:minmax(0,1fr)}.isb-btn{display:flex;align-items:center;gap:8px;width:100%;height:48px;padding:0 16px;border-radius:14px;border:1.5px solid var(--line);background:#fff;font:inherit;font-weight:700;font-size:15px;color:var(--ink);margin-top:14px;cursor:pointer}.isb-btn b{color:var(--g);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.isb-side{display:none;position:fixed;inset:0;z-index:95;max-height:none;background:#F8FAFC;padding:0 14px 24px;overflow:auto}.isb-side.open{display:grid;align-content:start}.isb-top{display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;background:#F8FAFC;padding:14px 2px;z-index:1}.isb-top b{font-size:19px}.isb-top button{border:0;background:#fff;border-radius:50%;width:38px;height:38px;font-size:16px;box-shadow:0 2px 8px rgba(2,8,23,.12);cursor:pointer}}
+@media(max-width:560px){.isb-lay .grid:not(.g3){grid-template-columns:minmax(0,1fr)}}
 /* cards, pictures, business page, columns */
 .card-standard .card{display:grid;grid-template-columns:64px minmax(0,1fr);gap:14px;padding:16px;align-items:start}.card-standard .card .ph{width:64px;height:64px;border-radius:14px;font-size:30px;border:1px solid var(--line)}.card-standard .card .badge{display:none}.card-standard .card .bd{padding:0}.card-standard .card .ft{grid-column:1/-1}
 .card-standard .card.feat .bd h3:after{content:"⭐ Featured";display:inline-block;margin-left:8px;vertical-align:middle;background:var(--g);color:#fff;font-size:11px;font-weight:700;padding:2px 7px;border-radius:5px;line-height:1.5}
@@ -735,11 +750,11 @@ function landing(D, feed) {
 }
 // /directory/featured and /directory/all (newest first)
 function fullList(D, kind, n) {
-  const feat = kind === 'featured', list = feat ? shuffle(D.items.filter(b => b.featured)) : newest(D.items);
+  const feat = kind === 'featured', list = feat ? shuffle(D.items.filter(b => b.featured)) : shuffle(D.items.filter(b => b.featured)).concat(newest(D.items.filter(b => !b.featured)));   // ⭐ Business Club members first (fresh order each visit), then newest
   const h1 = feat ? '⭐ Featured Nigerian businesses' : 'All Nigerian businesses in the UK';
-  return page({ title: `${feat ? 'Featured Nigerian businesses' : 'All Nigerian businesses in the UK'} — Auntie Tobi`, desc: feat ? 'Business Club members — featured Nigerian businesses across the UK.' : `${list.length} Nigerian businesses across the UK, newest first.`,
+  return page({ title: `${feat ? 'Featured Nigerian businesses' : 'All Nigerian businesses in the UK'} — Auntie Tobi`, desc: feat ? 'Business Club members — featured Nigerian businesses across the UK.' : `${list.length} Nigerian businesses across the UK — featured businesses first, then the newest.`,
     canonical: n > PER ? '' : `${SITE}/directory/${kind}`, noindex: n > PER,
-    main: `<div class="wrap"><div class="crumb" style="margin-top:22px"><a href="/directory">Home</a> &gt; ${feat ? 'Featured' : 'All businesses'}</div><h1 class="pg">${h1}</h1><p class="sub">${list.length} businesses${feat ? '' : ' · newest first'}</p>${blocks(D, 'list', {}, 'top')}
+    main: `<div class="wrap"><div class="crumb" style="margin-top:22px"><a href="/directory">Home</a> &gt; ${feat ? 'Featured' : 'All businesses'}</div><h1 class="pg">${h1}</h1><p class="sub">${list.length} businesses${feat ? '' : ' · ⭐ featured first, then newest'}</p>${blocks(D, 'list', {}, 'top')}
 <div style="margin-top:20px">${(g => (feat ? g : withFilters(D, null, null, g)))(`${listAds(D, 'top')}${gridL(D, list.slice(0, n).map(card))}${list.length > n ? moreBtn(`/directory/${kind}?n=${n + PER}`, 'Load More') : ''}${listAds(D, 'bottom')}`)}</div>${blocks(D, 'list', {}, 'bottom')}</div>` });
 }
 function home(D, q, loc, n, feed) {
@@ -787,8 +802,34 @@ function filterPanel(D, cat, town) {
   const body = (all, list) => (st === 'tree' || st === 'accordion' ? grouped(all, list, st === 'accordion') : flat(all, list));
   return `<div class="fpan fs-${st}"><div class="fsec"><h3>Category</h3>${body(allC, cats)}</div><div class="fsec"><h3>Location</h3>${body(allT, towns)}</div>${cat || town ? `<a class="fclear" href="/directory/all">✕ Clear filters</a>` : ''}</div>`;
 }
+// 🧭 design C — "Sidebar with icons": two boxes (Categories, Location) with icon circles, counts and a search box; on phones a Filters button opens it
+const TOWN_ICON = { london: '🎡', manchester: '🐝', birmingham: '🏭', glasgow: '🏰', edinburgh: '🏰', sheffield: '⚒️', leeds: '🦉', liverpool: '⚓', bristol: '🌉', nottingham: '🏹', coventry: '⛪', colchester: '🏛️', kent: '🌳', leicester: '🦊', cardiff: '🐉', belfast: '🚢', newcastle: '🌉', aberdeen: '🌊', oxford: '🎓', cambridge: '🎓', reading: '📚', luton: '✈️', milton: '🌳', essex: '🌳', brighton: '🎡' };
+function iconSide(D, cat, town, inner) {
+  const cnt = (pool, key) => { const o = {}; pool.forEach(b => { const k = key(b); if (k) o[k] = (o[k] || 0) + 1; }); return o; };
+  const cc = cnt(town ? town.list : D.items, b => b._cat.slug), tc = cnt(cat ? cat.list : D.items, b => b._town);
+  const cats = [...D.cats.values()].filter(c => cc[c.slug]).sort((a, b) => cc[b.slug] - cc[a.slug] || a.name.localeCompare(b.name))
+    .map(c => ({ label: c.name, icon: CAT_ICON[c.key] || CAT_EMOJI[c.group] || '🏪', n: cc[c.slug], href: `/directory/${c.slug}${town ? '/' + town.slug : ''}`, on: !!cat && cat.slug === c.slug }));
+  const towns = [...D.towns.values()].filter(t => tc[t.slug]).sort((a, b) => tc[b.slug] - tc[a.slug] || a.name.localeCompare(b.name))
+    .map(t => ({ label: t.name, icon: TOWN_ICON[t.slug.split('-')[0]] || '📍', n: tc[t.slug], href: cat ? `/directory/${cat.slug}/${t.slug}` : `/directory/${t.slug}`, on: !!town && town.slug === t.slug }));
+  const allC = { label: 'All categories', icon: '🏪', n: (town ? town.list : D.items).length, href: town ? `/directory/${town.slug}` : '/directory/all', on: !cat };
+  const allT = { label: 'All UK', icon: '🇬🇧', n: (cat ? cat.list : D.items).length, href: cat ? `/directory/${cat.slug}` : '/directory/all', on: !town };
+  const it = (x, hide) => `<a class="isb-i${x.on ? ' on' : ''}" href="${x.href}"${x.on ? ' aria-current="page"' : ''}${hide ? ' data-more hidden' : ''}><span class="isb-ic">${x.icon}</span><span class="isb-n">${esc(x.label)}</span><small>${x.n}</small></a>`;
+  const box = (title, ph, all, list) => { const first = list.slice(0, 7), on = list.find(x => x.on && !first.includes(x)); if (on) first.push(on);
+    const rest = list.filter(x => !first.includes(x));
+    return `<div class="isb"><h3>${title}</h3>${list.length > 8 ? `<input type="search" class="isb-q" placeholder="${ph}" aria-label="${ph}">` : ''}<div class="isb-l">${it(all)}${first.map(x => it(x)).join('')}${rest.map(x => it(x, 1)).join('')}</div>${rest.length ? `<button type="button" class="isb-more">Show all ${list.length} <span>▾</span></button>` : ''}<p class="isb-none" hidden>Nothing found</p></div>`; };
+  const label = [cat && cat.name, town && town.name].filter(Boolean).join(' · ');
+  return `<button type="button" class="isb-btn" id="isbBtn" aria-controls="isbSide">⚙️ Filters${label ? ` · <b>${esc(label)}</b>` : ''}</button>
+<div class="isb-lay"><aside class="isb-side" id="isbSide" aria-label="Filters"><div class="isb-top"><b>Filters</b><button type="button" id="isbX" aria-label="Close">✕</button></div>${box('🗂️ Categories', 'Search categories', allC, cats)}${box('📍 Location', 'Search town or city', allT, towns)}${cat || town ? `<a class="isb-clear" href="/directory/all">✕ Clear filters</a>` : ''}</aside><div class="isb-main">${inner}</div></div>
+<script>(function(){[].forEach.call(document.querySelectorAll('.isb'),function(b){var q=b.querySelector('.isb-q'),m=b.querySelector('.isb-more'),none=b.querySelector('.isb-none'),items=[].slice.call(b.querySelectorAll('.isb-i'));
+function show(all){items.forEach(function(a){if(a.hasAttribute('data-more'))a.hidden=!all});if(m)m.hidden=all}
+if(m)m.onclick=function(){show(true)};
+if(q)q.oninput=function(){var v=q.value.trim().toLowerCase(),n=0;if(!v){show(false);items.forEach(function(a){if(!a.hasAttribute('data-more'))a.hidden=false});none.hidden=true;return}if(m)m.hidden=true;items.forEach(function(a){var ok=a.querySelector('.isb-n').textContent.toLowerCase().indexOf(v)>-1;a.hidden=!ok;if(ok)n++});none.hidden=n>0}});
+var s=document.getElementById('isbSide');function o(v){s.classList.toggle('open',v);document.body.style.overflow=v?'hidden':''}document.getElementById('isbBtn').onclick=function(){o(true)};document.getElementById('isbX').onclick=function(){o(false)};document.addEventListener('keydown',function(e){if(e.key==='Escape')o(false)})})();</script>`;
+}
 function withFilters(D, cat, town, inner) {
-  const pl = dz('filters'), pan = filterPanel(D, cat, town);
+  const pl = dz('filters');
+  if (pl === 'iconside') return iconSide(D, cat, town, inner);
+  const pan = filterPanel(D, cat, town);
   if (pl === 'sidebar') return `<div class="flay"><aside class="fside" aria-label="Filters">${pan}</aside><div class="fmain">${inner}</div></div>`;
   if (pl === 'drawer') return `<button type="button" class="fbtn" id="fbtn" aria-controls="fdr">⚙️ Filters${cat || town ? ' · ' + esc([cat && cat.name, town && town.name].filter(Boolean).join(', ')) : ''}</button><div class="fdr" id="fdr" hidden><div class="fdp" role="dialog" aria-label="Filters"><div class="fdh"><b>Filters</b><button type="button" id="fdx" aria-label="Close">✕</button></div>${pan}</div></div>${inner}
 <script>(function(){var d=document.getElementById('fdr');function o(v){d.hidden=!v;document.body.style.overflow=v?'hidden':''}document.getElementById('fbtn').onclick=function(){o(1)};document.getElementById('fdx').onclick=function(){o(0)};d.onclick=function(e){if(e.target===d)o(0)};document.addEventListener('keydown',function(e){if(e.key==='Escape')o(0)})})();</script>`;

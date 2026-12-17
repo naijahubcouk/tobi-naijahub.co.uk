@@ -29,7 +29,7 @@ const DEF = { heading: '', sub: '', ads: [{ kind: 'biz', slug: 'xander-afritrade
 const DESIGN = {
   hero: ['classic', 'split', 'minimal', 'wave', 'card', 'magazine'],
   featured: ['spotlight', 'marquee', 'grid', 'carousel', 'minimal', 'stack'],
-  filters: ['above', 'sidebar', 'drawer'],
+  filters: ['iconside', 'above', 'sidebar', 'drawer'],
   catStyle: ['pills', 'tree', 'cards', 'accordion', 'minimal'],
   cfStyle: ['classic', 'card', 'floating', 'inline'],   // custom fields — not used until custom fields exist
   card: ['business', 'standard'],
@@ -37,7 +37,9 @@ const DESIGN = {
   page: ['business', 'standard'],
   cols: ['4', '3', '2', '1'],
 };
-const design = d => { d = d || {}; const o = {}; for (const k of Object.keys(DESIGN)) o[k] = DESIGN[k].includes(String(d[k])) ? String(d[k]) : DESIGN[k][0]; return o; };
+const design = d => { d = d || {}; const o = {}; for (const k of Object.keys(DESIGN)) o[k] = DESIGN[k].includes(String(d[k])) ? String(d[k]) : DESIGN[k][0];
+  if (String(d.fv || '') !== '2') o.filters = 'iconside';   // Dec 2026: everyone moves once to the new icon sidebar (Seun chose design C); after that HQ's choice sticks
+  o.fv = '2'; return o; };
 // 🎨 colours you can change: [key, group, label, standard colour]
 const COLORS = [
   ['main', 'Main colour', 'Buttons, links, filter pills, WhatsApp chips', '#059669'], ['mainDark', 'Main colour', 'Buttons when you point at them', '#047857'],
