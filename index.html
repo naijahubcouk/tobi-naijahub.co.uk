@@ -2,9 +2,11 @@
 <html lang="en">
 <head>
 <script>
+// 🏠 the website lives at / — the app at /app. Anyone who opens the app is remembered, so www.auntietobi.co.uk/ brings them straight back here
+try { if (!/(?:^|;\s*)at_app=/.test(document.cookie)) document.cookie = 'at_app=1;path=/;max-age=31536000;samesite=lax'; } catch (e) {}
 // Refreshing the app always goes back to the home page (shared links still open their page the first time)
 (function () { try { var n = performance.getEntriesByType && performance.getEntriesByType('navigation')[0]; var reload = n ? n.type === 'reload' : (performance.navigation && performance.navigation.type === 1);
-  if (reload && (location.pathname !== '/' || location.search || location.hash)) history.replaceState(null, '', '/'); } catch (e) {} })();
+  if (reload && (location.pathname !== '/app' || location.search || location.hash)) history.replaceState(null, '', '/app'); } catch (e) {} })();
 </script>
 <meta charset="UTF-8">
 <meta name="app-version" content="202608280001">
@@ -8354,7 +8356,7 @@ window.onload = () => {
     if (bizSlug) {
       setTimeout(() => {
         const fakeParams = new URLSearchParams('biz=' + bizSlug);
-        window.history.replaceState({}, '', '/?biz=' + bizSlug);
+        window.history.replaceState({}, '', '/app?biz=' + bizSlug);
         handleDeepLink();
       }, 300);
     }
@@ -8426,7 +8428,7 @@ window.onload = () => {
             // Route to the hardcoded handler by temporarily setting the blog param
             const msgs = document.getElementById('messages');
             if (msgs) msgs.innerHTML = '';
-            window.history.replaceState({}, '', '/?blog=' + shortKey);
+            window.history.replaceState({}, '', '/app?blog=' + shortKey);
             handleDeepLink();
           } else {
             // Try live feed match

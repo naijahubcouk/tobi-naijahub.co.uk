@@ -250,13 +250,13 @@ function footerHtml() {
 <div class="fcta"><div class="fic" style="background:#FCE7F3">🎉</div><h3>${x('cards', 't')}</h3><p>${x('cards', 'p')}</p><a style="background:#DB2777" href="/cards">${x('cards', 'b')}</a></div></div>
 <footer class="fnav"><div class="wrap"><div class="fg"><div><a class="fbrand" href="/directory"><img src="/tobi-face-128.png" alt="">Auntie Tobi</a><p>Helping Nigerians in the UK live, work and thrive.</p>
 <div class="fsoc"><a href="https://www.instagram.com/auntietobi_uk/" target="_blank" rel="noopener" aria-label="Instagram">${IG_SVG}</a><a href="${WA_CHANNEL}" target="_blank" rel="noopener" aria-label="WhatsApp Channel">${WA_SVG}</a><a href="mailto:info@auntietobi.co.uk" aria-label="Email">${MAIL_SVG}</a></div></div>
-${fcol('Directory', [['/directory', 'Home'], ['/directory/categories', 'Categories'], ['/directory/all', 'All businesses'], ['/add-business', 'Add your Business'], ['/business-club', 'Business Club']])}
+${fcol('Directory', [['/directory', 'Directory home'], ['/directory/categories', 'Categories'], ['/directory/all', 'All businesses'], ['/add-business', 'Add your Business'], ['/business-club', 'Business Club']])}
 ${fcol('Explore', [['/marketplace', 'Marketplace'], ['/articles?c=News', 'News'], ['/articles', 'Articles'], ['/events', 'Events']])}
 ${fcol('Others', [['/cards', 'Celebration cards'], ['/driving-theory-test', 'Driving theory test'], ['/life-in-uk-test', 'Life in the UK test'], ['/', 'Auntie Tobi app']])}</div>
 <div class="fcopy">© ${new Date().getFullYear()} Auntie Tobi · Nigerian businesses across the UK</div></div></footer>`;
 }
 // 🧭 menu
-const MENU = [['/directory', 'Home'], ['/about-auntie-tobi', 'About us'], ['/directory/all', 'Businesses'], ['/marketplace', 'Marketplace'], ['/articles?c=News', 'News'], ['/articles', 'Articles'], ['/events', 'Events']].map(([h, t]) => `<a href="${h}">${t}</a>`).join('');
+const MENU = [['/home', 'Home'], ['/about-auntie-tobi', 'About us'], ['/directory/all', 'Businesses'], ['/marketplace', 'Marketplace'], ['/articles?c=News', 'News'], ['/articles', 'Articles'], ['/events', 'Events']].map(([h, t]) => `<a href="${h}">${t}</a>`).join('');
 const OTHERS = [['/directory/categories', '🗂️ Categories'], ['/cards', '🎉 Cards'], ['/driving-theory-test', '🚗 Driving theory test'], ['/life-in-uk-test', '🇬🇧 Life in the UK test']].map(([h, t]) => `<a href="${h}">${t}</a>`).join('');
 // 🎥 a London video behind the banner — a different one each time the page opens (free Pexels videos)
 // 🎬 a London clip behind the banner, picked in the browser — only from the clips switched on in HQ (none = no video)
@@ -282,7 +282,7 @@ function themeCss() {
   return o.join('');
 }
 const CSP = "default-src 'none'; connect-src 'self'; media-src https://videos.pexels.com; img-src 'self' data: https:; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; script-src 'unsafe-inline'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'";
-function page({ title, desc, canonical, image, jsonld, main, noindex, app, cls }) {
+function page({ title, desc, canonical, image, jsonld, main, noindex, app, cls, head, noPrompt }) {
   const og = abs(image) || `${SITE}/icon-512.png`;
   return `<!doctype html><html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${esc(title)}</title><meta name="description" content="${esc(desc)}">${canonical ? `<link rel="canonical" href="${esc(canonical)}">` : ''}${noindex ? '<meta name="robots" content="noindex">' : ''}
@@ -290,11 +290,11 @@ function page({ title, desc, canonical, image, jsonld, main, noindex, app, cls }
 <meta name="twitter:card" content="${image ? 'summary_large_image' : 'summary'}"><meta name="theme-color" content="${G}"><link rel="icon" href="/favicon-32x32.png"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 ${jsonld ? `<script type="application/ld+json">${JSON.stringify(jsonld).replace(/</g, '\\u003c')}</script>` : ''}
 ${app ? `<script>try{if(!/[?&](web=1|pv=)/.test(location.search)&&(matchMedia('(display-mode: standalone)').matches||navigator.standalone))location.replace(${JSON.stringify(app)})}catch(e){}</script>` : ''}
-<style>${CSS}</style>${(t => (t ? `<style>${t}</style>` : ''))(themeCss())}</head><body class="${[cls, dz('card') === 'standard' && 'card-standard', dz('imgFit') === 'fit' && 'img-fit', 'cols-' + dz('cols'), dz('page') === 'standard' && 'page-standard'].filter(Boolean).join(' ')}">${APP_PROMPT}
-<header class="hdr"><div class="wrap"><a class="logo" href="/directory" aria-label="Auntie Tobi directory"><img src="/tobi-face-128.png" alt="Auntie Tobi"></a>
+<style>${CSS}</style>${(t => (t ? `<style>${t}</style>` : ''))(themeCss())}${head || ''}</head><body class="${[cls, dz('card') === 'standard' && 'card-standard', dz('imgFit') === 'fit' && 'img-fit', 'cols-' + dz('cols'), dz('page') === 'standard' && 'page-standard'].filter(Boolean).join(' ')}">${noPrompt ? '' : APP_PROMPT}
+<header class="hdr"><div class="wrap"><a class="logo" href="/home" aria-label="Auntie Tobi home"><img src="/tobi-face-128.png" alt="Auntie Tobi"></a>
 <nav class="nav" aria-label="Main">${MENU}<details class="dd"><summary>Others <span class="chev">▾</span></summary><div class="ddm">${OTHERS}</div></details></nav>
 <details class="mnav"><summary aria-label="Menu">☰</summary><div class="mnm">${MENU}<div class="mns">Others</div>${OTHERS}</div></details>
-<div class="hacts"><a class="hbtn o" href="${esc(app || '/')}">📱 Open the app</a><a class="hbtn w" href="/add-business">${ico('plus')} Add your Business</a></div></div></header>
+<div class="hacts"><a class="hbtn o" href="${esc(app || '/app')}" onclick="document.cookie='at_app=1;path=/;max-age=31536000;samesite=lax'">📱 Open the app</a><a class="hbtn w" href="/add-business">${ico('plus')} Add your Business</a></div></div></header>
 ${main}
 ${footerHtml()}
 </body></html>`;
@@ -325,10 +325,10 @@ function chromeCss() {
   return CHROME_CSS + scopeCss(themeCss(), '.atc');
 }
 function chromeHeader(app) {
-  return `<div class="atc atc-h"><header class="hdr"><div class="wrap"><a class="logo" href="/directory" aria-label="Auntie Tobi home"><img src="/tobi-face-128.png" alt="Auntie Tobi"></a>
+  return `<div class="atc atc-h"><header class="hdr"><div class="wrap"><a class="logo" href="/home" aria-label="Auntie Tobi home"><img src="/tobi-face-128.png" alt="Auntie Tobi"></a>
 <nav class="nav" aria-label="Main">${MENU}<details class="dd"><summary>Others <span class="chev">▾</span></summary><div class="ddm">${OTHERS}</div></details></nav>
 <details class="mnav"><summary aria-label="Menu">☰</summary><div class="mnm">${MENU}<div class="mns">Others</div>${OTHERS}</div></details>
-<div class="hacts"><a class="hbtn o" href="${esc(app || '/')}">📱 Open the app</a><a class="hbtn w" href="/add-business">${ico('plus')} Add your Business</a></div></div></header></div>`;
+<div class="hacts"><a class="hbtn o" href="${esc(app || '/app')}" onclick="document.cookie='at_app=1;path=/;max-age=31536000;samesite=lax'">📱 Open the app</a><a class="hbtn w" href="/add-business">${ico('plus')} Add your Business</a></div></div></header></div>`;
 }
 // for other handlers: { css, header, footer } with the saved colours and footer words
 async function chromeParts() {
@@ -355,6 +355,68 @@ var put=function(){d.body.appendChild(box(${JSON.stringify(c.footer)},0));fit()}
 fit();addEventListener('resize',fit);addEventListener('load',fit)}
 if(d.body)go();else d.addEventListener('DOMContentLoaded',go)})();`;
   return { statusCode: 200, headers: { 'Content-Type': 'application/javascript; charset=utf-8', 'Cache-Control': 'public, max-age=0, must-revalidate', 'Netlify-CDN-Cache-Control': 'public, max-age=120, stale-while-revalidate=600', 'X-Content-Type-Options': 'nosniff' }, body: js };
+}
+
+// 🏠 www.auntietobi.co.uk/ — the website home page. App users go straight to the app (/app):
+//   • any app link (/?action=…, /?biz=…, notifications, emails) → /app with the same link
+//   • the at_app=1 cookie (set when the app opens, or when someone taps "Use the app") → /app   (/home always shows this page)
+//   • the installed app (home-screen icon) → /app, from a tiny script at the top of the page
+// ↩️ To switch this off, delete the "/  /.netlify/functions/dir-site  200!" line in _redirects (the app then opens at / again).
+const NOT_APP = /^(utm_.*|gclid|fbclid|msclkid|ref|web|site)$/;
+async function siteHome(D, q, ev) {
+  const keys = Object.keys(q).filter(k => !NOT_APP.test(k));
+  const cookie = String(((ev && ev.headers) || {}).cookie || '');
+  const toApp = loc => ({ statusCode: 302, headers: { Location: loc, 'Cache-Control': 'no-store' }, body: '' });
+  if (q.site === 'root') {
+    if (keys.length) return toApp(`/app?${Object.keys(q).filter(k => k !== 'site').map(k => `${encodeURIComponent(k)}=${encodeURIComponent(q[k])}`).join('&')}`);
+    if (q.web == null && /(?:^|;\s*)at_app=1(?:;|$)/.test(cookie)) return toApp('/app');
+  }
+  const feed = EXTRA.feed || await require('../apppub').publicFeed().catch(() => ({}));
+  // "/" depends on the cookie, so the CDN doesn't keep a copy of it; /home can be cached
+  return respond(200, homePage(D, feed), q.site === 'root' ? { 'Cache-Control': 'no-store', 'Netlify-CDN-Cache-Control': 'no-store' } : {});
+}
+const HOME_CSS = `.hp-hero{background:#FFFBF2;margin-top:0!important;padding:52px 0 44px;border-bottom:1px solid #F1E7CC}.hp-hero .wrap{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,.75fr);gap:36px;align-items:center}
+.hp-hero h1{font-size:50px;line-height:1.1;letter-spacing:-.02em;margin:0;color:#0F1E36}.hp-hero h1 em{font-style:normal;color:var(--g)}.hp-hero p.lead{font-size:18.5px;color:#475569;margin:14px 0 20px;max-width:620px}
+.hp-hero form{max-width:640px}.hp-hero input{min-width:0}
+.hp-ch{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;margin-top:22px;max-width:640px}.hp-c{display:flex;gap:12px;align-items:center;border-radius:16px;padding:14px 16px;text-decoration:none}.hp-c b{display:block;font-size:16.5px}.hp-c small{display:block;font-size:13px;opacity:.85;line-height:1.35}.hp-c .e{font-size:26px}
+.hp-c.app{background:#102A43;color:#fff}.hp-c.web{background:#fff;border:2px solid #E2E8F0;color:#0F1E36}.hp-c.web:hover{border-color:var(--g)}
+.hp-face{justify-self:center;position:relative}.hp-face img{width:290px;height:290px;border-radius:50%;object-fit:cover;border:8px solid #fff;box-shadow:0 30px 60px -20px rgba(2,8,23,.35)}.hp-bub{position:absolute;background:#fff;border-radius:14px;padding:9px 13px;font-weight:700;font-size:13.5px;box-shadow:0 14px 30px -12px rgba(2,8,23,.3);white-space:nowrap;color:#0F1E36}.hp-b1{left:-70px;top:30px}.hp-b2{right:-30px;bottom:40px}
+.hp-two{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:28px}.hp-news{display:grid;gap:12px}.hp-ni{display:flex;gap:12px;border:1px solid var(--line);border-radius:14px;padding:12px;text-decoration:none;color:#0F1E36;background:#fff}.hp-ni:hover{border-color:var(--g)}.hp-ni .t{width:74px;height:74px;border-radius:10px;flex:none;display:flex;align-items:center;justify-content:center;font-size:30px;background:#ECFDF5;overflow:hidden}.hp-ni .t img{width:100%;height:100%;object-fit:cover}.hp-ni b{display:block;font-size:15.5px;line-height:1.3}.hp-ni small{color:#64748B}
+.hp-band{background:linear-gradient(135deg,#102A43,#065F46);color:#fff;border-radius:24px;padding:34px;display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,.8fr);gap:20px;align-items:center;margin:44px 0}.hp-band h2{font-size:30px;margin:0;color:#fff}.hp-band ul{margin:12px 0 18px;padding-left:20px;color:#D9E2EC}.hp-band li{margin:4px 0}.hp-band .gold{display:inline-flex;background:#D4AF37;color:#102A43;border-radius:12px;padding:13px 22px;font-weight:800;text-decoration:none}
+.hp-ask{background:#fff;color:#0F1E36;border-radius:18px;padding:14px}.hp-ask .q{background:var(--g);color:#fff;border-radius:12px 12px 4px 12px;padding:9px 12px;font-size:13.5px;margin-left:30px}.hp-ask .a{background:#F1F5F9;border-radius:12px 12px 12px 4px;padding:9px 12px;font-size:13.5px;margin-top:8px}
+.hp-soft{background:#F8FAFC;padding:8px 0 40px;margin-top:40px}
+.hp-tip{display:none}
+@media(max-width:820px){.hp-hero{padding:30px 0 26px}.hp-hero .wrap,.hp-two,.hp-band,.hp-ch{grid-template-columns:minmax(0,1fr)}.hp-hero h1{font-size:34px}.hp-face{display:none}.hp-band{padding:24px}.hp-band h2{font-size:24px}
+.hp-tip{position:fixed;left:12px;right:12px;bottom:12px;background:#102A43;color:#fff;border-radius:16px;padding:12px 14px;gap:10px;align-items:center;font-size:13.5px;box-shadow:0 20px 40px -10px rgba(2,8,23,.5);z-index:90}.hp-tip.on{display:flex}.hp-tip b{display:block}.hp-tip a{background:#D4AF37;color:#102A43;border-radius:10px;padding:8px 12px;font-weight:800;text-decoration:none;white-space:nowrap}.hp-tip button{background:none;border:0;color:#BCCCDC;font-size:16px;padding:4px;cursor:pointer}}`;
+// at the very top of the page: the installed app goes straight to /app
+const HOME_HEAD = `<style>${HOME_CSS}</style><script>(function(){try{if((matchMedia('(display-mode: standalone)').matches||navigator.standalone)&&!/[?&](web=1|pv=)/.test(location.search))location.replace('/app'+location.hash)}catch(e){}})();</script>`;
+function homePage(D, feed) {
+  const feat = D.items.filter(b => b.featured);
+  const arts = (feed.articles || []).slice().sort((x, y) => String(y.publishedAt || '').localeCompare(String(x.publishedAt || ''))).slice(0, 3);
+  const today = new Date().toISOString().slice(0, 10);
+  const evs = (feed.events || []).filter(e => !e.eventDate || String(e.eventDate).slice(0, 10) >= today).slice(0, 3);
+  const dd = d => { const x = new Date(String(d).slice(0, 10) + 'T12:00:00Z'); return isNaN(x) ? ['', ''] : [x.getUTCDate(), x.toLocaleDateString('en-GB', { month: 'short', timeZone: 'UTC' })]; };
+  const fmt = d => { const x = new Date(String(d || '')); return isNaN(x) ? '' : x.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'Europe/London' }); };
+  const n = D.items.length, nTxt = n >= 100 ? `${Math.floor(n / 10) * 10}+` : String(n);
+  const main = `<section class="hp-hero"><div class="wrap"><div><h1>Your trusted Auntie for <em>life in the UK</em> 🇳🇬🇬🇧</h1><p class="lead">Find trusted Nigerian businesses near you, get clear answers to everyday UK questions, and never miss what’s happening in the community.</p>
+${sform(D, '', '')}
+<div class="hp-ch"><a class="hp-c app" href="/app" data-choose="1"><span class="e">📱</span><span><b>Use the app</b><small>Ask Auntie anything · notifications · home-screen icon</small></span></a><a class="hp-c web" href="/directory" data-choose="0"><span class="e">🌐</span><span><b>Browse the website</b><small>Businesses, news, articles and events</small></span></a></div></div>
+<div class="hp-face"><img src="/tobi-face-512.png" alt="Auntie Tobi" width="290" height="290"><span class="hp-bub hp-b1">🏪 ${nTxt} Nigerian businesses</span><span class="hp-bub hp-b2">✅ Checked by Auntie Tobi</span></div></div></section>${SUG_JS}
+<div class="wrap">${catStrip(D)}
+${feat.length ? `<section>${secHead('⭐ Featured Businesses', '/directory/featured', `See all ${feat.length}`)}${featMixed(D, feat)}</section>` : ''}</div>
+<div class="hp-soft"><div class="wrap hp-two">
+<section>${secHead('📰 Latest news &amp; guides', '/articles', 'All articles')}<div class="hp-news">${arts.map(a => { const img = artImg(a); return `<a class="hp-ni" href="/articles/${encodeURIComponent(a.slug)}"><span class="t">${img ? `<img src="${esc(img)}" alt="" loading="lazy">` : esc(a.emoji || '📰')}</span><span><b>${esc(a.title)}</b><small>${esc([a.category || 'News', fmt(a.publishedAt)].filter(Boolean).join(' · '))}</small></span></a>`; }).join('') || '<p>New articles coming soon.</p>'}</div></section>
+<section>${secHead('📅 Upcoming events', '/events', 'All events')}<div class="evl">${evs.map(e => { const [d1, mo] = dd(e.eventDate); return `<a class="evc" href="/events"><span class="evd"><b>${d1}</b><small>${esc(mo)}</small></span><span class="evt"><b>${esc(e.title)}</b><small>${esc([e.eventTime, e.location].filter(Boolean).join(' · '))}</small></span></a>`; }).join('') || '<p>No upcoming events yet — <a href="/add-event">add one</a>.</p>'}</div></section>
+</div></div>
+<div class="wrap"><div class="hp-band"><div><h2>Auntie Tobi is even better in the app 📱</h2><ul><li>Ask Auntie anything, any time</li><li>Notifications for news, events and deadlines</li><li>An icon on your home screen — no app store needed</li></ul><a class="gold" href="/app" data-choose="1">📱 Open the app — it’s free</a></div>
+<div class="hp-ask" aria-hidden="true"><div class="q">Where can I find a Nigerian caterer in Leeds?</div><div class="a">Here are some checked caterers near Leeds 💚 Tap one to message them on WhatsApp.</div></div></div></div>
+<div class="hp-tip" id="hpTip" role="dialog" aria-label="Add Auntie Tobi to your home screen"><span style="font-size:24px">📲</span><span style="flex:1"><b>Add Auntie Tobi to your home screen</b>Open it like an app, any time.</span><a href="/install" data-choose="1">How?</a><button type="button" id="hpTipX" aria-label="Close">✕</button></div>
+<script>(function(){function ck(v){document.cookie='at_app='+v+';path=/;max-age=31536000;samesite=lax'}
+[].forEach.call(document.querySelectorAll('[data-choose]'),function(a){a.addEventListener('click',function(){ck(a.getAttribute('data-choose'))})});
+try{var t=document.getElementById('hpTip');if(!sessionStorage.getItem('hpTip')&&matchMedia('(max-width: 820px)').matches){setTimeout(function(){t.classList.add('on')},1500)}document.getElementById('hpTipX').onclick=function(){t.classList.remove('on');try{sessionStorage.setItem('hpTip','1')}catch(e){}}}catch(e){}})();</script>`;
+  return page({ title: 'Auntie Tobi — Nigerian businesses, news and answers for Nigerians in the UK', desc: `Find ${nTxt} trusted Nigerian businesses across the UK, read UK news and guides for Nigerians, discover community events and ask Auntie Tobi anything — free.`,
+    canonical: `${SITE}/`, image: '/tobi-face-512.png', main, head: HOME_HEAD, noPrompt: true,
+    jsonld: { '@context': 'https://schema.org', '@type': 'WebSite', name: 'Auntie Tobi', url: `${SITE}/`, potentialAction: { '@type': 'SearchAction', target: `${SITE}/directory?q={search_term_string}`, 'query-input': 'required name=search_term_string' } } });
 }
 
 function respond(status, body, extra) {
@@ -830,6 +892,7 @@ exports.handler = core.handler(async (ctx) => {
   else if (q.p == null && (m = path.match(/^\/directory\/(.+)$/))) q.p = decodeURIComponent(m[1]).replace(/\/+$/, '');
   else if (path === '/directory-sitemap.xml') q.map = '1';
 else if (path === '/site-chrome.js') q.chrome = '1';
+  else if (path === '/' || path === '/home' || path === '/home/') q.site = path === '/' ? 'root' : 'home';
   else if (!q.oimg && (m = path.match(/^\/oldblog-img\/([^/]+)/))) q.oimg = decodeURIComponent(m[1]);
   if (q.oimg) {
     const im = await require('../oldblog').img(String(q.oimg));
@@ -845,7 +908,7 @@ else if (path === '/site-chrome.js') q.chrome = '1';
     if (pv) { D = Object.assign({}, D, { web: pv }); DES = pv.design; CUR = pv; }
   }
   EXTRA = !q.map && q.suggest == null && q.old == null ? await blockData(CUR) : {};
-  const res = await route(D, q);
+  const res = await route(D, q, ctx.event);
   if (pv && res && res.statusCode === 200 && /text\/html/.test(String(res.headers['Content-Type']))) {
     res.headers['Content-Security-Policy'] = CSP.replace("frame-ancestors 'none'", "frame-ancestors 'self'");
     res.headers['Cache-Control'] = 'no-store'; delete res.headers['Netlify-CDN-Cache-Control']; res.headers['X-Robots-Tag'] = 'noindex, nofollow';
@@ -858,8 +921,9 @@ else if (path === '/site-chrome.js') q.chrome = '1';
 // in the preview, links to other directory pages keep the preview settings, and the page tells HQ where it is
 const PV_JS = `<script>(function(){var pv=new URLSearchParams(location.search).get('pv');if(!pv)return;[].forEach.call(document.querySelectorAll('a[href^="/directory"],a[href^="/biz/"]'),function(a){var u=new URL(a.getAttribute('href'),location.origin);u.searchParams.set('pv',pv);a.setAttribute('href',u.pathname+u.search+u.hash)});[].forEach.call(document.querySelectorAll('form[action="/directory"]'),function(f){var i=document.createElement('input');i.type='hidden';i.name='pv';i.value=pv;f.appendChild(i)});try{parent.postMessage({wbPreview:location.pathname},location.origin)}catch(e){}})();</script>`;
 
-async function route(D, q) {
+async function route(D, q, ev) {
   if (q.chrome) return chromeJs();
+  if (q.site) return siteHome(D, q, ev);
   // 📊 live numbers for the About us page
   if (q.stats) return { statusCode: 200, headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'public, max-age=0, must-revalidate', 'Netlify-CDN-Cache-Control': 'public, max-age=600' }, body: JSON.stringify({ businesses: D.items.length, towns: D.towns.size, categories: D.cats.size }) };
   if (q.map) return sitemap(D);

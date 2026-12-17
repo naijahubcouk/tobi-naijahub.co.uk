@@ -1,10 +1,11 @@
-// Auntie Tobi Service Worker v202609211300
+// Auntie Tobi Service Worker v202612170001
 // OneSignal handles push — we handle caching + notification click
 
 importScripts('https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.sw.js');
 
-const CACHE_VERSION = 'v202609211300';
-const APP_URL = 'https://auntietobi.co.uk/';
+const CACHE_VERSION = 'v202612170001';
+// the app lives at /app (the website home page is at /)
+const APP_URL = self.location.origin + '/app';
 
 self.addEventListener('install', function(e) {
   // Cache the app shell immediately on install

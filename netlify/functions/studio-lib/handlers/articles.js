@@ -200,13 +200,13 @@ ${main}
 ${CH.footer}
 </body></html>` : `<style>${CSS}</style></head><body>
 <header class="hdr"><div class="wrap"><a class="brand" href="/articles"><img src="/icon-192.png" alt="">Auntie Tobi</a>
-<nav class="nav"><a href="${DIR_PAGE}">Directory</a><a class="on" href="/articles">Articles</a><a href="/?action=events">Events</a><a class="app" href="/">Get the app</a></nav></div></header>
+<nav class="nav"><a href="${DIR_PAGE}">Directory</a><a class="on" href="/articles">Articles</a><a href="/?action=events">Events</a><a class="app" href="/app">Get the app</a></nav></div></header>
 ${main}
-<footer class="foot"><div class="wrap"><span>© ${new Date().getFullYear()} Auntie Tobi · Helping Nigerians in the UK live, work and thrive</span><nav><a href="${DIR_PAGE}">Directory</a><a href="/articles">Articles</a><a href="/business-club">Business Club</a><a href="/">Auntie Tobi app</a></nav></div></footer>
+<footer class="foot"><div class="wrap"><span>© ${new Date().getFullYear()} Auntie Tobi · Helping Nigerians in the UK live, work and thrive</span><nav><a href="${DIR_PAGE}">Directory</a><a href="/articles">Articles</a><a href="/business-club">Business Club</a><a href="/app">Auntie Tobi app</a></nav></div></footer>
 </body></html>`}`;
 }
 
-const CTA = `<div class="cta"><div><h3>Get every article in the Auntie Tobi app 💚</h3><p>News, events, businesses and answers to your UK questions — all in one place.</p></div><a class="btn" href="/">Open the app →</a></div>`;
+const CTA = `<div class="cta"><div><h3>Get every article in the Auntie Tobi app 💚</h3><p>News, events, businesses and answers to your UK questions — all in one place.</p></div><a class="btn" href="/app">Open the app →</a></div>`;
 
 function thumb(a, cls) {
   const src = imgUrl(a);
@@ -303,7 +303,7 @@ ${img ? `<div class="sheet-img"><img src="${esc(img)}" alt=""></div>` : ''}
 <div class="sheet-meta">${esc(a.category || 'News')} · ${day(a.publishedAt)} · ${readMins(a.html)} min read</div>
 <div class="body">${a.html || ''}</div>
 ${a.link ? `<a class="sheet-link" href="${esc(a.link)}" target="_blank" rel="noopener">${esc(a.linkText || 'Find out more')} →</a>` : ''}
-<div class="sheet-btns"><a class="b-share" href="${esc(wa)}" target="_blank" rel="noopener">📤 Share</a><a class="b-app" href="${a.old ? '/' : '/blog/' + encodeURIComponent(a.slug)}">📱 Open in app</a></div>
+<div class="sheet-btns"><a class="b-share" href="${esc(wa)}" target="_blank" rel="noopener">📤 Share</a><a class="b-app" href="${a.old ? '/app' : '/blog/' + encodeURIComponent(a.slug)}">📱 Open in app</a></div>
 </div></div>
 </article>
 <section class="more">${extra || ''}${related.length ? `<h2>More from Auntie Tobi</h2><div class="grid">${related.map(card).join('')}</div>` : ''}${CTA}</section>`,
