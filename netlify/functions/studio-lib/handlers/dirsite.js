@@ -495,8 +495,9 @@ function card(b) {
   const rows = [`<div class="r">${ico('pin')}<span>${esc(place(b))}</span></div>`];
   if (b.phone) rows.push(`<div class="r">${ico('phone')}<a href="tel:${esc(String(b.phone).replace(/[^\d+]/g, ''))}">${esc(b.phone)}</a></div>`);
   if (b.email) rows.push(`<div class="r">${ico('mail')}<a href="mailto:${esc(b.email)}">${esc(b.email)}</a></div>`);
-  if (b.ig) rows.push(`<div class="r">${ico('ig')}<a href="https://www.instagram.com/${esc(b.ig)}/" target="_blank" rel="noopener">@${esc(b.ig)}</a></div>`);
-  if (b.wa) rows.push(`<div class="r">${ico('wa')}<a class="wachip" href="https://wa.me/${esc(b.wa)}?text=${encodeURIComponent(`Hi ${b.name}, I found you on Auntie Tobi 💚`)}" target="_blank" rel="noopener">Contact via WhatsApp</a></div>`);
+  // Instagram and WhatsApp on the card are a Featured (Business Club) perk — everyone else still shows them on their own business page
+  if (b.ig && b.featured) rows.push(`<div class="r">${ico('ig')}<a href="https://www.instagram.com/${esc(b.ig)}/" target="_blank" rel="noopener">@${esc(b.ig)}</a></div>`);
+  if (b.wa && b.featured) rows.push(`<div class="r">${ico('wa')}<a class="wachip" href="https://wa.me/${esc(b.wa)}?text=${encodeURIComponent(`Hi ${b.name}, I found you on Auntie Tobi 💚`)}" target="_blank" rel="noopener">Contact via WhatsApp</a></div>`);
   if (b.verified) rows.push(vstrip(b));
   const site = webUrl(b.website);
   return `<div class="card${b.featured ? ' feat' : ''}"><a class="ph" href="${href}" aria-label="${esc(b.name)}">${b.img ? `<img src="${esc(b.img)}" alt="${esc(b.name)}" loading="lazy">` : em}${b.featured ? '<span class="badge">Featured</span>' : ''}</a>
