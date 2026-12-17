@@ -8,7 +8,7 @@
 (function () {
   'use strict';
   var X = null, P = null, VAL = [], Q = '', ONLY = false, LINK = '', POLL = null;
-  var QUICK = [['Business Club', '/business-club'], ['Business Promotion', '/business-promotion'], ['Featured Businesses', '/featured-businesses'], ['Group Advertising', '/group-advertising'], ['About Auntie Tobi', '/about-auntie-tobi']];
+  var QUICK = [['Business Club', '/business-club'], ['Business Promotion', '/business-promotion'], ['Featured Businesses', '/featured-businesses'], ['Group Advertising', '/group-advertising']];
   function $(s, r) { return (r || document).querySelector(s); }
   function $$(s, r) { return [].slice.call((r || document).querySelectorAll(s)); }
   function esc(s) { return X.esc(s); }

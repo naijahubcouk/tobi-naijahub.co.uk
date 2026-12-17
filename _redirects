@@ -191,6 +191,10 @@ https://studio.auntietobi.co.uk/index.html          https://www.auntietobi.co.uk
 # App links (/?action=…), the installed app and people who chose "Use the app" are sent on to /app by the home page itself.
 # ↩️ To put the app back at /, delete the next line (everything else can stay).
 /        /.netlify/functions/dir-site  200!
+# About us now lives on the home page (Dec 2026)
+/about-auntie-tobi   /home#about  301!
+/about-auntie-tobi/  /home#about  301!
+/about               /home#about  301
 /home    /.netlify/functions/dir-site  200
 /home/   /.netlify/functions/dir-site  200
 /app     /index.html  200
