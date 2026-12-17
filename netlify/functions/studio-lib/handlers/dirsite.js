@@ -860,6 +860,8 @@ const PV_JS = `<script>(function(){var pv=new URLSearchParams(location.search).g
 
 async function route(D, q) {
   if (q.chrome) return chromeJs();
+  // 📊 live numbers for the About us page
+  if (q.stats) return { statusCode: 200, headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'public, max-age=0, must-revalidate', 'Netlify-CDN-Cache-Control': 'public, max-age=600' }, body: JSON.stringify({ businesses: D.items.length, towns: D.towns.size, categories: D.cats.size }) };
   if (q.map) return sitemap(D);
   if (q.suggest != null) return suggest(D, String(q.suggest).trim().slice(0, 60));
   if (q.old != null) return oldAddress(D, q.old);
