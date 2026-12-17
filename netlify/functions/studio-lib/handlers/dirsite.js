@@ -595,6 +595,9 @@ function widgets(D) {
 ${box('Browse by Location', towns.map(t => tile(`/directory/${t.slug}`, '📍', t.name, t.list.length)), 'More locations', '/directory/categories#towns')}${advert(D)}</div>`;
 }
 // 🏠 directory home (no search): widgets → ⭐ Featured (6, a new mix each visit) → 🆕 All businesses (6 newest) → 📰 Latest News → 📚 Latest Articles
+// 🔀 the same mix for one visit (Load More keeps it via ?s=), a new mix on the next visit
+const seeded = seed => { let x = (seed >>> 0) || 1; return () => ((x = (x * 1664525 + 1013904223) >>> 0) / 4294967296); };
+const shuffleS = (a, rnd) => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const newest = list => list.slice().sort((a, b) => b._i - a._i);
 const artImg = a => a.img || (a.imgId ? `/.netlify/functions/app-content?img=${encodeURIComponent(a.imgId)}` : '');
@@ -759,13 +762,14 @@ function landing(D, feed) {
   return out;
 }
 // /directory/featured and /directory/all (newest first)
-function fullList(D, kind, n) {
-  const feat = kind === 'featured', list = feat ? shuffle(D.items.filter(b => b.featured)) : shuffle(D.items.filter(b => b.featured)).concat(newest(D.items.filter(b => !b.featured)));   // ⭐ Business Club members first (fresh order each visit), then newest
+function fullList(D, kind, n, seed) {
+  const rnd = seeded(seed), feat = kind === 'featured';
+  const list = shuffleS(D.items.filter(b => b.featured), rnd).concat(feat ? [] : shuffleS(D.items.filter(b => !b.featured), rnd));   // ⭐ Business Club members first, then everyone else — both mixed afresh each visit
   const h1 = feat ? '⭐ Featured Nigerian businesses' : 'All Nigerian businesses in the UK';
-  return page({ title: `${feat ? 'Featured Nigerian businesses' : 'All Nigerian businesses in the UK'} — Auntie Tobi`, desc: feat ? 'Business Club members — featured Nigerian businesses across the UK.' : `${list.length} Nigerian businesses across the UK — featured businesses first, then the newest.`,
+  return page({ title: `${feat ? 'Featured Nigerian businesses' : 'All Nigerian businesses in the UK'} — Auntie Tobi`, desc: feat ? 'Business Club members — featured Nigerian businesses across the UK.' : `${list.length} Nigerian businesses across the UK — featured businesses first, then the rest.`,
     canonical: n > PER ? '' : `${SITE}/directory/${kind}`, noindex: n > PER,
-    main: `<div class="wrap"><div class="crumb" style="margin-top:22px"><a href="/directory">Home</a> &gt; ${feat ? 'Featured' : 'All businesses'}</div><h1 class="pg">${h1}</h1><p class="sub">${list.length} businesses${feat ? '' : ' · ⭐ featured first, then newest'}</p>${blocks(D, 'list', {}, 'top')}
-<div style="margin-top:20px">${(g => (feat ? g : withFilters(D, null, null, g)))(`${listAds(D, 'top')}${gridL(D, list.slice(0, n).map(card))}${list.length > n ? moreBtn(`/directory/${kind}?n=${n + PER}`, 'Load More') : ''}${listAds(D, 'bottom')}`)}</div>${blocks(D, 'list', {}, 'bottom')}</div>` });
+    main: `<div class="wrap"><div class="crumb" style="margin-top:22px"><a href="/directory">Home</a> &gt; ${feat ? 'Featured' : 'All businesses'}</div><h1 class="pg">${h1}</h1><p class="sub">${list.length} businesses${feat ? '' : ' · ⭐ featured first, then all the others — mixed on every visit'}</p>${blocks(D, 'list', {}, 'top')}
+<div style="margin-top:20px">${(g => (feat ? g : withFilters(D, null, null, g)))(`${listAds(D, 'top')}${gridL(D, list.slice(0, n).map(card))}${list.length > n ? moreBtn(`/directory/${kind}?n=${n + PER}&s=${seed}`, 'Load More') : ''}${listAds(D, 'bottom')}`)}</div>${blocks(D, 'list', {}, 'bottom')}</div>` });
 }
 function home(D, q, loc, n, feed) {
   const town = loc ? D.towns.get(loc) : null;
@@ -1011,7 +1015,7 @@ async function route(D, q, ev) {
   const segs = String(q.p || '').split('/').map(x => x.trim().toLowerCase()).filter(Boolean).slice(0, 2);
   const nn = Math.min(2000, Math.max(PER, parseInt(q.n, 10) || PER));
   if (!segs.length) { const loc = D.towns.has(String(q.loc || '')) ? String(q.loc) : ''; const feed = await require('../apppub').publicFeed().catch(() => ({})); return respond(200, home(D, String(q.q || '').trim().slice(0, 80), loc, nn, feed)); }
-  if ((segs[0] === 'featured' || segs[0] === 'all') && !segs[1]) return respond(200, fullList(D, segs[0], nn));
+  if ((segs[0] === 'featured' || segs[0] === 'all') && !segs[1]) return respond(200, fullList(D, segs[0], nn, parseInt(q.s, 10) || Math.floor(Math.random() * 1e9) + 1), q.s ? {} : { 'Netlify-CDN-Cache-Control': 'no-store' });   // a fresh mix for every visit
   if (segs[0] === 'categories' && !segs[1]) return respond(200, categories(D));
   const cat = D.cats.get(segs[0]), town = cat ? (segs[1] ? D.towns.get(segs[1]) : null) : D.towns.get(segs[0]);
   if (!cat && !town) return notFound(D);
