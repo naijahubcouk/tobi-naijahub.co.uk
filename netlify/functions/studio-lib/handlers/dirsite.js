@@ -36,7 +36,7 @@ async function data() {
   if (memo && Date.now() - memo.at < 30000) return memo;
   const full = new Map((await bizdir.all()).map(b => [b.slug, b]));
   let items = (await bizdir.publicList()).filter(b => b.slug && b.name && !bizdir.waitingSite(full.get(b.slug) || {}))
-    .map(b => { const f = full.get(b.slug) || {}; return Object.assign({}, b, { short: f.short || '', tags: f.tags || [], updatedAt: f.updatedAt || '' }, b.featured && f.lat ? { lat: f.lat, lng: f.lng } : {}); });
+    .map(b => { const f = full.get(b.slug) || {}; return Object.assign({}, b, { short: f.short || '', tags: f.tags || [], updatedAt: f.updatedAt || '' }, f.lat ? { lat: f.lat, lng: f.lng } : {}); });
   const bm = await require('../booking').listingMap().catch(() => ({}));
   items = items.map((b, i) => Object.assign({}, b, { book: bm[b.slug] || '', _i: i }));   // _i: place in the HQ list — new businesses are added at the end
   const tree = require('../finder').CATS.map(c => { const [g, ch] = c.split('>').map(x => x.trim()); return { group: g, name: ch, key: ch.toLowerCase(), slug: slugify(ch) }; });
@@ -222,6 +222,12 @@ ${AD_CSS}
 @media(max-width:820px){.isb-lay{grid-template-columns:minmax(0,1fr)}.isb-btn{display:flex;align-items:center;gap:8px;width:100%;height:48px;padding:0 16px;border-radius:14px;border:1.5px solid var(--line);background:#fff;font:inherit;font-weight:700;font-size:15px;color:var(--ink);margin-top:14px;cursor:pointer}.isb-btn b{color:var(--g);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .isb-side{display:none;position:fixed;inset:0;z-index:95;max-height:none;background:#F8FAFC;padding:0 14px 24px;overflow:auto}.isb-side.open{display:grid;align-content:start}.isb-top{display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;background:#F8FAFC;padding:14px 2px;z-index:1}.isb-top b{font-size:19px}.isb-top button{border:0;background:#fff;border-radius:50%;width:38px;height:38px;font-size:16px;box-shadow:0 2px 8px rgba(2,8,23,.12);cursor:pointer}}
 @media(max-width:560px){.isb-lay .grid:not(.g3){grid-template-columns:minmax(0,1fr)}}
+/* 📍 map on business pages */
+.mapbox h2{margin-bottom:10px}.mapph{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;width:100%;height:210px;border:0;border-radius:14px;cursor:pointer;font:inherit;color:#0F1E36;
+background:repeating-linear-gradient(-55deg,transparent 0 58px,#FCD34D 58px 64px,transparent 64px 120px),repeating-linear-gradient(35deg,transparent 0 40px,#fff 40px 46px),repeating-linear-gradient(80deg,transparent 0 90px,#fff 90px 95px),#D7EEDF}
+.mapph:hover{outline:2px solid var(--g)}.mappin{font-size:34px;filter:drop-shadow(0 4px 6px rgba(2,8,23,.25))}.mapph b{background:#fff;border-radius:999px;padding:6px 14px;box-shadow:0 4px 12px rgba(2,8,23,.12);font-size:14.5px}.mapph small{color:#334155;font-weight:600}
+.mapfr{width:100%;height:260px;border:0;border-radius:14px;display:block}.mapft{display:flex;gap:10px;align-items:center;justify-content:space-between;margin-top:10px;font-size:14px;color:#475569;flex-wrap:wrap}
+.mapdir{background:var(--g);color:#fff!important;border-radius:10px;padding:9px 14px;font-weight:800;text-decoration:none;white-space:nowrap}.mapnone{margin:0;color:#475569}
 /* cards, pictures, business page, columns */
 .card-standard .card{display:grid;grid-template-columns:64px minmax(0,1fr);gap:14px;padding:16px;align-items:start}.card-standard .card .ph{width:64px;height:64px;border-radius:14px;font-size:30px;border:1px solid var(--line)}.card-standard .card .badge{display:none}.card-standard .card .bd{padding:0}.card-standard .card .ft{grid-column:1/-1}
 .card-standard .card.feat .bd h3:after{content:"⭐ Featured";display:inline-block;margin-left:8px;vertical-align:middle;background:var(--g);color:#fff;font-size:11px;font-weight:700;padding:2px 7px;border-radius:5px;line-height:1.5}
@@ -296,7 +302,7 @@ function themeCss() {
   R('pageBg', 'body,body.bp{background:$}'); R('headings', 'h1.pg,.shead h2,.wh h2,h2.sec,.box h1,.box h2{color:$}');
   return o.join('');
 }
-const CSP = "default-src 'none'; connect-src 'self'; media-src https://videos.pexels.com; img-src 'self' data: https:; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; script-src 'unsafe-inline'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'";
+const CSP = "default-src 'none'; frame-src https://www.google.com https://maps.google.com; connect-src 'self'; media-src https://videos.pexels.com; img-src 'self' data: https:; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; script-src 'unsafe-inline'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'";
 function page({ title, desc, canonical, image, jsonld, main, noindex, app, cls, head, noPrompt }) {
   const og = abs(image) || `${SITE}/icon-512.png`;
   return `<!doctype html><html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -490,6 +496,25 @@ function vstrip(b) {
 const md = t => esc(String(t || '')).replace(/^\s*#{1,6}\s*(.+)$/gm, '<b class="mdh">$1</b>').replace(/\*\*([^*\n]+?)\*\*/g, '<b>$1</b>').replace(/\*\*/g, '');
 const webUrl = w => (w ? (/^https?:\/\//i.test(w) ? w : 'https://' + w) : '');
 const place = b => (b.addr ? b.addr : b._town ? `${titleCase(String(b.loc).toLowerCase())}, UK` : 'United Kingdom');
+// 📍 "Find them" on a business page: a Google map (free embed, no key) that loads when tapped, plus Get directions.
+//   exact spot (map location, or an address with a house number / postcode) → a pin; only a town → the town area; nothing → "serves the whole UK"
+const POSTCODE = /\b[A-Z]{1,2}\d[A-Z\d]?\s*\d[A-Z]{2}\b/i;
+function mapSpot(b) {
+  const addr = String(b.addr || '').trim();
+  if (b.lat && b.lng) return { exact: true, q: `${b.lat},${b.lng}`, z: 16, label: addr || place(b) };
+  if (addr && (POSTCODE.test(addr) || /^\s*(unit\s*)?\d/i.test(addr))) return { exact: true, q: `${b.name}, ${addr}`.replace(/\s+/g, ' '), z: 16, label: addr };
+  if (b._town) { const t = titleCase(String(b.loc).toLowerCase()); return { exact: false, q: `${t}, UK`, z: 12, label: `Based in ${t}` }; }
+  return null;
+}
+function mapBox(b) {
+  const m = mapSpot(b);
+  if (!m) return `<div class="box mapbox"><h2>📍 Find them</h2><p class="mapnone">🌐 Serves the whole UK — get in touch using the details above.</p></div>`;
+  const emb = `https://www.google.com/maps?q=${encodeURIComponent(m.q)}&z=${m.z}&output=embed`;
+  const dir = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(m.q)}`;
+  return `<div class="box mapbox"><h2>📍 Find them</h2><button type="button" class="mapph" data-map="${esc(emb)}" aria-label="Show ${esc(b.name)} on Google Maps"><span class="mappin">📍</span><b>Tap to show the map</b></button>
+<div class="mapft"><span>${m.exact ? '' : 'ℹ️ '}${esc(m.label)}</span><a class="mapdir" href="${esc(dir)}" target="_blank" rel="noopener">🧭 Get directions</a></div></div>
+<script>(function(){var b=document.querySelector('.mapph');if(!b)return;b.onclick=function(){var f=document.createElement('iframe');f.src=b.getAttribute('data-map');f.title='Map';f.loading='lazy';f.setAttribute('referrerpolicy','no-referrer-when-downgrade');f.className='mapfr';f.setAttribute('allowfullscreen','');b.replaceWith(f)}})();</script>`;
+}
 function card(b) {
   const em = CAT_EMOJI[b._cat.group] || '🏪', href = `/biz/${encodeURIComponent(b.slug)}`;
   const rows = [`<div class="r">${ico('pin')}<span>${esc(place(b))}</span></div>`];
@@ -883,7 +908,7 @@ function bizPage(D, b) {
   const more = b.featured ? [] : order((town ? cat.list.filter(x => x._town === b._town) : []).concat(cat.list).filter((x, i, a) => x.slug !== b.slug && a.findIndex(y => y.slug === x.slug) === i)).slice(0, 4);
   const desc = short(b.short || b.desc || `${b.name} — Nigerian ${cat.name.toLowerCase()} in ${where(b)}.`, 160);
   const jsonld = { '@context': 'https://schema.org', '@type': 'LocalBusiness', name: b.name, url, description: b.long || b.desc || desc, ...(b.img ? { image: abs(b.img) } : {}),
-    address: { '@type': 'PostalAddress', ...(b._town ? { addressLocality: titleCase(String(b.loc).toLowerCase()) } : {}), addressCountry: 'GB' }, ...(b.phone ? { telephone: b.phone } : {}),
+    address: { '@type': 'PostalAddress', ...((m => (m && m.exact && b.addr ? { streetAddress: String(b.addr) } : {}))(mapSpot(b))), ...(b._town ? { addressLocality: titleCase(String(b.loc).toLowerCase()) } : {}), addressCountry: 'GB' }, ...(b.phone ? { telephone: b.phone } : {}),
     sameAs: [igUrl, b.fb, b.tt, site].filter(Boolean), ...(b.lat ? { geo: { '@type': 'GeoCoordinates', latitude: b.lat, longitude: b.lng } } : {}) };
   return page({ title: `${b.name} - Auntie Tobi`, desc, canonical: url, image: b.img, jsonld, app, cls: 'bp',
     main: `<div class="wrap"><div class="panel">${b.featured ? `<span class="fpill">${ico('star')} Featured</span>` : ''}
@@ -891,7 +916,7 @@ function bizPage(D, b) {
 <div class="bcols"><div><div class="hero-img">${b.img ? `<img src="${esc(b.img)}" alt="${esc(b.name)}">` : (CAT_EMOJI[cat.group] || '🏪')}</div>${b.gallery && b.gallery.length ? `<div class="thumbs">${b.gallery.map(u => `<img src="${esc(u)}" alt="${esc(b.name)}" loading="lazy">`).join('')}</div>` : ''}
 <div class="box">${b.img ? `<img class="plogo" src="${esc(b.img)}" alt="" loading="lazy">` : ''}<h1>${esc(b.name)}</h1><div class="meta2">${esc(cat.name)} · ${esc(where(b))}${b.verified ? ' · ✓ Verified' : ''}</div>${waUrl || b.phone || b.book ? `<div class="mact">${waUrl ? `<a class="w" href="${esc(waUrl)}" target="_blank" rel="noopener">💬 WhatsApp</a>` : ''}${b.phone ? `<a href="tel:${esc(String(b.phone).replace(/[^\d+]/g, ''))}">📞 Call</a>` : ''}${b.book ? `<a href="${esc(b.book)}" target="_blank" rel="noopener">📅 Book</a>` : ''}</div>` : ''}${b.desc || b.long ? `<div class="desc">${md(b.featured && b.long ? b.long : b.desc)}</div>` : ''}${trust}<p style="font-size:13px;color:var(--muted);margin:14px 0 0">Tell them you found them on Auntie Tobi 💚</p></div></div>
 <div class="side"><div class="box"><h2>Contact Information</h2><div class="ci"><span class="bub">${ico('pin')}</span><div><small>Address</small><b>${esc(place(b))}</b></div></div>${soc.length ? `<div class="ci"><span class="bub p">${ico('share')}</span><div><small>Follow us</small><div class="soc">${soc.join('')}</div></div></div>` : ''}</div>
-<div class="box qabox"><h2>Quick Actions</h2>${acts.join('')}</div>${(web().adPlaces || {}).biz && web().adPlaces.biz.pos === 'side' ? adsHtml(D, 'biz') : ''}</div></div></div>
+${mapBox(b)}<div class="box qabox"><h2>Quick Actions</h2>${acts.join('')}</div>${(web().adPlaces || {}).biz && web().adPlaces.biz.pos === 'side' ? adsHtml(D, 'biz') : ''}</div></div></div>
 ${(web().adPlaces || {}).biz && web().adPlaces.biz.pos === 'bottom' ? adsHtml(D, 'biz') : ''}
 ${blocks(D, 'biz', { more: { list: more, title: `More ${esc(cat.name.toLowerCase())}${town ? ` in ${esc(town.name)}` : ''}`, href: `/directory/${cat.slug}${town ? '/' + town.slug : ''}`, all: `See all ${esc(cat.name.toLowerCase())} →` } })}</div>` });
 }
