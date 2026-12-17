@@ -261,7 +261,7 @@ window.__hqBoot = fetch('/.netlify/functions/studio-hq', { method: 'POST', crede
       <button data-nav="calendar">📅 Calendar</button>
       <button data-nav="brand">🎨 Brand colours</button>
       <button data-nav="posted">📲 Posted</button>
-      <button data-nav="app">📣 Publish to App <span class="n" id="nApp"></span></button>
+      <button data-nav="app">📣 Publish to App &amp; Website <span class="n" id="nApp"></span></button>
       <button data-nav="seo" id="navSeo">📝 SEO Blog</button>
       <button data-nav="luq">📝 Quiz question review</button>
       <button data-nav="pages">✏️ Edit a page</button>
@@ -423,7 +423,7 @@ window.__hqBoot = fetch('/.netlify/functions/studio-hq', { method: 'POST', crede
   var BASIC = ['today', 'board', 'calendar', 'posted', 'app', 'subs', 'igc', 'cars', 'vads', 'bin'];
   var EXTRA = ['club', 'chat', 'ideas', 'dir', 'abiz', 'mkt', 'spot', 'find', 'out', 'mail', 'imgm', 'disc', 'tx', 'mplan', 'lrn', 'fol', 'glow', 'sun', 'igu', 'dm', 'iga', 'yor', 'pages', 'mblog', 'ga', 'plan'];
   var SECTIONS = BASIC.concat(EXTRA);
-  var SECTION_NAMES = { plan: '✅ Monthly plan', ga: '📊 App analytics', mblog: '✍️ Member blog posts', pages: '✏️ Edit a page', yor: '🗣️ Yoruba Lessons (reviewers)', club: '💚 Club check-ups', today: '🏠 Today', board: '🗂️ Board', calendar: '📅 Calendar', posted: '📲 Posted', app: '📣 Publish to App', subs: '🎉 Events (submissions)', igc: '💬 Comment Assistant', cars: '🎬 Animated Carousels', vads: '🎥 Video Ad Studio', bin: '🗑 Bin',
+  var SECTION_NAMES = { plan: '✅ Monthly plan', ga: '📊 App analytics', mblog: '✍️ Member blog posts', pages: '✏️ Edit a page', yor: '🗣️ Yoruba Lessons (reviewers)', club: '💚 Club check-ups', today: '🏠 Today', board: '🗂️ Board', calendar: '📅 Calendar', posted: '📲 Posted', app: '📣 Publish to App & Website', subs: '🎉 Events (submissions)', igc: '💬 Comment Assistant', cars: '🎬 Animated Carousels', vads: '🎥 Video Ad Studio', bin: '🗑 Bin',
     chat: '💬 Ask Auntie', ideas: '✨ Weekly ideas', dir: '🏢 Business directory', abiz: '➕ Add your business', mkt: '🛍️ Marketplace', spot: '⭐ Spotlight', find: '🔎 Business Finder', out: '📧 Outreach', mail: '📝 Emails', imgm: '🎨 Image model', disc: '📣 Discovery posts', tx: '🎙️ Transcribe a video', mplan: '💚 My Plan users', lrn: '🎓 Test learners', fol: '📈 Followers tracker', glow: '✅ Instagram Check-Up & Revamp', sun: '📰 Sunday Update', igu: '👥 Comment & like usernames', dm: '📨 DM Outreach', iga: '⚡ Auto-replies' };
   function allowed(v) { if (v === 'books' || v === 'life' || v === 'ilr') return !!S.isAdmin; if (v === 'brand') return true; if (v === 'share') v = 'igu'; if (v === 'goals') v = 'ideas'; if (v === 'tcars' || v === 'scars' || v === 'qvid' || v === 'rmx' || v === 'vvid' || v === 'dance' || v === 'igdl' || v === 'fin' || v === 'chars') v = 'cars'; if (v === 'luq') v = 'app'; if (v === 'web') v = 'dir'; if (v === 'seo') v = 'app'; var ok = function (x) { return !S.sections || S.sections.indexOf(x) >= 0; }; return v === 'subs' ? ok('subs') || ok('app') : ok(v); }   // 🎉 Events page = submissions + live events
   function go(v) {
@@ -2363,7 +2363,7 @@ window.__hqBoot = fetch('/.netlify/functions/studio-hq', { method: 'POST', crede
     } catch (x) { $('#ogB', s).textContent = x.message; }
   }
   function vApp() {
-    $('#ttl').textContent = 'Publish to App';
+    $('#ttl').textContent = 'Publish to App & Website';
     $('#topRight').innerHTML = (S.isAdmin ? '<button class="btn ghost" id="apOrgs">📋 Organiser emails</button> <button class="btn ghost" id="apFacts">✅ Facts</button> <button class="btn ghost" id="apBday">🎉 Card art</button> ' : '') + '<button class="btn ghost" id="apPaste">📋 Paste</button>';
     var all = (S.app || []).filter(function (p) { return p.kind !== 'event'; });   // events live on the 🎉 Events page
     var live = all.filter(function (p) { return appState(p) === 'live'; });
@@ -2901,12 +2901,13 @@ window.__hqBoot = fetch('/.netlify/functions/studio-hq', { method: 'POST', crede
     p = Object.assign({ kind: 'article', category: 'News' }, p || {});
     var isNew = !p.id;
     var cats = S.appCats || ['News'];
-    var s = sheet('<h2>' + (sub ? 'Check, then approve' : isNew ? 'Publish to App' : 'Edit app post') + '</h2>' + (sub ? '<p class="muted" style="margin:4px 0 0;font-size:13.5px">Sent by ' + esc(sub.contactName) + '. Change anything you like, including the image.</p>' : '') +
+    var s = sheet('<h2>' + (sub ? 'Check, then approve' : isNew ? 'Publish to App & Website' : 'Edit post') + '</h2>' + (sub ? '<p class="muted" style="margin:4px 0 0;font-size:13.5px">Sent by ' + esc(sub.contactName) + '. Change anything you like, including the image.</p>' : '') +
       (ai ? '<div class="note" style="margin:8px 0">✨ Written by AI — please check every fact, date and link before publishing. <button class="btn link" id="aeAgain" style="font-size:13.5px">Try again</button> · <button class="btn link" id="aeNotes" style="font-size:13.5px">Edit my notes</button></div>' : '') +
       '<div class="chipbar" style="margin:10px 0" id="aeK">' + (p.kind === 'update' ? ['update', 'article', 'event'] : ['article', 'event']).map(function (k) { return '<button class="chip" data-k="' + k + '" aria-pressed="' + (p.kind === k) + '"' + (isNew && !sub ? '' : ' disabled') + '>' + KIND[k] + '</button>'; }).join('') + '</div>' +
       '<div class="apgrid"><div class="stack">' +
       '<div><label for="aeT">Title</label><input id="aeT" maxlength="160" value="' + esc(p.title || '') + '"></div>' +
       '<div data-for="article"><label for="aeC">Category</label><select id="aeC">' + cats.map(function (c) { return '<option' + (c === p.category ? ' selected' : '') + '>' + esc(c) + '</option>'; }).join('') + '</select></div>' +
+      '<div data-for="article"><label for="aeW">Where it shows</label><select id="aeW"><option value="both"' + (p.app === false ? '' : ' selected') + '>📱 App + 🌐 Website</option><option value="web"' + (p.app === false ? ' selected' : '') + '>🌐 Website only</option></select></div>' +
       '<div data-for="article" id="aeDLb"><label for="aeDL">⏰ Deadline date <span class="muted" style="font-weight:400">(shows on the card; it leaves the News list after this day)</span></label><input type="date" id="aeDL" value="' + esc(p.deadline || '') + '"></div>' +
       '<div data-for="event" class="f2"><div><label for="aeD">Event date</label><input type="date" id="aeD" value="' + esc(p.eventDate || '') + '"></div><div><label for="aeTm">Time</label><input id="aeTm" placeholder="6pm – 11pm" value="' + esc(p.eventTime || '') + '"></div></div>' +
       '<div data-for="event article"><label><span data-for="event">Event image</span><span data-for="article">Image <span class="muted" style="font-weight:400">(shows at the top of the post and in the News list)</span></span></label><div class="aeimg"><div class="aepic" id="aePic"></div><div class="aeibtn"><div class="muted" id="aeImgNote" style="font-size:13px"></div>' +
@@ -2954,7 +2955,7 @@ window.__hqBoot = fetch('/.netlify/functions/studio-hq', { method: 'POST', crede
     function vals() {
       var k = kind();
       return { kind: k, title: $('#aeT', s).value.trim(), body: $('#aeB', s).value, link: $('#aeLk', s).value.trim(), category: $('#aeC', s).value,
-        summary: $('#aeS', s).value.trim(), showUntil: $('#aeU', s).value, deadline: k === 'article' && $('#aeC', s).value === 'Important Deadlines' ? $('#aeDL', s).value : '', eventDate: $('#aeD', s).value, eventTime: $('#aeTm', s).value.trim(), location: $('#aeL', s).value.trim(), featured: k === 'event' && $('#aeFt', s).checked, orgEmail: $('#aeOE', s) ? $('#aeOE', s).value.trim() : undefined };
+        summary: $('#aeS', s).value.trim(), showUntil: $('#aeU', s).value, deadline: k === 'article' && $('#aeC', s).value === 'Important Deadlines' ? $('#aeDL', s).value : '', eventDate: $('#aeD', s).value, eventTime: $('#aeTm', s).value.trim(), location: $('#aeL', s).value.trim(), featured: k === 'event' && $('#aeFt', s).checked, orgEmail: $('#aeOE', s) ? $('#aeOE', s).value.trim() : undefined, app: k === 'article' ? $('#aeW', s).value !== 'web' : true };
     }
     function paint() {
       var v = vals(), k = v.kind;
