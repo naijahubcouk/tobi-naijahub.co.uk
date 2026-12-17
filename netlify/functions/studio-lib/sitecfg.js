@@ -112,6 +112,60 @@ function normBlock(b, page) {
   if (b.type === 'bizset') { o.cat = slugOk(b.cat) ? b.cat : ''; o.town = slugOk(b.town) ? b.town : ''; }
   return o;
 }
+// 🏠 the website home page (HQ → ✏️ Edit a page → Home page): every word, which sections show and in what order, and the banner picture
+// [key, section, label, standard text, max length, lines?]
+const HOME_TEXT = [
+  ['seoT', 'seo', 'Google title', 'Auntie Tobi — Nigerian businesses, news and answers for Nigerians in the UK', 90],
+  ['seoD', 'seo', 'Google description ({n} = number of businesses)', 'Find {n} trusted Nigerian businesses across the UK, read UK news and guides for Nigerians, discover community events and ask Auntie Tobi anything — free.', 200],
+  ['h1a', 'hero', 'Headline — first part', 'Your trusted Auntie for', 60], ['h1b', 'hero', 'Headline — green part', 'life in the UK', 60], ['h1c', 'hero', 'Headline — end', '🇳🇬🇬🇧', 30],
+  ['lead', 'hero', 'Intro', 'Find trusted Nigerian businesses near you, get clear answers to everyday UK questions, and never miss what’s happening in the community.', 260],
+  ['appT', 'hero', '“App” button — title', 'Use the app', 40], ['appS', 'hero', '“App” button — small text', 'Ask Auntie anything · notifications · home-screen icon', 80],
+  ['webT', 'hero', '“Website” button — title', 'Browse the website', 40], ['webS', 'hero', '“Website” button — small text', 'Businesses, news, articles and events', 80],
+  ['bub1', 'hero', 'Picture bubble 1 ({n} = number of businesses)', '🏪 {n} Nigerian businesses', 50], ['bub2', 'hero', 'Picture bubble 2', '✅ Checked by Auntie Tobi', 50],
+  ['catsH', 'cats', 'Heading', 'Browse by Category', 60],
+  ['featH', 'featured', 'Heading', '⭐ Featured Businesses', 60],
+  ['abK', 'about', 'Small label', '💚 About Auntie Tobi', 50], ['abH', 'about', 'Heading', 'Why Auntie Tobi?', 80],
+  ['abP1', 'about', 'Paragraph 1', 'Moving to the UK — or building a life here — comes with a hundred questions. Where do I find a Nigerian caterer for my child’s birthday? How does the NHS work? What changed with council tax this year?', 500],
+  ['abP2', 'about', 'Paragraph 2', 'Auntie Tobi is the warm, knowledgeable Auntie every Nigerian in the UK deserves: practical, honest and always on your side.', 500],
+  ['misH', 'about', 'Box 1 — title', '🎯 Our mission', 50], ['misP', 'about', 'Box 1 — text', 'Make life in the UK easier for every Nigerian — and help Nigerian businesses grow.', 220],
+  ['proH', 'about', 'Box 2 — title', '🤝 Our promise', 50], ['proP', 'about', 'Box 2 — text', 'Clear information from official sources, and businesses we’ve actually checked.', 220],
+  ['doK', 'does', 'Small label', 'What Auntie Tobi does', 50], ['doH', 'does', 'Heading', 'Three things, done well.', 80],
+  ['d1I', 'does', 'Card 1 — icon', '🏪', 8], ['d1H', 'does', 'Card 1 — title', 'Find', 40], ['d1P', 'does', 'Card 1 — text', 'Trusted Nigerian businesses near you.', 120], ['d1L', 'does', 'Card 1 — list (one per line)', 'Caterers, makeup, hair, events\nFood shops & restaurants\nChecked & verified listings', 300, 1],
+  ['d2I', 'does', 'Card 2 — icon', '📚', 8], ['d2H', 'does', 'Card 2 — title', 'Learn', 40], ['d2P', 'does', 'Card 2 — text', 'Answers to everyday UK questions.', 120], ['d2L', 'does', 'Card 2 — list (one per line)', 'NHS, money, benefits, work\nDriving theory & Life in the UK tests\nNews that matters to Nigerians', 300, 1],
+  ['d3I', 'does', 'Card 3 — icon', '🎉', 8], ['d3H', 'does', 'Card 3 — title', 'Connect', 40], ['d3P', 'does', 'Card 3 — text', 'Never miss what’s happening.', 120], ['d3L', 'does', 'Card 3 — list (one per line)', 'Nigerian events across the UK\nCelebration cards\nSunday Update email', 300, 1],
+  ['trK', 'trust', 'Small label', 'Why people trust us', 50], ['trH', 'trust', 'Heading', 'We take “trusted” seriously.', 80],
+  ['t1I', 'trust', 'Card 1 — icon', '✅', 8], ['t1H', 'trust', 'Card 1 — title', 'Businesses we check', 50], ['t1P', 'trust', 'Card 1 — text', 'Companies House, trading and contact checks — and we re-check every year.', 200],
+  ['t2I', 'trust', 'Card 2 — icon', '📑', 8], ['t2H', 'trust', 'Card 2 — title', 'Official sources', 50], ['t2P', 'trust', 'Card 2 — text', 'Guides are checked against GOV.UK, NHS and Citizens Advice before they go out.', 200],
+  ['t3I', 'trust', 'Card 3 — icon', '💚', 8], ['t3H', 'trust', 'Card 3 — title', 'Free for the community', 50], ['t3P', 'trust', 'Card 3 — text', 'The app, the directory and the guides are free to use.', 200],
+  ['talk', 'trust', '“Talk to us” label', '💬 Talk to us:', 40], ['waN', 'trust', 'WhatsApp number (with country code, no +)', '447594674940', 20], ['waT', 'trust', 'WhatsApp button text', 'WhatsApp our team', 40],
+  ['ig', 'trust', 'Instagram username', 'auntietobi_uk', 40], ['em', 'trust', 'Email address', 'info@auntietobi.co.uk', 80],
+  ['newsH', 'news', 'Heading', '📰 Latest news & guides', 60], ['newsN', 'news', 'How many articles (1–6)', '3', 1],
+  ['evH', 'events', 'Heading', '📅 Upcoming events', 60], ['evN', 'events', 'How many events (1–6)', '3', 1],
+  ['apH', 'app', 'Heading', 'Auntie Tobi is even better in the app 📱', 80], ['apL', 'app', 'List (one per line)', 'Ask Auntie anything, any time\nNotifications for news, events and deadlines\nAn icon on your home screen — no app store needed', 300, 1],
+  ['apB', 'app', 'Button', '📱 Open the app — it’s free', 50], ['apQ', 'app', 'Chat sample — question', 'Where can I find a Nigerian caterer in Leeds?', 120], ['apA', 'app', 'Chat sample — answer', 'Here are some checked caterers near Leeds 💚 Tap one to message them on WhatsApp.', 200],
+  ['owH', 'own', 'Heading', 'Own a Nigerian business in the UK?', 80], ['owP', 'own', 'Text', 'List it free — it shows on the website, in the app and in Auntie Tobi’s answers.', 200], ['owB', 'own', 'Button', '➕ Add your Business', 40],
+];
+const HOME_SECTIONS = [['cats', '🗂️ Categories'], ['featured', '⭐ Featured Businesses'], ['about', '💚 Why Auntie Tobi?'], ['does', '🧩 What Auntie Tobi does'], ['trust', '🛡️ Why people trust us'], ['news', '📰 Latest news & guides'], ['events', '📅 Upcoming events'], ['app', '📱 The app section'], ['own', '➕ Own a business banner']];
+const HOME_DEF = Object.fromEntries(HOME_TEXT.map(x => [x[0], x[3]]));
+function normHome(h) {
+  h = h && typeof h === 'object' ? h : {};
+  const t = {}, src = h.t || {};
+  for (const [k, , , def, max, lines] of HOME_TEXT) {
+    if (src[k] == null) continue;
+    let v = String(src[k]).replace(/\r/g, '');
+    v = lines ? v.split('\n').map(x => x.replace(/\s+/g, ' ').trim()).filter(Boolean).slice(0, 8).join('\n').slice(0, max) : v.replace(/\s+/g, ' ').trim().slice(0, max);
+    if (k === 'waN') v = v.replace(/\D/g, '').slice(0, 15);
+    if (k === 'ig') v = v.replace(/^@/, '').replace(/[^\w.]/g, '');
+    if (k === 'newsN' || k === 'evN') v = String(Math.min(6, Math.max(1, parseInt(v, 10) || 3)));
+    if (v !== def) t[k] = v;
+  }
+  const ids = HOME_SECTIONS.map(x => x[0]), seen = new Set();
+  const order = (Array.isArray(h.order) ? h.order : []).filter(x => ids.includes(x) && !seen.has(x) && seen.add(x)).concat(ids.filter(x => !seen.has(x)));
+  const off = [...new Set((Array.isArray(h.off) ? h.off : []).filter(x => ids.includes(x)))];
+  const im = String(h.img || '').replace(/^https?:\/\/[^/]+/, ''), img = /^\/(bimg|biz-img)\/[\w~.%-]+$|^\/tobi-face-(128|256|512)\.png$/.test(im) ? im : '';
+  return { t, order, off, img };
+}
+
 function norm(v) {
   v = v || {};
   const seen = new Set();
@@ -128,7 +182,7 @@ function norm(v) {
   for (const k of Object.keys(PLACES)) { const P = PLACES[k], a = (v.adPlaces && v.adPlaces[k]) || {}; adPlaces[k] = { on: a.on == null ? P[2] : !!a.on, n: Math.min(4, Math.max(1, parseInt(a.n, 10) || P[3])) }; if (P[1].length) adPlaces[k].pos = P[1].includes(a.pos) ? a.pos : P[1][0]; }
   const footer = {}; for (const k of Object.keys(FOOTER)) { const f = (v.footer && v.footer[k]) || {}; footer[k] = { t: clean(f.t, 60), p: clean(f.p, 160), b: clean(f.b, 30) }; }
   return { heading: clean(v.heading, 90), sub: clean(v.sub, 160), video: v.video !== false, vidOff: [...new Set((Array.isArray(v.vidOff) ? v.vidOff : []).filter(x => vids.has(x)))],
-    adsOn: v.adsOn !== false, ads, adPlaces, adTitle: clean(v.adTitle, 60), adLabel: v.adLabel == null ? 'Advert' : clean(v.adLabel, 24), rotate: v.rotate !== false, pins, design: design(v.design), colors, blocks, footer, updatedAt: v.updatedAt || '', by: v.by || '' };
+    adsOn: v.adsOn !== false, ads, adPlaces, adTitle: clean(v.adTitle, 60), adLabel: v.adLabel == null ? 'Advert' : clean(v.adLabel, 24), rotate: v.rotate !== false, pins, design: design(v.design), colors, blocks, footer, home: normHome(v.home), updatedAt: v.updatedAt || '', by: v.by || '' };
 }
 
 async function get() {
@@ -137,6 +191,7 @@ async function get() {
 }
 
 async function save(who, data) {
+  if (data && data.home == null) data = Object.assign({}, data, { home: (await get()).home });   // a save that doesn't carry the home page keeps it
   const v = norm(data);
   v.updatedAt = core.nowIso(); v.by = (who && (who.name || who.email)) || '';
   await core.setJson(KEY, v);
@@ -160,7 +215,7 @@ async function forHq() {
     cats = [...D.cats.values()].map(c => ({ slug: c.slug, name: c.name, n: c.list.length })).sort((a, b) => a.name.localeCompare(b.name));
     towns = [...D.towns.values()].map(t => ({ slug: t.slug, name: t.name, n: t.list.length })).sort((a, b) => b.n - a.n || a.name.localeCompare(b.name));
   } catch (_) { /* lists are optional */ }
-  return { settings: await get(), businesses: list, cats, towns, defaults: { heading: DEFAULT_HEADING, sub: DEFAULT_SUB, footer: FOOTER }, design: DESIGN, colors: COLORS, videos: VIDEOS, blocks: BLOCKS, places: PLACES, posNames: POS_NAMES };
+  return { settings: await get(), businesses: list, cats, towns, defaults: { heading: DEFAULT_HEADING, sub: DEFAULT_SUB, footer: FOOTER }, homeText: HOME_TEXT, homeSections: HOME_SECTIONS, design: DESIGN, colors: COLORS, videos: VIDEOS, blocks: BLOCKS, places: PLACES, posNames: POS_NAMES };
 }
 
-module.exports = { get, save, forHq, norm, putImg, PLACES, DESIGN, design, COLORS, VIDEOS, BLOCKS, FOOTER, DEFAULT_HEADING, DEFAULT_SUB };
+module.exports = { get, save, forHq, norm, normHome, HOME_TEXT, HOME_DEF, HOME_SECTIONS, putImg, PLACES, DESIGN, design, COLORS, VIDEOS, BLOCKS, FOOTER, DEFAULT_HEADING, DEFAULT_SUB };

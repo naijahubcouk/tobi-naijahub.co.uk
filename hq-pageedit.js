@@ -8,7 +8,7 @@
 (function () {
   'use strict';
   var X = null, P = null, VAL = [], Q = '', ONLY = false, LINK = '', POLL = null;
-  var QUICK = [['Business Club', '/business-club'], ['Business Promotion', '/business-promotion'], ['Featured Businesses', '/featured-businesses'], ['Group Advertising', '/group-advertising']];
+  var QUICK = [];   // the page list above the link box has every page now
   function $(s, r) { return (r || document).querySelector(s); }
   function $$(s, r) { return [].slice.call((r || document).querySelectorAll(s)); }
   function esc(s) { return X.esc(s); }
@@ -23,8 +23,22 @@
     if (P) return draw();
     var chips = QUICK.map(function (q) { return [q[0], q[1]]; });
     recent().forEach(function (r) { if (!chips.some(function (c) { return c[1] === path(r); })) chips.push([path(r).slice(1), path(r)]); });
-    $('#view').innerHTML = '<div class="card" style="max-width:820px">' +
-      '<h3 style="margin:0 0 4px">✏️ Change the words on a page</h3>' +
+    // 📄 every page of the website, in groups — ✏️ opens the right editor, 👁️ opens the page
+    var G = [
+      ['⭐ Main pages', [['🏠 Home page', '/home', 'home', 'Every word, sections on/off and order, the banner picture'], ['📋 Businesses & directory', '/directory/all', 'web', 'Banner, adverts, Featured, filters, design — in 🌐 Website'], ['📰 Articles & news', '/articles', 'app', 'Write and edit articles — in 📣 Publish to App & Website'], ['🛍️ Marketplace', '/marketplace', 'page']]],
+      ['💼 For businesses', [['➕ Add your Business', '/add-business', 'page'], ['🤝 Business Club', '/business-club', 'page'], ['⭐ Featured Businesses', '/featured-businesses', 'page'], ['📣 Business Promotion', '/business-promotion', 'page'], ['🎟️ Event Promotion', '/event-promotion', 'page'], ['👥 Group Advertising', '/group-advertising', 'page'], ['📜 Group Advertising Policy', '/group-advertising-policy', 'page']]],
+      ['💚 Community', [['📧 Sunday Update', '/sunday-update', 'page'], ['🎉 Celebration cards', '/cards', 'page'], ['📅 Add an event', '/add-event', 'page']]]
+    ];
+    var pages = '<div class="card" style="max-width:980px;margin-bottom:14px"><h3 style="margin:0 0 4px">📄 Your website pages</h3><p class="muted" style="margin:0 0 12px">Press ✏️ Edit to change a page, or 👁️ View to see it as visitors do.</p>' +
+      G.map(function (g) {
+        return '<div style="margin-top:12px"><b style="font-size:13px;color:#64748B;text-transform:uppercase;letter-spacing:.05em">' + esc(g[0]) + '</b><div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:8px;margin-top:8px">' +
+          g[1].map(function (p) {
+            return '<div style="display:flex;gap:8px;align-items:center;border:1px solid #E2E8F0;border-radius:12px;padding:10px 12px;background:#fff"><div style="flex:1;min-width:0"><b style="font-size:14.5px">' + esc(p[0]) + '</b>' + (p[3] ? '<div class="muted" style="font-size:12px;line-height:1.35">' + esc(p[3]) + '</div>' : '<div class="muted" style="font-size:12px">auntietobi.co.uk' + esc(p[1]) + '</div>') + '</div>' +
+              '<button class="btn primary sm" data-pe-ed="' + esc(p[2]) + '" data-pe-p="' + esc(p[1]) + '">✏️ Edit</button><a class="btn ghost sm" href="' + esc(p[1]) + '" target="_blank" rel="noopener" title="View">👁️</a></div>';
+          }).join('') + '</div></div>';
+      }).join('') + '</div>';
+    $('#view').innerHTML = pages + '<div class="card" style="max-width:980px">' +
+      '<h3 style="margin:0 0 4px">✏️ Another page? Paste its link</h3>' +
       '<p class="muted" style="margin:0 0 12px">Paste the link of any page on auntietobi.co.uk. You’ll see all its text in boxes — change what you like and save. Only the words change; the layout, buttons, links and payment stay exactly as they are. It goes live in a minute or two.</p>' +
       '<div class="row" style="gap:8px"><input id="peLink" placeholder="e.g. auntietobi.co.uk/business-club" style="flex:1;min-width:220px" value="' + esc(LINK) + '"><button class="btn primary" id="peOpen">Open</button></div>' +
       '<div class="row" style="gap:6px;margin-top:10px;flex-wrap:wrap">' + chips.map(function (c) { return '<button class="btn ghost sm" data-pq="' + esc(c[1]) + '">' + esc(c[0]) + '</button>'; }).join('') + '</div>' +
@@ -33,6 +47,14 @@
     $('#peOpen').onclick = go;
     $('#peLink').onkeydown = function (e) { if (e.key === 'Enter') go(); };
     $$('[data-pq]').forEach(function (b) { b.onclick = function () { $('#peLink').value = b.dataset.pq; go(); }; });
+    $$('[data-pe-ed]').forEach(function (b) {
+      b.onclick = function () {
+        var k = b.dataset.peEd, p = b.dataset.pePath || b.dataset.peP;
+        if (k === 'home') { if (window.HQHome) window.HQHome.open(view); else X.toast('Reload HQ and try again'); return; }
+        if (k === 'web' || k === 'app') { var n = document.querySelector('.side-nav [data-nav="' + k + '"]'); if (n) n.click(); return; }
+        $('#peLink').value = p; go();
+      };
+    });
   }
   function open(link) {
     link = String(link || '').trim(); if (!link) return X.toast('Paste the page link first');

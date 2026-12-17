@@ -397,7 +397,7 @@ const HOME_CSS = `.hp-hero{background:#FFFBF2;margin-top:0!important;padding:52p
 .hp-c.app{background:#102A43;color:#fff}.hp-c.web{background:#fff;border:2px solid #E2E8F0;color:#0F1E36}.hp-c.web:hover{border-color:var(--g)}
 .hp-face{justify-self:center;position:relative}.hp-face img{width:290px;height:290px;border-radius:50%;object-fit:cover;border:8px solid #fff;box-shadow:0 30px 60px -20px rgba(2,8,23,.35)}.hp-bub{position:absolute;background:#fff;border-radius:14px;padding:9px 13px;font-weight:700;font-size:13.5px;box-shadow:0 14px 30px -12px rgba(2,8,23,.3);white-space:nowrap;color:#0F1E36}.hp-b1{left:-70px;top:30px}.hp-b2{right:-30px;bottom:40px}
 .hp-two{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:28px}.hp-news{display:grid;gap:12px}.hp-ni{display:flex;gap:12px;border:1px solid var(--line);border-radius:14px;padding:12px;text-decoration:none;color:#0F1E36;background:#fff}.hp-ni:hover{border-color:var(--g)}.hp-ni .t{width:74px;height:74px;border-radius:10px;flex:none;display:flex;align-items:center;justify-content:center;font-size:30px;background:#ECFDF5;overflow:hidden}.hp-ni .t img{width:100%;height:100%;object-fit:cover}.hp-ni b{display:block;font-size:15.5px;line-height:1.3}.hp-ni small{color:#64748B}
-.hp-band{background:linear-gradient(135deg,#102A43,#065F46);color:#fff;border-radius:24px;padding:34px;display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,.8fr);gap:20px;align-items:center;margin:44px 0}.hp-band h2{font-size:30px;margin:0;color:#fff}.hp-band ul{margin:12px 0 18px;padding-left:20px;color:#D9E2EC}.hp-band li{margin:4px 0}.hp-band .gold{display:inline-flex;background:#D4AF37;color:#102A43;border-radius:12px;padding:13px 22px;font-weight:800;text-decoration:none}
+.hp-band{background:linear-gradient(135deg,#102A43,#065F46);color:#fff;border-radius:24px;padding:34px;display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,.8fr);gap:20px;align-items:center;margin:44px 0 0}.hp-band h2{font-size:30px;margin:0;color:#fff}.hp-band ul{margin:12px 0 18px;padding-left:20px;color:#D9E2EC}.hp-band li{margin:4px 0}.hp-band .gold{display:inline-flex;background:#D4AF37;color:#102A43;border-radius:12px;padding:13px 22px;font-weight:800;text-decoration:none}
 .hp-ask{background:#fff;color:#0F1E36;border-radius:18px;padding:14px}.hp-ask .q{background:var(--g);color:#fff;border-radius:12px 12px 4px 12px;padding:9px 12px;font-size:13.5px;margin-left:30px}.hp-ask .a{background:#F1F5F9;border-radius:12px 12px 12px 4px;padding:9px 12px;font-size:13.5px;margin-top:8px}
 .hp-soft{background:#F8FAFC;padding:8px 0 40px;margin-top:40px}
 .hp-why{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:28px;align-items:center}.hp-why p{font-size:17px;color:#334155;margin:10px 0 0;line-height:1.6}.hp-mp{display:grid;gap:12px}.hp-mp div{background:#ECFDF5;border-radius:16px;padding:16px 18px}.hp-mp div+div{background:#FFF8E1}.hp-mp b{display:block;font-size:16px;margin-bottom:4px;color:#0F1E36}.hp-mp span{color:#334155;font-size:15px}
@@ -405,7 +405,7 @@ const HOME_CSS = `.hp-hero{background:#FFFBF2;margin-top:0!important;padding:52p
 .hp-3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:18px}.hp-card{border:1px solid var(--line);border-radius:18px;padding:20px;background:#fff}.hp-card .i{font-size:30px}.hp-card h3{font-size:19px;margin:8px 0 4px;color:#0F1E36}.hp-card p{margin:0;color:#475569;font-size:15px}.hp-card ul{margin:10px 0 0;padding-left:18px;color:#334155;font-size:14.5px}.hp-card li{margin:3px 0}
 .hp-trust{background:#102A43;color:#fff;border-radius:24px;padding:30px;margin-top:40px}.hp-trust .hp-h2{color:#fff}.hp-trust .hp-k{color:#D4AF37}.hp-trust .hp-card{background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.14)}.hp-trust .hp-card h3{color:#fff}.hp-trust .hp-card p{color:#D9E2EC}
 .hp-talk{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:22px;padding-top:20px;border-top:1px solid rgba(255,255,255,.14)}.hp-talk b{margin-right:6px}.hp-talk a{background:#fff;color:#102A43;border-radius:999px;padding:9px 16px;font-weight:700;text-decoration:none;font-size:14.5px}
-.hp-own{display:flex;gap:20px;align-items:center;justify-content:space-between;border:2px dashed #A7F3D0;background:#F0FDF4;border-radius:20px;padding:22px 26px;margin-bottom:44px}.hp-own h2{margin:0;font-size:23px;color:#0F1E36}.hp-own p{margin:4px 0 0;color:#475569}.hp-own a{flex:none}
+.hp-own{display:flex;gap:20px;align-items:center;justify-content:space-between;border:2px dashed #A7F3D0;background:#F0FDF4;border-radius:20px;padding:22px 26px;margin-top:40px}.hp-own h2{margin:0;font-size:23px;color:#0F1E36}.hp-own p{margin:4px 0 0;color:#475569}.hp-own a{flex:none}
 #about{scroll-margin-top:90px}
 .hp-tip{display:none}
 @media(max-width:820px){.hp-why,.hp-3{grid-template-columns:minmax(0,1fr)}.hp-h2{font-size:24px}.hp-trust{padding:22px}.hp-own{flex-direction:column;align-items:flex-start}.hp-hero{padding:30px 0 26px}.hp-hero .wrap,.hp-two,.hp-band,.hp-ch{grid-template-columns:minmax(0,1fr)}.hp-hero h1{font-size:34px}.hp-face{display:none}.hp-band{padding:24px}.hp-band h2{font-size:24px}
@@ -413,46 +413,56 @@ const HOME_CSS = `.hp-hero{background:#FFFBF2;margin-top:0!important;padding:52p
 // at the very top of the page: the installed app goes straight to /app
 const HOME_HEAD = `<style>${HOME_CSS}</style><script>(function(){try{if((matchMedia('(display-mode: standalone)').matches||navigator.standalone)&&!/[?&](web=1|pv=)/.test(location.search))location.replace('/app'+location.hash)}catch(e){}})();</script>`;
 function homePage(D, feed) {
+  const SC = require('../sitecfg'), H = (D.web && D.web.home) || SC.normHome({});
+  const n = D.items.length, nTxt = n >= 100 ? `${Math.floor(n / 10) * 10}+` : String(n);
+  const raw = k => (H.t[k] != null ? H.t[k] : SC.HOME_DEF[k]), tx = k => esc(raw(k).replace(/\{n\}/g, nTxt));
+  const lines = k => raw(k).split('\n').filter(Boolean).map(l => `<li>${esc(l)}</li>`).join('');
   const feat = D.items.filter(b => b.featured);
-  const arts = (feed.articles || []).slice().sort((x, y) => String(y.publishedAt || '').localeCompare(String(x.publishedAt || ''))).slice(0, 3);
+  const arts = (feed.articles || []).slice().sort((x, y) => String(y.publishedAt || '').localeCompare(String(x.publishedAt || ''))).slice(0, +raw('newsN') || 3);
   const today = new Date().toISOString().slice(0, 10);
-  const evs = (feed.events || []).filter(e => !e.eventDate || String(e.eventDate).slice(0, 10) >= today).slice(0, 3);
+  const evs = (feed.events || []).filter(e => !e.eventDate || String(e.eventDate).slice(0, 10) >= today).slice(0, +raw('evN') || 3);
   const dd = d => { const x = new Date(String(d).slice(0, 10) + 'T12:00:00Z'); return isNaN(x) ? ['', ''] : [x.getUTCDate(), x.toLocaleDateString('en-GB', { month: 'short', timeZone: 'UTC' })]; };
   const fmt = d => { const x = new Date(String(d || '')); return isNaN(x) ? '' : x.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'Europe/London' }); };
-  const n = D.items.length, nTxt = n >= 100 ? `${Math.floor(n / 10) * 10}+` : String(n);
-  const main = `<section class="hp-hero"><div class="wrap"><div><h1>Your trusted Auntie for <em>life in the UK</em> 🇳🇬🇬🇧</h1><p class="lead">Find trusted Nigerian businesses near you, get clear answers to everyday UK questions, and never miss what’s happening in the community.</p>
+  const card = i => `<div class="hp-card"><span class="i">${tx(i + 'I')}</span><h3>${tx(i + 'H')}</h3><p>${tx(i + 'P')}</p>${raw(i + 'L') != null && SC.HOME_DEF[i + 'L'] != null ? `<ul>${lines(i + 'L')}</ul>` : ''}</div>`;
+  const ig = raw('ig'), em = raw('em'), wa = raw('waN');
+  const S = {
+    cats: () => `<div class="wrap">${catStrip(D, raw('catsH'))}</div>`,
+    featured: () => (feat.length ? `<div class="wrap"><section>${secHead(tx('featH'), '/directory/featured', `See all ${feat.length}`)}${featMixed(D, feat)}</section></div>` : ''),
+    about: () => `<div class="wrap"><section id="about" class="hp-why"><div><p class="hp-k">${tx('abK')}</p><h2 class="hp-h2">${tx('abH')}</h2><p>${tx('abP1')}</p>${raw('abP2') ? `<p>${tx('abP2')}</p>` : ''}</div>
+<div class="hp-mp"><div><b>${tx('misH')}</b><span>${tx('misP')}</span></div><div><b>${tx('proH')}</b><span>${tx('proP')}</span></div></div></section></div>`,
+    does: () => `<div class="wrap"><section><p class="hp-k">${tx('doK')}</p><h2 class="hp-h2">${tx('doH')}</h2><div class="hp-3">${['d1', 'd2', 'd3'].map(card).join('')}</div></section></div>`,
+    trust: () => `<div class="wrap"><section class="hp-trust"><p class="hp-k">${tx('trK')}</p><h2 class="hp-h2">${tx('trH')}</h2><div class="hp-3">${['t1', 't2', 't3'].map(card).join('')}</div>
+<div class="hp-talk"><b>${tx('talk')}</b>${wa ? `<a href="https://wa.me/${esc(wa)}" target="_blank" rel="noopener">${tx('waT')}</a>` : ''}${ig ? `<a href="https://www.instagram.com/${esc(ig)}/" target="_blank" rel="noopener">📸 @${esc(ig)}</a>` : ''}${em ? `<a href="mailto:${esc(em)}">✉️ ${esc(em)}</a>` : ''}</div></section></div>`,
+    news: () => `<section>${secHead(tx('newsH'), '/articles', 'All articles')}<div class="hp-news">${arts.map(a => { const img = artImg(a); return `<a class="hp-ni" href="/articles/${encodeURIComponent(a.slug)}"><span class="t">${img ? `<img src="${esc(img)}" alt="" loading="lazy">` : esc(a.emoji || '📰')}</span><span><b>${esc(a.title)}</b><small>${esc([a.category || 'News', fmt(a.publishedAt)].filter(Boolean).join(' · '))}</small></span></a>`; }).join('') || '<p>New articles coming soon.</p>'}</div></section>`,
+    events: () => `<section>${secHead(tx('evH'), '/events', 'All events')}<div class="evl">${evs.map(e => { const [d1, mo] = dd(e.eventDate); return `<a class="evc" href="/events"><span class="evd"><b>${d1}</b><small>${esc(mo)}</small></span><span class="evt"><b>${esc(e.title)}</b><small>${esc([e.eventTime, e.location].filter(Boolean).join(' · '))}</small></span></a>`; }).join('') || '<p>No upcoming events yet — <a href="/add-event">add one</a>.</p>'}</div></section>`,
+    app: () => `<div class="wrap"><div class="hp-band"><div><h2>${tx('apH')}</h2><ul>${lines('apL')}</ul><a class="gold" href="/app" data-choose="1">${tx('apB')}</a></div>
+<div class="hp-ask" aria-hidden="true"><div class="q">${tx('apQ')}</div><div class="a">${tx('apA')}</div></div></div></div>`,
+    own: () => `<div class="wrap"><div class="hp-own"><div><h2>${tx('owH')}</h2><p>${tx('owP')}</p></div><a class="gbtn" href="/add-business">${tx('owB')}</a></div></div>`,
+  };
+  // the order chosen in HQ; news and events side by side when they come one after the other
+  const on = H.order.filter(id => !H.off.includes(id));
+  let body = '';
+  for (let i = 0; i < on.length; i++) {
+    const id = on[i], nx = on[i + 1];
+    if ((id === 'news' && nx === 'events') || (id === 'events' && nx === 'news')) { body += `<div class="hp-soft"><div class="wrap hp-two">${S[id]()}${S[nx]()}</div></div>`; i++; continue; }
+    if (id === 'news' || id === 'events') { body += `<div class="hp-soft"><div class="wrap">${S[id]()}</div></div>`; continue; }
+    body += `<div class="hp-s" data-sec="${id}">${S[id]()}</div>`;
+  }
+  const pic = H.img || '/tobi-face-512.png';
+  const main = `<section class="hp-hero"><div class="wrap"><div><h1>${tx('h1a')} <em>${tx('h1b')}</em> ${tx('h1c')}</h1><p class="lead">${tx('lead')}</p>
 ${sform(D, '', '')}
-<div class="hp-ch"><a class="hp-c app" href="/app" data-choose="1"><span class="e">📱</span><span><b>Use the app</b><small>Ask Auntie anything · notifications · home-screen icon</small></span></a><a class="hp-c web" href="/directory" data-choose="0"><span class="e">🌐</span><span><b>Browse the website</b><small>Businesses, news, articles and events</small></span></a></div></div>
-<div class="hp-face"><img src="/tobi-face-512.png" alt="Auntie Tobi" width="290" height="290"><span class="hp-bub hp-b1">🏪 ${nTxt} Nigerian businesses</span><span class="hp-bub hp-b2">✅ Checked by Auntie Tobi</span></div></div></section>${SUG_JS}
-<div class="wrap">${catStrip(D)}
-${feat.length ? `<section>${secHead('⭐ Featured Businesses', '/directory/featured', `See all ${feat.length}`)}${featMixed(D, feat)}</section>` : ''}
-<section id="about" class="hp-why"><div><p class="hp-k">💚 About Auntie Tobi</p><h2 class="hp-h2">Why Auntie Tobi?</h2><p>Moving to the UK — or building a life here — comes with a hundred questions. Where do I find a Nigerian caterer for my child’s birthday? How does the NHS work? What changed with council tax this year?</p><p>Auntie Tobi is the warm, knowledgeable Auntie every Nigerian in the UK deserves: practical, honest and always on your side.</p></div>
-<div class="hp-mp"><div><b>🎯 Our mission</b><span>Make life in the UK easier for every Nigerian — and help Nigerian businesses grow.</span></div><div><b>🤝 Our promise</b><span>Clear information from official sources, and businesses we’ve actually checked.</span></div></div></section>
-<section><p class="hp-k">What Auntie Tobi does</p><h2 class="hp-h2">Three things, done well.</h2><div class="hp-3">
-<div class="hp-card"><span class="i">🏪</span><h3>Find</h3><p>Trusted Nigerian businesses near you.</p><ul><li>Caterers, makeup, hair, events</li><li>Food shops &amp; restaurants</li><li>Checked &amp; verified listings</li></ul></div>
-<div class="hp-card"><span class="i">📚</span><h3>Learn</h3><p>Answers to everyday UK questions.</p><ul><li>NHS, money, benefits, work</li><li>Driving theory &amp; Life in the UK tests</li><li>News that matters to Nigerians</li></ul></div>
-<div class="hp-card"><span class="i">🎉</span><h3>Connect</h3><p>Never miss what’s happening.</p><ul><li>Nigerian events across the UK</li><li>Celebration cards</li><li>Sunday Update email</li></ul></div></div></section>
-<section class="hp-trust"><p class="hp-k">Why people trust us</p><h2 class="hp-h2">We take “trusted” seriously.</h2><div class="hp-3">
-<div class="hp-card"><span class="i">✅</span><h3>Businesses we check</h3><p>Companies House, trading and contact checks — and we re-check every year.</p></div>
-<div class="hp-card"><span class="i">📑</span><h3>Official sources</h3><p>Guides are checked against GOV.UK, NHS and Citizens Advice before they go out.</p></div>
-<div class="hp-card"><span class="i">💚</span><h3>Free for the community</h3><p>The app, the directory and the guides are free to use.</p></div></div>
-<div class="hp-talk"><b>💬 Talk to us:</b><a href="https://wa.me/447594674940" target="_blank" rel="noopener">WhatsApp our team</a><a href="https://www.instagram.com/auntietobi_uk/" target="_blank" rel="noopener">📸 @auntietobi_uk</a><a href="mailto:info@auntietobi.co.uk">✉️ info@auntietobi.co.uk</a></div></section></div>
-<div class="hp-soft"><div class="wrap hp-two">
-<section>${secHead('📰 Latest news &amp; guides', '/articles', 'All articles')}<div class="hp-news">${arts.map(a => { const img = artImg(a); return `<a class="hp-ni" href="/articles/${encodeURIComponent(a.slug)}"><span class="t">${img ? `<img src="${esc(img)}" alt="" loading="lazy">` : esc(a.emoji || '📰')}</span><span><b>${esc(a.title)}</b><small>${esc([a.category || 'News', fmt(a.publishedAt)].filter(Boolean).join(' · '))}</small></span></a>`; }).join('') || '<p>New articles coming soon.</p>'}</div></section>
-<section>${secHead('📅 Upcoming events', '/events', 'All events')}<div class="evl">${evs.map(e => { const [d1, mo] = dd(e.eventDate); return `<a class="evc" href="/events"><span class="evd"><b>${d1}</b><small>${esc(mo)}</small></span><span class="evt"><b>${esc(e.title)}</b><small>${esc([e.eventTime, e.location].filter(Boolean).join(' · '))}</small></span></a>`; }).join('') || '<p>No upcoming events yet — <a href="/add-event">add one</a>.</p>'}</div></section>
-</div></div>
-<div class="wrap"><div class="hp-band"><div><h2>Auntie Tobi is even better in the app 📱</h2><ul><li>Ask Auntie anything, any time</li><li>Notifications for news, events and deadlines</li><li>An icon on your home screen — no app store needed</li></ul><a class="gold" href="/app" data-choose="1">📱 Open the app — it’s free</a></div>
-<div class="hp-ask" aria-hidden="true"><div class="q">Where can I find a Nigerian caterer in Leeds?</div><div class="a">Here are some checked caterers near Leeds 💚 Tap one to message them on WhatsApp.</div></div></div>
-<div class="hp-own"><div><h2>Own a Nigerian business in the UK?</h2><p>List it free — it shows on the website, in the app and in Auntie Tobi’s answers.</p></div><a class="gbtn" href="/add-business">➕ Add your Business</a></div></div>
+<div class="hp-ch"><a class="hp-c app" href="/app" data-choose="1"><span class="e">📱</span><span><b>${tx('appT')}</b><small>${tx('appS')}</small></span></a><a class="hp-c web" href="/directory" data-choose="0"><span class="e">🌐</span><span><b>${tx('webT')}</b><small>${tx('webS')}</small></span></a></div></div>
+<div class="hp-face"><img src="${esc(pic)}" alt="Auntie Tobi" width="290" height="290">${raw('bub1') ? `<span class="hp-bub hp-b1">${tx('bub1')}</span>` : ''}${raw('bub2') ? `<span class="hp-bub hp-b2">${tx('bub2')}</span>` : ''}</div></div></section>${SUG_JS}
+${body}<div style="height:44px"></div>
 <div class="hp-tip" id="hpTip" role="dialog" aria-label="Add Auntie Tobi to your home screen"><span style="font-size:24px">📲</span><span style="flex:1"><b>Add Auntie Tobi to your home screen</b>Open it like an app, any time.</span><a href="/install" data-choose="1">How?</a><button type="button" id="hpTipX" aria-label="Close">✕</button></div>
 <script>(function(){function ck(v){document.cookie='at_app='+v+';path=/;max-age=31536000;samesite=lax'}
 [].forEach.call(document.querySelectorAll('[data-choose]'),function(a){a.addEventListener('click',function(){ck(a.getAttribute('data-choose'))})});
 try{var t=document.getElementById('hpTip');if(!sessionStorage.getItem('hpTip')&&matchMedia('(max-width: 820px)').matches){setTimeout(function(){t.classList.add('on')},1500)}document.getElementById('hpTipX').onclick=function(){t.classList.remove('on');try{sessionStorage.setItem('hpTip','1')}catch(e){}}}catch(e){}})();</script>`;
-  return page({ title: 'Auntie Tobi — Nigerian businesses, news and answers for Nigerians in the UK', desc: `Find ${nTxt} trusted Nigerian businesses across the UK, read UK news and guides for Nigerians, discover community events and ask Auntie Tobi anything — free.`,
-    canonical: `${SITE}/`, image: '/tobi-face-512.png', main, head: HOME_HEAD, noPrompt: true,
+  return page({ title: raw('seoT'), desc: raw('seoD').replace(/\{n\}/g, nTxt),
+    canonical: `${SITE}/`, image: pic, main, head: HOME_HEAD, noPrompt: true,
     jsonld: { '@context': 'https://schema.org', '@graph': [
       { '@type': 'WebSite', name: 'Auntie Tobi', url: `${SITE}/`, potentialAction: { '@type': 'SearchAction', target: `${SITE}/directory?q={search_term_string}`, 'query-input': 'required name=search_term_string' } },
-      { '@type': 'Organization', name: 'Auntie Tobi', url: `${SITE}/`, logo: `${SITE}/tobi-face-512.png`, email: 'info@auntietobi.co.uk', description: 'A free guide and business directory for Nigerians living in the UK.', sameAs: ['https://www.instagram.com/auntietobi_uk/'] }] } });
+      { '@type': 'Organization', name: 'Auntie Tobi', url: `${SITE}/`, logo: `${SITE}/tobi-face-512.png`, email: em || 'info@auntietobi.co.uk', description: 'A free guide and business directory for Nigerians living in the UK.', sameAs: ig ? [`https://www.instagram.com/${ig}/`] : [] }] } });
 }
 
 function respond(status, body, extra) {
@@ -966,7 +976,7 @@ else if (path === '/site-chrome.js') q.chrome = '1';
   // 👁️ HQ → 🌐 Website live preview: unsaved settings ride along in ?pv= and change only this one view
   let pv = null;
   if (q.pv && !q.suggest && !q.map && q.old == null) {
-    try { pv = require('../sitecfg').norm(JSON.parse(Buffer.from(String(q.pv).slice(0, 16000), 'base64url').toString('utf8'))); } catch (_) { pv = null; }
+    try { const raw = JSON.parse(Buffer.from(String(q.pv).slice(0, 16000), 'base64url').toString('utf8')); pv = require('../sitecfg').norm(raw && raw._home ? Object.assign({}, D.web, { home: raw._home }) : raw); } catch (_) { pv = null; }   // _home: HQ → Edit a page → Home page sends only the home page
     if (pv) { D = Object.assign({}, D, { web: pv }); DES = pv.design; CUR = pv; }
   }
   EXTRA = !q.map && q.suggest == null && q.old == null ? await blockData(CUR) : {};
