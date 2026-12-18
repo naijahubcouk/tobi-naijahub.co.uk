@@ -50,15 +50,11 @@ https://ukdrivingtheorytest.auntietobi.co.uk/robots.txt        /ukdriving-robots
 
 # Auntie Tobi — Clean URL redirects
 
-# Action deep links
+# Action deep links (website pages /about, /events, /news and /links have their own rules further down — an older rule here would win, so keep them out)
 /faq            /?action=faq            301
-/about          /?action=about          301
 /install        /?action=install        301
-/events         /?action=events         301
 /japa           /?action=japa           301
 /nhs            /?action=nhs            301
-/links          /?action=links          301
-/news           /?action=news           301
 /jobs           /?action=jobs           301
 /motivation     /?action=motivation     301
 /tip            /?action=tip            301

@@ -242,7 +242,7 @@ ${main}
 ${CH.footer}
 </body></html>` : `<style>${CSS}</style></head><body>
 <header class="hdr"><div class="wrap"><a class="brand" href="/articles"><img src="/icon-192.png" alt="">Auntie Tobi</a>
-<nav class="nav"><a href="${DIR_PAGE}">Directory</a><a class="on" href="/articles">Articles</a><a href="/?action=events">Events</a><a class="app" href="/app">Get the app</a></nav></div></header>
+<nav class="nav"><a href="${DIR_PAGE}">Directory</a><a class="on" href="/articles">Articles</a><a href="/events">Events</a><a class="app" href="/app">Get the app</a></nav></div></header>
 ${main}
 <footer class="foot"><div class="wrap"><span>© ${new Date().getFullYear()} Auntie Tobi · Helping Nigerians in the UK live, work and thrive</span><nav><a href="${DIR_PAGE}">Directory</a><a href="/articles">Articles</a><a href="/business-club">Business Club</a><a href="/app">Auntie Tobi app</a></nav></div></footer>
 </body></html>`}`;
