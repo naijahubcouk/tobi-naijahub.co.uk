@@ -1046,10 +1046,14 @@ exports.handler = handler(async (ctx) => {
       if (body.action === 'lf-today') return lf.today(who);
       return lf.load(who);
     }
-    case 'gl-view': case 'gl-targets': case 'gl-num': case 'lt-list': case 'lt-add': case 'lt-set': case 'lt-reviewed': {
+    case 'gl-acts': case 'gl-act': case 'gl-actadd': case 'gl-actdel': case 'gl-view': case 'gl-targets': case 'gl-num': case 'lt-list': case 'lt-add': case 'lt-set': case 'lt-reviewed': {
       // 🎯 2027 goals + 💡 Ideas for later (admin only)
       if (!has(['ideas'])) throw new HttpError(403, 'forbidden', 'Only Auntie Tobi can use this.');
       const gl = require('../goals');
+      if (body.action === 'gl-acts') return gl.actions();
+      if (body.action === 'gl-act') return gl.actionSet(String(body.id || ''), body.f || {});
+      if (body.action === 'gl-actadd') return gl.actionAdd(body.text, String(body.sec || ''), body.month);
+      if (body.action === 'gl-actdel') return gl.actionDel(String(body.id || ''));
       if (body.action === 'gl-targets') return gl.setTargets(body.targets || {});
       if (body.action === 'gl-num') return gl.setNumber(String(body.k || ''), body.v);
       if (body.action === 'lt-list') return gl.laterList();

@@ -8,7 +8,7 @@
  */
 (function () {
   'use strict';
-  var X = null, G = null, L = null, SHOW = 'later';
+  var X = null, G = null, L = null, A = null, SHOW = 'later', AF = 'now', AOPEN = {};
   function $(s, r) { return (r || document).querySelector(s); }
   function $$(s, r) { return [].slice.call((r || document).querySelectorAll(s)); }
   function esc(s) { return X.esc(s == null ? '' : String(s)); }
@@ -25,9 +25,43 @@
     $('#ttl').textContent = '🎯 2027 goals';
     $('#topRight').innerHTML = '<button class="btn ghost" id="glT">🎯 Change targets</button>';
     $('#view').innerHTML = '<div class="wrap glw"><p class="muted">Loading…</p></div>';
-    try { var r = await Promise.all([X.api('gl-view', {}), X.api('lt-list', {})]); G = r[0]; L = r[1]; draw(); }
+    try { var r = await Promise.all([X.api('gl-view', {}), X.api('lt-list', {}), X.api('gl-acts', {}).catch(function () { return null; })]); G = r[0]; L = r[1]; A = r[2]; draw(); }
     catch (e) { $('#view').innerHTML = '<div class="wrap"><div class="err">' + esc(e.message) + '</div></div>'; }
     $('#glT').onclick = targets;
+  }
+  // 🌐 Website growth action plan — ⬜ → 🔄 → ✅, grouped by section, this month's first
+  var MN = ['', 'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'], STI = { todo: '⬜', doing: '🔄', done: '✅' }, NXT = { todo: 'doing', doing: 'done', done: 'todo' };
+  function acts() {
+    if (!A || !A.items) return '';
+    var it = A.items, done = it.filter(function (x) { return x.status === 'done'; }).length, m = new Date().getMonth() + 1, y = new Date().getFullYear();
+    var cur = y < 2027 ? 1 : y > 2027 ? 12 : m;
+    var show = function (x) { return AF === 'all' ? true : AF === 'done' ? x.status === 'done' : x.status !== 'done' && (x.month === 0 || x.month <= cur); };
+    var sel = function (v, opts) { return opts.map(function (o) { return '<option value="' + o[0] + '"' + (String(o[0]) === String(v) ? ' selected' : '') + '>' + esc(o[1]) + '</option>'; }).join(''); };
+    var monthOpts = [[0, 'Ongoing']].concat(MN.slice(1).map(function (n, i) { return [i + 1, n]; }));
+    var h = '<div class="h2" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">🌐 Website growth action plan <span class="muted" style="font-size:13px;font-weight:600">' + done + ' of ' + it.length + ' done</span></div>' +
+      '<p class="muted" style="margin:-4px 0 8px">Thousands of targeted visits to auntietobi.co.uk, and Auntie Tobi recommended by Google, ChatGPT and other AI. Tap ⬜ to start a task, again when it’s done.</p>' +
+      '<div class="glbar" style="height:11px;margin:0 0 10px"><i style="width:' + Math.round(done / Math.max(1, it.length) * 100) + '%"></i></div>' +
+      '<div class="chipbar" style="margin:0 0 8px">' + [['now', '📅 Due now & ongoing'], ['all', '📋 Everything'], ['done', '✅ Done']].map(function (t) { return '<button class="chip' + (AF === t[0] ? ' on' : '') + '" data-af="' + t[0] + '">' + t[1] + '</button>'; }).join('') + '</div>';
+    A.secs.forEach(function (sec) {
+      var all = it.filter(function (x) { return x.sec === sec; }), l = all.filter(show); if (!all.length || (!l.length && AF !== 'all')) return;
+      var d = all.filter(function (x) { return x.status === 'done'; }).length;
+      h += '<div class="card" style="padding:6px 14px;margin-bottom:8px"><div style="display:flex;justify-content:space-between;align-items:center;padding:6px 0"><b>' + esc(sec) + '</b><span class="glsrc">' + d + '/' + all.length + '</span></div>' +
+        l.map(function (x) {
+          return '<div class="gli" style="align-items:center"><button class="btn ghost" data-ast="' + x.id + '" title="' + (x.status === 'todo' ? 'Start' : x.status === 'doing' ? 'Mark done' : 'Not done') + '" style="font-size:17px;padding:2px 8px">' + STI[x.status] + '</button>' +
+            '<div class="tx"><b style="' + (x.status === 'done' ? 'text-decoration:line-through;opacity:.6' : '') + '">' + esc(x.text) + '</b><div class="w">' + (x.month ? '📅 ' + MN[x.month] + (x.month < cur && x.status !== 'done' ? ' · <b style="color:#B45309">overdue</b>' : '') : '🔁 Ongoing') + (x.note ? ' · ' + esc(x.note).replace('Claude can build this', '<b style="color:#057A44">🤖 Claude can build this</b>') : '') + '</div></div>' +
+            '<select data-amon="' + x.id + '" title="Target month" style="width:auto;padding:4px 6px;font-size:12.5px">' + sel(x.month, monthOpts) + '</select><button class="btn ghost" data-adel="' + x.id + '" title="Remove" style="padding:4px 8px;font-size:12px">✕</button></div>';
+        }).join('') + '</div>';
+    });
+    h += '<div class="card" style="padding:10px 14px;margin:4px 0 22px"><div class="row" style="gap:6px;flex-wrap:wrap"><input id="aT" maxlength="240" placeholder="Add an action…" style="flex:2;min-width:200px"><select id="aS" style="flex:1;min-width:150px">' + sel('', A.secs.map(function (s) { return [s, s]; })) + '</select><select id="aM" style="width:auto">' + sel(0, monthOpts) + '</select><button class="btn primary" id="aAdd">➕ Add</button></div></div>';
+    return h;
+  }
+  function bindActs() {
+    var put = function (r) { A = r; draw(); };
+    $$('[data-af]').forEach(function (b) { b.onclick = function () { AF = b.dataset.af; draw(); }; });
+    $$('[data-ast]').forEach(function (b) { b.onclick = async function () { var x = A.items.filter(function (i) { return i.id === b.dataset.ast; })[0]; if (!x) return; b.disabled = true; try { put(await X.api('gl-act', { id: x.id, f: { status: NXT[x.status] } })); if (NXT[x.status] === 'done') X.toast('✅ Done — well done!'); } catch (e) { b.disabled = false; X.toast(e.message); } }; });
+    $$('[data-amon]').forEach(function (s) { s.onchange = async function () { try { put(await X.api('gl-act', { id: s.dataset.amon, f: { month: +s.value } })); } catch (e) { X.toast(e.message); } }; });
+    $$('[data-adel]').forEach(function (b) { b.onclick = async function () { if (!confirm('Remove this action?')) return; try { put(await X.api('gl-actdel', { id: b.dataset.adel })); } catch (e) { X.toast(e.message); } }; });
+    if ($('#aAdd')) $('#aAdd').onclick = async function () { var t = $('#aT').value.trim(); if (t.length < 3) return X.toast('Write the action first.'); this.disabled = true; try { put(await X.api('gl-actadd', { text: t, sec: $('#aS').value, month: +$('#aM').value })); X.toast('➕ Added'); } catch (e) { this.disabled = false; X.toast(e.message); } };
   }
   function trend(r) {
     var h = (G.hist || []).filter(function (x) { return x[r.k] != null; });
@@ -49,6 +83,7 @@
       '<div class="glq"><div>' + esc(G.year) + ' · <b>' + esc(G.quarter.q) + ' — ' + esc(G.quarter.theme) + '</b></div><div class="m">' + esc(G.quarter.focus) + '</div><div class="m">📅 ' + esc(G.month.name) + ' focus: <b style="color:#fff">' + esc(G.month.focus) + '</b></div></div>' +
       '<div class="glg">' + G.rows.map(function (r) { return card(r); }).join('') + '</div>' +
       '<p class="muted" style="font-size:12px;margin:6px 0 18px">Planning targets, not forecasts — review them each quarter. One snapshot is kept each month for the trend.</p>' +
+      acts() +
       '<div class="h2">💡 Ideas for later</div>' +
       '<p class="muted" style="margin:-4px 0 8px">Park new ideas here instead of building them straight away. Once a quarter, decide: do it now, keep waiting, or drop it.</p>' +
       '<div class="card" style="padding:12px 14px"><input id="ltT" maxlength="300" placeholder="The idea (e.g. Auntie Tobi podcast)"><input id="ltW" maxlength="300" placeholder="Why it might be worth it (optional)" style="margin-top:6px"><button class="btn primary" id="ltAdd" style="margin-top:8px">💡 Park it</button></div>' +
@@ -65,6 +100,7 @@
   }
   function bind() {
     $$('[data-glsave]').forEach(function (b) { b.onclick = async function () { var k = b.dataset.glsave, v = $('[data-gln="' + k + '"]').value.trim(); if (!v) return X.toast('Type the number first.'); b.disabled = true; try { G = await X.api('gl-num', { k: k, v: v }); draw(); X.toast('✏️ Saved'); } catch (e) { b.disabled = false; X.toast(e.message); } }; });
+    bindActs();
     $('#ltAdd').onclick = async function () { var t = $('#ltT').value.trim(); if (t.length < 3) return X.toast('Write the idea first.'); this.disabled = true; try { L = await X.api('lt-add', { text: t, why: $('#ltW').value }); SHOW = 'later'; draw(); X.toast('💡 Parked for later'); } catch (e) { this.disabled = false; X.toast(e.message); } };
     $$('[data-lt]').forEach(function (b) { b.onclick = async function () { b.disabled = true; try { L = await X.api('lt-set', { id: b.dataset.lt, state: b.dataset.st }); draw(); X.toast({ doing: '▶️ Marked as doing', later: '⏳ Parked again', dropped: '🗑️ Dropped', deleted: 'Deleted' }[b.dataset.st]); } catch (e) { b.disabled = false; X.toast(e.message); } }; });
     $$('[data-lts]').forEach(function (b) { b.onclick = function () { SHOW = b.dataset.lts; draw(); }; });
