@@ -1076,7 +1076,8 @@ try { if (!/(?:^|;\s*)at_app=/.test(document.cookie)) document.cookie = 'at_app=
     <div class="pill" onclick="resetToWelcome()">🏠 Home</div>
     <div class="pill" onclick="showBusinesses(undefined,null,null,true,true)">🏢 Businesses</div>
     <div class="pill" onclick="window.open('https://auntietobi.co.uk/marketplace','_blank')">🛍️ Marketplace</div>
-    <div class="pill" onclick="showNewsAndUpdates()">📰 News</div>
+    <div class="pill" onclick="showAllNews('news')">📰 News</div>
+    <div class="pill" onclick="showAllNews('articles')">📚 Articles</div>
     <div class="pill" onclick="showEventsCard()">🎉 Events</div>
     <div class="pill" onclick="showMoreSheet()" style="background:#0F1E36;color:white;border-color:#0F1E36;">More ›</div>
   </div>
@@ -3661,7 +3662,7 @@ window._renderAllNewsBatch = function(from) {
     const catEmojis = _allNewsCategoryEmojis;
     const catEmoji = catEmojis[item.label] || '📌';
     const categoryBadge = `<span style="background:${badgeColor};color:white;font-size:12px;font-weight:700;padding:2px 8px;border-radius:10px;">${catEmoji} ${item.label}</span>`;
-    const headerLabel = isEvents ? '🎉 UPCOMING EVENTS' : '📰 NEWS/ARTICLES';
+    const headerLabel = isEvents ? '🎉 UPCOMING EVENTS' : window._newsTab === 'articles' ? '📚 ARTICLES' : '📰 NEWS';
     const headerIcon = isEvents ? '🎉' : '📰';
     const stripColor = isEvents ? '#057A44' : badgeColor;
     const html = `<div style="background:white;border:1.5px solid ${isEvents ? '#FFB81C' : badgeColor};border-left:5px solid ${isEvents ? '#FFB81C' : badgeColor};border-radius:8px;overflow:hidden;margin-bottom:8px;">
@@ -3696,13 +3697,13 @@ window._renderAllNewsBatch = function(from) {
     const evBtn = '<button class="suggestion-btn" onclick="window.open(\'https://auntietobi.co.uk/add-event\',\'_blank\')">📣 Add Your Event</button>';
     addTipMessage(hasMore
       ? `<div id="all-news-more-btn" class="suggestions" style="margin-top:4px;"><button class="suggestion-btn" onclick="window._renderAllNewsBatch(${window._allNewsShownCount})">🎉 More Events (${news.length - window._allNewsShownCount} left)</button>${evBtn}</div>`
-      : `<div id="all-news-more-btn" class="suggestions" style="margin-top:8px;">${evBtn}<button class="suggestion-btn" onclick="showAllNews()">📰 News/Articles</button></div>`);
+      : `<div id="all-news-more-btn" class="suggestions" style="margin-top:8px;">${evBtn}<button class="suggestion-btn" onclick="showAllNews()">📰 News & Articles</button></div>`);
     tobiEventsBarToEnd();
     return;
   }
   if (hasMore) {
     const nextFrom = window._allNewsShownCount;
-    const moreLabel = isEvents ? '🎉 More Events' : '📰 More News';
+    const moreLabel = isEvents ? '🎉 More Events' : window._newsTab === 'articles' ? '📚 More Articles' : '📰 More News';
     addTipMessage(`<div id="all-news-more-btn" class="suggestions" style="margin-top:4px;"><button class="suggestion-btn" onclick="window._renderAllNewsBatch(${nextFrom})">${moreLabel}</button><button class="suggestion-btn" onclick="showJobsHubCard()">💼 Find Jobs</button></div>`);
   } else {
     const sugg = getRandomSuggestionStr().split('|').map(s => s.trim()).filter(Boolean);
@@ -3967,7 +3968,7 @@ function showMoreSheet() {
 }
 
 
-function showNewsAndUpdates(activeTab) { showAllNews(); }   // the Updates tab was removed (Nov 2026) — updates are now ⏰ Important Deadlines articles
+function showNewsAndUpdates(activeTab) { showAllNews('news'); }   // the Updates tab was removed (Nov 2026) — updates are now ⏰ Important Deadlines articles
 function showNewsAndUpdatesOld(activeTab) {
   var tab = activeTab || 'news';
   window._currentPage = 'news-updates';
@@ -3998,7 +3999,7 @@ function showNewsAndUpdatesOld(activeTab) {
   // Render tab bar
   addTipMessage(
     '<div style="display:flex;gap:8px;">'
-    + '<button style="' + newsStyle + '" onclick="showNewsAndUpdates(\'news\')">📰 News/Articles</button>'
+    + '<button style="' + newsStyle + '" onclick="showNewsAndUpdates(\'news\')">📰 News & Articles</button>'
     + '<button style="' + updStyle  + '" onclick="showNewsAndUpdates(\'updates\')">📢 Updates' + badge + '</button>'
     + '</div>'
   );
@@ -4010,7 +4011,7 @@ function showNewsAndUpdatesOld(activeTab) {
     var msgs = document.getElementById('messages');
     var tabBar = document.createElement('div');
     tabBar.innerHTML = '<div style="display:flex;gap:8px;margin-bottom:4px;">'
-      + '<button style="flex:1;padding:11px;border-radius:10px;border:1.5px solid #1D4ED8;background:#EEF2FF;color:#1D4ED8;font-size:13px;font-weight:700;cursor:pointer;" onclick="showNewsAndUpdates(\'news\')">📰 News/Articles</button>'
+      + '<button style="flex:1;padding:11px;border-radius:10px;border:1.5px solid #1D4ED8;background:#EEF2FF;color:#1D4ED8;font-size:13px;font-weight:700;cursor:pointer;" onclick="showNewsAndUpdates(\'news\')">📰 News & Articles</button>'
       + '<button style="flex:1;padding:11px;border-radius:10px;border:1.5px solid #e0e0e0;background:#f5f5f5;color:#6B7280;font-size:13px;font-weight:700;cursor:pointer;" onclick="showNewsAndUpdates(\'updates\')">📢 Updates' + badge + '</button>'
       + '</div>';
     msgs.insertBefore(tabBar.firstElementChild, msgs.firstChild);
@@ -4053,7 +4054,7 @@ function showNewsAndUpdatesOld(activeTab) {
         document.getElementById('messages').appendChild(wrap);
       });
     }
-    addTipMessage('<div class="suggestions" style="margin-top:8px;"><button class="suggestion-btn" onclick="showNewsAndUpdates(\'news\')">📰 News/Articles</button><button class="suggestion-btn" onclick="resetToWelcome()">🏠 Home</button></div>');
+    addTipMessage('<div class="suggestions" style="margin-top:8px;"><button class="suggestion-btn" onclick="showNewsAndUpdates(\'news\')">📰 News & Articles</button><button class="suggestion-btn" onclick="resetToWelcome()">🏠 Home</button></div>');
   }
 }
 
@@ -4062,8 +4063,17 @@ function showNewsAndUpdatesOld(activeTab) {
 
 
 
-function showAllNews() {
+// 📰 News and 📚 Articles are separate: News = the "News" category, Articles = every other category
+function tobiIsNewsLabel(l) { return String(l || '').replace(/<!\[CDATA\[|\]\]>/g, '').trim().toLowerCase() === 'news'; }
+function tobiNewsTabMatch(item) { return (window._newsTab === 'articles') !== tobiIsNewsLabel(item.label); }
+function tobiNewsTabs() {
+  var on = window._newsTab === 'articles' ? 'articles' : 'news';
+  var st = function (a) { return 'flex:1;padding:11px;border-radius:10px;font-size:14px;font-weight:800;cursor:pointer;font-family:inherit;border:1.5px solid ' + (a ? '#057A44;background:#057A44;color:#fff' : '#e0e0e0;background:#fff;color:#0F1E36'); };
+  addTipMessage('<div style="display:flex;gap:8px;"><button style="' + st(on === 'news') + '" onclick="showAllNews(\'news\')">📰 News</button><button style="' + st(on === 'articles') + '" onclick="showAllNews(\'articles\')">📚 Articles</button></div>');
+}
+function showAllNews(tab) {
   window._currentPage = 'news';
+  if (tab === 'news' || tab === 'articles') window._newsTab = tab; else if (!window._newsTab) window._newsTab = 'news';
   scrollToTop();
   setTimeout(() => scrollToTop(), 50);
   // Use live feed if available, otherwise fall back to hardcoded
@@ -4072,7 +4082,7 @@ function showAllNews() {
     const filtered = livePosts
       .filter(item => {
         const label = (item.label || '').replace(/<!\[CDATA\[|\]\]>/g, '').trim().toLowerCase();
-        return label !== 'events' && label !== 'event';
+        return label !== 'events' && label !== 'event' && tobiNewsTabMatch(item);
       })
       .map(item => ({
         ...item,
@@ -4082,6 +4092,8 @@ function showAllNews() {
     filtered.sort((a, b) => (new Date(b.pubDate || b.date) || 0) - (new Date(a.pubDate || a.date) || 0));
     const messages = document.getElementById('messages');
     messages.innerHTML = '';
+    tobiNewsTabs();
+    if (!filtered.length) addTipMessage('<div style="padding:18px;text-align:center;color:#6B7280;font-size:15px;">' + (window._newsTab === 'articles' ? 'No articles yet' : 'No news yet') + ' — check back soon 💚</div>');
     window._allNewsData = filtered;
     window._allNewsShownCount = 0;
     window._renderAllNewsBatch(0);
@@ -4093,7 +4105,7 @@ function showAllNews() {
   const news = TOBI_BUILTIN_NEWS.slice();
 
   // Filter out Events — they go in the Events section
-  const filtered = news.filter(item => item.label !== 'Events');
+  const filtered = news.filter(item => item.label !== 'Events' && tobiNewsTabMatch(item));
 
   // Sort newest first
   filtered.sort((a, b) => {
@@ -4105,6 +4117,7 @@ function showAllNews() {
   // Clear chat and show first 6 news sorted by newest first
   const messages = document.getElementById('messages');
   messages.innerHTML = '';
+  tobiNewsTabs();
 
   window._allNewsData = filtered;
   window._allNewsShownCount = 0;
@@ -5495,7 +5508,7 @@ function showWelcomeCard() {
   // Add suggestion bubbles
   const suggStr = getRandomSuggestionStr();
   const suggList = suggStr.split('|').map(s => s.trim()).filter(Boolean);
-  const fixedBtns = '<button class="suggestion-btn" onclick="showJobsHubCard()">💼 Find Jobs</button><button class="suggestion-btn" onclick="showEventsCard()">🎉 Events</button><button class="suggestion-btn" onclick="showAllNews()">📰 News/Articles</button><button class="suggestion-btn" onclick="quickAsk(\'Find a Nigerian business near me\')">🏢 All Businesses</button><button class="suggestion-btn" onclick="window.open(\'https://whatsapp.com/channel/0029VbE21JgE50Un7MSnm50e\',\'_blank\',\'noopener\')" style="background:#25D366;color:white;border-color:#25D366;">📣 Follow Auntie Tobi on WhatsApp Channel</button><button class="suggestion-btn" onclick="window.location.href=\'/add-business\'" style="background:#FFF4D6;color:#0F1E36;border-color:#FFB81C;">➕ Add your business</button><button class="suggestion-btn" onclick="showFAQCard()">❓ FAQ about Auntie Tobi</button>';
+  const fixedBtns = '<button class="suggestion-btn" onclick="showJobsHubCard()">💼 Find Jobs</button><button class="suggestion-btn" onclick="showEventsCard()">🎉 Events</button><button class="suggestion-btn" onclick="showAllNews()">📰 News & Articles</button><button class="suggestion-btn" onclick="quickAsk(\'Find a Nigerian business near me\')">🏢 All Businesses</button><button class="suggestion-btn" onclick="window.open(\'https://whatsapp.com/channel/0029VbE21JgE50Un7MSnm50e\',\'_blank\',\'noopener\')" style="background:#25D366;color:white;border-color:#25D366;">📣 Follow Auntie Tobi on WhatsApp Channel</button><button class="suggestion-btn" onclick="window.location.href=\'/add-business\'" style="background:#FFF4D6;color:#0F1E36;border-color:#FFB81C;">➕ Add your business</button><button class="suggestion-btn" onclick="showFAQCard()">❓ FAQ about Auntie Tobi</button>';
   const rotatingBtns = suggList.map(s => `<button class="suggestion-btn" onclick="quickAsk('${s.replace(/'/g, "\'")}')">${s}</button>`).join('');
   addTipMessage(`<div class="suggestions" style="margin-top:4px;">${rotatingBtns}${fixedBtns}</div>`);
 }
@@ -7327,8 +7340,8 @@ function handleDeepLink() {
     Promise.race([tobiHqFeed(), new Promise(r => setTimeout(r, 2500))]).then(() => { showEventsFromNews(); window.history.replaceState({}, '', window.location.pathname); });
   } else if (action === 'links') {
     setTimeout(() => { showLinksPage(); window.history.replaceState({}, '', window.location.pathname); }, 300);
-  } else if (action === 'guardianews' || action === 'news') {
-    setTimeout(() => { showAllNews(); window.history.replaceState({}, '', window.location.pathname); }, 300);
+  } else if (action === 'guardianews' || action === 'news' || action === 'articles') {
+    setTimeout(() => { showAllNews(action === 'articles' ? 'articles' : 'news'); window.history.replaceState({}, '', window.location.pathname); }, 300);
   }
 
   // Blog deep link handler
@@ -8280,7 +8293,7 @@ function showEventsCard() {
     } else {
       addTipMessage(`<div class="suggestions" style="margin-top:8px;">
         <button class="suggestion-btn" onclick="window.open('https://auntietobi.co.uk/add-event','_blank')">📣 Add Your Event</button>
-        <button class="suggestion-btn" onclick="showAllNews()">📰 News/Articles</button>
+        <button class="suggestion-btn" onclick="showAllNews()">📰 News & Articles</button>
         
       </div>`);
     }
@@ -9207,7 +9220,7 @@ function tobiNewsPosts() {
 var TOBI_MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
 
 function showNewsArchive() {
-  const nonEvents = tobiNewsPosts();
+  const nonEvents = tobiNewsPosts().filter(tobiNewsTabMatch);
   if (!nonEvents.length) return;
   const catEmojis = _allNewsCategoryEmojis;
   const catCounts = {};
@@ -9490,7 +9503,7 @@ function resetToWelcome() {
         const m = document.getElementById('messages');
         if (m && m.innerHTML.trim() === '') {
           addTipMessage('<div style="padding:12px;font-size:14px;color:#555;text-align:center;">👋🏾 Welcome back! What can Auntie Tobi help you with today? 😊</div>');
-          const fallbackBtns = '<button class="suggestion-btn" onclick="showJobsHubCard()">💼 Find Jobs</button><button class="suggestion-btn" onclick="showAllNews()">📰 News/Articles</button><button class="suggestion-btn" onclick="quickAsk(\'Find a Nigerian business near me\')">🏢 All Businesses</button><button class="suggestion-btn" onclick="window.open(\'https://whatsapp.com/channel/0029VbE21JgE50Un7MSnm50e\',\'_blank\',\'noopener\')" style="background:#25D366;color:white;border-color:#25D366;">📣 Follow Auntie Tobi on WhatsApp Channel</button><button class="suggestion-btn" onclick="window.location.href=\'/add-business\'" style="background:#FFF4D6;color:#0F1E36;border-color:#FFB81C;">➕ Add your business</button><button class="suggestion-btn" onclick="showFAQCard()">❓ FAQ about Auntie Tobi</button>';
+          const fallbackBtns = '<button class="suggestion-btn" onclick="showJobsHubCard()">💼 Find Jobs</button><button class="suggestion-btn" onclick="showAllNews()">📰 News & Articles</button><button class="suggestion-btn" onclick="quickAsk(\'Find a Nigerian business near me\')">🏢 All Businesses</button><button class="suggestion-btn" onclick="window.open(\'https://whatsapp.com/channel/0029VbE21JgE50Un7MSnm50e\',\'_blank\',\'noopener\')" style="background:#25D366;color:white;border-color:#25D366;">📣 Follow Auntie Tobi on WhatsApp Channel</button><button class="suggestion-btn" onclick="window.location.href=\'/add-business\'" style="background:#FFF4D6;color:#0F1E36;border-color:#FFB81C;">➕ Add your business</button><button class="suggestion-btn" onclick="showFAQCard()">❓ FAQ about Auntie Tobi</button>';
           addTipMessage(`<div class="suggestions" style="margin-top:4px;">${fallbackBtns}</div>`);
         }
       }, 500);
@@ -9502,7 +9515,7 @@ function resetToWelcome() {
       if (m) {
         m.innerHTML = '';
         addTipMessage('<div style="padding:12px;font-size:14px;color:#555;text-align:center;">👋🏾 Welcome back! What can Auntie Tobi help you with today? 😊</div>');
-        const fallbackBtns = '<button class="suggestion-btn" onclick="showJobsHubCard()">💼 Find Jobs</button><button class="suggestion-btn" onclick="showAllNews()">📰 News/Articles</button><button class="suggestion-btn" onclick="quickAsk(\'Find a Nigerian business near me\')">🏢 All Businesses</button><button class="suggestion-btn" onclick="window.open(\'https://whatsapp.com/channel/0029VbE21JgE50Un7MSnm50e\',\'_blank\',\'noopener\')" style="background:#25D366;color:white;border-color:#25D366;">📣 Follow Auntie Tobi on WhatsApp Channel</button><button class="suggestion-btn" onclick="window.location.href=\'/add-business\'" style="background:#FFF4D6;color:#0F1E36;border-color:#FFB81C;">➕ Add your business</button><button class="suggestion-btn" onclick="showFAQCard()">❓ FAQ about Auntie Tobi</button>';
+        const fallbackBtns = '<button class="suggestion-btn" onclick="showJobsHubCard()">💼 Find Jobs</button><button class="suggestion-btn" onclick="showAllNews()">📰 News & Articles</button><button class="suggestion-btn" onclick="quickAsk(\'Find a Nigerian business near me\')">🏢 All Businesses</button><button class="suggestion-btn" onclick="window.open(\'https://whatsapp.com/channel/0029VbE21JgE50Un7MSnm50e\',\'_blank\',\'noopener\')" style="background:#25D366;color:white;border-color:#25D366;">📣 Follow Auntie Tobi on WhatsApp Channel</button><button class="suggestion-btn" onclick="window.location.href=\'/add-business\'" style="background:#FFF4D6;color:#0F1E36;border-color:#FFB81C;">➕ Add your business</button><button class="suggestion-btn" onclick="showFAQCard()">❓ FAQ about Auntie Tobi</button>';
         addTipMessage(`<div class="suggestions" style="margin-top:4px;">${fallbackBtns}</div>`);
       }
     }
