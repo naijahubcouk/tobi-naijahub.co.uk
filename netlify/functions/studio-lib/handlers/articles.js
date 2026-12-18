@@ -17,7 +17,10 @@ const SITE = 'https://www.auntietobi.co.uk';
 const DIRECTORY = 'https://directory.auntietobi.co.uk';   // old website — only for blog posts not copied yet
 const DIR_PAGE = '/directory';
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
-const CSP = "default-src 'none'; img-src 'self' data: https:; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
+// ⭐ the Featured businesses carousel's little script (mixes the order on every visit, slides on its own) — allowed by its hash only
+const FEAT_JS = "(function(){var t=document.getElementById('fbT');if(!t)return;var c=[].slice.call(t.children);for(var i=c.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var k=c[i];c[i]=c[j];c[j]=k;}c.forEach(function(x){t.appendChild(x)});var go=function(d){var w=t.children[0]?t.children[0].getBoundingClientRect().width+14:300;var end=t.scrollLeft+t.clientWidth>=t.scrollWidth-4;t.scrollTo({left:d>0&&end?0:t.scrollLeft+d*w,behavior:'smooth'})};var p=document.getElementById('fbP'),n=document.getElementById('fbN');if(p)p.onclick=function(){go(-1)};if(n)n.onclick=function(){go(1)};var hold=false;['mouseenter','touchstart','focusin'].forEach(function(e){t.addEventListener(e,function(){hold=true},{passive:true})});['mouseleave','touchend','focusout'].forEach(function(e){t.addEventListener(e,function(){setTimeout(function(){hold=false},3000)},{passive:true})});if(!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches))setInterval(function(){if(!hold&&!document.hidden)go(1)},4000)})();";
+const FEAT_HASH = require('crypto').createHash('sha256').update(FEAT_JS).digest('base64');
+const CSP = "default-src 'none'; script-src 'sha256-" + FEAT_HASH + "'; img-src 'self' data: https:; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
 const CAT_EMOJI = { News: '📰', Money: '💷', Housing: '🏠', Lifestyle: '✨', Business: '💼', 'Did You Know': '💡', Travel: '✈️', Family: '👨‍👩‍👧', Health: '🩺', Education: '🎓', Food: '🍲', Jobs: '🧑🏾‍💼' };
 const TINTS = ['#E8F5EE', '#FFF4D6', '#E6ECF5', '#FDE8E1'];
 
@@ -181,6 +184,14 @@ a{color:inherit}
 }
 .gal{margin:0 0 24px}.gal h2{margin:0 0 12px;font-size:20px}.galg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.galg figure{margin:0}.galg img{width:100%;aspect-ratio:1/1;object-fit:cover;border-radius:12px;border:1px solid #E2E8F0;display:block}.galg figcaption{font-size:13px;color:#64748B;margin-top:4px;line-height:1.35}@media(max-width:640px){.galg{grid-template-columns:1fr 1fr}}
 .cbox{display:flex;gap:18px;align-items:center;margin:0 0 22px;padding:20px;border:2px solid #D4AF37;border-radius:18px;background:#FFFBEB}.cbox img{width:110px;height:110px;border-radius:14px;object-fit:cover;flex:none}.cbox h2{margin:0 0 4px;font-size:21px}.cbox p{margin:0 0 12px;color:#64748B}.cbtns{display:flex;gap:8px;flex-wrap:wrap}.cbtn{display:inline-flex;align-items:center;padding:10px 16px;border-radius:10px;color:#fff;font-weight:700;text-decoration:none;font-size:14.5px}@media(max-width:640px){.cbox{flex-direction:column;align-items:flex-start}}
+.fbx{margin:0 0 28px;padding:20px;border-radius:18px;background:#102A43;color:#fff}.fbh{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}.fbh h2{margin:0;font-size:20px;color:#fff}
+.fbb{display:flex;gap:6px}.fbb button{width:36px;height:36px;border-radius:50%;border:0;background:rgba(255,255,255,.14);color:#fff;font-size:22px;line-height:1;cursor:pointer}.fbb button:hover{background:#D4AF37;color:#102A43}
+.fbt{display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;padding-bottom:2px}.fbt::-webkit-scrollbar{display:none}
+.fbc{flex:0 0 calc((100% - 28px)/3);scroll-snap-align:start;background:#fff;border-radius:14px;overflow:hidden;text-decoration:none;color:#0F1E36;display:flex;flex-direction:column}
+.fbc img,.fbph{display:flex;align-items:center;justify-content:center;width:100%;aspect-ratio:4/3;object-fit:cover;background:#ECFDF5;font-size:36px}
+.fbi{display:flex;flex-direction:column;gap:3px;padding:10px 12px 12px;flex:1}.fbi b{font-size:15px;line-height:1.25}.fbi small{color:#64748B;font-size:12.5px}.fbi em{font-style:normal;font-size:12px;font-weight:700;color:#057A44}.fbv{margin-top:auto;padding-top:6px;font-weight:800;font-size:13px;color:#057A44}
+.fball{display:inline-block;margin-top:12px;color:#D4AF37;font-weight:800;text-decoration:none}
+@media(max-width:640px){.fbc{flex-basis:78%}}
 .dbox{margin:0 0 28px;padding:22px;border:1px solid #E2E8F0;border-radius:18px;background:#F8FAFC}.dbox h2{margin:0 0 14px;font-size:20px}.dgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:16px}.dcard{display:block;background:#fff;border:1px solid #E2E8F0;border-radius:14px;overflow:hidden;text-decoration:none;color:#0F1E36}.dcard img,.dph{display:flex;align-items:center;justify-content:center;width:100%;aspect-ratio:4/3;object-fit:cover;background:#ECFDF5;font-size:34px}.dcard b{display:block;padding:8px 10px 0;font-size:14.5px}.dcard small{display:block;padding:0 10px 10px;color:#64748B;font-size:12.5px}@media(max-width:640px){.dgrid{grid-template-columns:1fr 1fr}}`;
 
 // 🧭 the website's shared menu + footer (from dirsite.js), loaded at the start of each request
@@ -248,6 +259,19 @@ async function dirBox(slug) {
     const D = await require('./dirsite')._t.data(), c = D.cats.get(slug); if (!c || !c.list.length) return '';
     const list = c.list.slice().sort((x, y) => (y.featured ? 1 : 0) - (x.featured ? 1 : 0) || (Math.random() - 0.5)).slice(0, 3);
     return `<section class="dbox"><h2>🏪 Find trusted Nigerian ${esc(c.name.toLowerCase())} near you</h2><div class="dgrid">${list.map(b => `<a class="dcard" href="/biz/${encodeURIComponent(b.slug)}">${b.img ? `<img src="${esc(b.img)}" alt="" loading="lazy">` : '<span class="dph">🏪</span>'}<b>${esc(b.name)}</b><small>${esc(b.loc || 'United Kingdom')}${b.featured ? ' · ⭐ Featured' : ''}</small></a>`).join('')}</div><a class="btn" href="/directory/${esc(c.slug)}">See all ${c.list.length} ${esc(c.name.toLowerCase())} →</a></section>`;
+  } catch (_) { return ''; }
+}
+
+// ⭐ Featured businesses carousel under every article — a fresh order on every visit
+async function featBox() {
+  try {
+    const D = await require('./dirsite')._t.data(), list = D.items.filter(b => b.featured);
+    if (!list.length) return '';
+    for (let i = list.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [list[i], list[j]] = [list[j], list[i]]; }
+    const town = b => (b._town ? String(b.loc).toLowerCase().replace(/\b\w/g, m => m.toUpperCase()) : 'United Kingdom');
+    return `<section class="fbx" aria-label="Featured businesses"><div class="fbh"><h2>⭐ Featured Nigerian businesses</h2><div class="fbb"><button type="button" id="fbP" aria-label="Previous">‹</button><button type="button" id="fbN" aria-label="Next">›</button></div></div>
+<div class="fbt" id="fbT">${list.map(b => `<a class="fbc" href="/biz/${encodeURIComponent(b.slug)}">${b.img ? `<img src="${esc(b.img)}" alt="" loading="lazy">` : '<span class="fbph">🏪</span>'}<span class="fbi"><b>${esc(b.name)}</b><small>${esc(b._cat ? b._cat.name : '')}${b._cat ? ' · ' : ''}${esc(town(b))}</small>${b.verified ? '<em>✓ Verified by Auntie Tobi</em>' : ''}<span class="fbv">View business →</span></span></a>`).join('')}</div>
+<a class="fball" href="/directory/featured">See all featured businesses →</a></section><script>${FEAT_JS}</script>`;
   } catch (_) { return ''; }
 }
 
@@ -344,7 +368,7 @@ exports.handler = core.handler(async (ctx) => {
     }
     if (!a) return notFound();
     const all = [...articles, ...olds].sort((x, y) => String(y.publishedAt).localeCompare(String(x.publishedAt)));
-    return respond(200, await withAds(article(a, all, galleryHtml(a) + (await bizBox(a.seo && a.seo.biz)) + (await dirBox(a.seo && a.seo.dirCat))), true));
+    return respond(200, await withAds(article(a, all, galleryHtml(a) + (await bizBox(a.seo && a.seo.biz)) + (await dirBox(a.seo && a.seo.dirCat)) + (await featBox())), true));
   }
   const cat = FILTERS.includes(q.c) ? q.c : '';
   const all = [...articles, ...olds].sort((x, y) => String(y.publishedAt).localeCompare(String(x.publishedAt)));
