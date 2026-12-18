@@ -1005,6 +1005,17 @@ exports.handler = handler(async (ctx) => {
       else if (act === 'seo-recheck') { await core.rateLimit('hq-ai', who.email, 60, 60 * 60 * 1000, 'That\u2019s a lot of AI drafts this hour — please wait a little.'); await sb.recheck(String(body.id || ''), who.email); }
       return sb.overview();
     }
+    case 'nws-get': case 'nws-settings': case 'nws-write': case 'nws-job': case 'nws-publish': case 'nws-save': case 'nws-discard': {   // 📰 Daily UK News
+      if (!has(['app'])) throw new HttpError(403, 'forbidden', 'Only Auntie Tobi can run the UK News writer.');
+      const nf = require('../newsfind'), act = body.action, id = String(body.id || '');
+      if (act === 'nws-settings') await nf.saveSettings(body.settings || {});
+      else if (act === 'nws-write') { await core.rateLimit('hq-ai', who.email, 60, 60 * 60 * 1000, 'That’s a lot of AI drafts this hour — please wait a little.'); return nf.writeNow(who.email); }
+      else if (act === 'nws-job') return nf.jobCheck(body.job);
+      else if (act === 'nws-publish') { await nf.publish(id, body.edits, who.email); await core.audit(who.email, 'nws_publish', { id }); }
+      else if (act === 'nws-save') await nf.saveDraft(id, body.edits, who.email);
+      else if (act === 'nws-discard') await nf.discard(id);
+      return nf.overview();
+    }
     case 'evf-get': case 'evf-settings': case 'evf-find': case 'evf-job': case 'evf-publish': case 'evf-skip': case 'evf-unskip': case 'evf-tell': case 'evf-roundup': case 'rv-set': case 'rv-list': {   // 🔎 Daily Event Finder + ✅ reviewed ticks
       if (!has(['app'])) throw new HttpError(403, 'forbidden', 'Only Auntie Tobi can use the event finder.');
       const ef = require('../evfind'), act = body.action, id = String(body.id || '');

@@ -6,6 +6,7 @@ import sched from './studio-lib/asksched.js';
 import clubcheck from './studio-lib/clubcheck.js';
 import seoblog from './studio-lib/seoblog.js';
 import evfind from './studio-lib/evfind.js';
+import newsfind from './studio-lib/newsfind.js';
 
 v2.useBlobs(netlifyBlobs);
 
@@ -24,6 +25,9 @@ export default async () => {
   // 🔎 Daily Event Finder: from the chosen hour, look for new Nigerian events (waits in HQ, or posts them if "Post automatically" is on); Thursdays: the weekend round-up
   try { const f = await evfind.tick(); if (f) console.log('[hq-schedule] events', JSON.stringify(f)); }
   catch (e) { console.error('[hq-schedule] events failed', e && e.message); }
+  // 📰 Daily UK News: from the chosen hour, write today's news (waits in HQ, or posts if "Post automatically" is on)
+  try { const n = await newsfind.tick(); if (n) console.log('[hq-schedule] news', JSON.stringify(n)); }
+  catch (e) { console.error('[hq-schedule] news failed', e && e.message); }
   return new Response('ok');
 };
 export const config = { schedule: '*/5 * * * *' };

@@ -83,7 +83,7 @@
       '<div class="glq"><div>' + esc(G.year) + ' · <b>' + esc(G.quarter.q) + ' — ' + esc(G.quarter.theme) + '</b></div><div class="m">' + esc(G.quarter.focus) + '</div><div class="m">📅 ' + esc(G.month.name) + ' focus: <b style="color:#fff">' + esc(G.month.focus) + '</b></div></div>' +
       '<div class="glg">' + G.rows.map(function (r) { return card(r); }).join('') + '</div>' +
       '<p class="muted" style="font-size:12px;margin:6px 0 18px">Planning targets, not forecasts — review them each quarter. One snapshot is kept each month for the trend.</p>' +
-      (window.HQEvf ? window.HQEvf.reviewCard() : '') + acts() +
+      acts() +
       '<div class="h2">💡 Ideas for later</div>' +
       '<p class="muted" style="margin:-4px 0 8px">Park new ideas here instead of building them straight away. Once a quarter, decide: do it now, keep waiting, or drop it.</p>' +
       '<div class="card" style="padding:12px 14px"><input id="ltT" maxlength="300" placeholder="The idea (e.g. Auntie Tobi podcast)"><input id="ltW" maxlength="300" placeholder="Why it might be worth it (optional)" style="margin-top:6px"><button class="btn primary" id="ltAdd" style="margin-top:8px">💡 Park it</button></div>' +

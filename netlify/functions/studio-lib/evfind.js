@@ -220,7 +220,7 @@ async function skip(id, undo) {
 // ✅ Review: live events (still to come) and live SEO Blog articles that nobody has checked since they were posted or changed
 function reviewList(posts) {
   const t = core.dayKey();
-  return posts.filter(p => p.status === 'live' && !p.rv && ((p.kind === 'event' && p.eventDate >= t) || (p.kind === 'article' && p.seo)))
+  return posts.filter(p => p.status === 'live' && !p.rv && ((p.kind === 'event' && p.eventDate >= t) || (p.kind === 'article' && (p.seo || p.src === 'uk-news'))))
     .sort((a, b) => String(b.updatedAt || b.publishedAt).localeCompare(String(a.updatedAt || a.publishedAt)))
     .map(p => ({ id: p.id, kind: p.kind, title: p.title, slug: p.slug, eventDate: p.eventDate || '', by: p.by || '', at: p.updatedAt || p.publishedAt || '' }));
 }

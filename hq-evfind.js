@@ -35,8 +35,9 @@
   }
 
   // ── ✅ reviewed ──
-  function needsReview(p) { var t = today(); return p.status !== 'hidden' && !p.rv && ((p.kind === 'event' && (p.eventDate || '') >= t) || (p.kind === 'article' && !!p.seo)); }
+  function needsReview(p) { var t = today(); return p.status !== 'hidden' && !p.rv && ((p.kind === 'event' && (p.eventDate || '') >= t) || (p.kind === 'article' && (!!p.seo || p.src === 'uk-news'))); }
   function seoWaiting() { return (X.S.app || []).filter(function (p) { return p.kind === 'article' && p.seo && p.status === 'hidden'; }); }
+  function newsWaiting() { return (X.S.app || []).filter(function (p) { return p.kind === 'article' && p.src === 'uk-news' && p.status === 'hidden'; }); }
   function unreviewed() { return (X.S.app || []).filter(needsReview); }
   function rvBtn(p) {
     if (!p) return '';
@@ -60,7 +61,8 @@
 
   function badge() {
     var n = document.getElementById('nSubs'); if (n && X.subsNew) n.textContent = (X.subsNew().length + ((X.S.evf && X.S.evf.waiting) || 0)) || '';
-    var g = document.getElementById('nGoals'); if (g) g.textContent = unreviewed().length || '';
+    var g = document.getElementById('nToday'); if (g) g.textContent = unreviewed().length || '';
+    var nw = document.getElementById('nNews'); if (nw) nw.textContent = newsWaiting().length || '';
     var sb = document.getElementById('nSeo'); if (sb) sb.textContent = seoWaiting().length || '';
   }
   async function load() {
@@ -70,31 +72,34 @@
 
   // 🏠 Today: one line when something needs her
   function todayNote() {
-    var w = (X.S.evf && X.S.evf.waiting) || 0, u = unreviewed(), auto = X.S.evf && X.S.evf.settings && X.S.evf.settings.auto, sw = seoWaiting().length;
-    if (!w && !u.length && !sw) return '';
+    var w = (X.S.evf && X.S.evf.waiting) || 0, u = unreviewed(), auto = X.S.evf && X.S.evf.settings && X.S.evf.settings.auto, sw = seoWaiting().length, nw = newsWaiting().length;
+    if (!w && !u.length && !sw && !nw) return '';
     var ev = u.filter(function (p) { return p.kind === 'event'; }).length, bl = u.length - ev;
     var parts = [];
     if (w) parts.push('<b>🔎 ' + w + ' new event' + (w > 1 ? 's' : '') + ' found</b> — waiting for you to publish');
+    if (nw) parts.push('<b>📰 ' + nw + ' UK news article' + (nw > 1 ? 's' : '') + ' waiting</b> for your approval');
     if (sw) parts.push('<b>📝 ' + sw + ' blog article' + (sw > 1 ? 's' : '') + ' waiting</b> for your approval in SEO Blog');
-    if (u.length) parts.push('<b>✅ ' + u.length + ' not reviewed</b> (' + [ev ? ev + ' event' + (ev > 1 ? 's' : '') : '', bl ? bl + ' blog' + (bl > 1 ? 's' : '') : ''].filter(Boolean).join(', ') + ')' + (auto ? ' — posted automatically' : ''));
+    if (u.length) parts.push('<b>✅ ' + u.length + ' not reviewed</b> (' + [ev ? ev + ' event' + (ev > 1 ? 's' : '') : '', bl ? bl + ' article' + (bl > 1 ? 's' : '') : ''].filter(Boolean).join(', ') + ')' + (auto ? ' — posted automatically' : ''));
     return '<div class="evfnote"><span style="font-size:22px">🔔</span><div class="grow">' + parts.join('<br>') + '</div>' +
-      (w ? '<button class="btn primary sm" type="button" data-evfgo="find">Check events</button>' : '') + (sw ? '<button class="btn ghost sm" type="button" data-evfgo="seo">Check blogs</button>' : '') + (u.length ? '<button class="btn ghost sm" type="button" data-evfgo="goals">Open to-do</button>' : '') + '</div>';
+      (w ? '<button class="btn primary sm" type="button" data-evfgo="find">Check events</button>' : '') + (nw ? '<button class="btn ghost sm" type="button" data-evfgo="news">Check news</button>' : '') + (sw ? '<button class="btn ghost sm" type="button" data-evfgo="seo">Check blogs</button>' : '') + (u.length ? '<button class="btn ghost sm" type="button" data-evfgo="review">See the list ↓</button>' : '') + '</div>';
   }
   document.addEventListener('click', function (e) {
     var b = e.target.closest && e.target.closest('[data-evfgo]'); if (!b || !X) return;
-    if (b.dataset.evfgo === 'find') { X.S.evTab = 'find'; X.go('subs'); } else X.go(b.dataset.evfgo === 'seo' ? 'seo' : 'goals');
+    var g = b.dataset.evfgo;
+    if (g === 'find') { X.S.evTab = 'find'; X.go('subs'); } else if (g === 'review') { var el = document.getElementById('todayReview'); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); } else X.go(g);
   });
 
   // 🎯 2027 goals → ✅ To review (the to-do list)
-  function reviewCard() {
+  function reviewCard(onToday) {
     css();
     var u = unreviewed().sort(function (a, b) { return String(b.updatedAt || b.publishedAt).localeCompare(String(a.updatedAt || a.publishedAt)); });
-    var who = function (p) { return /@/.test(p.by || '') ? 'not checked yet' : /^business:/.test(p.by || '') ? '✏️ edited by the business' : p.by === 'event-finder' ? '🔎 posted automatically' : /seo|disc/.test(p.by || '') ? '📝 written automatically' : 'not checked yet'; };
+    var who = function (p) { return /@/.test(p.by || '') ? 'not checked yet' : /^business:/.test(p.by || '') ? '✏️ edited by the business' : p.by === 'event-finder' ? '🔎 posted automatically' : p.by === 'uk-news' ? '📰 written automatically' : /seo|disc/.test(p.by || '') ? '📝 written automatically' : 'not checked yet'; };
     var link = function (p) { return p.kind === 'event' ? '/events/' + encodeURIComponent(p.slug) : '/articles/' + encodeURIComponent(p.slug); };
+    if (onToday && !u.length) return '';
     return '<div class="h2" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">✅ To review <span class="muted" style="font-size:13px;font-weight:600">' + (u.length ? u.length + ' live post' + (u.length > 1 ? 's' : '') + ' not checked yet' : 'all checked') + '</span></div>' +
-      '<p class="muted" style="margin:-4px 0 8px">Events and SEO Blog articles that went live without you checking them. Open it, then tick ✅ — or edit it in HQ and it’s ticked for you.</p>' +
+      '<p class="muted" style="margin:-4px 0 8px">Events, SEO Blog and UK News articles that went live without you checking them. Open it, then tick ✅ — or edit it in HQ and it’s ticked for you.</p>' +
       '<div class="card" style="padding:4px 14px;margin-bottom:22px">' + (u.length ? u.slice(0, 40).map(function (p) {
-        return '<div class="rvl"><span style="font-size:20px">' + (p.kind === 'event' ? '🎉' : '📝') + '</span><div class="tx"><b>' + esc(p.title) + '</b><div class="w">' + (p.kind === 'event' ? '🗓 ' + esc(fmt(p.eventDate)) + ' · ' : 'Blog · ') + esc(who(p)) + ' · ' + esc(ago(p.updatedAt || p.publishedAt)) + '</div></div>' +
+        return '<div class="rvl"><span style="font-size:20px">' + (p.kind === 'event' ? '🎉' : p.src === 'uk-news' ? '📰' : '📝') + '</span><div class="tx"><b>' + esc(p.title) + '</b><div class="w">' + (p.kind === 'event' ? '🗓 ' + esc(fmt(p.eventDate)) + ' · ' : p.src === 'uk-news' ? 'News · ' : 'Blog · ') + esc(who(p)) + ' · ' + esc(ago(p.updatedAt || p.publishedAt)) + '</div></div>' +
           '<a class="btn ghost sm" href="' + link(p) + '" target="_blank" rel="noopener">👀 Open</a>' + rvBtn(p) + '</div>';
       }).join('') + (u.length > 40 ? '<p class="muted" style="font-size:12.5px">…and ' + (u.length - 40) + ' more</p>' : '') : '<p class="muted" style="margin:10px 0">🎉 Nothing to review — every live event and blog has been checked.</p>') + '</div>';
   }

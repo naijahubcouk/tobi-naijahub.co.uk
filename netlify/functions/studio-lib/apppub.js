@@ -139,6 +139,7 @@ function clean(raw, prev) {
     // 📧 organiser's email — HQ only, never in the public feed
     orgEmail: kind === 'event' ? (has('orgEmail') ? cleanEmail(raw.orgEmail) : (p.orgEmail || '')) : '',
     deadline: kind === 'article' && (has('category') ? raw.category : p.category) === DEADLINES ? (has('deadline') ? (isDay(raw.deadline) ? raw.deadline : '') : (p.deadline || '')) : '',
+    src: has('src') ? cleanText(raw.src, 20) : (p.src || ''),   // which automatic writer made it (e.g. 'uk-news' — 📰 Daily UK News)
     imgId: has('imgId') ? (/^e[a-z0-9]{6,30}$/.test(String(raw.imgId)) ? String(raw.imgId) : '') : (p.imgId || ''),
     // 📝 SEO Blog articles (seoblog.js): search phrase, Google title/description, FAQ, related directory category
     seo: kind === 'article' ? (has('seo') ? cleanSeo(raw.seo) : (p.seo || null)) : null,
