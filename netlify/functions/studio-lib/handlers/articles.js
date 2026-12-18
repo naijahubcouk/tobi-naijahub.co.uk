@@ -616,5 +616,12 @@ exports.handler = core.handler(async (ctx) => {
   return respond(200, await withAds(home(all, '', { p: +q.p || 1 }), false));
 }, { allowGet: true });
 
+// 👁 HQ preview: a draft (hidden) article exactly as its website page will look once published
+exports.preview = async function (post) {
+  const feed = await apppub.publicFeed();
+  const a = Object.assign({}, post, { publishedAt: post.status === 'live' ? post.publishedAt : new Date().toISOString() });
+  const all = [a, ...(feed.articles || []).filter(x => x.slug !== a.slug)].sort((x, y) => String(y.publishedAt).localeCompare(String(x.publishedAt)));
+  return article(a, all, galleryHtml(a) + (await bizBox(a.seo && a.seo.biz)) + (await dirBox(a.seo && a.seo.dirCat)) + (await featBox()));
+};
 // for tests
 exports._render = { home, article };

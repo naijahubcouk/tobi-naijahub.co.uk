@@ -980,7 +980,7 @@ exports.handler = handler(async (ctx) => {
       return Object.assign(await ac.state(who.email), { isAdmin: who.isAdmin });
     }
     case 'seo-get': case 'seo-settings': case 'seo-suggest': case 'seo-add': case 'seo-topic': case 'seo-write': case 'seo-job':
-    case 'seo-publish': case 'seo-save': case 'seo-discard': case 'seo-recheck': case 'seo-biz': case 'seo-bizstate': case 'seo-app': case 'seo-send': case 'seo-img': case 'seo-cover': case 'seo-disc': case 'seo-discstate': case 'seo-sendprep': case 'seo-gal': case 'seo-coverplan': case 'seo-coverplan-save': {   // 📝 SEO Blog — daily evergreen articles
+    case 'seo-publish': case 'seo-save': case 'seo-discard': case 'seo-recheck': case 'seo-biz': case 'seo-bizstate': case 'seo-app': case 'seo-send': case 'seo-img': case 'seo-cover': case 'seo-disc': case 'seo-discstate': case 'seo-sendprep': case 'seo-gal': case 'seo-coverplan': case 'seo-coverplan-save': case 'seo-preview': {   // 📝 SEO Blog — daily evergreen articles
       if (!has(['app'])) throw new HttpError(403, 'forbidden', 'Only Auntie Tobi can run the SEO blog.');
       const sb = require('../seoblog'), act = body.action;
       if (act === 'seo-settings') await sb.saveSettings(body.settings || {});
@@ -995,6 +995,7 @@ exports.handler = handler(async (ctx) => {
       else if (act === 'seo-disc') { await core.rateLimit('hq-ai', who.email, 60, 60 * 60 * 1000, 'That\u2019s a lot of AI drafts this hour — please wait a little.'); return sb.startDisc(String(body.id || ''), who.email); }
       else if (act === 'seo-discstate') return { parts: await require('../discblog').status() };
       else if (act === 'seo-cover') { await core.rateLimit('hq-ai', who.email, 60, 60 * 60 * 1000, 'That\u2019s a lot of AI pictures this hour — please wait a little.'); return sb.startCover(String(body.id || ''), who.email); }
+      else if (act === 'seo-preview') { const p = (await require('../apppub').list()).find(x => x.id === String(body.id || '') && x.kind === 'article'); if (!p) throw new HttpError(404, 'not_found', 'That article has gone.'); return { html: await require('./articles').preview(p), slug: p.slug, live: p.status === 'live' }; }
       else if (act === 'seo-coverplan') return { plan: await sb.coverPlan(String(body.id || '')) };
       else if (act === 'seo-coverplan-save') return { plan: await sb.saveCoverPlan(String(body.id || ''), body.plan) };
       else if (act === 'seo-sendprep') return sb.reviewPreview(String(body.id || ''));

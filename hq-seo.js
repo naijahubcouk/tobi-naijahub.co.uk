@@ -59,7 +59,7 @@
     return '<div class="card"><h3>✅ Waiting for your approval (' + D.review.length + ')</h3><p class="sub">Read it, add anything from your own experience, then publish. It goes on the website and in the app.</p>' + D.review.map(function (p) {
       var sv = p.seo || {}, img = imgOf(p), open = OPEN[p.id], mt = sv.metaTitle || p.title, md = sv.metaDesc || p.summary;
       return '<div class="seod"><div class="seodh">' + (img ? '<img src="' + esc(img) + '" alt="">' : '<span class="ph">📝</span>') + '<div class="nm"><b>' + esc(p.title) + '</b><small>🔎 ' + esc(sv.phrase || '') + (sv.dirCat ? ' · 🏪 ' + esc(catName(sv.dirCat) || sv.dirCat) : '') + ' · ' + esc(p.category) + '</small><small>' + esc(p.summary) + '</small></div>' +
-        '<button class="btn ghost" type="button" data-act="open" data-id="' + p.id + '">' + (open ? 'Close' : '👀 Read & edit') + '</button>' + whereSel(p.id) + '<button class="btn primary" type="button" data-act="publish" data-id="' + p.id + '">✅ Publish</button></div>' +
+        '<button class="btn ghost" type="button" data-act="preview" data-id="' + p.id + '">👁 Preview</button><button class="btn ghost" type="button" data-act="open" data-id="' + p.id + '">' + (open ? 'Close' : '✏️ Edit') + '</button>' + whereSel(p.id) + '<button class="btn primary" type="button" data-act="publish" data-id="' + p.id + '">✅ Publish</button></div>' +
         (sv.biz ? sendRow(p) : '') +
         (open ? '<div class="seoed" data-ed="' + p.id + '">' +
           '<label>Cover picture</label><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">' + (img ? '<img src="' + esc(img) + '" alt="" style="width:120px;height:90px;object-fit:cover;border-radius:10px;border:1px solid var(--line)">' : '<span class="muted">No picture — the article shows a coloured header.</span>') +
@@ -209,6 +209,7 @@
     var b = e.target.closest('[data-act]'); if (!b) return;
     var a = b.dataset.act, id = b.dataset.id;
     if (a === 'open') { OPEN[id] = !OPEN[id]; draw(); return; }
+    if (a === 'preview') { var pe = edits(id); window.HQCover.preview(id, pe ? async function () { D = Object.assign(D, await X.api('seo-save', { id: id, edits: pe })); } : null); return; }
     if (a === 'cvopen') { OPEN['cv' + id] = !OPEN['cv' + id]; draw(); return; }
     if (a === 'write') { b.disabled = true; try { var r = await X.api('seo-write', { id: id || '' }); X.toast('✍️ Writing “' + r.topic + '” — about 2 minutes. You can leave this page.'); await load(); poll(r.job); } catch (er) { X.toast(er.message); b.disabled = false; } return; }
     if (a === 'add') { var ph = $('#seoP').value.trim(); if (!ph) return; call('seo-add', { topic: { phrase: ph, cat: $('#seoC').value, dir: $('#seoDc').value } }, '➕ Added to the queue'); return; }

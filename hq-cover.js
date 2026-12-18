@@ -65,5 +65,25 @@
       paint(id);
     }
   }
-  window.HQCover = { init: function (x) { X = x; }, box: box, hydrate: hydrate };
+  // 👁 read a draft exactly as it will look on the website (phone or computer size)
+  async function preview(id, before) {
+    try { if (before) await before(); } catch (e) { X.toast(e.message); return; }
+    var ov = document.createElement('div');
+    ov.style.cssText = 'position:fixed;inset:0;z-index:9999;background:rgba(15,30,54,.78);display:flex;flex-direction:column;align-items:center;padding:12px';
+    ov.innerHTML = '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:center;margin-bottom:10px;color:#fff;font-weight:800"><span>👁 Preview — how it will look on the website</span>' +
+      '<button class="btn ghost" data-pvw="390" style="background:#fff">📱 Phone</button><button class="btn ghost" data-pvw="1200" style="background:#fff">💻 Computer</button><button class="btn primary" data-pvx>Close ✕</button></div>' +
+      '<div data-pvbox style="flex:1;width:100%;max-width:390px;background:#fff;border-radius:14px;overflow:hidden;box-shadow:0 10px 40px rgba(0,0,0,.4);transition:max-width .2s"><p style="padding:20px;color:#555">Loading the preview…</p></div>';
+    document.body.appendChild(ov); document.body.style.overflow = 'hidden';
+    var close = function () { ov.remove(); document.body.style.overflow = ''; };
+    $('[data-pvx]', ov).onclick = close; ov.onclick = function (e) { if (e.target === ov) close(); };
+    $$('[data-pvw]', ov).forEach(function (b) { b.onclick = function () { $('[data-pvbox]', ov).style.maxWidth = b.dataset.pvw + 'px'; }; });
+    try {
+      var r = await X.api('seo-preview', { id: id });
+      var html = String(r.html).replace(/<head>/i, '<head><base href="' + location.origin + '/" target="_blank">')
+        .replace(/<body([^>]*)>/i, '<body$1><div style="position:sticky;top:0;z-index:99;background:#FFD400;color:#0F1E36;text-align:center;font:800 13px system-ui,sans-serif;padding:7px">' + (r.live ? '👁 Preview — this article is live' : '👁 Preview — not published yet') + '</div>');
+      var f = document.createElement('iframe'); f.setAttribute('title', 'Article preview'); f.style.cssText = 'width:100%;height:100%;border:0;display:block'; f.srcdoc = html;
+      var box = $('[data-pvbox]', ov); box.innerHTML = ''; box.appendChild(f);
+    } catch (e) { $('[data-pvbox]', ov).innerHTML = '<p style="padding:20px;color:#B91C1C">' + esc(e.message) + '</p>'; }
+  }
+  window.HQCover = { init: function (x) { X = x; }, box: box, hydrate: hydrate, preview: preview };
 })();
