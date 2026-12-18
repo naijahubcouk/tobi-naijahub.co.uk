@@ -1,6 +1,7 @@
 'use strict';
 /*
- * 🔗 Shared HQ post links — /blog/at-<slug>  (rewritten here by _redirects)
+ * 🔗 Shared HQ post links — /blog/at-<slug>  (rewritten here by _redirects). Articles → 301 /articles/<slug>, events → 301 /events/<slug>;
+ *    news updates (no website page) still open in the app, with their own preview.
  * Serves the app (index.html) as normal, but with that post's own WhatsApp / Instagram preview:
  * its title, summary and — for events and articles with one — its flyer / picture (instead of Auntie Tobi's face).
  */
@@ -23,6 +24,10 @@ exports.handler = async (event) => {
   const q = event.queryStringParameters || {};
   const slug = String(q.slug || (event.path || '').split('/').pop() || '').replace(/[^a-z0-9-]/gi, '').slice(0, 90);
   try {
+    // 🔗 one address = one thing: articles and events have their own website pages now (they carry the same previews)
+    const live = (await apppub.list().catch(() => [])).filter(x => x.status === 'live');
+    const hit = live.find(x => x.slug === slug);
+    if (hit && (hit.kind === 'article' || hit.kind === 'event')) return { statusCode: 301, headers: { Location: `/${hit.kind === 'event' ? 'events' : 'articles'}/${encodeURIComponent(slug)}`, 'Cache-Control': 'public, max-age=3600' }, body: '' };
     const [html, feed] = await Promise.all([appHtml(origin), apppub.publicFeed().catch(() => null)]);
     const all = feed ? [].concat(feed.events, feed.articles, feed.updates) : [];
     const p = all.find(x => x.slug === slug);
@@ -47,6 +52,6 @@ exports.handler = async (event) => {
     return { statusCode: 200, headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'public, max-age=300' }, body: out };
   } catch (e) {
     console.error('[blog-page]', e.message);
-    return { statusCode: 302, headers: { Location: '/?blog=' + encodeURIComponent(slug), 'Cache-Control': 'no-store' }, body: '' };
+    return { statusCode: 302, headers: { Location: '/app?blog=' + encodeURIComponent(slug), 'Cache-Control': 'no-store' }, body: '' };
   }
 };

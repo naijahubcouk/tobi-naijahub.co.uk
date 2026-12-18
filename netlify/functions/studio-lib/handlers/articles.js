@@ -108,6 +108,22 @@ a{color:inherit}
 @media (max-width:900px){.alay{grid-template-columns:minmax(0,1fr)}.aside{display:none}.asm{display:block;margin:4px 0 6px;background:#fff;border:1px solid var(--line);border-radius:14px;padding:4px 12px}.asm>summary{cursor:pointer;font-weight:800;padding:10px 0;list-style:none}.asm>summary::-webkit-details-marker{display:none}.asm[open]{padding-bottom:12px}.asm .asb{border:0;padding:6px 0}.prvnx{grid-template-columns:1fr}.prvnx .nx{text-align:left}}
 @media (max-width:640px){.alay .grid{grid-template-columns:1fr}}
 @media (min-width:901px){.cats{display:none}}
+.evg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin:10px 0 28px}.alay .evg{grid-template-columns:repeat(2,minmax(0,1fr))}.more .evg{grid-template-columns:repeat(3,minmax(0,1fr))}
+.evk{display:flex;flex-direction:column;background:#fff;border:1px solid var(--line);border-radius:18px;overflow:hidden;text-decoration:none;color:var(--ink);transition:transform .15s,box-shadow .15s}.evk:hover{transform:translateY(-2px);box-shadow:0 14px 30px -18px rgba(2,8,23,.35)}
+.evp{position:relative;aspect-ratio:4/3;background:#FFF4D6;display:flex;align-items:center;justify-content:center;font-size:52px;overflow:hidden}.evp img{width:100%;height:100%;object-fit:cover}
+.evb{position:absolute;left:12px;top:12px;background:#fff;border-radius:12px;padding:6px 11px;text-align:center;line-height:1;box-shadow:0 6px 14px -6px rgba(2,8,23,.35);display:flex;flex-direction:column;gap:3px}.evb b{display:block;font-size:22px;line-height:1;color:var(--ink);margin:0}.evb small{display:block;margin:0;line-height:1;font-size:11.5px;font-weight:800;color:#B42318;text-transform:uppercase;letter-spacing:.05em}
+.evw{display:inline-block;border-radius:999px;padding:4px 10px;font-size:12px;font-weight:800}.evp .evw{position:absolute;right:12px;top:12px}.evw.hot{background:#DC2626;color:#fff}.evw.wk{background:#D4AF37;color:#102A43}.evw.end{background:#475569;color:#fff}
+.evx{padding:14px 16px 16px}.evx h3{margin:0 0 8px;font-size:17px;line-height:1.3}.evx p{margin:2px 0;color:#475569;font-size:14px}
+.evk.past .evp img,.evk.past .evp>span:first-child{filter:grayscale(.85);opacity:.75}.evk.past .evx h3{color:#64748B}
+.evm{font-size:21px;margin:18px 0 4px;color:var(--ink)}.evpn{margin:0;color:var(--muted);font-size:14.5px}
+.evcta{display:flex;gap:12px;align-items:center;flex-wrap:wrap;background:#102A43;color:#fff;border-radius:20px;padding:20px 22px;margin:10px 0 40px}.evcta div{flex:1;min-width:240px}.evcta b{display:block;font-size:18px}.evcta span{color:#BCCCDC;font-size:14.5px}.evcta .btn{background:#D4AF37;color:#102A43}.evcta .btn.ghost{background:transparent;color:#fff;border:1.5px solid rgba(255,255,255,.4)}
+.evd{padding-top:18px}.evend{background:#F1F5F9;border:1px solid #CBD5E1;border-radius:14px;padding:12px 16px;margin:6px 0 16px;color:#334155}.evend a{color:var(--green);font-weight:800}
+.evtop{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:28px;align-items:start;margin:8px 0 26px}.evtop.past .evfl img{filter:grayscale(.6)}
+.evfl img{width:100%;border-radius:18px;border:1px solid var(--line);display:block;background:#fff}.evfe{aspect-ratio:4/5;border-radius:18px;background:#FFF4D6;display:flex;align-items:center;justify-content:center;font-size:90px}
+.evinf h1{font-size:34px;line-height:1.15;margin:8px 0 16px;color:var(--ink)}.evrow{display:flex;gap:12px;margin:0 0 14px;font-size:16px;color:#334155}.evrow>span{font-size:22px}.evrow a{color:var(--green);font-weight:700}
+.evbtns{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}.evbtns .btn{font-size:14.5px}.btn.ghost{background:#fff;color:var(--ink);border:1.5px solid var(--line)}
+@media (max-width:900px){.evg,.more .evg{grid-template-columns:repeat(2,minmax(0,1fr))}.evtop{grid-template-columns:minmax(0,1fr)}.evinf h1{font-size:27px}}
+@media (max-width:560px){.evg,.alay .evg,.more .evg{grid-template-columns:minmax(0,1fr)}}
 .feat+.grid{padding-top:0}
 .card{background:#fff;border:1px solid var(--line);border-radius:18px;overflow:hidden;text-decoration:none;display:flex;flex-direction:column;transition:transform .15s,box-shadow .15s}
 .card:hover{transform:translateY(-2px);box-shadow:0 10px 26px rgba(15,30,54,.08)}
@@ -351,10 +367,11 @@ async function bizBox(slug) {
 }
 
 // 🗺️ /articles-sitemap.xml — every live article (and the copied old blog posts) for Google
-function sitemap(articles) {
+async function sitemap(articles) {
   const x = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;');
   const cats = [...new Set(articles.map(catOf))], yms = [...new Set(articles.map(ymOf).filter(y => /^\d{4}-\d{2}$/.test(y)))];
-  const urls = [`<url><loc>${SITE}/articles</loc><changefreq>daily</changefreq></url>`]
+  let evUrls = []; try { const evs = await allEvents(), towns = [...new Set(evs.filter(e => e.date >= core.dayKey()).map(e => e.town).filter(Boolean))]; evUrls = [`<url><loc>${SITE}/events</loc><changefreq>daily</changefreq></url>`, `<url><loc>${SITE}/events/past</loc></url>`].concat(towns.map(t => `<url><loc>${SITE}/events/city/${townSlug(t)}</loc><changefreq>daily</changefreq></url>`), evs.map(e => `<url><loc>${SITE}/events/${encodeURIComponent(e.slug)}</loc></url>`)); } catch (_) { evUrls = []; }
+  const urls = evUrls.concat([`<url><loc>${SITE}/articles</loc><changefreq>daily</changefreq></url>`])
     .concat(cats.map(c => `<url><loc>${SITE}${catUrl(c)}</loc><changefreq>daily</changefreq></url>`), yms.map(y => `<url><loc>${SITE}/articles/${y.slice(0, 4)}/${y.slice(5, 7)}</loc></url>`)).concat(articles.filter(a => a.slug && !a.href || (a.href && a.href.startsWith('/articles/')))
     .map(a => `<url><loc>${x(SITE + href(a))}</loc>${a.updatedAt || a.publishedAt ? `<lastmod>${x(String(a.updatedAt || a.publishedAt).slice(0, 10))}</lastmod>` : ''}</url>`));
   return { statusCode: 200, headers: { 'Content-Type': 'application/xml; charset=utf-8', 'Cache-Control': 'public, max-age=0, must-revalidate', 'Netlify-CDN-Cache-Control': 'public, max-age=600' },
@@ -393,6 +410,140 @@ ${a.link ? `<a class="sheet-link" href="${esc(a.link)}" target="_blank" rel="noo
   });
 }
 
+// ══════════ 🎉 EVENTS — www.auntietobi.co.uk/events ══════════
+// Every live event from the app (old and new). Upcoming first; past ones are marked "Event ended" the day after.
+//   /events · ?when=weekend|month|next · ?q= · /events/city/<town> · /events/<yyyy>/<mm> · /events/past[/page/<n>] · /events/<slug> · /events/<slug>.ics
+const MON3 = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const evDay = d => new Date(String(d).slice(0, 10) + 'T12:00:00Z');
+const evLong = d => evDay(d).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+const addD = (d, n) => new Date(evDay(d).getTime() + n * 864e5).toISOString().slice(0, 10);
+const townSlug = t => String(t || '').toLowerCase().replace(/&/g, 'and').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+async function allEvents() {
+  const list = (await apppub.list()).filter(p => p.kind === 'event' && p.status === 'live' && /^\d{4}-\d{2}-\d{2}$/.test(p.eventDate || ''));
+  let towns = []; try { towns = [...(await require('./dirsite')._t.data()).towns.values()].map(t => t.name).filter(Boolean); } catch (_) { towns = []; }
+  if (!towns.includes('London')) towns.push('London');
+  towns.sort((a, b) => b.length - a.length);
+  return list.map(p => {
+    const loc = String(p.location || ''), l = loc.toLowerCase();
+    let town = towns.find(t => new RegExp(`\\b${t.toLowerCase().replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`).test(l)) || '';
+    if (!town && loc) town = (loc.replace(/\b[A-Z]{1,2}\d[A-Z\d]?\s*\d[A-Z]{2}\b/gi, '').split(',').map(x => x.trim()).filter(x => x && !/\d/.test(x) && !/\b(road|rd|street|st|lane|ln|avenue|ave|close|way|hall|centre|center|church|hotel|house|park|place|square)\b/i.test(x)).pop() || '').slice(0, 40);
+    return { id: p.id, slug: p.slug, title: p.title, summary: p.summary || '', html: p.html || '', date: p.eventDate, time: p.eventTime || '', loc, town, link: p.link || '', linkText: p.linkText || '', imgId: p.imgId || '', emoji: p.emoji || '🎉', publishedAt: p.publishedAt };
+  });
+}
+function evWhen(e, today) {
+  if (e.date < today) return { t: 'Event ended', c: 'end' };
+  if (e.date === today) return { t: 'Today', c: 'hot' };
+  if (e.date === addD(today, 1)) return { t: 'Tomorrow', c: 'hot' };
+  const wd = evDay(today).getUTCDay(), sat = addD(today, wd === 0 ? -1 : 6 - wd), sun = addD(sat, 1);
+  if (e.date >= sat && e.date <= sun) return { t: 'This weekend', c: 'wk' };
+  if (e.date <= addD(today, 7)) return { t: 'This week', c: 'wk' };
+  return null;
+}
+function evCard(e, today) {
+  const d = evDay(e.date), w = evWhen(e, today), src = e.imgId ? `/.netlify/functions/app-content?img=${encodeURIComponent(e.imgId)}` : '';
+  return `<a class="evk${e.date < today ? ' past' : ''}" href="/events/${encodeURIComponent(e.slug)}"><div class="evp">${src ? `<img src="${src}" alt="" loading="lazy">` : `<span>${esc(e.emoji)}</span>`}<span class="evb"><b>${d.getUTCDate()}</b><small>${MON3[d.getUTCMonth()]}</small></span>${w ? `<span class="evw ${w.c}">${w.c === 'end' ? '✓ ' : ''}${w.t}</span>` : ''}</div>
+<div class="evx"><h3>${esc(e.title)}</h3><p>📅 ${esc(evDay(e.date).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }))}${e.time ? ' · ' + esc(e.time) : ''}</p>${e.loc ? `<p>📍 ${esc(e.loc)}</p>` : ''}</div></a>`;
+}
+function evSide(evs, today, sel) {
+  const up = evs.filter(e => e.date >= today), n = {}; up.forEach(e => { if (e.town) n[e.town] = (n[e.town] || 0) + 1; });
+  const it = (h, ic, label, count, on) => `<a class="asi${on ? ' on' : ''}" href="${h}"${on ? ' aria-current="page"' : ''}><span class="asic">${ic}</span><span class="asn">${esc(label)}</span>${count != null ? `<small>${count}</small>` : ''}</a>`;
+  const wd = evDay(today).getUTCDay(), sat = addD(today, wd === 0 ? -1 : 6 - wd), m0 = today.slice(0, 7), nm = (() => { const d = evDay(m0 + '-15'); d.setUTCMonth(d.getUTCMonth() + 1); return d.toISOString().slice(0, 7); })();
+  const cnt = f => up.filter(f).length;
+  const past = evs.filter(e => e.date < today), ym = {}; past.forEach(e => { const k = e.date.slice(0, 7); ym[k] = (ym[k] || 0) + 1; });
+  const years = {}; Object.keys(ym).forEach(k => { (years[k.slice(0, 4)] = years[k.slice(0, 4)] || []).push(k); });
+  return `<form class="asq" action="/events" method="get" role="search"><input type="search" name="q" value="${esc(sel.q || '')}" placeholder="Search events…" aria-label="Search events"><button type="submit" aria-label="Search">🔎</button></form>
+<div class="asb"><h3>📅 When</h3>${it('/events', '⏳', 'All upcoming', up.length, !sel.when && !sel.town && !sel.ym && !sel.past && !sel.q)}${it('/events?when=weekend', '🎉', 'This weekend', cnt(e => e.date >= today && e.date <= addD(sat, 1)), sel.when === 'weekend')}${it('/events?when=month', '🗓️', 'This month', cnt(e => e.date.slice(0, 7) === m0), sel.when === 'month')}${it('/events?when=next', '➡️', 'Next month', cnt(e => e.date.slice(0, 7) === nm), sel.when === 'next')}</div>
+<div class="asb"><h3>📍 Where</h3>${Object.keys(n).sort((a, b) => n[b] - n[a] || a.localeCompare(b)).map(t => it(`/events/city/${townSlug(t)}`, '📍', t, n[t], sel.town === t)).join('') || '<p class="asnone">No upcoming events yet</p>'}</div>
+<div class="asb"><h3>✓ Past events</h3>${it('/events/past', '🗂️', 'All past events', past.length, !!sel.past)}${Object.keys(years).sort().reverse().map((y, i) => `<details class="asy"${i === 0 || (sel.ym || '').startsWith(y) ? ' open' : ''}><summary><b>${y}</b><small>${years[y].reduce((s, k) => s + ym[k], 0)}</small></summary>${years[y].sort().reverse().map(k => it(`/events/${k.slice(0, 4)}/${k.slice(5, 7)}`, '🗓️', MONTHS[+k.slice(5, 7) - 1], ym[k], sel.ym === k)).join('')}</details>`).join('')}</div>`;
+}
+const EV_CTA = `<div class="evcta"><div><b>Organising a Nigerian event in the UK?</b><span>Add it free — it shows here, in the Auntie Tobi app and in the Sunday Update.</span></div><a class="btn" href="/add-event">➕ Add your event</a><a class="btn ghost" href="/app?action=events">📱 Open in the app</a></div>`;
+function eventsList(evs, today, sel) {
+  const wd = evDay(today).getUTCDay(), sat = addD(today, wd === 0 ? -1 : 6 - wd), m0 = today.slice(0, 7), nm = (() => { const d = evDay(m0 + '-15'); d.setUTCMonth(d.getUTCMonth() + 1); return d.toISOString().slice(0, 7); })();
+  const words = String(sel.q || '').toLowerCase().split(/\s+/).filter(Boolean);
+  let list = evs;
+  if (words.length) list = list.filter(e => { const t = `${e.title} ${e.summary} ${e.loc}`.toLowerCase(); return words.every(w => t.includes(w)); });
+  if (sel.town) list = list.filter(e => e.town === sel.town);
+  if (sel.ym) list = list.filter(e => e.date.slice(0, 7) === sel.ym);
+  const up = list.filter(e => e.date >= today && (sel.when === 'weekend' ? e.date <= addD(sat, 1) : sel.when === 'month' ? e.date.slice(0, 7) === m0 : sel.when === 'next' ? e.date.slice(0, 7) === nm : true)).sort((a, b) => a.date.localeCompare(b.date));
+  const past = list.filter(e => e.date < today).sort((a, b) => b.date.localeCompare(a.date));
+  const PERP = 24, pages = Math.max(1, Math.ceil(past.length / PERP)), pg = Math.min(Math.max(1, sel.p || 1), pages);
+  const byMonth = l => { const g = {}; l.forEach(e => { (g[e.date.slice(0, 7)] = g[e.date.slice(0, 7)] || []).push(e); }); return Object.keys(g).map(k => `<h2 class="evm">${MONTHS[+k.slice(5, 7) - 1]} ${k.slice(0, 4)}</h2><div class="evg">${g[k].map(e => evCard(e, today)).join('')}</div>`).join(''); };
+  let body = '';
+  if (sel.past) body = past.length ? `<div class="evg">${past.slice((pg - 1) * PERP, pg * PERP).map(e => evCard(e, today)).join('')}</div>${pager('/events/past', pg, pages)}` : '<div class="empty">No past events yet.</div>';
+  else if (sel.ym) body = list.length ? `<div class="evg">${list.slice().sort((a, b) => a.date.localeCompare(b.date)).map(e => evCard(e, today)).join('')}</div>` : '<div class="empty">No events that month.</div>';
+  else {
+    body = up.length ? byMonth(up) : `<div class="empty">${words.length ? `No upcoming events match “${esc(sel.q)}”.` : 'No upcoming events here yet — check back soon, or add yours 💚'}</div>`;
+    if (!sel.when && past.length) body += `<h2 class="evm" style="margin-top:34px">✓ Past events</h2><p class="evpn">These have already happened — kept here so you can see what the community gets up to.</p><div class="evg">${past.slice(0, 6).map(e => evCard(e, today)).join('')}</div>${past.length > 6 ? `<p style="text-align:center;margin:6px 0 30px"><a class="btn ghost" href="${sel.town ? '/events/past' : '/events/past'}">See all ${past.length} past events →</a></p>` : ''}`;
+  }
+  const head = sel.q ? `Events: “${sel.q}”` : sel.past ? 'Past Nigerian events' : sel.ym ? `${MONTHS[+sel.ym.slice(5, 7) - 1]} ${sel.ym.slice(0, 4)} events` : sel.town ? `Nigerian events in ${sel.town}` : sel.when === 'weekend' ? 'Nigerian events this weekend' : sel.when === 'month' ? 'Nigerian events this month' : sel.when === 'next' ? 'Nigerian events next month' : 'Nigerian events in the UK';
+  const desc = sel.town ? `Upcoming Nigerian parties, festivals, church and community events in ${sel.town} — dates, times, places and tickets.` : sel.past ? 'Nigerian events in the UK that have already happened.' : 'Upcoming Nigerian parties, festivals, food fairs, church and community events across the UK — dates, places and tickets, all in one place.';
+  const base = sel.town ? `/events/city/${townSlug(sel.town)}` : sel.ym ? `/events/${sel.ym.slice(0, 4)}/${sel.ym.slice(5, 7)}` : sel.past ? '/events/past' : '/events';
+  const side = evSide(evs, today, sel);
+  const chips = [['/events', 'All upcoming', !sel.when && !sel.town && !sel.past && !sel.ym], ['/events?when=weekend', '🎉 This weekend', sel.when === 'weekend'], ['/events?when=month', '🗓️ This month', sel.when === 'month'], ['/events/past', '✓ Past', !!sel.past]].map(c => `<a class="${c[2] ? 'on' : ''}" href="${c[0]}">${c[1]}</a>`).join('');
+  const ld = up.slice(0, 20).map(e => evLd(e, today));
+  return page({ title: `${head} | Auntie Tobi`, desc, canonical: `${SITE}${base}${sel.past && pg > 1 ? '/page/' + pg : ''}`, noindex: !!sel.q || !!sel.when,
+    jsonld: ld.length ? { '@context': 'https://schema.org', '@graph': ld } : null,
+    main: `<section class="hero"><div class="wrap"><div class="eyebrow">${base === '/events' && !sel.q ? 'Auntie Tobi Events' : '<a href="/events" style="color:inherit">Auntie Tobi Events</a>'}</div><h1>${esc(head)}</h1><p>${esc(desc)}${!sel.past && !sel.ym ? ` <b>${up.length} upcoming</b>` : ''}</p></div></section>
+<main class="wrap"><nav class="cats">${chips}</nav><details class="asm"><summary>⚙️ Filters & search</summary>${side}</details>
+<div class="alay"><aside class="aside">${side}</aside><div class="amain">${body}</div></div>${EV_CTA}</main>` });
+}
+function evStart(e) {
+  const m = /(\d{1,2})(?:[:.](\d{2}))?\s*(am|pm)?/i.exec(e.time || '');
+  if (!m) return { iso: e.date, h: null };
+  let h = +m[1]; const mi = +(m[2] || 0), ap = (m[3] || '').toLowerCase();
+  if (ap === 'pm' && h < 12) h += 12; if (ap === 'am' && h === 12) h = 0;
+  if (h > 23 || mi > 59) return { iso: e.date, h: null };
+  return { iso: `${e.date}T${String(h).padStart(2, '0')}:${String(mi).padStart(2, '0')}:00`, h, mi };
+}
+function evLd(e) {
+  const st = evStart(e), img = e.imgId ? `${SITE}/.netlify/functions/app-content?img=${encodeURIComponent(e.imgId)}` : `${SITE}/tobi-face-512.png`;
+  return Object.assign({ '@type': 'Event', name: e.title, startDate: st.iso, eventStatus: 'https://schema.org/EventScheduled', eventAttendanceMode: 'https://schema.org/OfflineEventAttendanceMode',
+    url: `${SITE}/events/${e.slug}`, image: [img], description: e.summary || e.title,
+    location: { '@type': 'Place', name: (e.loc.split(',')[0] || e.town || 'United Kingdom').trim(), address: { '@type': 'PostalAddress', streetAddress: e.loc || undefined, addressLocality: e.town || undefined, addressCountry: 'GB' } } },
+    e.link ? { offers: { '@type': 'Offer', url: e.link, availability: 'https://schema.org/InStock' } } : {});
+}
+function eventPage(e, evs, today, extra) {
+  const ended = e.date < today, st = evStart(e), src = e.imgId ? `/.netlify/functions/app-content?img=${encodeURIComponent(e.imgId)}` : '';
+  const url = `${SITE}/events/${e.slug}`, q = encodeURIComponent(e.loc || e.town);
+  const gcal = (() => { const s = st.h == null ? e.date.replace(/-/g, '') : st.iso.replace(/[-:]/g, ''), en = st.h == null ? addD(e.date, 1).replace(/-/g, '') : `${e.date.replace(/-/g, '')}T${String(Math.min(23, st.h + 3)).padStart(2, '0')}${String(st.mi).padStart(2, '0')}00`; return `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(e.title)}&dates=${s}/${en}&ctz=Europe/London&location=${q}&details=${encodeURIComponent((e.summary ? e.summary + '\n\n' : '') + url)}`; })();
+  const more = evs.filter(x => x.slug !== e.slug && x.date >= today).sort((a, b) => (b.town === e.town) - (a.town === e.town) || a.date.localeCompare(b.date)).slice(0, 3);
+  const w = evWhen(e, today);
+  return page({ title: `${e.title} — ${evDay(e.date).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })}${e.town ? ', ' + e.town : ''} | Auntie Tobi`,
+    desc: (ended ? 'This event has ended. ' : '') + `${evLong(e.date)}${e.time ? ' · ' + e.time : ''}${e.loc ? ' · ' + e.loc : ''}. ${e.summary}`.slice(0, 300), canonical: url, image: e.imgId ? `/.netlify/functions/app-content?img=${encodeURIComponent(e.imgId)}` : '',
+    jsonld: { '@context': 'https://schema.org', '@graph': [evLd(e), { '@type': 'BreadcrumbList', itemListElement: [{ '@type': 'ListItem', position: 1, name: 'Events', item: `${SITE}/events` }].concat(e.town ? [{ '@type': 'ListItem', position: 2, name: e.town, item: `${SITE}/events/city/${townSlug(e.town)}` }] : [], [{ '@type': 'ListItem', position: e.town ? 3 : 2, name: e.title, item: url }]) }] },
+    main: `<div class="wrap evd"><div class="crumb"><a href="/events">Events</a>${e.town ? ` › <a href="/events/city/${townSlug(e.town)}">${esc(e.town)}</a>` : ''} › <span>${esc(e.title.length > 60 ? e.title.slice(0, 57) + '…' : e.title)}</span></div>
+${ended ? `<div class="evend">✓ <b>This event has ended</b> — it took place on ${esc(evLong(e.date))}. <a href="/events">See upcoming events →</a></div>` : ''}
+<div class="evtop${ended ? ' past' : ''}">${src ? `<div class="evfl"><img src="${src}" alt="${esc(e.title)} flyer"></div>` : `<div class="evfl evfe">${esc(e.emoji)}</div>`}
+<div class="evinf">${w && !ended ? `<span class="evw ${w.c}">${w.t}</span>` : ''}<h1>${esc(e.title)}</h1>
+<div class="evrow"><span>📅</span><div><b>${esc(evLong(e.date))}</b>${e.time ? `<br>${esc(e.time)}` : ''}</div></div>
+${e.loc ? `<div class="evrow"><span>📍</span><div><b>${esc(e.loc)}</b><br><a href="https://www.google.com/maps/search/?api=1&query=${q}" target="_blank" rel="noopener">Open in Google Maps</a>${ended ? '' : ` · <a href="https://www.google.com/maps/dir/?api=1&destination=${q}" target="_blank" rel="noopener">🧭 Get directions</a>`}</div></div>` : ''}
+<div class="evbtns">${e.link && !ended ? `<a class="btn" href="${esc(e.link)}" target="_blank" rel="noopener">${esc(e.linkText || '🎟️ Tickets & details')}</a>` : ''}${ended ? '' : `<a class="btn ghost" href="/events/${encodeURIComponent(e.slug)}.ics">🗓️ Add to calendar</a><a class="btn ghost" href="${gcal}" target="_blank" rel="noopener">Google Calendar</a>`}
+<a class="btn ghost" href="https://wa.me/?text=${encodeURIComponent(e.title + ' — ' + url)}" target="_blank" rel="noopener">📤 Share on WhatsApp</a><a class="btn ghost" href="/app?blog=${encodeURIComponent(e.slug)}">📱 Open in the app</a></div></div></div>
+${e.html ? `<article class="sheet"><div class="sheet-in"><div class="body">${e.html}</div></div></article>` : e.summary ? `<article class="sheet"><div class="sheet-in"><div class="body"><p>${esc(e.summary)}</p></div></div></article>` : ''}
+<section class="more">${more.length ? `<div class="mhd"><h2>${more.some(x => x.town === e.town) && e.town ? `More events in ${esc(e.town)} and nearby` : 'More upcoming events'}</h2><a href="/events">See all →</a></div><div class="evg">${more.map(x => evCard(x, today)).join('')}</div>` : ''}${extra || ''}${EV_CTA}</section></div>` });
+}
+function eventIcs(e) {
+  const st = evStart(e), esc2 = t => String(t || '').replace(/([,;\\])/g, '\\$1').replace(/\n/g, '\\n');
+  const dt = st.h == null ? `DTSTART;VALUE=DATE:${e.date.replace(/-/g, '')}\r\nDTEND;VALUE=DATE:${addD(e.date, 1).replace(/-/g, '')}` : `DTSTART;TZID=Europe/London:${st.iso.replace(/[-:]/g, '')}\r\nDTEND;TZID=Europe/London:${e.date.replace(/-/g, '')}T${String(Math.min(23, st.h + 3)).padStart(2, '0')}${String(st.mi).padStart(2, '0')}00`;
+  const body = `BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//Auntie Tobi//Events//EN\r\nBEGIN:VEVENT\r\nUID:${e.id}@auntietobi.co.uk\r\nDTSTAMP:${new Date().toISOString().replace(/[-:]/g, '').slice(0, 15)}Z\r\n${dt}\r\nSUMMARY:${esc2(e.title)}\r\nLOCATION:${esc2(e.loc)}\r\nDESCRIPTION:${esc2((e.summary ? e.summary + '\n\n' : '') + SITE + '/events/' + e.slug)}\r\nURL:${SITE}/events/${e.slug}\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n`;
+  return { statusCode: 200, headers: { 'Content-Type': 'text/calendar; charset=utf-8', 'Content-Disposition': `attachment; filename="${e.slug.slice(0, 60)}.ics"`, 'Cache-Control': 'public, max-age=600' }, body };
+}
+async function eventsRoute(path, q) {
+  const evs = await allEvents(), today = core.dayKey();
+  const mIcs = /^\/events\/([a-z0-9-]+)\.ics$/.exec(path), mCity = /^\/events\/city\/([a-z0-9-]+)$/.exec(path), mYm = /^\/events\/(20\d\d)\/(0[1-9]|1[0-2])$/.exec(path), mPast = /^\/events\/past(?:\/page\/(\d+))?$/.exec(path), mOne = /^\/events\/([a-z0-9-]+)$/.exec(path);
+  if (mIcs) { const e = evs.find(x => x.slug === mIcs[1]); return e ? eventIcs(e) : evNotFound(); }
+  if (mCity) { const t = [...new Set(evs.map(e => e.town).filter(Boolean))].find(x => townSlug(x) === mCity[1]); if (!t) return evNotFound(); return respond(200, eventsList(evs, today, { town: t })); }
+  if (mYm) return respond(200, eventsList(evs, today, { ym: `${mYm[1]}-${mYm[2]}` }));
+  if (mPast) return respond(200, eventsList(evs, today, { past: true, p: +(mPast[1] || 1) }));
+  if (mOne) { const e = evs.find(x => x.slug === mOne[1]); if (!e) return evNotFound(); return respond(200, eventPage(e, evs, today, await featBox())); }
+  if (path !== '/events') return evNotFound();
+  return respond(200, eventsList(evs, today, { when: ['weekend', 'month', 'next'].includes(q.when) ? q.when : '', q: String(q.q || '').slice(0, 80) }));
+}
+function evNotFound() {
+  return respond(404, page({ title: 'Event not found — Auntie Tobi', desc: '', canonical: `${SITE}/events`, noindex: true,
+    main: `<main class="wrap"><div class="empty" style="margin-top:40px"><h2 style="color:var(--ink);margin-bottom:8px">This event isn’t available</h2><p>It may have been moved or taken down.</p><p style="margin-top:14px"><a class="btn" href="/events">See upcoming events</a></p></div></main>` }));
+}
+
 function notFound() {
   return respond(404, page({ title: 'Article not found — Auntie Tobi', desc: '', canonical: `${SITE}/articles`,
     main: `<main class="wrap"><div class="empty" style="margin-top:40px"><h2 style="color:var(--ink);margin-bottom:8px">This article isn’t available</h2><p>It may have been moved or taken down.</p><p style="margin-top:16px"><a class="btn" href="/articles">See all articles →</a></p></div></main>` }));
@@ -412,8 +563,9 @@ exports.handler = core.handler(async (ctx) => {
   if (ctx.event.httpMethod !== 'GET' && ctx.event.httpMethod !== 'HEAD') throw new core.HttpError(405, 'method_not_allowed');
   const q = ctx.event.queryStringParameters || {};
   CH = await require('./dirsite').chromeParts().catch(e => { console.error('[articles] shared menu', e && e.message); return null; });
-  if (q.map || /articles-sitemap\.xml$/.test(String(ctx.event.path || ''))) { const f = await apppub.publicFeed(); return sitemap([...(f.articles || []), ...(await oldPosts())]); }
+  if (q.map || /articles-sitemap\.xml$/.test(String(ctx.event.path || ''))) { const f = await apppub.publicFeed(); return await sitemap([...(f.articles || []), ...(await oldPosts())]); }
   const path = String(ctx.event.path || '').replace(/\/+$/, '');
+  if (/^\/events(\/|$)/.test(path)) return eventsRoute(path, q);
   // 🗂️ /articles/category/<cat>[/page/<n>] · 📅 /articles/<yyyy>/<mm>[/page/<n>] · /articles/page/<n> · old ?c=<Category> links → 301
   const mC = /^\/articles\/category\/([a-z0-9-]+)(?:\/page\/(\d+))?$/.exec(path), mY = /^\/articles\/(20\d\d)\/(0[1-9]|1[0-2])(?:\/page\/(\d+))?$/.exec(path), mP = /^\/articles\/page\/(\d+)$/.exec(path);
   if (q.c && !mC) { const c = FILTERS.find(x => x === q.c || catSlug(x) === catSlug(q.c)); return { statusCode: 301, headers: { Location: c ? catUrl(c) : '/articles', 'Cache-Control': 'public, max-age=3600' }, body: '' }; }

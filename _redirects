@@ -169,6 +169,9 @@ https://studio.auntietobi.co.uk/index.html          https://www.auntietobi.co.uk
 /articles/:slug  /.netlify/functions/articles?s=:slug  200
 # categories, monthly archives and pages: /articles/category/<cat>, /articles/<yyyy>/<mm>, …/page/<n>
 /articles/*  /.netlify/functions/articles  200
+# 🎉 website events (Dec 2026): /events, /events/<event>, /events/city/<city>, /events/<yyyy>/<mm>, /events/past — the app keeps its own at /app?action=events
+/events      /.netlify/functions/articles  200!
+/events/*    /.netlify/functions/articles  200!
 /netlify/functions/studio-lib/*  /404  404!
 /group-advertising  /group-advertising.html  200
 /event-promotion  /event-promotion.html  200
@@ -200,5 +203,12 @@ https://studio.auntietobi.co.uk/index.html          https://www.auntietobi.co.uk
 /home    /.netlify/functions/dir-site  200
 /home/   /.netlify/functions/dir-site  200
 /app     /index.html  200
-/app/    /index.html  200
-/* /index.html 200
+/app/*   /index.html  200
+# 🔗 one address = one thing (Dec 2026): words the website owns go to the website, app-only pages live under /app
+/news            /articles/category/news   301!
+/links           /app/links                301!
+/content-tools   /app/content-tools        301!
+/business        /directory/all            301!
+/businesses      /directory/all            301!
+# Anything else that doesn't exist now gets a proper "Page not found" (404.html) instead of quietly loading the app.
+# ↩️ To go back to the old behaviour, put this line back:  /* /index.html 200

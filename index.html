@@ -8322,22 +8322,22 @@ window.onload = () => {
 
   // If deep link detected, show content immediately before anything else
   const _urlParams = new URLSearchParams(window.location.search);
-  const _urlPathname = window.location.pathname.replace(/\/$/, '');
+  const _urlPathname = window.location.pathname.replace(/\/$/, '').replace(/^\/app(?=\/|$)/, '');   // /app/links works the same as /links
   const _hasDeepLink = _urlParams.get('action') || _urlParams.get('blog') || _urlParams.get('biz') || _urlPathname.startsWith('/blog/') || _urlPathname.startsWith('/biz/') || _urlPathname.startsWith('/social') || _urlPathname.startsWith('/kb/');
 
   // Handle pathname-based routes (e.g. /links, /news, /events, /businesses)
   if (_urlPathname === '/links') {
-    setTimeout(() => { showLinksPage(); window.history.replaceState({}, '', '/'); }, 300);
+    setTimeout(() => { showLinksPage(); window.history.replaceState({}, '', '/app'); }, 300);
     setTimeout(() => { loadLiveFeeds(); }, 2000);
     return;
   }
   if (_urlPathname === '/news') {
-    setTimeout(() => { showAllNews(); window.history.replaceState({}, '', '/'); }, 300);
+    setTimeout(() => { showAllNews(); window.history.replaceState({}, '', '/app'); }, 300);
     setTimeout(() => { loadLiveFeeds(); }, 2000);
     return;
   }
   if (_urlPathname === '/events') {
-    Promise.race([tobiHqFeed(), new Promise(r => setTimeout(r, 2500))]).then(() => { showEventsFromNews(); window.history.replaceState({}, '', '/'); });
+    Promise.race([tobiHqFeed(), new Promise(r => setTimeout(r, 2500))]).then(() => { showEventsFromNews(); window.history.replaceState({}, '', '/app'); });
     setTimeout(() => { loadLiveFeeds(); }, 2000);
     return;
   }
@@ -8347,7 +8347,7 @@ window.onload = () => {
     return;
   }
   if (_urlPathname === '/content-tools') {
-    setTimeout(() => { showContentTools(); window.history.replaceState({}, '', '/'); }, 300);
+    setTimeout(() => { showContentTools(); window.history.replaceState({}, '', '/app'); }, 300);
     setTimeout(() => { loadLiveFeeds(); }, 2000);
     return;
   }
@@ -8364,7 +8364,7 @@ window.onload = () => {
     const blogSlug = decodeURIComponent(_urlPathname.replace('/blog/', ''));
     const blogUrl = 'https://auntietobi.com/blog/' + blogSlug;
     setTimeout(() => {
-      window.history.replaceState({}, '', '/');
+      window.history.replaceState({}, '', '/app');
       resetToWelcome();
       setTimeout(() => {
         // Try to match against ALL_EVENTS
@@ -8787,7 +8787,7 @@ function tobiBizFind(q) {
 
 function showBusinesses(startIndex, filterCat, locationFilter, showAll, featuredOnly) {
   window._currentPage = 'businesses';
-  window.history.replaceState({}, '', '/');
+  window.history.replaceState({}, '', '/app');
 
   var _cat = filterCat || null;
   var _loc = locationFilter || null;
@@ -10275,7 +10275,7 @@ window.addEventListener('load', () => {
     setTimeout(() => sendMessage(decodeURIComponent(q)), 1000);
   } else if (!action) {
     // Fresh load / pull-to-refresh with no action — go home
-    window.history.replaceState({}, '', '/');
+    window.history.replaceState({}, '', '/app');
   }
 });
 
