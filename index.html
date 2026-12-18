@@ -7332,6 +7332,12 @@ function handleDeepLink() {
   }
 
   // Blog deep link handler
+  if (blog && /^at-[a-z0-9-]+$/.test(blog)) {   // an HQ article or event (e.g. "Open in the app" on the website) → the same page as /app/blog/<slug>
+    window.history.replaceState({}, '', '/app/blog/' + blog);
+    window._urlPathname = '/blog/' + blog;
+    tobiHqFeed().then(function () { setTimeout(function () { openBlogSheet('https://auntietobi.com/blog/' + blog, '', ''); window.history.replaceState({}, '', '/app'); }, 300); });
+    return;
+  }
   if (blog) {
     if (false) {
     // placeholder to start else-if chain
@@ -8377,6 +8383,7 @@ window.onload = () => {
           if (messages) messages.innerHTML = '';
           // Show the specific event card
           const e = matchedEvent;
+          const today = new Date(); today.setHours(0, 0, 0, 0);   // (was missing — the event link crashed and showed nothing)
           const appUrl = 'https://auntietobi.co.uk/blog/' + (e.url.split('/blog/')[1] || '');
           addTipMessage(`<div style="background:white;border:2px solid #FFB81C;border-radius:12px;overflow:hidden;">
             <div style="background:#057A44;padding:8px 12px;display:flex;align-items:center;gap:8px;">
