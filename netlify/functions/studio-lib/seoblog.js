@@ -184,7 +184,7 @@ ${dc ? `Where it fits naturally, mention that readers can find trusted Nigerian 
   const draft = await require('./appai').write(notes, 'article', topic.cat, { seo: { phrase: topic.phrase } });
   let imgId = '';
   try {   // 🖼️ a cover picture (if it can't be made, the article shows its coloured emoji header instead)
-    const pic = await require('./eventmedia').makePicture({ kind: 'article', title: draft.title, body: draft.summary });
+    const pic = await require('./eventmedia').makePicture({ kind: 'article', style: 'seo', title: draft.title, body: draft.summary, sections: headingsOf(draft.body) });
     if (pic && String(pic).length < 3.4 * 1024 * 1024) imgId = await require('./eventsub').saveImage(pic);
   } catch (e) { console.log('[seoblog] no cover picture:', e && e.message); }
   return { draft, imgId };
@@ -195,6 +195,11 @@ async function jobRun(id, t) {
   const j = await getJson(JK(id)).catch(() => null);
   if (!j || j.t !== t || j.status !== 'waiting') return;
   j.status = 'working'; j.started = core.nowIso(); await setJson(JK(id), j);
+  if (j.cover) {   // 🎨 just a new cover for an existing article
+    try { await newCover(j.cover, j.by || 'seo-blog'); j.status = 'done'; j.postId = j.cover; }
+    catch (e) { j.status = 'error'; j.error = (e && e.message) || 'Something went wrong.'; }
+    j.done = core.nowIso(); await setJson(JK(id), j); return;
+  }
   const topic = (await topics()).find(x => x.id === j.topicId);
   const s = await settings();
   try {
@@ -410,20 +415,52 @@ async function reviewImg(token, dataUrl) {
   return setImage(p.id, dataUrl, `business:${p.seo.biz}`);
 }
 
+// the article's section headings ("🤝 1. Where to meet…", short lines ending in ? or :) — for the cover's 4 tiles
+function headingsOf(body) {
+  return String(body || '').split('\n').map(l => l.replace(/\*\*/g, '').trim()).filter(l => l && l.length <= 70 && (/^(?:\p{Extended_Pictographic}\uFE0F?\s*)?\d+[.)]\s+\S/u.test(l) || /^\p{Extended_Pictographic}/u.test(l) || /[?:]$/.test(l)) && !/^(auntie tobi|important|note|please note|warning|last fact)/i.test(l.replace(/^\P{L}+/u, ''))).slice(0, 10);
+}
+// 🎨 HQ → 📝 SEO Blog → "New cover": made in the background writer (pictures can take a minute), HQ polls seo-job
+async function startCover(postId, who) {
+  const p = (await apppub.list()).find(x => x.id === postId && x.kind === 'article'); if (!p) throw new HttpError(404, 'not_found', 'That article has gone.');
+  const id = newId('j'), t = crypto.randomBytes(16).toString('hex');
+  await setJson(JK(id), { id, t, cover: postId, status: 'waiting', by: who || 'hq', at: core.nowIso() });
+  try { await fetch(`${core.siteBase()}/.netlify/functions/seoblog-background`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ job: id, t }) }); }
+  catch (e) { console.error('[seoblog] could not start the cover maker', e && e.message); }
+  return { job: id };
+}
+// 🖼️ a fresh cover in the SEO style for an article
+async function newCover(id, who) {
+  const p = (await apppub.list()).find(x => x.id === id && x.kind === 'article'); if (!p) throw new HttpError(404, 'not_found', 'That article has gone.');
+  const pic = await require('./eventmedia').makePicture({ kind: 'article', style: 'seo', title: p.title, body: p.summary, sections: headingsOf(p.body) });
+  if (!pic || String(pic).length >= 3.4 * 1024 * 1024) throw new HttpError(500, 'too_big', 'The picture came out too big — try again.');
+  const imgId = await require('./eventsub').saveImage(pic);
+  await apppub.save({ id, kind: 'article', imgId }, who);
+  return { imgId };
+}
+
 // 📥 articles Auntie Tobi's team prepared outside HQ (drafts/*.json, shipped with the site): each one lands ONCE as a hidden
 // draft in 📝 SEO Blog → "Waiting for your approval" (never published automatically), and admins get an email.
-const DRAFTS = [require('./drafts/southport.json')];
+const DRAFTS = [Object.assign({ cover: () => require('./drafts/southport-cover.js') }, require('./drafts/southport.json'))];
 async function importDrafts() {
   const done = [];
   for (const d of DRAFTS) {
     const key = `hq/seo/imported/${d.id}`;
-    if (await getJson(key).catch(() => null)) continue;
+    const had = await getJson(key).catch(() => null);
+    if (had) {   // already imported: add its cover picture once, if it still has none
+      if (d.cover && had.postId && !had.cover) {
+        const p = (await apppub.list()).find(x => x.id === had.postId);
+        if (p && !p.imgId) await apppub.save({ id: p.id, kind: 'article', imgId: await require('./eventsub').saveImage(d.cover()) }, 'seo-import');
+        await setJson(key, Object.assign({}, had, { cover: true }));
+      }
+      continue;
+    }
     let claimed = false;
     await cas(key, cur => { if (cur) return undefined; claimed = true; return { at: new Date().toISOString() }; });
     if (!claimed) continue;
     const post = await apppub.save({ kind: 'article', title: d.title, summary: d.summary, body: d.body, category: d.category, emoji: d.emoji, status: 'hidden', app: false,
+      imgId: d.cover ? await require('./eventsub').saveImage(d.cover()).catch(() => '') : '',
       seo: { phrase: d.phrase, metaTitle: d.metaTitle, metaDesc: d.metaDesc, faq: d.faq, state: 'review', checkedAt: core.dayKey() } }, 'seo-import');
-    await setJson(key, { at: new Date().toISOString(), postId: post.id });
+    await setJson(key, { at: new Date().toISOString(), postId: post.id, cover: !!d.cover });
     await core.sendEmail(core.adminEmails(), `📝 New article ready to check: ${d.title}`,
       `A new article is ready for you to read, tweak and publish:\n\n${d.title}\n${d.summary}\n\n${core.siteBase()}/hq.html#seo\n\n— Auntie Tobi HQ`).catch(() => {});
     done.push(post.id);
@@ -431,4 +468,4 @@ async function importDrafts() {
   return done.length ? done : null;
 }
 
-module.exports = { importDrafts, reviewPreview, galleryOp, reviewGallery, setImage, reviewImg, sendReview, reviews, reviewLoad, reviewAct, settings, writeBiz, bizState, setApp, saveSettings, topics, suggest, addTopic, topicOp, writeNow, jobRun, jobCheck, tick, overview, publish, saveDraft, discard, recheck, THEMES, CATS };
+module.exports = { startCover, newCover, headingsOf, importDrafts, reviewPreview, galleryOp, reviewGallery, setImage, reviewImg, sendReview, reviews, reviewLoad, reviewAct, settings, writeBiz, bizState, setApp, saveSettings, topics, suggest, addTopic, topicOp, writeNow, jobRun, jobCheck, tick, overview, publish, saveDraft, discard, recheck, THEMES, CATS };

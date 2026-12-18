@@ -174,6 +174,56 @@ async function sceneIdea(title, about) {
   return `a creative, realistic scene that clearly shows "${title}" in everyday UK life for Nigerians in the UK (not a desk with a laptop). Style: ${hint}, uncluttered.`;
 }
 
+// 🖼️ SEO Blog cover text: a short headline split for the design (small top line, BIG keyword line, bottom line) + 4 tiles
+//    for the article's main sections — written from the title and the article's headings.
+async function coverIdea(title, sections) {
+  const fallback = () => {
+    const w = title.replace(/[:?!.]+$/, '').split(/\s+/), cut = Math.max(1, Math.min(3, w.length - 2));
+    const tiles = (sections || []).map(x => x.replace(/^[^\p{L}\p{N}]+|^\d+[.)]\s*/gu, '').replace(/[?:.]+$/, '').split(/\s+/).slice(0, 3).join(' ')).filter(Boolean).slice(0, 4);
+    return { top: w.slice(0, cut).join(' '), big: w.slice(cut, cut + 1).join(' '), bottom: w.slice(cut + 1, cut + 5).join(' '), tiles, place: '' };
+  };
+  try {
+    const settings = await core.getSettings();
+    const out = await gen.callModel([
+      { role: 'system', content: 'You design blog cover graphics for Auntie Tobi, a UK guide for Nigerians in the UK. Reply with JSON only.' },
+      { role: 'user', content: `Article title: ${title}
+Main sections: ${(sections || []).slice(0, 10).join(' | ') || '(none given)'}
+
+Split the headline for a bold cover, like this example — title "Moving to Southport as a Nigerian: community, where to live, rent and food" → {"top":"Moving to","big":"Southport","bottom":"as a Nigerian:","tiles":["Community & Nigerian Network","Where to Live","Rent & Living Costs","Food & Nigerian Stores"],"place":"Southport, Merseyside — Victorian Lord Street buildings, the pier and the seafront big wheel","icons":["group of people","house","stack of coins","fork and knife"]}
+
+Rules:
+- "top": 1–3 words. "big": the 1–2 MOST important words (a place, a keyword) — short, it is printed huge. "bottom": 1–4 words. Together they must read as the headline.
+- "tiles": exactly 4 labels (2–4 words each) for the article's main sections, in order.
+- "icons": 4 simple icon ideas, one per tile.
+- "place": if the article is about a specific UK town/city, describe its most recognisable sights in a few words; otherwise a fitting everyday UK setting.
+JSON: {"top":"","big":"","bottom":"","tiles":["","","",""],"icons":["","","",""],"place":""}` },
+    ], 400, settings, { json: true, raw: true });
+    gen.addGlobal(core.monthKey(), { cost: 0, inTok: out.inTok, outTok: out.outTok, costUsd: out.costUsd }, settings).catch(() => {});
+    const j = JSON.parse(String(out.text || '').replace(/^```(json)?|```$/g, '').trim());
+    const c = x => core.cleanText(x, 40);
+    const tiles = (Array.isArray(j.tiles) ? j.tiles : []).map(c).filter(Boolean).slice(0, 4);
+    if (c(j.big) && tiles.length >= 3) return { top: c(j.top), big: c(j.big), bottom: c(j.bottom), tiles, icons: (Array.isArray(j.icons) ? j.icons : []).map(c).slice(0, 4), place: core.cleanText(j.place, 200) };
+  } catch (_) { /* fall back below */ }
+  return fallback();
+}
+async function seoCover(title, about, sections) {
+  const cv = await coverIdea(title, sections);
+  const tiles = cv.tiles.map((t, i) => `"${t}"${cv.icons && cv.icons[i] ? ` (icon: ${cv.icons[i]})` : ''}`).join(', ');
+  return generateImage(`Design a bold, eye-catching WIDE blog cover image (16:9) for a UK website for Nigerians living in the UK. Article: "${title}"${about ? `\nWhat it is about: ${about}` : ''}
+
+STYLE — like a premium YouTube thumbnail / magazine cover, bright and sunny, very clean and professional:
+- LEFT third: a warm, realistic photo of a smiling Black Nigerian person (adult, natural and friendly, stylish everyday clothes with a touch of deep green) whose pose and props fit the story (e.g. a suitcase for moving, keys for renting, shopping bags for food). Not a celebrity or a real identifiable person.
+- BACKGROUND across the whole image: a sunny, recognisable real-life setting — ${cv.place || 'a fitting everyday UK setting'} — slightly soft so the text stands out.
+- CENTRE/RIGHT, the headline in a heavy, rounded, modern sans-serif (like Montserrat Black / Poppins ExtraBold), on three stacked lines, each on its own painted brush-stroke band:
+  1. "${cv.top}" — white text on a deep green (#0B6B3A) brush stroke, medium size${cv.top ? '' : ' (skip this line if empty)'}.
+  2. "${cv.big}" — the BIGGEST text, very dark green/near-black (#0F2A1A) on a bright yellow (#FFD400) brush stroke, with a red map-pin icon just before it if it is a place.
+  3. "${cv.bottom}" — deep green text on a white brush stroke, medium size.
+- BELOW the headline: a row of exactly ${cv.tiles.length} rounded white tiles with a thin green border, each with a simple solid deep-green icon above a short bold dark-green label: ${tiles}.
+- BOTTOM edge: a smooth deep-green wave with a thin yellow stripe running across the image.
+
+TEXT — spell every word EXACTLY as given above and add NO other words, numbers, logos, watermarks or brand names (no "Auntie Tobi", no council or company logos). Real street signs or landmarks may show their real names only if they are part of the place.`, '16:9');
+}
+
 // 🎬 A storyboard start frame for the Video Ad Studio — the prompt is written by the planner.
 async function makeFrame(info) {
   const prompt = String(info.prompt || '').replace(/\s+/g, ' ').trim().slice(0, 1500);
@@ -201,7 +251,9 @@ async function makePicture(info) {
   if (!key) throw new HttpError(500, 'ai_not_configured', 'Creating images needs the AI to be set up.');
   const article = info.kind === 'article' || info.kind === 'news';
   const bg = info.kind === 'carousel';
-  const scene = article || bg ? await sceneIdea(title, about) : '';
+  const scene = (article || bg) && info.style !== 'seo' ? await sceneIdea(title, about) : '';
+  // 🖼️ SEO Blog cover: the bold thumbnail style (person + place, brush-stroke headline, 4 section tiles, green wave)
+  if (info.style === 'seo') return seoCover(title, about, Array.isArray(info.sections) ? info.sections.map(x => core.cleanText(x, 80)).filter(Boolean) : []);
   // 📰 Blog header photo: wide, people/things that tell the story on the left, calm space on the right where HQ adds the headline
   if (info.style === 'blog') {
     return generateImage(`Create a bright, realistic, high-quality WIDE (16:9) blog header photo for an article titled: "${title}"${about ? `\nWhat the article is about: ${about}` : ''}

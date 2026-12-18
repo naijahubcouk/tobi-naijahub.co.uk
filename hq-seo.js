@@ -63,7 +63,7 @@
         (sv.biz ? sendRow(p) : '') +
         (open ? '<div class="seoed" data-ed="' + p.id + '">' +
           '<label>Cover picture</label><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">' + (img ? '<img src="' + esc(img) + '" alt="" style="width:120px;height:90px;object-fit:cover;border-radius:10px;border:1px solid var(--line)">' : '<span class="muted">No picture — the article shows a coloured header.</span>') +
-            '<label class="seoup">🖼️ ' + (img ? 'Change picture' : 'Add a picture') + '<input type="file" accept="image/*" data-img="' + p.id + '"></label>' + (img ? '<button class="seoic" type="button" data-act="noimg" data-id="' + p.id + '">✕ Remove</button>' : '') + '</div>' +
+            '<label class="seoup">🖼️ ' + (img ? 'Change picture' : 'Add a picture') + '<input type="file" accept="image/*" data-img="' + p.id + '"></label><button class="seoic" type="button" data-act="cover" data-id="' + p.id + '" title="Make a new cover in the Auntie Tobi blog style">' + (COVER[p.id] ? '⏳ Making the cover…' : '🎨 New cover') + '</button>' + (img ? '<button class="seoic" type="button" data-act="noimg" data-id="' + p.id + '">✕ Remove</button>' : '') + '</div>' +
           galBox(p) +
           '<label>Title on the page</label><input data-e="title" value="' + esc(p.title) + '" maxlength="160">' +
           '<label>Google title <span class="cnt" data-c="metaTitle"></span></label><input data-e="metaTitle" value="' + esc(mt) + '" maxlength="70">' +
@@ -184,13 +184,14 @@
     try { D = Object.assign(D, await X.api(action, data || {})); if (msg) X.toast(msg); draw(); return true; }
     catch (e) { X.toast(e.message); return false; }
   }
+  var COVER = {};   // post id → cover job being made
   function poll(job) {
     clearInterval(POLL); var n = 0;
     POLL = setInterval(async function () {
       if (!$('.seo') || ++n > 100) { clearInterval(POLL); return; }
       try {
         var r = await X.api('seo-job', { job: job });
-        if (r.status === 'done' || r.status === 'error') { clearInterval(POLL); X.toast(r.status === 'done' ? '✅ The article is ready' : '⚠️ ' + r.error); load(); }
+        if (r.status === 'done' || r.status === 'error') { clearInterval(POLL); var cv = Object.keys(COVER).filter(function (k) { return COVER[k] === job; })[0]; if (cv) delete COVER[cv]; X.toast(r.status === 'done' ? (cv ? '🎨 New cover ready' : '✅ The article is ready') : '⚠️ ' + r.error); load(); }
       } catch (e) { clearInterval(POLL); }
     }, 8000);
   }
@@ -205,6 +206,7 @@
     if (a === 'suggest') { b.disabled = true; b.textContent = '✨ Thinking of topics… (about 30 seconds)'; var ok = await call('seo-suggest', { n: 30 }); if (ok) X.toast('💡 ' + (D.added || 0) + ' new topic ideas'); return; }
     if (a === 'queueall') { call('seo-topic', { id: '*', op: 'queue' }, '✓ All ideas are in the queue'); return; }
     if (a === 'publish') { var app = !!WHERE[id]; if (!confirm(app ? 'Publish this article on the website and in the app?' : 'Publish this article on the website (not in the app)?')) return; b.disabled = true; var ed = edits(id) || {}; ed.app = app; call('seo-publish', { id: id, edits: ed }, app ? '✅ Published on the website and in the app' : '✅ Published on the website'); return; }
+    if (a === 'cover') { if (COVER[id]) return; if (!confirm('Make a new cover picture in the Auntie Tobi blog style? It replaces the current cover and takes about a minute.')) return; b.disabled = true; try { var rc = await X.api('seo-cover', { id: id }); COVER[id] = rc.job; draw(); X.toast('🎨 Making the cover — about a minute. You can leave this page.'); poll(rc.job); } catch (er) { b.disabled = false; X.toast(er.message); } return; }
     if (a === 'noimg') { if (!confirm('Remove the cover picture?')) return; call('seo-img', { id: id, dataUrl: '' }, '🖼️ Picture removed'); return; }
     if (a === 'send') {
       b.disabled = true;
