@@ -58,10 +58,76 @@ function blank() {
 }
 
 function guard(who) { if (!who || !who.isAdmin) throw new HttpError(403, 'forbidden', 'This page is private.'); }
+// 🌐 the website growth to-do list (Dec 2026) — added ONCE to the owner's plan as its own area; if she deletes it, it stays deleted
+const ADDED = email => `hq/life/${YEAR}-added/${core.enc(String(email || '').toLowerCase())}`;
+const C = 'Claude can build this';
+const WEB_GROWTH = [
+  // 1. Week 1 foundations
+  ['Verify auntietobi.co.uk in Google Search Console (Domain property, DNS record in Netlify)', 1, 'Week 1 foundations'],
+  ['Submit sitemap-index.xml in Search Console', 1, 'Week 1 foundations'],
+  ['Verify the site in Bing Webmaster Tools and submit the sitemap (Bing also powers ChatGPT search and Copilot)', 1, 'Week 1 foundations'],
+  ['Switch on IndexNow so new articles reach Bing within minutes', 1, 'Week 1 foundations · ' + C],
+  ['Set up website visitor stats alongside the app analytics', 1, 'Week 1 foundations · ' + C],
+  ['One address for every page: www.auntietobi.co.uk, with auntietobi.co.uk redirecting to it', 1, 'Week 1 foundations · ' + C],
+  ['Same name, description, logo and links everywhere (Instagram, Facebook, LinkedIn, TikTok, WhatsApp channel)', 1, 'Week 1 foundations'],
+  // 2. Directory pages
+  ['Own intro, FAQ and Google title on every category page and category-in-town page', 2, 'Directory pages · ' + C],
+  ['Keep empty directory pages out of Google', 2, 'Directory pages · ' + C],
+  ['Link category, town and business pages to each other ("More caterers in Leeds")', 2, 'Directory pages · ' + C],
+  ['Add opening hours, price range and service area to the listing form and business pages', 3, 'Directory pages'],
+  ['Ask every business to add a full address or postcode (exact map pin)', 2, 'Directory pages'],
+  ['Add 10 new businesses a week — every category in the 10 biggest Nigerian towns', 0, 'Directory pages · weekly, all year'],
+  // 3. Content hubs
+  ['Passport and documents hub (passport renewal, NIN, High Commission, birth certificates)', 2, 'SEO Blog hubs'],
+  ['Immigration hub (ILR, Life in the UK test, citizenship, spouse and parent visas)', 3, 'SEO Blog hubs'],
+  ['Money hub (sending money to Nigeria, bank accounts, credit score, council tax, benefits)', 4, 'SEO Blog hubs'],
+  ['"Moving to [town] as a Nigerian" guides for the 20 biggest towns', 6, 'SEO Blog hubs'],
+  ['Food and culture hub (Nigerian food shops, restaurants and caterers by city, owambe planning)', 5, 'SEO Blog hubs'],
+  ['Turn each Discovery post into its category or city article (📝 button)', 0, 'SEO Blog hubs · every time a Discovery post goes out'],
+  ['A hub page for each topic that links every article in it', 3, 'SEO Blog hubs · ' + C],
+  ['Re-check older articles every 6 months (🔁 Re-check)', 7, 'SEO Blog hubs · again in January 2028'],
+  // 4. AI recommendations
+  ['Keep robots.txt open to ChatGPT, Perplexity, Bing and Google crawlers; point it at sitemap-index.xml', 1, 'AI recommendations · ' + C],
+  ['Make sure Netlify or any firewall is not blocking AI crawlers', 1, 'AI recommendations'],
+  ['Start every article and business page with a 1–2 sentence direct answer', 2, 'AI recommendations · ' + C],
+  ['Write titles as the question people ask ("How do I renew my Nigerian passport in the UK?")', 0, 'AI recommendations · every article'],
+  ['Add "checked by" and "last checked" lines to every guide', 2, 'AI recommendations · ' + C],
+  ['Answer questions on Reddit, Quora and Nairaland, linking to the guide when it truly helps', 0, 'AI recommendations · weekly'],
+  ['Monthly AI test: ask ChatGPT, Gemini, Perplexity and Copilot 20 reader questions and note if Auntie Tobi is named', 0, 'AI recommendations · first Monday of each month'],
+  ['Track visits from chatgpt.com, perplexity.ai and gemini.google.com', 2, 'AI recommendations'],
+  // 5. Links and mentions
+  ['"As featured on Auntie Tobi" badge and share kit for businesses', 2, 'Links and mentions · ' + C],
+  ['Ask all Business Club members to put their Auntie Tobi link in their Instagram bio and website', 1, 'Links and mentions'],
+  ['Get listed in council/CVS directories, Nigerian associations and churches', 3, 'Links and mentions'],
+  ['Contact university Nigerian and African societies with a free student guide', 9, 'Links and mentions · ready for the new university year'],
+  ['Pitch one data story a quarter ("We checked 270 Nigerian businesses in the UK") to The Voice, BellaNaija and diaspora news', 3, 'Links and mentions · March, June, September, December'],
+  ['Offer guest articles to Nigerian UK blogs and podcasts, with a link back', 4, 'Links and mentions'],
+  ['Aim for 5 new links or mentions a month', 0, 'Links and mentions · monthly'],
+  // 6. Your own audience
+  ['Put the blog article link in every Discovery post caption and Story', 1, 'Own audience · every post'],
+  ['Share one website article a day in the WhatsApp channel', 1, 'Own audience · daily'],
+  ['Link the Sunday Update email to website articles', 1, 'Own audience'],
+  ['Change the Instagram bio link to a page with the newest guides and the directory', 1, 'Own audience'],
+  ['Pin "Search Nigerian businesses near you" with the website link on Instagram and WhatsApp', 1, 'Own audience'],
+  ['"Share this guide" WhatsApp buttons on every article', 2, 'Own audience · ' + C],
+  // 7. Monthly check
+  ['Monthly numbers: Google visits, pages in Google, articles, links, AI mentions, AI visits', 0, 'Monthly check · targets: 1,000 Google visits a month by March, 3,000 by June, 10,000 by December'],
+  ['Write a new article for each top search in Search Console where Auntie Tobi shows but few people click', 0, 'Monthly check'],
+];
+function webGrowthArea() {
+  const a = area('Website growth', '🌐', 'track', []);
+  a.items = WEB_GROWTH.map(([text, month, note]) => ({ id: id('t'), text, month, status: 'todo', note }));
+  return a;
+}
 async function load(who) {
   guard(who);
   let p = await getJson(KEY(who.email)).catch(() => null);
   if (!p) { const owner = core.adminEmails()[0]; p = String(who.email).toLowerCase() === owner || !owner ? seed() : blank(); p.at = core.nowIso(); await setJson(KEY(who.email), p); }
+  const owner = core.adminEmails()[0];
+  if ((String(who.email).toLowerCase() === owner || !owner) && !(await getJson(ADDED(who.email)).catch(() => null))) {
+    if (!(p.areas || []).some(a => a.name === 'Website growth')) { p.areas = (p.areas || []).concat(webGrowthArea()); p.at = core.nowIso(); await setJson(KEY(who.email), p); }
+    await setJson(ADDED(who.email), { web2027: core.nowIso() });
+  }
   return p;
 }
 
