@@ -189,20 +189,21 @@ async function coverIdea(title, sections) {
       { role: 'user', content: `Article title: ${title}
 Main sections: ${(sections || []).slice(0, 10).join(' | ') || '(none given)'}
 
-Split the headline for a bold cover, like this example — title "Moving to Southport as a Nigerian: community, where to live, rent and food" → {"top":"Moving to","big":"Southport","bottom":"as a Nigerian:","tiles":["Community & Nigerian Network","Where to Live","Rent & Living Costs","Food & Nigerian Stores"],"place":"Southport, Merseyside — Victorian Lord Street buildings, the pier and the seafront big wheel","icons":["group of people","house","stack of coins","fork and knife"]}
+Split the headline for a bold cover, like this example — title "Moving to Southport as a Nigerian: community, where to live, rent and food" → {"top":"Moving to","big":"Southport","bottom":"as a Nigerian:","tiles":["Community & Nigerian Network","Where to Live","Rent & Living Costs","Food & Nigerian Stores"],"place":"Southport, Merseyside — Victorian Lord Street buildings, the pier and the seafront big wheel","icons":["group of people","house","stack of coins","fork and knife"],"subject":"a smiling Nigerian woman in a green jumper sitting by the seafront railings beside her suitcase"}
 
 Rules:
 - "top": 1–3 words. "big": the 1–2 MOST important words (a place, a keyword) — short, it is printed huge. "bottom": 1–4 words. Together they must read as the headline.
 - "tiles": exactly 4 labels (2–4 words each) for the article's main sections, in order.
 - "icons": 4 simple icon ideas, one per tile.
 - "place": if the article is about a specific UK town/city, describe its most recognisable sights in a few words; otherwise a fitting everyday UK setting.
-JSON: {"top":"","big":"","bottom":"","tiles":["","","",""],"icons":["","","",""],"place":""}` },
+- "subject": the main picture on the LEFT, chosen to tell THIS topic best. Only use a person when people are the story (moving, jobs, family, health, community…). Otherwise use the key objects — e.g. a passport, UK visa letter and suitcase; a stack of pound coins and a piggy bank; a plate of jollof rice and plantain; car keys and a provisional driving licence; a school bag and lunchbox; a council tax bill and calculator. Vary it: man, woman, family, older person, or objects. One short sentence.
+JSON: {"top":"","big":"","bottom":"","tiles":["","","",""],"icons":["","","",""],"place":"","subject":""}` },
     ], 400, settings, { json: true, raw: true });
     gen.addGlobal(core.monthKey(), { cost: 0, inTok: out.inTok, outTok: out.outTok, costUsd: out.costUsd }, settings).catch(() => {});
     const j = JSON.parse(String(out.text || '').replace(/^```(json)?|```$/g, '').trim());
     const c = x => core.cleanText(x, 40);
     const tiles = (Array.isArray(j.tiles) ? j.tiles : []).map(c).filter(Boolean).slice(0, 4);
-    if (c(j.big) && tiles.length >= 3) return { top: c(j.top), big: c(j.big), bottom: c(j.bottom), tiles, icons: (Array.isArray(j.icons) ? j.icons : []).map(c).slice(0, 4), place: core.cleanText(j.place, 200) };
+    if (c(j.big) && tiles.length >= 3) return { top: c(j.top), big: c(j.big), bottom: c(j.bottom), tiles, icons: (Array.isArray(j.icons) ? j.icons : []).map(c).slice(0, 4), place: core.cleanText(j.place, 200), subject: core.cleanText(j.subject, 240) };
   } catch (_) { /* fall back below */ }
   return fallback();
 }
@@ -212,7 +213,7 @@ async function seoCover(title, about, sections) {
   return generateImage(`Design a bold, eye-catching WIDE blog cover image (16:9) for a UK website for Nigerians living in the UK. Article: "${title}"${about ? `\nWhat it is about: ${about}` : ''}
 
 STYLE — like a premium YouTube thumbnail / magazine cover, bright and sunny, very clean and professional:
-- LEFT third: a warm, realistic photo of a smiling Black Nigerian person (adult, natural and friendly, stylish everyday clothes with a touch of deep green) whose pose and props fit the story (e.g. a suitcase for moving, keys for renting, shopping bags for food). Not a celebrity or a real identifiable person.
+- LEFT third: a warm, realistic, sharply focused main picture that tells THIS topic: ${cv.subject || 'the key objects that best show the topic (only a person if people are the story)'}. If it shows a person, they are a friendly Black Nigerian adult (never a celebrity or a real identifiable person); if it shows objects, make them large, clear and nicely lit — no readable writing on documents or screens.
 - BACKGROUND across the whole image: a sunny, recognisable real-life setting — ${cv.place || 'a fitting everyday UK setting'} — slightly soft so the text stands out.
 - CENTRE/RIGHT, the headline in a heavy, rounded, modern sans-serif (like Montserrat Black / Poppins ExtraBold), on three stacked lines, each on its own painted brush-stroke band:
   1. "${cv.top}" — white text on a deep green (#0B6B3A) brush stroke, medium size${cv.top ? '' : ' (skip this line if empty)'}.
