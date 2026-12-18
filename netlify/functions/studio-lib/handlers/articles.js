@@ -444,6 +444,24 @@ function evCard(e, today) {
   return `<a class="evk${e.date < today ? ' past' : ''}" href="/events/${encodeURIComponent(e.slug)}"><div class="evp">${src ? `<img src="${src}" alt="" loading="lazy">` : `<span>${esc(e.emoji)}</span>`}<span class="evb"><b>${d.getUTCDate()}</b><small>${MON3[d.getUTCMonth()]}</small></span>${w ? `<span class="evw ${w.c}">${w.c === 'end' ? '✓ ' : ''}${w.t}</span>` : ''}</div>
 <div class="evx"><h3>${esc(e.title)}</h3><p>📅 ${esc(evDay(e.date).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }))}${e.time ? ' · ' + esc(e.time) : ''}</p>${e.loc ? `<p>📍 ${esc(e.loc)}</p>` : ''}</div></a>`;
 }
+// 🗓️ Months: this month, then every month that has an upcoming event (up to a year ahead)
+function evMonths(up, m0) { const ks = new Set([m0]); up.forEach(e => ks.add(e.date.slice(0, 7))); return [...ks].filter(k => k >= m0).sort().slice(0, 12); }
+// 📍 Location: towns grouped by UK region (biggest region first; towns we don't know go under "Other places")
+const REGIONS = [['London', 'london croydon peckham lewisham woolwich brixton stratford ilford romford barking dagenham enfield edmonton tottenham walthamstow hackney greenwich bexley bromley sutton harrow wembley ealing hounslow kingston barnet catford thamesmead erith'],
+  ['South East', 'reading slough milton_keynes oxford brighton southampton portsmouth maidstone chatham gillingham rochester dartford gravesend canterbury crawley guildford woking basingstoke high_wycombe aylesbury hastings eastbourne ashford medway'],
+  ['East of England', 'luton peterborough cambridge chelmsford colchester southend basildon norwich ipswich watford stevenage hemel_hempstead st_albans bedford harlow'],
+  ['South West', 'bristol swindon plymouth exeter bath gloucester cheltenham bournemouth poole'],
+  ['Midlands', 'birmingham coventry leicester nottingham derby wolverhampton northampton stoke walsall dudley west_bromwich telford kettering corby lincoln worcester'],
+  ['North West', 'manchester liverpool salford bolton wigan warrington preston blackburn stockport oldham rochdale bury southport chester crewe lancaster blackpool st_helens birkenhead'],
+  ['Yorkshire', 'leeds sheffield bradford hull huddersfield york wakefield doncaster rotherham barnsley halifax middlesbrough'],
+  ['North East', 'newcastle sunderland durham gateshead darlington'],
+  ['Scotland', 'glasgow edinburgh aberdeen dundee'], ['Wales', 'cardiff swansea newport wrexham'], ['Northern Ireland', 'belfast derry']];
+function regionOf(town) { const t = String(town || '').toLowerCase().trim(); for (const [r, list] of REGIONS) for (const w of list.split(' ')) { const name = w.replace(/_/g, ' '); if (t === name || new RegExp(`(^|[ ,-])${name}([ ,-]|$)`).test(t)) return r; } return 'Other places'; }
+function evRegions(n) {
+  const g = {}; Object.keys(n).forEach(t => { const r = regionOf(t); (g[r] = g[r] || []).push(t); });
+  const tot = r => g[r].reduce((x, t) => x + n[t], 0);
+  return Object.keys(g).sort((a, b) => (a === 'Other places') - (b === 'Other places') || tot(b) - tot(a) || a.localeCompare(b)).map(r => [r, g[r].sort((a, b) => n[b] - n[a] || a.localeCompare(b))]);
+}
 function evSide(evs, today, sel) {
   const up = evs.filter(e => e.date >= today), n = {}; up.forEach(e => { if (e.town) n[e.town] = (n[e.town] || 0) + 1; });
   const it = (h, ic, label, count, on) => `<a class="asi${on ? ' on' : ''}" href="${h}"${on ? ' aria-current="page"' : ''}><span class="asic">${ic}</span><span class="asn">${esc(label)}</span>${count != null ? `<small>${count}</small>` : ''}</a>`;
@@ -452,8 +470,10 @@ function evSide(evs, today, sel) {
   const past = evs.filter(e => e.date < today), ym = {}; past.forEach(e => { const k = e.date.slice(0, 7); ym[k] = (ym[k] || 0) + 1; });
   const years = {}; Object.keys(ym).forEach(k => { (years[k.slice(0, 4)] = years[k.slice(0, 4)] || []).push(k); });
   return `<form class="asq" action="/events" method="get" role="search"><input type="search" name="q" value="${esc(sel.q || '')}" placeholder="Search events…" aria-label="Search events"><button type="submit" aria-label="Search">🔎</button></form>
-<div class="asb"><h3>📅 When</h3>${it('/events', '⏳', 'All upcoming', up.length, !sel.when && !sel.town && !sel.ym && !sel.past && !sel.q)}${it('/events?when=weekend', '🎉', 'This weekend', cnt(e => e.date >= today && e.date <= addD(sat, 1)), sel.when === 'weekend')}${it('/events?when=month', '🗓️', 'This month', cnt(e => e.date.slice(0, 7) === m0), sel.when === 'month')}${it('/events?when=next', '➡️', 'Next month', cnt(e => e.date.slice(0, 7) === nm), sel.when === 'next')}</div>
-<div class="asb"><h3>📍 Where</h3>${Object.keys(n).sort((a, b) => n[b] - n[a] || a.localeCompare(b)).map(t => it(`/events/city/${townSlug(t)}`, '📍', t, n[t], sel.town === t)).join('') || '<p class="asnone">No upcoming events yet</p>'}</div>
+<div class="asb"><h3>📅 When</h3>${it('/events', '⏳', 'All upcoming', up.length, !sel.when && !sel.town && !sel.ym && !sel.past && !sel.q)}${it('/events?when=weekend', '🎉', 'This weekend', cnt(e => e.date >= today && e.date <= addD(sat, 1)), sel.when === 'weekend')}</div>
+<div class="asb"><h3>🗓️ Months</h3>${evMonths(up, m0).map(k => it(`/events/${k.slice(0, 4)}/${k.slice(5, 7)}`, '🗓️', `${MONTHS[+k.slice(5, 7) - 1]} ${k.slice(0, 4)}`, cnt(e => e.date.slice(0, 7) === k), sel.ym === k || (k === m0 && sel.when === 'month') || (k === nm && sel.when === 'next'))).join('')}</div>
+<div class="asb"><h3>📍 Location</h3>${evRegions(n).map(([r, towns], i, all) => { const tot = towns.reduce((x, t) => x + n[t], 0), open = all.length <= 2 || towns.includes(sel.town);
+    return `<details class="asy"${open ? ' open' : ''}><summary><b>${esc(r)}</b><small>${tot}</small></summary>${towns.map(t => it(`/events/city/${townSlug(t)}`, '📍', t, n[t], sel.town === t)).join('')}</details>`; }).join('') || '<p class="asnone">No upcoming events yet</p>'}</div>
 <div class="asb"><h3>✓ Past events</h3>${it('/events/past', '🗂️', 'All past events', past.length, !!sel.past)}${Object.keys(years).sort().reverse().map((y, i) => `<details class="asy"${i === 0 || (sel.ym || '').startsWith(y) ? ' open' : ''}><summary><b>${y}</b><small>${years[y].reduce((s, k) => s + ym[k], 0)}</small></summary>${years[y].sort().reverse().map(k => it(`/events/${k.slice(0, 4)}/${k.slice(5, 7)}`, '🗓️', MONTHS[+k.slice(5, 7) - 1], ym[k], sel.ym === k)).join('')}</details>`).join('')}</div>`;
 }
 const EV_CTA = `<div class="evcta"><div><b>Organising a Nigerian event in the UK?</b><span>Add it free — it shows here, in the Auntie Tobi app and in the Sunday Update.</span></div><a class="btn" href="/add-event">➕ Add your event</a><a class="btn ghost" href="/app?action=events">📱 Open in the app</a></div>`;
