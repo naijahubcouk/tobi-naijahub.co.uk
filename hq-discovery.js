@@ -408,7 +408,30 @@
     $('#view').innerHTML = '<div class="wrap"><p class="muted">Loading…</p></div>';
     load().then(listPage, function (e) { $('#view').innerHTML = '<div class="wrap"><div class="err">' + esc(e.message) + '</div></div>'; });
   }
+  // 📝 turn a discovery post into an SEO blog article — one article per category / city / title (later parts are added to it)
+  var BLOG = {}, BLOGJOB = {};
+  function blogBtn(p) {
+    var st = BLOG[p.id], busy = BLOGJOB[p.id];
+    var label = busy ? '⏳ Writing…' : st && st.inIt ? (st.live ? '📝 In the blog ✓' : '📝 Blog draft ✓') : st && st.has ? '📝 Add to the blog' : '📝 Make a blog post';
+    var tip = st && st.inIt ? 'Already in the article “' + st.group + '” — press to rewrite it' : st && st.has ? 'Add these to the article “' + st.group + '”' : 'Write an SEO blog article from this post';
+    return '<button class="btn ' + (st && st.inIt ? 'ghost' : 'primary') + ' sm" data-dblog="' + p.id + '" title="' + esc(tip) + '" style="margin-right:6px;white-space:nowrap"' + (busy ? ' disabled' : '') + '>' + label + '</button>';
+  }
+  async function loadBlog() { try { BLOG = (await X.api('seo-discstate', {})).parts || {}; } catch (e) { BLOG = {}; } }
+  async function makeBlog(id) {
+    var p = (X.S.disc || []).filter(function (q) { return q.id === id; })[0]; if (!p) return;
+    var st = BLOG[id] || {};
+    var msg = st.inIt ? 'Rewrite the blog article “' + st.group + '” with these businesses?' : st.has ? 'Add these to the blog article “' + st.group + '”?' + (st.live ? ' It is live, so the update goes live straight away.' : '') : 'Write an SEO blog article from this post? It waits in 📝 SEO Blog for your approval. Takes about 2 minutes.';
+    if (!confirm(msg)) return;
+    try {
+      var r = await X.api('seo-disc', { id: id }); BLOGJOB[id] = r.job; listPage(); X.toast('📝 Writing the article — about 2 minutes. You can leave this page.');
+      var n = 0, t = setInterval(async function () {
+        if (++n > 40) { clearInterval(t); delete BLOGJOB[id]; return; }
+        try { var j = await X.api('seo-job', { job: r.job }); if (j.status === 'done' || j.status === 'error') { clearInterval(t); delete BLOGJOB[id]; X.toast(j.status === 'done' ? (j.live ? '✅ The live article has been updated' : '✅ The article is waiting in 📝 SEO Blog for your approval') : '⚠️ ' + j.error); await loadBlog(); if ($('[data-dblog]')) listPage(); } } catch (e) { clearInterval(t); delete BLOGJOB[id]; }
+      }, 8000);
+    } catch (e) { X.toast(e.message); }
+  }
   function listPage() {
+    if (!listPage.blog) { listPage.blog = 1; loadBlog().then(function () { if ($('[data-dblog]')) listPage(); }); }
     var C = cats(), P = X.S.disc || [];
     $('#view').innerHTML = '<div class="wrap">' +
       '<div class="card" style="padding:14px 16px;margin-bottom:12px"><b>＋ New discovery post</b>' +
@@ -425,7 +448,7 @@
       '<div class="card" style="padding:4px 14px">' + (P.length ? P.map(function (p) {
         return '<div class="aprow" style="cursor:pointer;flex-direction:row;align-items:center;flex-wrap:nowrap" data-dp="' + p.id + '"><div style="flex:1;min-width:0">' + (isEv(p) ? '<span title="Upcoming events post">🎉</span> ' : isMkt(p) ? '<span title="Marketplace post">🛍️</span> ' : isCity(p) ? '<span title="City post">🏙️</span> ' : isGen(p) ? '<span title="General / advert post">✨</span> ' : '') + '<b>' + esc(head(p)) + '</b> ' +
           (p.status === 'posted' ? '<span class="ak" style="background:#057A44">✅ Posted ' + esc(fmt(p.postedAt)) + '</span>' : '<span class="ak" style="background:#EEF0F3;color:#6B7280">Draft</span>') +
-          '<div class="muted" style="font-size:12.5px">' + p.items.length + (isEv(p) ? ' events' : isMkt(p) ? ' products' : ' businesses') + ' · ' + esc(p.items.map(function (x) { return isEv(p) ? x.name : isMkt(p) ? x.prod : isCity(p) || isGen(p) ? x.cat : x.town; }).filter(Boolean).filter(function (t, i, a) { return a.indexOf(t) === i; }).slice(0, 5).join(', ')) + '</div></div>' + (p.status === 'posted' ? '<button class="btn ghost sm" data-dboost="' + p.id + '" title="After posting checklist" style="margin-right:6px">🚀</button>' : '') + '<span style="font-size:20px;color:#9CA3AF">›</span></div>';
+          '<div class="muted" style="font-size:12.5px">' + p.items.length + (isEv(p) ? ' events' : isMkt(p) ? ' products' : ' businesses') + ' · ' + esc(p.items.map(function (x) { return isEv(p) ? x.name : isMkt(p) ? x.prod : isCity(p) || isGen(p) ? x.cat : x.town; }).filter(Boolean).filter(function (t, i, a) { return a.indexOf(t) === i; }).slice(0, 5).join(', ')) + '</div></div>' + (p.status === 'posted' ? '<button class="btn ghost sm" data-dboost="' + p.id + '" title="After posting checklist" style="margin-right:6px">🚀</button>' : '') + blogBtn(p) + '<span style="font-size:20px;color:#9CA3AF">›</span></div>';
       }).join('') : '<p class="muted" style="padding:12px 0">No discovery posts yet.</p>') + '</div></div>';
     $$('[data-dm]').forEach(function (b) { b.onclick = function () { X.S.discMode = b.dataset.dm; listPage(); }; });
     if (X.S.discMode === 'mkt' && !X.S.discMkt) loadMkt().then(listPage, function (e) { X.toast(e.message); });
@@ -440,6 +463,7 @@
       $('#dcMkt').onchange = syncM; syncM();
       $('#dcNewMkt').onclick = function () { var p = blankMkt($('#dcMkt').value), n = autoPickMkt(p); p.caption = caption(p); X.S.discEdit = p; X.toast(n ? 'Picked ' + n + ' products, one per business — change anything you like' : 'No Marketplace products with photos yet'); view(); };
     }
+    $$('[data-dblog]').forEach(function (b) { b.onclick = function (e) { e.stopPropagation(); makeBlog(b.dataset.dblog); }; });
     $$('[data-dboost]').forEach(function (b) { b.onclick = function (e) { e.stopPropagation(); var p = (X.S.disc || []).filter(function (q) { return q.id === b.dataset.dboost; })[0]; if (p) boost(p); }; });
     if ($('#dcNewGen')) $('#dcNewGen').onclick = function () { var p = blankGen(); p.caption = caption(p); X.S.discEdit = p; view(); setTimeout(function () { picker(X.S.discEdit); }, 50); };
     if ($('#dcCity')) {

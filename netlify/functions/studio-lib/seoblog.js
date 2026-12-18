@@ -195,6 +195,11 @@ async function jobRun(id, t) {
   const j = await getJson(JK(id)).catch(() => null);
   if (!j || j.t !== t || j.status !== 'waiting') return;
   j.status = 'working'; j.started = core.nowIso(); await setJson(JK(id), j);
+  if (j.disc) {   // 📣→📝 a discovery post turned into (or added to) a blog article
+    try { const r = await require('./discblog').run(j.disc, j.by); j.status = 'done'; j.postId = r.postId; j.updated = r.updated; j.live = r.live; }
+    catch (e) { j.status = 'error'; j.error = (e && e.message) || 'Something went wrong.'; }
+    j.done = core.nowIso(); await setJson(JK(id), j); return;
+  }
   if (j.cover) {   // 🎨 just a new cover for an existing article
     try { await newCover(j.cover, j.by || 'seo-blog'); j.status = 'done'; j.postId = j.cover; }
     catch (e) { j.status = 'error'; j.error = (e && e.message) || 'Something went wrong.'; }
@@ -225,7 +230,7 @@ async function jobCheck(id) {
   const age = (Date.now() - Date.parse(j.at)) / 1000;
   if (j.status === 'waiting' && age > 120) return { status: 'error', error: 'The writer didn’t start — please try again.' };
   if (j.status === 'working' && age > 16 * 60) return { status: 'error', error: 'That took too long — please try again.' };
-  return { status: j.status, postId: j.postId || '', error: j.error || '' };
+  return { status: j.status, postId: j.postId || '', error: j.error || '', updated: !!j.updated, live: !!j.live };
 }
 // "Write the next one now" from HQ (counts towards today)
 async function writeNow(who, topicId) {
@@ -420,6 +425,13 @@ function headingsOf(body) {
   return String(body || '').split('\n').map(l => l.replace(/\*\*/g, '').trim()).filter(l => l && l.length <= 70 && (/^(?:\p{Extended_Pictographic}\uFE0F?\s*)?\d+[.)]\s+\S/u.test(l) || /^\p{Extended_Pictographic}/u.test(l) || /[?:]$/.test(l)) && !/^(auntie tobi|important|note|please note|warning|last fact)/i.test(l.replace(/^\P{L}+/u, ''))).slice(0, 10);
 }
 // 🎨 HQ → 📝 SEO Blog → "New cover": made in the background writer (pictures can take a minute), HQ polls seo-job
+async function startDisc(partId, who) {
+  const id = newId('j'), t = crypto.randomBytes(16).toString('hex');
+  await setJson(JK(id), { id, t, disc: String(partId || ''), status: 'waiting', by: who || 'hq', at: core.nowIso() });
+  try { await fetch(`${core.siteBase()}/.netlify/functions/seoblog-background`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ job: id, t }) }); }
+  catch (e) { console.error('[seoblog] could not start the discovery writer', e && e.message); }
+  return { job: id };
+}
 async function startCover(postId, who) {
   const p = (await apppub.list()).find(x => x.id === postId && x.kind === 'article'); if (!p) throw new HttpError(404, 'not_found', 'That article has gone.');
   const id = newId('j'), t = crypto.randomBytes(16).toString('hex');
@@ -468,4 +480,4 @@ async function importDrafts() {
   return done.length ? done : null;
 }
 
-module.exports = { startCover, newCover, headingsOf, importDrafts, reviewPreview, galleryOp, reviewGallery, setImage, reviewImg, sendReview, reviews, reviewLoad, reviewAct, settings, writeBiz, bizState, setApp, saveSettings, topics, suggest, addTopic, topicOp, writeNow, jobRun, jobCheck, tick, overview, publish, saveDraft, discard, recheck, THEMES, CATS };
+module.exports = { startDisc, startCover, newCover, headingsOf, importDrafts, reviewPreview, galleryOp, reviewGallery, setImage, reviewImg, sendReview, reviews, reviewLoad, reviewAct, settings, writeBiz, bizState, setApp, saveSettings, topics, suggest, addTopic, topicOp, writeNow, jobRun, jobCheck, tick, overview, publish, saveDraft, discard, recheck, THEMES, CATS };
