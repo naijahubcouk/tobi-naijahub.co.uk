@@ -20,6 +20,7 @@
 <script src="/vendor/mp4-muxer-5.2.2.js" defer></script>
 <script src="/studio-animate.js" defer></script>
 <script src="/studio-blog.js?v=20261130a" defer></script>
+<script src="/studio-bizart.js?v=20261218a" defer></script>
 <script src="/studio-bookings.js?v=20261130b" defer></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -977,6 +978,7 @@ input[type=color]{width:64px;height:40px;padding:2px;border:1.5px solid var(--li
     checkUnread();
     if (location.hash === '#messages' && S.boot.access && S.boot.access.canView) { history.replaceState(null, '', location.pathname + location.search); return showMessages(); }
     if (location.hash === '#bookings' && S.boot.access && S.boot.access.canView) { history.replaceState(null, '', location.pathname + location.search); return showBookings(showHome); }
+    if (location.hash === '#articles' && S.boot.access && S.boot.access.canView) { history.replaceState(null, '', location.pathname + location.search); return showBizArt(showHome); }
     if (location.hash === '#account' && S.boot.state === 'active') { history.replaceState(null, '', location.pathname + location.search); return showAccount(); }
     var goListing = S.then === 'listing' && S.boot.state === 'active'; S.then = '';
     if (S.boot.state === 'active' && !S.boot.tourDone && (S.fromSignin || S.boot.member.source === 'addbiz')) {
@@ -1893,16 +1895,20 @@ input[type=color]{width:64px;height:40px;padding:2px;border:1.5px solid var(--li
     setChrome({ tabs: true, tab: 'create' });
     if (S.boot.access.readOnly) { app.innerHTML = '<main><h1 style="margin-bottom:14px">Create</h1>' + readOnlyBanner() + '</main>'; bindRenew(); return; }
     app.innerHTML = '<main><div class="row" style="justify-content:space-between;align-items:center"><h1>Create</h1><button class="btn ghost small" id="crSaved">★ Saved &amp; history</button></div><p class="sub" style="margin:6px 0 14px">You have <b>' + S.boot.usage.remaining + '</b> daily AI credits left today.</p>' +
+      '<button class="card stack" id="crBizArt" style="width:100%;text-align:left;margin-bottom:14px;cursor:pointer"><b>📝 Articles about my business</b><span class="hint" style="margin:0">Articles Auntie Tobi has written about you — change the words and photos any time.</span></button>' +
       (S.boot.access && S.boot.access.membershipActive ? '<button class="card stack" id="crBlog" style="width:100%;text-align:left;margin-bottom:14px;cursor:pointer;border-color:#BFE3CC;background:#F3FAF6"><b>✍️ Write for the Auntie Tobi blog</b><span class="hint" style="margin:0">Business Club: one post a month, published on the Auntie Tobi blog and app with a link to your business.</span></button>' : '') +
       '<h2 id="allTools" style="margin-top:0">All tools</h2>' + toolGrid() +
       '<p class="hint" style="text-align:center;margin-top:16px">Missing a tool? <button class="btn link" data-idea="tool" style="padding:0;min-height:0">Suggest one</button></p></main>';
     bindToolDir();
     $('#crSaved').onclick = function () { showLibrary(); };
     if ($('#crBlog')) $('#crBlog').onclick = function () { showBlog(showCreate); };
+    if ($('#crBizArt')) $('#crBizArt').onclick = function () { showBizArt(showCreate); };
   }
   // 📅 Bookings (studio-bookings.js)
   function showBookings(back) { if (!window.StudioBookings) return toast('Just a moment — try again'); window.StudioBookings.show({ api: api, app: app, esc: esc, toast: toast, setChrome: setChrome, back: back || showHome, qrCard: reviewCard, saveImage: shareOrDownload }); }
   // ✍️ Business Club blog posts (studio-blog.js)
+  // 📝 Articles Auntie Tobi wrote about their business (studio-bizart.js) — they edit them, live straight away
+  function showBizArt(back) { if (!window.StudioBizArt) return toast('Just a moment — try again'); window.StudioBizArt.show({ api: api, app: app, esc: esc, toast: toast, setChrome: setChrome, back: back || showHome }); }
   function showBlog(back) { if (!window.StudioBlog) return toast('Just a moment — try again'); window.StudioBlog.show({ api: api, app: app, esc: esc, toast: toast, setChrome: setChrome, back: back || showHome }); }
 
   // ───────────── Plan: goal + content calendar ─────────────
@@ -4762,6 +4768,7 @@ input[type=color]{width:64px;height:40px;padding:2px;border:1.5px solid var(--li
       row('⭐', 'Featured Business (app & website)', b.featured.done ? 'Live since ' + esc(dmy(b.featured.date)) : 'Being set up', b.featured.done) +
       row('🛍️', 'Marketplace listing', b.marketplace.done ? 'Live since ' + esc(dmy(b.marketplace.date)) : 'Not listed yet', b.marketplace.done,
         b.marketplace.done ? '<button class="btn link" style="font-size:15px;padding:0;min-height:0" data-gomkt="1">Manage my listing →</button>' : '<a class="btn link" style="font-size:15px;padding:0;min-height:0" href="/marketplace/list" target="_blank" rel="noopener">Add my product or service →</a>') +
+      row('📝', 'Articles about my business', 'Articles Auntie Tobi has written about you — edit them any time', false, '<button class="btn link" style="font-size:15px;padding:0;min-height:0" data-gobizart="1">See my articles →</button>') +
       row('✍️', 'Write for the Auntie Tobi blog', 'One post a month, published with a link to your business', false, '<button class="btn link" style="font-size:15px;padding:0;min-height:0" data-goblog="1">Write a blog post →</button>') +
       row('✅', 'Verification badge', b.badge === 'yes' ? 'Verified' : b.verify && b.verify.status === 'pending' ? '⏳ Verification requested (Companies House ' + esc(b.verify.number) + ') — Auntie Tobi will check' : b.badge === 'not_eligible' || (b.verify && b.verify.status === 'not_eligible') ? 'Not verified at the moment' + (b.verify && b.verify.note ? ' — ' + esc(b.verify.note) : '') : 'Not verified yet', b.badge === 'yes',
         b.badge === 'yes' || (b.verify && b.verify.status === 'pending') ? '' : '<button class="btn link" style="font-size:15px;padding:0;min-height:0" data-goverify="1">Verify your Business →</button>') +
@@ -4775,6 +4782,7 @@ input[type=color]{width:64px;height:40px;padding:2px;border:1.5px solid var(--li
     $$('[data-gomkt]', card).forEach(function (x) { x.onclick = function () { showMarket(showAccount); }; });
     $$('[data-goverify]', card).forEach(function (x) { x.onclick = function () { showVerify(showAccount); }; });
     $$('[data-goblog]', card).forEach(function (x) { x.onclick = function () { showBlog(showAccount); }; });
+    $$('[data-gobizart]', card).forEach(function (x) { x.onclick = function () { showBizArt(showAccount); }; });
     if (S.nudges) S.nudges.shared = [];
     var sc = $('#sharedCard'); if (sc) sc.remove();
   }

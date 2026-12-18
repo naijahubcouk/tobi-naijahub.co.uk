@@ -81,10 +81,16 @@
       return '<button class="seoic" type="button" data-act="send" data-via="email" data-id="' + p.id + '"' + (c.email ? '' : ' disabled title="No email on their listing"') + '>✉️ ' + lbl + ' by email</button>' +
         '<button class="seoic" type="button" data-act="send" data-via="wa" data-id="' + p.id + '"' + (c.wa ? '' : ' disabled title="No WhatsApp on their listing"') + '>💬 ' + lbl + ' on WhatsApp</button>';
     };
-    if (!r) return row + '<span>📤 <b>Send to ' + esc(c.name || 'the business') + '</b> to approve or edit — it goes live when they do:</span>' + btns('Send') + '</div>';
+    if (!r) return row + '<span>📤 <b>Send to ' + esc(c.name || 'the business') + '</b> to approve or edit — it goes live when they do. <span class="muted">Or ✅ Publish it now and tell them afterwards — they can edit it in Business Studio.</span></span>' + btns('Send') + '</div>';
     var days = Math.floor((Date.now() - Date.parse(r.lastSent || r.sentAt)) / 864e5);
     return row + '<span class="seopill' + (days >= 3 ? ' w' : '') + '">📤 Sent ' + (r.via === 'email' ? 'by email' : 'on WhatsApp') + ' ' + day(r.lastSent || r.sentAt) + (r.reminders ? ' · ' + r.reminders + ' reminder' + (r.reminders > 1 ? 's' : '') : '') + '</span>' +
       (days >= 3 ? '<span>⏳ No reply yet</span>' + btns('🔁 Remind') : '<span class="muted">Waiting for them — you can still publish it yourself.</span>') + '</div>';
+  }
+  // 📣 a LIVE business blog: tell the owner it's live; they edit it any time in Business Studio
+  function tellRow(p) {
+    var r = (D.revs || {})[p.id], c = (D.contacts || {})[p.id] || {};
+    var b = function (lbl) { return '<button class="seoic" type="button" data-act="send" data-via="email" data-id="' + p.id + '"' + (c.email ? '' : ' disabled title="No email on their listing"') + '>✉️ ' + lbl + ' by email</button><button class="seoic" type="button" data-act="send" data-via="wa" data-id="' + p.id + '"' + (c.wa ? '' : ' disabled title="No WhatsApp on their listing"') + '>💬 ' + lbl + ' on WhatsApp</button>'; };
+    return '<div class="seosend" style="margin-top:6px">' + (r && r.state === 'told' ? '<span class="seopill g">📣 Told ' + (r.via === 'email' ? 'by email' : 'on WhatsApp') + ' ' + day(r.lastSent || r.sentAt) + '</span>' + b('Send again') : '<span>📣 <b>Tell ' + esc(c.name || 'them') + ' it’s live</b> — they can edit it in Business Studio:</span>' + b('Tell them')) + '</div>';
   }
   // ✉️ / 💬 see (and change) exactly what the business gets before it goes
   function sendSheet(id, via, pv) {
@@ -94,7 +100,7 @@
       '<p class="sub" style="margin:0 0 10px">' + (via === 'email' ? 'To: <b>' + esc(pv.email || 'no email on their listing') + '</b> · you get a copy' : 'WhatsApp opens with this message — you press send.') + '</p>' +
       (via === 'email' ? '<label>Subject</label><input id="shS" maxlength="150" value="' + esc(pv.subject) + '">' : '') +
       '<label>Message</label><textarea id="shT" rows="11">' + esc(pv.text) + '</textarea>' +
-      '<p class="muted" style="font-size:12.5px;margin:4px 0 8px">Their private link is in the message — if you delete it, HQ adds it back at the end.</p>' +
+      '<p class="muted" style="font-size:12.5px;margin:4px 0 8px">' + (pv.live ? 'The article link is in the message — if you delete it, HQ adds it back at the end. {studio} is their Business Studio link.' : 'Their private link is in the message — if you delete it, HQ adds it back at the end.') + '</p>' +
       '<label class="seotog" style="margin:0 0 12px"><input type="checkbox" id="shK"> 💾 Save as my standard message (their name and link are filled in each time)</label>' +
       '<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn primary" type="button" id="shGo">' + (via === 'email' ? '✉️ Send now' : '💬 Open WhatsApp') + '</button><button class="btn ghost" type="button" id="shX">Cancel</button></div></div></div>';
     document.body.appendChild(el);
@@ -143,9 +149,9 @@
     } else if (TAB === 'done') {
       body = D.live.length ? D.live.map(function (p) {
         var due = D.due.indexOf(p.id) >= 0;
-        return '<div class="seot"><div class="nm"><b><a href="/articles/' + encodeURIComponent(p.slug) + '" target="_blank" rel="noopener">' + esc(p.title) + ' ↗</a>' + (p.biz ? '<span class="seopill g">🏪 business blog</span>' : '') + (due && !p.biz ? '<span class="seopill w">🔁 due for a re-check</span>' : '') + '</b><small>🔎 ' + esc(p.phrase || '') + ' · published ' + day(p.publishedAt) + (p.checkedAt ? ' · last checked ' + day(p.checkedAt + 'T12:00:00Z') : '') + '</small></div>' +
+        return '<div class="seot"><div class="nm"><b><a href="/articles/' + encodeURIComponent(p.slug) + '" target="_blank" rel="noopener">' + esc(p.title) + ' ↗</a>' + (p.biz ? '<span class="seopill g">🏪 business blog</span>' + (p.edited ? '<span class="seopill">✏️ Edited by the business ' + day(p.edited) + '</span>' : '') : '') + (due && !p.biz ? '<span class="seopill w">🔁 due for a re-check</span>' : '') + '</b><small>🔎 ' + esc(p.phrase || '') + ' · published ' + day(p.publishedAt) + (p.checkedAt ? ' · last checked ' + day(p.checkedAt + 'T12:00:00Z') : '') + '</small></div>' +
           '<button class="seoic" type="button" data-act="app" data-id="' + p.id + '" data-on="' + (p.app ? '0' : '1') + '" title="' + (p.app ? 'Take it out of the app (it stays on the website)' : 'Also show it in the app') + '">' + (p.app ? '📱 In the app ✓' : '🌐 Website only · ➕ app') + '</button>' +
-          (p.biz ? '' : '<button class="seoic" type="button" data-act="recheck" data-id="' + p.id + '" title="Check it against today’s official pages">🔁 Re-check</button>') + '</div>';
+          (p.biz ? '' : '<button class="seoic" type="button" data-act="recheck" data-id="' + p.id + '" title="Check it against today’s official pages">🔁 Re-check</button>') + '</div>' + (p.biz ? tellRow(p) : '');
       }).join('') : '<p class="muted">Nothing published yet.</p>';
     } else {
       var sk = D.topics.filter(function (t) { return t.status === 'skipped'; });

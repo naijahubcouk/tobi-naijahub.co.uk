@@ -109,7 +109,8 @@ function cleanSeo(x) {
   return { phrase: cleanText(x.phrase, 120), metaTitle: cleanText(x.metaTitle, 70), metaDesc: cleanText(x.metaDesc, 170),
     dirCat: /^[a-z0-9-]{1,80}$/.test(String(x.dirCat || '')) ? x.dirCat : '', biz: /^[a-z0-9][a-z0-9-]{0,100}$/.test(String(x.biz || '')) ? x.biz : '',
     faq: (Array.isArray(x.faq) ? x.faq : []).slice(0, 8).map(f => ({ q: cleanText(f && f.q, 200), a: cleanText(f && f.a, 600) })).filter(f => f.q && f.a),
-    state: ['review', 'live'].includes(x.state) ? x.state : 'live', topicId: cleanText(x.topicId, 40), checkedAt: isDay(String(x.checkedAt || '').slice(0, 10)) ? String(x.checkedAt).slice(0, 10) : '' };
+    state: ['review', 'live'].includes(x.state) ? x.state : 'live', topicId: cleanText(x.topicId, 40), checkedAt: isDay(String(x.checkedAt || '').slice(0, 10)) ? String(x.checkedAt).slice(0, 10) : '',
+    bizEditedAt: /^\d{4}-\d{2}-\d{2}T/.test(String(x.bizEditedAt || '')) ? String(x.bizEditedAt).slice(0, 30) : '' };
 }
 function clean(raw, prev) {
   raw = raw && typeof raw === 'object' ? raw : {};

@@ -19,7 +19,7 @@ const fu = require('../followups');
 const benefits = require('../benefits');
 const memtodo = require('../memtodo');
 
-const VIEW = new Set(['bk-get', 'bk-list', 'bk-times', 'bk-customers', 'blog-mine', 'blog-preview', 'idea-add', 'ideas-mine', 'dashboard', 'my-data', 'account-delete', 'nudges', 'prefs-get', 'customers', 'shop-get', 'fu-list', 'benefits-mine', 'benefits-seen', 'todo-today', 'todo-mark', 'todo-add', 'todo-def-delete']);
+const VIEW = new Set(['bizart-list', 'bizart-save', 'bizart-img', 'bizart-gal', 'bizart-undo', 'bk-get', 'bk-list', 'bk-times', 'bk-customers', 'blog-mine', 'blog-preview', 'idea-add', 'ideas-mine', 'dashboard', 'my-data', 'account-delete', 'nudges', 'prefs-get', 'customers', 'shop-get', 'fu-list', 'benefits-mine', 'benefits-seen', 'todo-today', 'todo-mark', 'todo-add', 'todo-def-delete']);
 const idOf = v => { const s = String(v || ''); if (!/^[A-Za-z0-9_-]{4,20}$/.test(s)) throw new HttpError(400, 'bad_id', 'Invalid item.'); return s; };
 
 exports.handler = handler(async (ctx) => {
@@ -76,6 +76,16 @@ exports.handler = handler(async (ctx) => {
       return bk.customers(email);
     }
     // ── ✍️ Business Club blog posts (members write, Auntie Tobi reviews in HQ) ──
+    // ── 📝 Articles Auntie Tobi wrote about their business — the owner edits them here, live straight away ──
+    case 'bizart-list': case 'bizart-save': case 'bizart-img': case 'bizart-gal': case 'bizart-undo': {
+      const sb = require('../seoblog');
+      if (body.action === 'bizart-list') return sb.ownerList(email);
+      if (body.action === 'bizart-save') return sb.ownerSave(email, String(body.id || ''), body.post || {});
+      if (body.action === 'bizart-undo') return sb.ownerUndo(email, String(body.id || ''));
+      await core.rateLimit('bizart-img', email, 30, 24 * 60 * 60 * 1000, 'That’s a lot of pictures today — please try again tomorrow.');
+      if (body.action === 'bizart-img') return sb.ownerImg(email, String(body.id || ''), String(body.dataUrl || ''));
+      return sb.ownerGal(email, String(body.id || ''), String(body.op || ''), body.raw || {});
+    }
     case 'blog-mine': case 'blog-save': case 'blog-submit': case 'blog-delete': case 'blog-img': case 'blog-preview': {
       if (!auth.access.membershipActive) throw new HttpError(403, 'club_only', 'Writing for the Auntie Tobi blog is part of the Business Club.');
       const mb = require('../memblog');

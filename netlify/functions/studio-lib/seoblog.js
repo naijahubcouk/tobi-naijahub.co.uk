@@ -264,9 +264,10 @@ async function overview() {
   const live = seoPosts.filter(p => p.status === 'live');
   const due = live.filter(p => Date.now() - Date.parse((p.seo.checkedAt || String(p.publishedAt).slice(0, 10)) + 'T12:00:00Z') > 182 * 864e5);
   const rec = (await getJson(DK(core.dayKey())).catch(() => null)) || { n: 0 };
-  const revs = await reviews(review.filter(p => p.seo.biz).map(p => p.id));
-  const contacts = {}; for (const p of review.filter(x => x.seo.biz)) { const b = await bizInfo(p.seo.biz).catch(() => null); contacts[p.id] = { name: b ? b.name : p.seo.biz, email: !!(b && core.normalizeEmail(b.email)), wa: !!(b && b.wa) }; }
-  return { revs, contacts, settings: s, topics: items, review, live: live.map(p => ({ id: p.id, title: p.title, slug: p.slug, publishedAt: p.publishedAt, checkedAt: p.seo.checkedAt, phrase: p.seo.phrase, app: p.app !== false, biz: p.seo.biz || '' })),
+  const bizAll = review.concat(live).filter(p => p.seo.biz);
+  const revs = await reviews(bizAll.map(p => p.id));
+  const contacts = {}; for (const p of bizAll) { const b = await bizInfo(p.seo.biz).catch(() => null); contacts[p.id] = { name: b ? b.name : p.seo.biz, email: !!(b && core.normalizeEmail(b.email)), wa: !!(b && b.wa) }; }
+  return { revs, contacts, settings: s, topics: items, review, live: live.map(p => ({ id: p.id, title: p.title, slug: p.slug, publishedAt: p.publishedAt, checkedAt: p.seo.checkedAt, phrase: p.seo.phrase, app: p.app !== false, biz: p.seo.biz || '', edited: p.seo.bizEditedAt || '' })),
     due: due.map(p => p.id), today: { n: rec.n || 0, running: !!rec.running }, themes: THEMES, cats: CATS, dirCats: await dirCats() };
 }
 async function publish(id, edits, who) {
@@ -324,6 +325,12 @@ const wwwBase = () => core.siteBase().replace('://auntietobi', '://www.auntietob
 // ✉️ the review message (your saved standard wording, or ours) — {name} and {link} are filled in
 const TPL_KEY = 'hq/seo/revtpl';
 const DEF_TPL = { subject: 'Please check your Auntie Tobi blog post 💚', text: 'Hi {name} 💚 Auntie Tobi has written a blog post about your business for our website. Please have a look — you can edit it, add your own photos, or approve it, and it goes live as soon as you do:\n\n{link}\n\nThe link works for 14 days.\n\nThank you,\nAuntie Tobi\nwww.auntietobi.co.uk' };
+// 📣 once it's LIVE: tell the owner, and point them to Business Studio where they can change it any time
+const LIVE_TPL_KEY = 'hq/seo/livetpl';
+const LIVE_TPL = { subject: 'Auntie Tobi has written about your business 💚', text: 'Hi {name} 💚 Auntie Tobi has written an article about your business — it’s live on our website now:\n\n{link}\n\nYou can change the words or the pictures any time in your Auntie Tobi Business Studio (📝 Articles about my business) — sign in with the email on your listing:\n{studio}\n\nPlease share it with your customers!\n\nThank you,\nAuntie Tobi\nwww.auntietobi.co.uk' };
+async function liveTpl() { return Object.assign({}, LIVE_TPL, (await getJson(LIVE_TPL_KEY).catch(() => null)) || {}); }
+const studioUrl = () => `${wwwBase()}/studio#articles`;
+const fillL = (s, name, link) => fill(s, name, link).split('{studio}').join(studioUrl());
 async function reviewTpl() { return Object.assign({}, DEF_TPL, (await getJson(TPL_KEY).catch(() => null)) || {}); }
 const fill = (s, name, link) => String(s || '').split('{name}').join(name).split('{link}').join(link);
 async function reviewLink(postId, b) {
@@ -335,13 +342,14 @@ async function reviewLink(postId, b) {
 async function reviewPreview(postId) {
   const p = (await apppub.list()).find(x => x.id === postId && x.seo && x.seo.biz); if (!p) throw new HttpError(404, 'not_found', 'That business blog has gone.');
   const b = await bizInfo(p.seo.biz); if (!b) throw new HttpError(404, 'not_found', 'That business isn’t showing on the directory.');
+  if (p.status === 'live') { const t = await liveTpl(), url = `${wwwBase()}/articles/${p.slug}`; return { live: true, name: b.name, email: core.normalizeEmail(b.email) || '', wa: b.wa || '', subject: fillL(t.subject, b.name, url), text: fillL(t.text, b.name, url), link: url }; }
   const t = await reviewTpl(), { url } = await reviewLink(postId, b);
   return { name: b.name, email: core.normalizeEmail(b.email) || '', wa: b.wa || '', subject: fill(t.subject, b.name, url), text: fill(t.text, b.name, url), link: url };
 }
 async function sendReview(postId, via, who, msg) {
   const p = (await apppub.list()).find(x => x.id === postId && x.seo && x.seo.biz); if (!p) throw new HttpError(404, 'not_found', 'That business blog has gone.');
-  if (p.status === 'live') throw new HttpError(400, 'live', 'That post is already live.');
   const b = await bizInfo(p.seo.biz); if (!b) throw new HttpError(404, 'not_found', 'That business isn’t showing on the directory.');
+  if (p.status === 'live') return tellLive(p, b, via, who, msg);
   const { token, old, url } = await reviewLink(postId, b);
   await setJson(RT(token), { postId, exp: Date.now() + 14 * 864e5 });
   const m = msg || {}, t = await reviewTpl();
@@ -359,6 +367,78 @@ async function sendReview(postId, via, who, msg) {
   await setJson(RV(postId), { token, via: via === 'email' ? 'email' : 'wa', sentAt: (old && old.sentAt) || core.nowIso(), lastSent: core.nowIso(), reminders: old ? (old.reminders || 0) + 1 : 0, state: 'sent', biz: b.slug, by: who || '' });
   return { url, text, wa: b.wa || '', name: b.name, emailed: via === 'email' };
 }
+async function tellLive(p, b, via, who, msg) {
+  const url = `${wwwBase()}/articles/${p.slug}`, m = msg || {}, t = await liveTpl();
+  const subject = core.cleanText(m.subject, 150) || fillL(t.subject, b.name, url);
+  let text = String(m.text || '').trim().slice(0, 3000) || fillL(t.text, b.name, url);
+  if (!text.includes(url)) text += `\n\n${url}`;
+  if (m.saveTpl && m.text) await setJson(LIVE_TPL_KEY, { subject: (m.subject ? core.cleanText(String(m.subject).split(b.name).join('{name}'), 150) : '') || t.subject, text: text.split(url).join('{link}').split(studioUrl()).join('{studio}').split(b.name).join('{name}').slice(0, 3000) });
+  if (via === 'email') {
+    const to = core.normalizeEmail(b.email); if (!to) throw new HttpError(400, 'no_email', 'This business has no email address on its listing — use WhatsApp instead.');
+    await core.sendEmail(to, subject, text);
+    await core.sendEmail(core.adminEmails(), `Copy: ${subject} → ${b.name}`, `This is a copy of the email sent to ${b.name} (${to}):\n\n— — —\n\n${text}`).catch(() => {});
+  }
+  const old = (await getJson(RV(p.id)).catch(() => null)) || {};
+  await setJson(RV(p.id), Object.assign(old, { via: via === 'email' ? 'email' : 'wa', sentAt: old.sentAt || core.nowIso(), lastSent: core.nowIso(), reminders: old.state === 'told' ? (old.reminders || 0) + 1 : 0, state: 'told', biz: b.slug, by: who || '' }));
+  return { url, text, wa: b.wa || '', name: b.name, emailed: via === 'email' };
+}
+
+// ✏️ Business Studio → 📝 Articles about my business: the owner changes their live article any time (goes live straight away)
+async function ownerSlug(email) {
+  const p = await getJson(`profiles/${core.enc(core.normalizeEmail(email))}`).catch(() => null);
+  return p && p.listingSlug && (p.listingConfirmed || p.listingCheck === 'email_match' || p.listingOwner) ? p.listingSlug : '';
+}
+async function ownerPost(email, id) {
+  const slug = await ownerSlug(email); if (!slug) throw new HttpError(403, 'no_listing', 'Link your business listing to your Studio account first.');
+  const p = (await apppub.list()).find(x => x.id === id && x.kind === 'article' && x.seo && x.seo.biz === slug && x.status === 'live');
+  if (!p) throw new HttpError(404, 'not_found', 'That article isn’t available to edit.');
+  return { p, slug };
+}
+const PREV = id => `hq/seo/prev/${id}`;
+async function ownerList(email) {
+  const slug = await ownerSlug(email);
+  if (!slug) return { linked: false, items: [] };
+  const items = (await apppub.list()).filter(x => x.kind === 'article' && x.seo && x.seo.biz === slug && x.status === 'live').map(p => ({ id: p.id, title: p.title, summary: p.summary || '', body: p.body || '', imgId: p.imgId || '', gallery: p.gallery || [], url: `${wwwBase()}/articles/${p.slug}`, publishedAt: p.publishedAt || '', editedAt: (p.seo && p.seo.bizEditedAt) || '' }));
+  for (const it of items) it.canUndo = !!(await getJson(PREV(it.id)).catch(() => null));
+  return { linked: true, items };
+}
+async function keepPrev(p) { await setJson(PREV(p.id), { title: p.title, summary: p.summary || '', body: p.body || '', imgId: p.imgId || '', gallery: p.gallery || [], at: core.nowIso() }); }
+async function told(p, b, what) {
+  await apppub.save({ id: p.id, kind: 'article', seo: Object.assign({}, p.seo, { bizEditedAt: core.nowIso() }) }, `business:${p.seo.biz}`);
+  await core.sendEmail(core.adminEmails(), `✏️ ${b ? b.name : 'A business'} changed their article`, `${b ? b.name : 'The business'} ${what} in Business Studio — it’s live now:\n\n${p.title}\n${wwwBase()}/articles/${p.slug}\n\n— Auntie Tobi HQ`).catch(() => {});
+}
+async function ownerSave(email, id, ed) {
+  const { p, slug } = await ownerPost(email, id), b = await bizInfo(slug);
+  const e = { title: core.cleanText(ed && ed.title, 160), summary: core.cleanText(ed && ed.summary, 400), body: noNewLinks(String((ed && ed.body) || '').slice(0, 20000), p.body) };
+  if (!e.title || e.body.trim().length < 80) throw new HttpError(400, 'short', 'The article looks too short — please check the title and text.');
+  if (e.title === p.title && e.summary === (p.summary || '') && e.body === p.body) return ownerList(email);
+  await keepPrev(p);
+  const seo = Object.assign({}, p.seo); if (e.summary) seo.metaDesc = e.summary.slice(0, 160); seo.faq = require('./appai').faqOf(e.body);
+  await apppub.save({ id, kind: 'article', title: e.title, summary: e.summary, body: e.body, seo }, `business:${slug}`);
+  await told((await apppub.list()).find(x => x.id === id), b, 'changed the words of their article');
+  return ownerList(email);
+}
+async function ownerImg(email, id, dataUrl) {
+  const { p, slug } = await ownerPost(email, id); await keepPrev(p);
+  await setImage(id, dataUrl, `business:${slug}`);
+  await told((await apppub.list()).find(x => x.id === id), await bizInfo(slug), dataUrl ? 'changed the cover picture of their article' : 'removed the cover picture of their article');
+  return ownerList(email);
+}
+async function ownerGal(email, id, op, raw) {
+  const { p, slug } = await ownerPost(email, id); if (op !== 'cap') await keepPrev(p);
+  await galleryOp(id, op, raw, `business:${slug}`);
+  if (op !== 'cap' && op !== 'up') await told((await apppub.list()).find(x => x.id === id), await bizInfo(slug), op === 'add' ? 'added a photo to their article' : 'removed a photo from their article');
+  return ownerList(email);
+}
+async function ownerUndo(email, id) {
+  const { slug } = await ownerPost(email, id), prev = await getJson(PREV(id)).catch(() => null);
+  if (!prev) throw new HttpError(400, 'nothing', 'There’s nothing to undo.');
+  await apppub.save({ id, kind: 'article', title: prev.title, summary: prev.summary, body: prev.body, imgId: prev.imgId, gallery: prev.gallery }, `business:${slug}`);
+  await setJson(PREV(id), null);
+  await told((await apppub.list()).find(x => x.id === id), await bizInfo(slug), 'undid their last change');
+  return ownerList(email);
+}
+
 async function reviews(ids) { const o = {}; for (const id of ids) { const r = await getJson(RV(id)).catch(() => null); if (r) o[id] = { via: r.via, sentAt: r.sentAt, lastSent: r.lastSent, reminders: r.reminders || 0, state: r.state }; } return o; }
 async function reviewLoad(token) {
   if (!/^[a-f0-9]{36}$/.test(String(token || ''))) throw new HttpError(404, 'not_found', 'This link isn’t right — please check it, or ask Auntie Tobi to send it again.');
@@ -480,4 +560,4 @@ async function importDrafts() {
   return done.length ? done : null;
 }
 
-module.exports = { startDisc, startCover, newCover, headingsOf, importDrafts, reviewPreview, galleryOp, reviewGallery, setImage, reviewImg, sendReview, reviews, reviewLoad, reviewAct, settings, writeBiz, bizState, setApp, saveSettings, topics, suggest, addTopic, topicOp, writeNow, jobRun, jobCheck, tick, overview, publish, saveDraft, discard, recheck, THEMES, CATS };
+module.exports = { ownerList, ownerSave, ownerImg, ownerGal, ownerUndo, startDisc, startCover, newCover, headingsOf, importDrafts, reviewPreview, galleryOp, reviewGallery, setImage, reviewImg, sendReview, reviews, reviewLoad, reviewAct, settings, writeBiz, bizState, setApp, saveSettings, topics, suggest, addTopic, topicOp, writeNow, jobRun, jobCheck, tick, overview, publish, saveDraft, discard, recheck, THEMES, CATS };
