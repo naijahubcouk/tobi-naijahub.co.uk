@@ -1020,6 +1020,20 @@ exports.handler = handler(async (ctx) => {
       const ilr = require('../ilr');
       return body.action === 'ilr-save' ? ilr.save(who, body.data || {}) : ilr.load(who);
     }
+    case 'mn-get': case 'mn-save': case 'mn-add': case 'mn-sort': case 'mn-cat': case 'mn-del': case 'mn-pdf': case 'mn-read': case 'mn-wipe': {
+      // 💷 My money 2027 — private to her own admin login (stored under her email); the team never gets it
+      if (!who.isAdmin) throw new HttpError(403, 'forbidden', 'This page is private.');
+      const mm = require('../mymoney'), act = body.action;
+      if (act === 'mn-save') return mm.save(who, body.data || {});
+      if (act === 'mn-add') return mm.addTx(who, body.tx);
+      if (act === 'mn-sort') { await core.rateLimit('hq-ai', who.email, 60, 60 * 60 * 1000, 'That\u2019s a lot of AI work this hour — please wait a little.'); return mm.sortRest(who); }
+      if (act === 'mn-cat') return mm.setCat(who, String(body.id || ''), String(body.cat || ''), !!body.all);
+      if (act === 'mn-del') return mm.delTx(who, body.ids);
+      if (act === 'mn-pdf') return mm.pdfText(body.dataUrl);
+      if (act === 'mn-read') { await core.rateLimit('hq-ai', who.email, 60, 60 * 60 * 1000, 'That\u2019s a lot of AI work this hour — please wait a little.'); return mm.read(String(body.text || ''), /^data:image\/(png|jpe?g|webp);base64,/.test(String(body.image || '')) ? String(body.image) : '', +body.year || 0); }
+      if (act === 'mn-wipe') return mm.wipe(who);
+      return mm.load(who);
+    }
     case 'lf-get': case 'lf-save': case 'lf-item': case 'lf-reflect': case 'lf-today': {
       // 🔒 My 2027 plan — private to her own admin login; the team never gets it, whatever sections they have
       if (!who.isAdmin) throw new HttpError(403, 'forbidden', 'This page is private.');
