@@ -12,6 +12,7 @@ try { if (!/(?:^|;\s*)at_app=/.test(document.cookie)) document.cookie = 'at_app=
 <meta name="app-version" content="202608280001">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>Auntie Tobi — Your UK Guide for Nigerians 🇬🇧🇳🇬</title>
+<link rel="canonical" id="tobiCanon" href="https://www.auntietobi.co.uk/"><!-- 🔎 SEO: the website is the main copy; an open article/event points Google to its own website page -->
 <!-- Google tag (gtag.js) -->
 <script async src="https://www.googletagmanager.com/gtag/js?id=G-W04NZL044S"></script>
 <script>
@@ -8667,8 +8668,17 @@ Answer: ${answer}`
   }
 }
 
+// 🔎 SEO: the website page is the main copy of every HQ article and event — the app shares and points Google there
+var TOBI_WEB = 'https://www.auntietobi.co.uk';
+function tobiWebUrl(item) { return item && item.slug ? TOBI_WEB + (item.kind === 'event' ? '/events/' : '/articles/') + encodeURIComponent(item.slug) : ''; }
+function tobiSetCanon(href) { var c = document.getElementById('tobiCanon'); if (c) c.setAttribute('href', href || TOBI_WEB + '/'); }
+function tobiWebShareUrl(u) {
+  var m = /^https?:\/\/(?:www\.)?auntietobi\.co\.uk\/(?:app\/?)?(?:blog\/)?\??(?:blog=)?(at-[a-z0-9-]+)/i.exec(String(u || ''));
+  if (m && typeof tobiHqItemBySlug === 'function') { var it = tobiHqItemBySlug(m[1]); if (it && (it.kind === 'event' || it.kind === 'article')) return tobiWebUrl(it); }
+  return u;
+}
 function tobiShare(title, text, url, imageUrl) {
-  let shareUrl = url || 'https://auntietobi.co.uk';
+  let shareUrl = tobiWebShareUrl(url || 'https://auntietobi.co.uk');
 
   // Convert .com blog URLs to .co.uk deep links
   if (shareUrl.includes('auntietobi.com/blog/')) {
@@ -9054,6 +9064,7 @@ function tobiShowHqInSheet(url) {
       ? '<div style="background:#F5F3FF;border-radius:10px;padding:10px 12px;margin-bottom:12px;font-size:15px;color:#0F1E36;line-height:1.7;">📅 ' + esc(new Date(item.eventDate + 'T12:00:00').toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })) + (item.eventTime ? '<br>🕐 ' + esc(item.eventTime) : '') + (item.location ? '<br>📍 ' + esc(item.location) : '') + '</div>'
       : '<div style="font-size:14px;color:#6B7280;margin-bottom:12px;">' + esc(item.category ? item.category + ' · ' : '') + esc(tobiShortDate(item.publishedAt)) + '</div>';
     var btn = item.link ? '<a href="' + esc(item.link) + '" target="_blank" rel="noopener" style="display:block;margin-top:14px;background:#057A44;color:white;text-decoration:none;text-align:center;padding:12px;border-radius:10px;font-weight:700;">' + (item.kind === 'event' ? '🎟️ Get tickets / book' : '🔗 Read more') + '</a>' : '';
+    tobiSetCanon(tobiWebUrl(item));   // 🔎 Google: the website page is the main copy
     document.getElementById('blogSheetTitle').textContent = item.title;
     var im = document.getElementById('blogSheetImage');
     if (item.imgId) { var wide = item.kind !== 'event'; im.src = '/.netlify/functions/app-content?img=' + encodeURIComponent(item.imgId); im.style.display = 'block'; im.style.maxHeight = '420px'; im.style.objectFit = 'contain'; im.style.background = wide ? '#f0f2f5' : '#0F1E36'; im.style.cursor = 'zoom-in'; im.onclick = function () { if (typeof tobi_imgZoom === 'function') tobi_imgZoom(im.src); }; }
@@ -9123,6 +9134,7 @@ function closeBlogSheet() {
   const sheet = document.getElementById('blogSheet');
   if (sheet) sheet.style.display = 'none';
   document.body.style.overflow = '';
+  if (typeof tobiSetCanon === 'function') tobiSetCanon();
   const frame = document.getElementById('blogSheetFrame');
   if (frame) frame.src = '';
   if (_blogFrameTimer) { clearTimeout(_blogFrameTimer); _blogFrameTimer = null; }
