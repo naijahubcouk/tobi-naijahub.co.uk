@@ -203,11 +203,10 @@ JSON: {"top":"","big":"","bottom":"","place":"","subject":""}` },
   } catch (_) { /* fall back below */ }
   return fallback();
 }
-async function seoCover(title, about, sections, plan) {
-  const cv = plan && plan.big ? plan : await coverIdea(title, sections);   // 🎨 the cover plan Seun checked in HQ, if there is one
-  // 🖼️ Seun's chosen example cover (img/blog-cover-style.jpg) is sent as a STYLE reference: same layout, bands, pin and wave
-  const ref = await fetchImage(`${core.siteBase()}/img/blog-cover-style.jpg`).catch(() => '');
-  return generateImage(`${ref ? 'The reference image shows the exact STYLE and LAYOUT to copy (photo look, brush-stroke headline bands, red map pin, green wave). Copy the style only — do NOT copy its food, place, people or words.\n\n' : ''}Design a bold, eye-catching WIDE blog cover image (16:9) for a UK website for Nigerians living in the UK. Article: "${title}"${about ? `\nWhat it is about: ${about}` : ''}
+// 🎨 the image prompt for an SEO-style blog cover (shown in HQ as well, so Seun can read or copy it)
+function seoCoverPrompt(title, about, cv, withRef) {
+  cv = cv || {};
+  return `${withRef ? 'The reference image shows the exact STYLE and LAYOUT to copy (photo look, brush-stroke headline bands, red map pin, green wave). Copy the style only — do NOT copy its food, place, people or words.\n\n' : ''}Design a bold, eye-catching WIDE blog cover image (16:9) for a UK website for Nigerians living in the UK. Article: "${title}"${about ? `\nWhat it is about: ${about}` : ''}
 
 STYLE — a premium YouTube-thumbnail / magazine cover, realistic photo, warm and bright, very clean and professional:
 - BACKGROUND, full bleed across the whole image: a real, recognisable photo setting that fits the topic — ${cv.place || 'a fitting everyday UK setting'} — with gentle depth of field so the headline stands out. If people appear in the background they are relaxed Black Nigerian adults, small and out of focus (never celebrities or identifiable real people).
@@ -220,7 +219,13 @@ STYLE — a premium YouTube-thumbnail / magazine cover, realistic photo, warm an
 
 Keep the headline area clean — no tiles, boxes, icons or buttons apart from the map pin; the headline is the only text.
 
-TEXT — spell every word EXACTLY as given above and add NO other words, numbers, logos, watermarks or brand names (no "Auntie Tobi", no council or company logos). Real street signs or landmarks may show their real names only if they are part of the place.`, '16:9', ref ? [ref] : undefined);
+TEXT — spell every word EXACTLY as given above and add NO other words, numbers, logos, watermarks or brand names (no "Auntie Tobi", no council or company logos). Real street signs or landmarks may show their real names only if they are part of the place.`;
+}
+async function seoCover(title, about, sections, plan) {
+  const cv = plan && plan.big ? plan : await coverIdea(title, sections);   // 🎨 the cover plan Seun checked in HQ, if there is one
+  // 🖼️ Seun's chosen example cover (img/blog-cover-style.jpg) is sent as a STYLE reference: same layout, bands, pin and wave
+  const ref = await fetchImage(`${core.siteBase()}/img/blog-cover-style.jpg`).catch(() => '');
+  return generateImage(seoCoverPrompt(title, about, cv, !!ref), '16:9', ref ? [ref] : undefined);
 }
 
 // 🎬 A storyboard start frame for the Video Ad Studio — the prompt is written by the planner.
@@ -359,4 +364,4 @@ async function compareImages(prompt, aspect, models, ref, quality) {
   return Promise.all(models.map(m => imageCall(m, prompt, aspect, refs, quality).then(r => ({ model: m, image: r.url, costUsd: r.costUsd, ms: r.ms }), e => ({ model: m, error: e.message }))));
 }
 
-module.exports = { coverIdea, readLink, fetchImage, makePicture, checkUrl, generateImage, compareImages, imageSettings, saveImageSettings };
+module.exports = { coverIdea, seoCoverPrompt, readLink, fetchImage, makePicture, checkUrl, generateImage, compareImages, imageSettings, saveImageSettings };

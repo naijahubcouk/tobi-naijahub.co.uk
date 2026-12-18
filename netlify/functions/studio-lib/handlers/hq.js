@@ -996,8 +996,8 @@ exports.handler = handler(async (ctx) => {
       else if (act === 'seo-discstate') return { parts: await require('../discblog').status() };
       else if (act === 'seo-cover') { await core.rateLimit('hq-ai', who.email, 60, 60 * 60 * 1000, 'That\u2019s a lot of AI pictures this hour — please wait a little.'); return sb.startCover(String(body.id || ''), who.email); }
       else if (act === 'seo-preview') { const p = (await require('../apppub').list()).find(x => x.id === String(body.id || '') && x.kind === 'article'); if (!p) throw new HttpError(404, 'not_found', 'That article has gone.'); return { html: await require('./articles').preview(p), slug: p.slug, live: p.status === 'live' }; }
-      else if (act === 'seo-coverplan') return { plan: await sb.coverPlan(String(body.id || '')) };
-      else if (act === 'seo-coverplan-save') return { plan: await sb.saveCoverPlan(String(body.id || ''), body.plan) };
+      else if (act === 'seo-coverplan') { const plan = await sb.coverPlan(String(body.id || '')); return { plan, prompt: await sb.coverPrompt(String(body.id || ''), plan) }; }
+      else if (act === 'seo-coverplan-save') { const plan = await sb.saveCoverPlan(String(body.id || ''), body.plan); return { plan, prompt: await sb.coverPrompt(String(body.id || ''), plan) }; }
       else if (act === 'seo-sendprep') return sb.reviewPreview(String(body.id || ''));
       else if (act === 'seo-gal') await sb.galleryOp(String(body.id || ''), String(body.op || ''), body, who.email);
       else if (act === 'seo-send') { const r = await sb.sendReview(String(body.id || ''), body.via === 'email' ? 'email' : 'wa', who.email, { subject: body.subject, text: body.text, saveTpl: !!body.saveTpl }); await core.audit(who.email, 'seo_review_sent', { id: body.id, via: body.via }); return Object.assign(await sb.overview(), { sent: r }); }

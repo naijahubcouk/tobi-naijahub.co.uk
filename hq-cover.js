@@ -6,7 +6,7 @@
  */
 (function () {
   'use strict';
-  var X = null, PLANS = {}, BUSY = {}, DONE = {};
+  var X = null, PLANS = {}, PROMPTS = {}, BUSY = {}, DONE = {}, HAS = {};
   function $(s, r) { return (r || document).querySelector(s); }
   function $$(s, r) { return [].slice.call((r || document).querySelectorAll(s)); }
   function esc(s) { return X.esc(s == null ? '' : String(s)); }
@@ -33,22 +33,26 @@
     var pl = PLANS[id];
     if (BUSY[id]) return '<h4>🎨 Making the cover…</h4><p class="muted">About a minute. You can carry on — it appears here when it’s ready.</p>' + (pl ? preview(pl) : '');
     if (!pl) return '<h4>🎨 Cover preview</h4><p class="muted">Getting the cover idea…</p>';
-    return '<h4>🎨 Cover preview <span class="muted" style="font-weight:500">— no picture is made until you press Create cover</span></h4>' + preview(pl) +
+    return '<h4>🎨 Cover preview <span class="muted" style="font-weight:500">— ' + (HAS[id] ? 'this article already has a cover; Create cover makes a new one' : 'no picture is made until you press Create cover') + '</span></h4>' + preview(pl) +
       '<div class="cvf"><div><label>Top line</label><input data-cv="top" value="' + esc(pl.top) + '" maxlength="40"></div><div><label>Big word(s)</label><input data-cv="big" value="' + esc(pl.big) + '" maxlength="40"></div><div><label>Bottom line</label><input data-cv="bottom" value="' + esc(pl.bottom) + '" maxlength="40"></div>' +
       '<div class="wide"><label>Main picture (left)</label><input data-cv="subject" value="' + esc(pl.subject) + '" maxlength="240"></div><div class="wide"><label>Background</label><input data-cv="place" value="' + esc(pl.place) + '" maxlength="200"></div></div>' +
-      '<div class="cvbt"><button class="btn primary" type="button" data-cvgo="' + esc(id) + '">🎨 Create cover</button><button class="btn ghost" type="button" data-cvsave="' + esc(id) + '">💾 Save preview</button></div>';
+      '<div class="cvbt"><button class="btn primary" type="button" data-cvgo="' + esc(id) + '">🎨 Create cover</button><button class="btn ghost" type="button" data-cvsave="' + esc(id) + '">💾 Save preview</button></div>' +
+      (PROMPTS[id] ? '<details class="cvpr" style="margin-top:10px"><summary style="cursor:pointer;font-weight:800;font-size:13.5px">📝 Image prompt <span class="muted" style="font-weight:500">— exactly what is sent when you press Create cover (with your example cover as the style)</span></summary>' +
+        '<textarea readonly data-cvprompt style="width:100%;min-height:230px;margin-top:6px;font-size:12.5px;line-height:1.45;font-family:ui-monospace,Menlo,monospace">' + esc(PROMPTS[id]) + '</textarea>' +
+        '<div class="cvbt"><button class="btn ghost" type="button" data-cvcopy="' + esc(id) + '">📋 Copy prompt</button><span class="muted" style="font-size:12px;align-self:center">Save the preview first if you changed the lines — the prompt updates.</span></div></details>' : '');
   }
-  function box(p, onDone) { css(); if (onDone) DONE[p.id] = onDone; return '<div class="cvb" data-cvid="' + esc(p.id) + '">' + inner(p.id) + '</div>'; }
+  function box(p, onDone) { css(); if (onDone) DONE[p.id] = onDone; HAS[p.id] = !!p.imgId; return '<div class="cvb" data-cvid="' + esc(p.id) + '">' + inner(p.id) + '</div>'; }
   function read(el) { var o = {}; $$('[data-cv]', el).forEach(function (i) { o[i.dataset.cv] = i.value.trim(); }); return o; }
   function paint(id) { $$('[data-cvid="' + id + '"]').forEach(function (el) { el.innerHTML = inner(id); bindOne(el); }); }
   function bindOne(el) {
     var id = el.dataset.cvid;
     $$('[data-cv]', el).forEach(function (i) { i.oninput = function () { var pv = $('.cvp', el); var pl = Object.assign({}, PLANS[id], read(el)); if (pv) pv.outerHTML = preview(pl); }; });
-    var sv = $('[data-cvsave]', el); if (sv) sv.onclick = async function () { sv.disabled = true; try { PLANS[id] = (await X.api('seo-coverplan-save', { id: id, plan: read(el) })).plan; X.toast('💾 Cover preview saved'); paint(id); } catch (e) { sv.disabled = false; X.toast(e.message); } };
+    var sv = $('[data-cvsave]', el); if (sv) sv.onclick = async function () { sv.disabled = true; try { var rs = await X.api('seo-coverplan-save', { id: id, plan: read(el) }); PLANS[id] = rs.plan; PROMPTS[id] = rs.prompt || PROMPTS[id]; X.toast('💾 Cover preview saved — prompt updated'); paint(id); } catch (e) { sv.disabled = false; X.toast(e.message); } };
+    var cp = $('[data-cvcopy]', el); if (cp) cp.onclick = function () { var v = PROMPTS[id] || ''; (navigator.clipboard ? navigator.clipboard.writeText(v) : Promise.reject()).then(function () { X.toast('📋 Prompt copied'); }, function () { var t = $('[data-cvprompt]', el); if (t) { t.select(); X.toast('Press Ctrl+C / ⌘C to copy'); } }); };
     var go = $('[data-cvgo]', el); if (go) go.onclick = async function () {
       go.disabled = true;
       try {
-        PLANS[id] = (await X.api('seo-coverplan-save', { id: id, plan: read(el) })).plan;
+        var rs = await X.api('seo-coverplan-save', { id: id, plan: read(el) }); PLANS[id] = rs.plan; PROMPTS[id] = rs.prompt || PROMPTS[id];
         var r = await X.api('seo-cover', { id: id }); BUSY[id] = true; paint(id); X.toast('🎨 Making the cover — about a minute');
         var n = 0, t = setInterval(async function () {
           if (++n > 30) { clearInterval(t); delete BUSY[id]; paint(id); return; }
@@ -61,12 +65,12 @@
     var els = $$('[data-cvid]');
     for (var i = 0; i < els.length; i++) {
       var id = els[i].dataset.cvid;
-      if (!PLANS[id]) { try { PLANS[id] = (await X.api('seo-coverplan', { id: id })).plan; } catch (e) { els[i].innerHTML = '<p class="muted">Cover preview unavailable: ' + esc(e.message) + '</p>'; continue; } }
+      if (!PLANS[id] || !PROMPTS[id]) { try { var rp = await X.api('seo-coverplan', { id: id }); PLANS[id] = rp.plan; PROMPTS[id] = rp.prompt || ''; } catch (e) { els[i].innerHTML = '<p class="muted">Cover preview unavailable: ' + esc(e.message) + '</p>'; continue; } }
       paint(id);
     }
   }
   // 👁 read a draft exactly as it will look on the website (phone or computer size)
-  async function preview(id, before) {
+  async function openPreview(id, before) {
     try { if (before) await before(); } catch (e) { X.toast(e.message); return; }
     var ov = document.createElement('div');
     ov.style.cssText = 'position:fixed;inset:0;z-index:9999;background:rgba(15,30,54,.78);display:flex;flex-direction:column;align-items:center;padding:12px';
@@ -85,5 +89,5 @@
       var box = $('[data-pvbox]', ov); box.innerHTML = ''; box.appendChild(f);
     } catch (e) { $('[data-pvbox]', ov).innerHTML = '<p style="padding:20px;color:#B91C1C">' + esc(e.message) + '</p>'; }
   }
-  window.HQCover = { init: function (x) { X = x; }, box: box, hydrate: hydrate, preview: preview };
+  window.HQCover = { init: function (x) { X = x; }, box: box, hydrate: hydrate, preview: openPreview };
 })();

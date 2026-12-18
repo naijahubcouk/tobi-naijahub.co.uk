@@ -527,6 +527,12 @@ async function coverPlan(id) {
   const p = (await apppub.list()).find(x => x.id === id && x.kind === 'article'); if (!p) throw new HttpError(404, 'not_found', 'That article has gone.');
   return (await getJson(CP(id)).catch(() => null)) || planCover(p);
 }
+// the full image prompt for this article's cover (as it will be sent when Seun presses Create cover)
+async function coverPrompt(id, plan) {
+  const p = (await apppub.list()).find(x => x.id === id && x.kind === 'article'); if (!p) return '';
+  const title = String(p.title || '').replace(/^[^\p{L}\p{N}]+/u, '');
+  return require('./eventmedia').seoCoverPrompt(title, core.cleanText(String(p.summary || '').replace(/\s+/g, ' '), 300), plan, true);
+}
 async function saveCoverPlan(id, raw) {
   const c = (x, n) => core.cleanText(x, n), r = raw || {};
   if (!c(r.big, 40)) throw new HttpError(400, 'big_required', 'Add the big word for the cover first.');
@@ -572,4 +578,4 @@ async function importDrafts() {
   return done.length ? done : null;
 }
 
-module.exports = { planCover, coverPlan, saveCoverPlan, ownerList, ownerSave, ownerImg, ownerGal, ownerUndo, startDisc, startCover, newCover, headingsOf, importDrafts, reviewPreview, galleryOp, reviewGallery, setImage, reviewImg, sendReview, reviews, reviewLoad, reviewAct, settings, writeBiz, bizState, setApp, saveSettings, topics, suggest, addTopic, topicOp, writeNow, jobRun, jobCheck, tick, overview, publish, saveDraft, discard, recheck, THEMES, CATS };
+module.exports = { planCover, coverPlan, coverPrompt, saveCoverPlan, ownerList, ownerSave, ownerImg, ownerGal, ownerUndo, startDisc, startCover, newCover, headingsOf, importDrafts, reviewPreview, galleryOp, reviewGallery, setImage, reviewImg, sendReview, reviews, reviewLoad, reviewAct, settings, writeBiz, bizState, setApp, saveSettings, topics, suggest, addTopic, topicOp, writeNow, jobRun, jobCheck, tick, overview, publish, saveDraft, discard, recheck, THEMES, CATS };
