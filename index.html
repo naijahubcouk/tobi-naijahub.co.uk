@@ -2476,7 +2476,34 @@ async function logGap(question, reply) {
 
 
 
+// 🔎 cards for what Auntie Tobi found on auntietobi.co.uk (events, news, articles, Marketplace, pages) — sent by the chat as <<<SITE_JSON:[…]>>>
+function tobiSiteCards(list) {
+  if (!document.getElementById('siteCardCss')) { var st = document.createElement('style'); st.id = 'siteCardCss'; st.textContent = '.msg.bot:has(.site-cards){flex-wrap:wrap}.msg.bot:has(.site-cards) .bubble{flex:1 1 260px;min-width:0}.msg.bot:has(.site-cards) .mp-btn{margin-left:44px}'; document.head.appendChild(st); }
+  var esc = function (x) { return String(x == null ? '' : x).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
+  var head = { event: ['🎉', 'EVENT', '#057A44'], news: ['📰', 'NEWS', '#1D4ED8'], article: ['📚', 'ARTICLE', '#7C3AED'], product: ['🛍️', 'MARKETPLACE', '#B45309'], page: ['💚', 'AUNTIE TOBI', '#0F1E36'] };
+  return '<div class="site-cards" style="margin-top:12px;display:flex;flex-direction:column;gap:10px;">' + list.map(function (c) {
+    var h = head[c.t] || head.page, inApp = (c.t === 'event' || c.t === 'news' || c.t === 'article') && c.slug;
+    var img = c.img ? '/.netlify/functions/app-content?img=' + encodeURIComponent(c.img) : (c.imgUrl || '');
+    var open = inApp ? 'openBlogSheet(\'' + TOBI_APP_SITE + '/blog/' + encodeURIComponent(c.slug) + '\',' + JSON.stringify(c.title || '').replace(/"/g, '&quot;').replace(/'/g, '&#39;') + ',\'\')' : (c.t === 'product' ? 'window.open(\'' + esc(c.url) + '\',\'_blank\')' : 'location.href=\'' + esc(c.url) + '\'');
+    var share = inApp ? '<button data-share-title="' + esc(c.title) + '" data-share-desc="' + esc((c.sum || '').slice(0, 120)) + '" data-share-url="' + esc(c.web || '') + '" onclick="event.stopPropagation();tobiShare(this.dataset.shareTitle,this.dataset.shareDesc,this.dataset.shareUrl)" style="padding:8px 12px;background:#FFB81C;color:#0F1E36;border:0;border-radius:8px;font-size:12px;font-weight:800;cursor:pointer;font-family:inherit;">📤 Share</button>' : '';
+    return '<div onclick="' + open + '" role="button" tabindex="0" style="cursor:pointer;background:white;border:1.5px solid ' + h[2] + ';border-left:5px solid ' + h[2] + ';border-radius:10px;overflow:hidden;">'
+      + '<div style="background:' + h[2] + ';padding:5px 10px;color:white;font-size:11.5px;font-weight:800;letter-spacing:.04em;">' + h[0] + ' ' + h[1] + (c.sub && c.t !== 'event' ? ' · ' + esc(c.sub).toUpperCase() : '') + '</div>'
+      + '<div style="padding:10px 12px;display:flex;gap:10px;align-items:flex-start;">' + (img ? '<img src="' + esc(img) + '" alt="" loading="lazy" style="width:64px;height:64px;object-fit:cover;border-radius:8px;flex-shrink:0;">' : '')
+      + '<div style="flex:1;min-width:0;"><div style="font-size:15px;font-weight:800;color:#0F1E36;line-height:1.3;">' + esc(c.title) + '</div>'
+      + (c.t === 'event' ? '<div style="font-size:13px;color:#057A44;font-weight:700;margin-top:3px;">📅 ' + esc(c.sub) + '</div>' + (c.loc ? '<div style="font-size:12.5px;color:#6B7280;margin-top:1px;">📍 ' + esc(c.loc) + '</div>' : '') : '')
+      + (c.t !== 'event' && c.sum ? '<div style="font-size:13px;color:#555;line-height:1.5;margin-top:3px;">' + esc(c.sum.length > 130 ? c.sum.slice(0, 127) + '…' : c.sum) + '</div>' : '')
+      + '<div style="display:flex;gap:6px;margin-top:8px;"><span style="padding:8px 12px;background:#057A44;color:white;border-radius:8px;font-size:12px;font-weight:800;">' + (c.t === 'event' ? '🎟️ View event' : c.t === 'product' ? '🛍️ View' : c.t === 'page' ? 'Open →' : '📖 Read') + '</span>' + share + '</div>'
+      + '</div></div></div>';
+  }).join('') + '</div>';
+}
 function formatResponse(text) {
+  // 🔎 website cards (events, news, articles, Marketplace, pages)
+  var siteHTML = '';
+  if (text.indexOf('<<<SITE_JSON:') !== -1) {
+    var sm = text.match(/<<<SITE_JSON:([\s\S]*?)>>>/);
+    try { if (sm) siteHTML = tobiSiteCards(JSON.parse(sm[1])); } catch (e) { siteHTML = ''; }
+    text = text.replace(/<<<SITE_JSON:[\s\S]*?>>>/g, '').trim();
+  }
   // Extract and render business cards from JSON
   if (text.includes('<<<BIZ_JSON:')) {
     const bizMatch = text.match(/<<<BIZ_JSON:([\s\S]*?)>>>/);
@@ -2634,7 +2661,7 @@ function formatResponse(text) {
   // Parse event cards
   text = text.replace(/\[EVENT_CARD:\s*([\s\S]*?)\]/g, (match, content) => {
     const lines = content.trim().split('\n').map(l => l.trim()).filter(Boolean);
-    let emoji = '🎉', name = '', date = '', location = '', link = '';
+    let emoji = '🎉', name = '', date = '', location = '', link = '', summary = '';   // (summary was missing — event cards crashed the chat)
     lines.forEach(line => {
       if (line.startsWith('EMOJI:')) emoji = line.substring(6).trim();
       else if (line.startsWith('NAME:')) name = line.substring(5).trim();
@@ -2713,6 +2740,7 @@ function formatResponse(text) {
     html = html.replace(/(<div[^>]*>)?\|\|\|INJECT_BIZ\|\|\|(<\/div>)?/g, cardsHTML);
   }
 
+  if (siteHTML) html += siteHTML;
   if (suggestions.length > 0) {
     html += '<div class="suggestions">';
     suggestions.forEach(s => {
@@ -3159,35 +3187,33 @@ When you cannot find a business, event, or answer in the Auntie Tobi data, alway
 
     // Toggle: 'chat' = Anthropic Haiku | 'chat-openai' = OpenRouter GPT-4o mini
     const AI_ENDPOINT = window.USE_OPENROUTER ? '/.netlify/functions/chat-openai' : '/.netlify/functions/chat';
-    const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 25000);
-    const response = await fetch(AI_ENDPOINT, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      signal: controller.signal,
-      body: JSON.stringify({
-        messages: messages,
-        examContext: getExamContext(),
-        locationContext: getLocationContext(),
-        userCity: userCity || window.userCity || ''
-      })
-    });
-    clearTimeout(timeoutId);
-
-    const data = await response.json();
+    // 💚 one quiet retry if the answer doesn't come back properly (slow network, a busy moment)
+    const _ask = async function (ms) {
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), ms);
+      try {
+        const response = await fetch(AI_ENDPOINT, { method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: controller.signal,
+          body: JSON.stringify({ messages: messages, examContext: getExamContext(), locationContext: getLocationContext(), userCity: userCity || window.userCity || '' }) });
+        const raw = await response.text();
+        try { return JSON.parse(raw); } catch (e) { throw new Error('Bad reply (' + response.status + ')'); }
+      } finally { clearTimeout(timeoutId); }
+    };
+    let data;
+    try { data = await _ask(15000); }
+    catch (e1) { console.log('chat retry:', e1.message); data = await _ask(15000); }
     console.log('Response data:', JSON.stringify(data).substring(0, 500));
     let reply = data.content?.[0]?.text;
     if (!reply) {
       const errMsg = data.error || data.message || 'Unknown error';
       console.log('API error:', errMsg);
-      reply = "Sorry, I couldn't get a response. Please try again! (Error: " + errMsg + ")";
+      reply = "Sorry — Auntie Tobi is a little busy right now 🙏🏾 Please ask me again in a moment.\n\n[SUGGESTIONS: Upcoming events | Latest news | Find a business]";
     }
     // Unescape any unicode escape sequences in reply
     try { reply = reply.replace(/\\u([0-9a-fA-F]{4})/g, (m,c) => String.fromCharCode(parseInt(c,16))); } catch(e) {}
     reply = reply.replace(/\[SEARCH_SCOPE:[^\]]*\]/g, '').trim();
 
     // Store clean version in history (strip BIZ_JSON block so it doesn't confuse AI on next turn)
-    const replyForHistory = reply.replace(/<<<BIZ_JSON:[\s\S]*?>>>/g, '').trim();
+    const replyForHistory = reply.replace(/<<<BIZ_JSON:[\s\S]*?>>>/g, '').replace(/<<<SITE_JSON:[\s\S]*?>>>/g, '').trim();
     messages.push({ role: 'assistant', content: replyForHistory });
     removeTyping();
 
@@ -3209,7 +3235,7 @@ When you cannot find a business, event, or answer in the Auntie Tobi data, alway
       temp.innerHTML = formatted;
       const finalHTML = temp.innerHTML;
       // For short responses just show instantly
-      if (finalHTML.length < 300 || isBizResponse) {
+      if (finalHTML.length < 300 || isBizResponse || reply.indexOf('<<<SITE_JSON:') !== -1) {
         bubble.innerHTML = finalHTML;
         // For biz responses scroll to user's question after render
         if (isBizResponse) {
@@ -3338,7 +3364,7 @@ When you cannot find a business, event, or answer in the Auntie Tobi data, alway
     removeTyping();
     isLoading = false;
     document.getElementById('sendBtn').disabled = false;
-    addMessage('bot', formatResponse("No wahala — something went wrong on my end. Please try again! 🙏\n\n[SUGGESTIONS: Find a business | Upcoming events | Helpful articles]"), true);
+    addMessage('bot', formatResponse("Sorry — I couldn’t reach Auntie Tobi just now 🙏🏾 Please check your internet and ask me again.\n\n[SUGGESTIONS: Upcoming events | Latest news | Find a business]"), true);
   }
 
   isLoading = false;
