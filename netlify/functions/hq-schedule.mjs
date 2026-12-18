@@ -14,6 +14,9 @@ export default async () => {
   // 💚 on/after the 1st: prepare this month's Club check-ups (never sends anything)
   try { const c = await clubcheck.autoPrepare(8000); if (c && (c.done || c.failed)) console.log('[hq-schedule] club', JSON.stringify(c)); }
   catch (e) { console.error('[hq-schedule] club failed', e && e.message); }
+  // 📥 prepared articles → hidden drafts waiting for approval (once each)
+  try { const d = await seoblog.importDrafts(); if (d) console.log('[hq-schedule] imported', JSON.stringify(d)); }
+  catch (e) { console.error('[hq-schedule] import failed', e && e.message); }
   // 📝 SEO Blog: from the chosen hour, start today's article(s) in the background writer (drafts wait for approval in HQ)
   try { const w = await seoblog.tick(); if (w) console.log('[hq-schedule] seo', JSON.stringify(w)); }
   catch (e) { console.error('[hq-schedule] seo failed', e && e.message); }

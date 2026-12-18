@@ -410,4 +410,25 @@ async function reviewImg(token, dataUrl) {
   return setImage(p.id, dataUrl, `business:${p.seo.biz}`);
 }
 
-module.exports = { reviewPreview, galleryOp, reviewGallery, setImage, reviewImg, sendReview, reviews, reviewLoad, reviewAct, settings, writeBiz, bizState, setApp, saveSettings, topics, suggest, addTopic, topicOp, writeNow, jobRun, jobCheck, tick, overview, publish, saveDraft, discard, recheck, THEMES, CATS };
+// 📥 articles Auntie Tobi's team prepared outside HQ (drafts/*.json, shipped with the site): each one lands ONCE as a hidden
+// draft in 📝 SEO Blog → "Waiting for your approval" (never published automatically), and admins get an email.
+const DRAFTS = [require('./drafts/southport.json')];
+async function importDrafts() {
+  const done = [];
+  for (const d of DRAFTS) {
+    const key = `hq/seo/imported/${d.id}`;
+    if (await getJson(key).catch(() => null)) continue;
+    let claimed = false;
+    await cas(key, cur => { if (cur) return undefined; claimed = true; return { at: new Date().toISOString() }; });
+    if (!claimed) continue;
+    const post = await apppub.save({ kind: 'article', title: d.title, summary: d.summary, body: d.body, category: d.category, emoji: d.emoji, status: 'hidden', app: false,
+      seo: { phrase: d.phrase, metaTitle: d.metaTitle, metaDesc: d.metaDesc, faq: d.faq, state: 'review', checkedAt: core.dayKey() } }, 'seo-import');
+    await setJson(key, { at: new Date().toISOString(), postId: post.id });
+    await core.sendEmail(core.adminEmails(), `📝 New article ready to check: ${d.title}`,
+      `A new article is ready for you to read, tweak and publish:\n\n${d.title}\n${d.summary}\n\n${core.siteBase()}/hq.html#seo\n\n— Auntie Tobi HQ`).catch(() => {});
+    done.push(post.id);
+  }
+  return done.length ? done : null;
+}
+
+module.exports = { importDrafts, reviewPreview, galleryOp, reviewGallery, setImage, reviewImg, sendReview, reviews, reviewLoad, reviewAct, settings, writeBiz, bizState, setApp, saveSettings, topics, suggest, addTopic, topicOp, writeNow, jobRun, jobCheck, tick, overview, publish, saveDraft, discard, recheck, THEMES, CATS };
