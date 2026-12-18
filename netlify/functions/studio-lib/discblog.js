@@ -121,8 +121,7 @@ async function run(partId, who) {
   const invites = require('./invites'), url = `${core.siteBase()}/articles/${encodeURIComponent(post.slug)}`;
   if (!kind) for (const f of fresh) await invites.act(f.key, 'log', { text: `📝 In the blog article "${d.title}"${existing && existing.status === 'live' ? ' — ' + url : ' (waiting for approval)'}` }).catch(() => {});
   const live = existing && existing.status === 'live';
-  await core.sendEmail(core.adminEmails(), live ? `📝 Article updated: ${d.title}` : `📝 New article ready to check: ${d.title}`,
-    `${live ? `The live article now includes the businesses from the new discovery post (${list.length} in total)` : 'A blog article made from a discovery post is ready for you to read, tweak and publish'}:\n\n${d.title}\n${d.summary}\n\n${live ? url : core.siteBase() + '/hq.html#seo'}\n\n— Auntie Tobi HQ`).catch(() => {});
+  // (no email — it shows in HQ: 📝 SEO Blog, the Today note and 🎯 2027 goals → ✅ To review)
   return { postId: post.id, updated: !!existing, live: !!live, n: list.length };
 }
 

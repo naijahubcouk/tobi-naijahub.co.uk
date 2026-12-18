@@ -11,7 +11,7 @@
  *
  * The 5-minute runner (hq-schedule) calls tick(): from the chosen hour, it starts the next queued topic in the
  * background function seoblog-background (writing an article with official-site checks takes a minute or two).
- * Each article is saved to Publish to App as HIDDEN and waits for approval in HQ (an email says it's ready),
+ * Each article is saved to Publish to App as HIDDEN and waits for approval in HQ (shown on 📝 SEO Blog and the Today note — no emails),
  * unless "publish automatically" is on. Nothing is ever emailed to anyone but the HQ admins.
  */
 const crypto = require('crypto');
@@ -216,8 +216,7 @@ async function jobRun(id, t) {
     await editTopics(items => { const x = items.find(y => y.id === topic.id); if (x) { x.status = live ? 'published' : 'review'; x.postId = post.id; x.error = ''; } });
     j.status = 'done'; j.postId = post.id;
     const link = live ? `${core.siteBase()}/articles/${encodeURIComponent(post.slug)}` : `${core.siteBase()}/hq.html#seo`;
-    await core.sendEmail(core.adminEmails(), live ? `📝 New article published: ${draft.title}` : `📝 New article ready to check: ${draft.title}`,
-      `${live ? 'Today’s SEO article is live' : 'Today’s SEO article is ready for you to read, tweak and publish'}:\n\n${draft.title}\n${draft.summary}\n\nSearch phrase: ${topic.phrase}\n\n${link}\n\n— Auntie Tobi HQ`).catch(e => console.error('[seoblog] email', e && e.message));
+    // (no email — it shows in HQ: 📝 SEO Blog, the Today note and 🎯 2027 goals → ✅ To review)
   } catch (e) {
     j.status = 'error'; j.error = (e && e.message) || 'Something went wrong.';
     await editTopics(items => { const x = items.find(y => y.id === j.topicId); if (x) { x.status = 'failed'; x.error = j.error; } }).catch(() => {});
@@ -405,7 +404,7 @@ async function ownerList(email) {
 async function keepPrev(p) { await setJson(PREV(p.id), { title: p.title, summary: p.summary || '', body: p.body || '', imgId: p.imgId || '', gallery: p.gallery || [], at: core.nowIso() }); }
 async function told(p, b, what) {
   await apppub.save({ id: p.id, kind: 'article', seo: Object.assign({}, p.seo, { bizEditedAt: core.nowIso() }) }, `business:${p.seo.biz}`);
-  await core.sendEmail(core.adminEmails(), `✏️ ${b ? b.name : 'A business'} changed their article`, `${b ? b.name : 'The business'} ${what} in Business Studio — it’s live now:\n\n${p.title}\n${wwwBase()}/articles/${p.slug}\n\n— Auntie Tobi HQ`).catch(() => {});
+  // (no email — it shows in HQ: 📝 SEO Blog, the Today note and 🎯 2027 goals → ✅ To review)
 }
 async function ownerSave(email, id, ed) {
   const { p, slug } = await ownerPost(email, id), b = await bizInfo(slug);
@@ -466,8 +465,7 @@ async function reviewAct(token, act, edits) {
   await setJson(RV(p.id), Object.assign(rec, { state: act === 'edit' ? 'edited' : 'approved', respondedAt: core.nowIso() }));
   await setJson(RT(token), { postId: p.id, exp: 0 });   // one use: the link stops working
   const url = `${wwwBase()}/articles/${post.slug}`;
-  await core.sendEmail(core.adminEmails(), `${act === 'edit' ? '✏️ Edited' : '✅ Approved'} by ${b ? b.name : 'the business'} — the blog is live`,
-    `${b ? b.name : 'The business'} ${act === 'edit' ? 'edited their blog post and it is now live' : 'approved their blog post and it is now live'}:\n\n${post.title}\n${url}\n\nIt’s on the website only — switch it into the app in HQ → 📝 SEO Blog → Published if you like.\n\n— Auntie Tobi HQ`).catch(() => {});
+  // (no email — it shows in HQ: 📝 SEO Blog, the Today note and 🎯 2027 goals → ✅ To review)
   return { live: true, url };
 }
 
@@ -553,8 +551,7 @@ async function importDrafts() {
       imgId: d.cover ? await require('./eventsub').saveImage(d.cover()).catch(() => '') : '',
       seo: { phrase: d.phrase, metaTitle: d.metaTitle, metaDesc: d.metaDesc, faq: d.faq, state: 'review', checkedAt: core.dayKey() } }, 'seo-import');
     await setJson(key, { at: new Date().toISOString(), postId: post.id, cover: !!d.cover });
-    await core.sendEmail(core.adminEmails(), `📝 New article ready to check: ${d.title}`,
-      `A new article is ready for you to read, tweak and publish:\n\n${d.title}\n${d.summary}\n\n${core.siteBase()}/hq.html#seo\n\n— Auntie Tobi HQ`).catch(() => {});
+    // (no email — it shows in HQ: 📝 SEO Blog, the Today note and 🎯 2027 goals → ✅ To review)
     done.push(post.id);
   }
   return done.length ? done : null;

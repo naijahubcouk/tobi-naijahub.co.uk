@@ -36,6 +36,7 @@
 
   // ── ✅ reviewed ──
   function needsReview(p) { var t = today(); return p.status !== 'hidden' && !p.rv && ((p.kind === 'event' && (p.eventDate || '') >= t) || (p.kind === 'article' && !!p.seo)); }
+  function seoWaiting() { return (X.S.app || []).filter(function (p) { return p.kind === 'article' && p.seo && p.status === 'hidden'; }); }
   function unreviewed() { return (X.S.app || []).filter(needsReview); }
   function rvBtn(p) {
     if (!p) return '';
@@ -60,6 +61,7 @@
   function badge() {
     var n = document.getElementById('nSubs'); if (n && X.subsNew) n.textContent = (X.subsNew().length + ((X.S.evf && X.S.evf.waiting) || 0)) || '';
     var g = document.getElementById('nGoals'); if (g) g.textContent = unreviewed().length || '';
+    var sb = document.getElementById('nSeo'); if (sb) sb.textContent = seoWaiting().length || '';
   }
   async function load() {
     try { X.S.evf = await X.api('evf-get', {}); } catch (e) { X.S.evf = X.S.evf || null; }
@@ -68,18 +70,19 @@
 
   // 🏠 Today: one line when something needs her
   function todayNote() {
-    var w = (X.S.evf && X.S.evf.waiting) || 0, u = unreviewed(), auto = X.S.evf && X.S.evf.settings && X.S.evf.settings.auto;
-    if (!w && !u.length) return '';
+    var w = (X.S.evf && X.S.evf.waiting) || 0, u = unreviewed(), auto = X.S.evf && X.S.evf.settings && X.S.evf.settings.auto, sw = seoWaiting().length;
+    if (!w && !u.length && !sw) return '';
     var ev = u.filter(function (p) { return p.kind === 'event'; }).length, bl = u.length - ev;
     var parts = [];
     if (w) parts.push('<b>🔎 ' + w + ' new event' + (w > 1 ? 's' : '') + ' found</b> — waiting for you to publish');
+    if (sw) parts.push('<b>📝 ' + sw + ' blog article' + (sw > 1 ? 's' : '') + ' waiting</b> for your approval in SEO Blog');
     if (u.length) parts.push('<b>✅ ' + u.length + ' not reviewed</b> (' + [ev ? ev + ' event' + (ev > 1 ? 's' : '') : '', bl ? bl + ' blog' + (bl > 1 ? 's' : '') : ''].filter(Boolean).join(', ') + ')' + (auto ? ' — posted automatically' : ''));
     return '<div class="evfnote"><span style="font-size:22px">🔔</span><div class="grow">' + parts.join('<br>') + '</div>' +
-      (w ? '<button class="btn primary sm" type="button" data-evfgo="find">Check events</button>' : '') + (u.length ? '<button class="btn ghost sm" type="button" data-evfgo="goals">Open to-do</button>' : '') + '</div>';
+      (w ? '<button class="btn primary sm" type="button" data-evfgo="find">Check events</button>' : '') + (sw ? '<button class="btn ghost sm" type="button" data-evfgo="seo">Check blogs</button>' : '') + (u.length ? '<button class="btn ghost sm" type="button" data-evfgo="goals">Open to-do</button>' : '') + '</div>';
   }
   document.addEventListener('click', function (e) {
     var b = e.target.closest && e.target.closest('[data-evfgo]'); if (!b || !X) return;
-    if (b.dataset.evfgo === 'find') { X.S.evTab = 'find'; X.go('subs'); } else X.go('goals');
+    if (b.dataset.evfgo === 'find') { X.S.evTab = 'find'; X.go('subs'); } else X.go(b.dataset.evfgo === 'seo' ? 'seo' : 'goals');
   });
 
   // 🎯 2027 goals → ✅ To review (the to-do list)
