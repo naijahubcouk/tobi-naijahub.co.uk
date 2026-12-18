@@ -37,8 +37,8 @@
       '<div class="m">' + esc(p.summary || '') + '</div>' +
       '<div class="m">' + (w.source ? '📡 ' + esc((D.sources[w.source] || w.source).split(' (')[0]) + ' · ' : '') + (w.why ? '🇬🇧 ' + esc(w.why) + ' · ' : '') + esc(live ? 'published ' + ago(p.publishedAt) : 'written ' + ago(p.updatedAt)) + (w.url ? ' · <a href="' + esc(w.url) + '" target="_blank" rel="noopener">original story ↗</a>' : '') + '</div></div></div>' +
       (open && !live ? '<div class="nwsed" data-ed="' + p.id + '"><input data-e="title" value="' + esc(p.title) + '" maxlength="160"><input data-e="summary" value="' + esc(p.summary || '') + '" maxlength="400" placeholder="Short summary"><textarea data-e="body">' + esc(p.body || '') + '</textarea></div>' : '') +
-      '<div class="nwsbt">' + (live ? '<a class="btn ghost" href="/articles/' + encodeURIComponent(p.slug) + '" target="_blank" rel="noopener">👀 View</a>' + (window.HQEvf ? window.HQEvf.rvBtn(p) : '')
-        : '<button class="btn primary" type="button" data-n="pub" data-id="' + p.id + '">✅ Publish</button><button class="btn ghost" type="button" data-n="open" data-id="' + p.id + '">' + (open ? 'Close' : '👀 Read & edit') + '</button>' + (open ? '<button class="btn ghost" type="button" data-n="save" data-id="' + p.id + '">💾 Save</button>' : '') + '<button class="btn ghost" type="button" data-n="discard" data-id="' + p.id + '">🗑️ Discard</button>') + '</div></div>';
+      '<div class="nwsbt">' + (live ? '<a class="btn ghost" href="/articles/' + encodeURIComponent(p.slug) + '" target="_blank" rel="noopener">👀 View</a>' + (window.HQEvf ? window.HQEvf.rvBtn(p) : '') + '<button class="btn ghost" type="button" data-n="cover" data-id="' + p.id + '">🎨 New cover</button>'
+        : '<button class="btn primary" type="button" data-n="pub" data-id="' + p.id + '">✅ Publish</button><button class="btn ghost" type="button" data-n="open" data-id="' + p.id + '">' + (open ? 'Close' : '👀 Read & edit') + '</button>' + (open ? '<button class="btn ghost" type="button" data-n="save" data-id="' + p.id + '">💾 Save</button>' : '') + '<button class="btn ghost" type="button" data-n="cover" data-id="' + p.id + '">🎨 New cover</button><button class="btn ghost" type="button" data-n="discard" data-id="' + p.id + '">🗑️ Discard</button>') + '</div></div>';
   }
   function draw() {
     var s = D.settings, y = window.scrollY, hours = []; for (var h = 5; h <= 20; h++) hours.push(h);
@@ -78,6 +78,7 @@
         var a = b.dataset.n, id = b.dataset.id;
         if (a === 'open') { OPEN[id] = !OPEN[id]; draw(); return; }
         if (a === 'discard' && !confirm('Discard this news article?')) return;
+        if (a === 'cover') { if (!confirm('Make a new cover picture in the Auntie Tobi blog style? It replaces the current one and takes about a minute.')) return; b.disabled = true; try { await X.api('seo-cover', { id: id }); X.toast('🎨 Making the cover — about a minute. Come back to see it.'); } catch (e) { b.disabled = false; X.toast(e.message); } return; }
         if (a === 'pub' && !confirm('Publish this news article on the website and in the app?')) return;
         b.disabled = true;
         if (a === 'write') { try { var r = await X.api('nws-write', {}); D.running = true; X.toast('✍️ Reading today’s UK news — a few minutes. You can leave this page.'); draw(); poll(r.job); } catch (e) { b.disabled = false; X.toast(e.message); } return; }

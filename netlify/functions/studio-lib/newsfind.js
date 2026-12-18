@@ -3,7 +3,7 @@
  * 📰 Daily UK News (HQ → 📰 UK News) — file: newsfind.js
  * Every day, from the chosen hour (UK time), Auntie Tobi reads the last day's UK news from trusted sources,
  * picks the stories that matter most to Nigerians in the UK, and writes each one in the same format as the
- * News articles written in HQ (appai.write 'news' — with its official-site check) plus a cover picture.
+ * News articles written in HQ (appai.write 'news' — with its official-site check) plus a cover picture in the SEO Blog style.
  *   • "Wait for me": the article waits in HQ (hidden) for ✅ Publish
  *   • "Post automatically": it goes live on www.auntietobi.co.uk/articles/category/news and the app's 📰 News tab,
  *     marked "not reviewed" until ticked or edited (Today → ✅ To review). No emails — HQ shows a number.
@@ -99,8 +99,8 @@ async function writeOne(c, live) {
   notes += `\n\nWHY IT MATTERS TO NIGERIANS IN THE UK: ${c.why || ''}`;
   const draft = await appai.write(notes, 'news', 'News');
   if (!draft.link) draft.link = appai.cleanLink(c.url);
-  let imgId = '';
-  try { const pic = await media.makePicture({ kind: 'news', title: draft.title, body: draft.summary }); if (pic && String(pic).length < 3.4 * 1024 * 1024) imgId = await require('./eventsub').saveImage(pic); }
+  let imgId = '';   // 🖼️ the SEO Blog cover style
+  try { const pic = await media.makePicture({ kind: 'article', style: 'seo', title: draft.title, body: draft.summary, sections: require('./seoblog').headingsOf(draft.body) }); if (pic && String(pic).length < 3.4 * 1024 * 1024) imgId = await require('./eventsub').saveImage(pic); }
   catch (e) { console.log('[newsfind] no picture:', e && e.message); }
   return apppub.save({ kind: 'article', src: 'uk-news', title: draft.title, summary: draft.summary, body: draft.body, category: 'News', link: draft.link, imgId, status: live ? 'live' : 'hidden', app: true }, 'uk-news');
 }
