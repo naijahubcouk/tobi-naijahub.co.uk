@@ -167,6 +167,8 @@ https://studio.auntietobi.co.uk/index.html          https://www.auntietobi.co.uk
 /articles        /.netlify/functions/articles  200
 /articles/       /.netlify/functions/articles  200
 /articles/:slug  /.netlify/functions/articles?s=:slug  200
+# categories, monthly archives and pages: /articles/category/<cat>, /articles/<yyyy>/<mm>, …/page/<n>
+/articles/*  /.netlify/functions/articles  200
 /netlify/functions/studio-lib/*  /404  404!
 /group-advertising  /group-advertising.html  200
 /event-promotion  /event-promotion.html  200

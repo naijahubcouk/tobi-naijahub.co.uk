@@ -2,7 +2,7 @@
 /*
  * Public website blog built from the articles published in Auntie Tobi HQ ("Publish to App").
  *   GET /articles               → blog home (all articles, newest first)
- *   GET /articles?c=<Category>  → one category
+ *   GET /articles/category/<cat>  → one category (old ?c=<Category> links 301 here) · /articles/<yyyy>/<mm> monthly archive · …/page/<n> · ?q= search
  *   GET /articles/<slug>        → one article page
  * (→ /.netlify/functions/articles?s=<slug> by a rewrite in _redirects)
  * Server-rendered website pages (desktop + phone), no scripts. Article text is already escaped by apppub.toHtml.
@@ -93,6 +93,21 @@ a{color:inherit}
 .meta{color:var(--muted);font-size:14.5px}
 .ex{color:var(--muted)}
 .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:22px;padding:18px 0 40px}
+.alay{display:grid;grid-template-columns:270px minmax(0,1fr);gap:26px;align-items:start;margin-top:8px}.alay .grid{grid-template-columns:repeat(2,minmax(0,1fr))}.alay .feat{margin-top:6px}
+.aside{position:sticky;top:14px;display:grid;grid-template-columns:minmax(0,1fr);gap:14px;max-height:calc(100vh - 28px);overflow:auto;scrollbar-width:thin;padding-bottom:6px}
+.asq{display:flex;gap:6px}.asq input{flex:1;min-width:0;width:100%;border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;font:inherit;font-size:14.5px;background:#fff}.asq input:focus{outline:none;border-color:var(--green)}.asq button{border:0;border-radius:12px;background:var(--green);color:#fff;width:44px;font-size:16px;cursor:pointer}
+.asb{background:#fff;border:1px solid var(--line);border-radius:18px;padding:12px}.asb h3{margin:2px 6px 8px;font-size:16px;color:var(--ink)}
+.asi{display:flex;gap:10px;align-items:center;padding:7px 8px;border-radius:12px;text-decoration:none;color:var(--ink);font-weight:600;font-size:14.5px}.asi:hover{background:#F0FDF4}
+.asic{flex:none;width:30px;height:30px;border-radius:50%;background:#F0FDF4;display:flex;align-items:center;justify-content:center;font-size:15px}.asn{flex:1;min-width:0}.asi small,.asy summary small{flex:none;background:#F1F5F9;color:#475569;border-radius:999px;padding:2px 9px;font-size:12px;font-weight:700}
+.asi.on{background:var(--green);color:#fff}.asi.on .asic{background:#fff}.asi.on small{background:rgba(255,255,255,.22);color:#fff}
+.asy summary{display:flex;justify-content:space-between;align-items:center;cursor:pointer;padding:8px;border-radius:12px;list-style:none;font-size:15px}.asy summary::-webkit-details-marker{display:none}.asy summary b::before{content:'▸ ';color:var(--muted)}.asy[open] summary b::before{content:'▾ '}.asy summary:hover{background:#F8FAFC}.asy .asi{padding-left:16px}.asnone{margin:6px;color:var(--muted);font-size:14px}
+.asm{display:none}
+.pgr{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;align-items:center;margin:0 0 36px}.pgr a,.pgr b,.pgr span{min-width:40px;height:40px;padding:0 12px;border-radius:12px;display:inline-flex;align-items:center;justify-content:center;font-weight:700;text-decoration:none;font-size:14.5px}.pgr a{background:#fff;border:1px solid var(--line);color:var(--ink)}.pgr a:hover{border-color:var(--green)}.pgr b{background:var(--green);color:#fff}.pgr span{color:var(--muted)}
+.prvnx{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:0 0 26px}.prvnx a{display:block;background:#fff;border:1px solid var(--line);border-radius:16px;padding:14px 16px;text-decoration:none;color:var(--ink)}.prvnx a:hover{border-color:var(--green)}.prvnx small{display:block;color:var(--green);font-weight:800;font-size:12.5px;margin-bottom:4px}.prvnx b{font-size:15px;line-height:1.35}.prvnx .nx{text-align:right}
+.mhd{display:flex;justify-content:space-between;align-items:baseline;gap:10px}.mhd a{color:var(--green);font-weight:800;text-decoration:none;white-space:nowrap}
+@media (max-width:900px){.alay{grid-template-columns:minmax(0,1fr)}.aside{display:none}.asm{display:block;margin:4px 0 6px;background:#fff;border:1px solid var(--line);border-radius:14px;padding:4px 12px}.asm>summary{cursor:pointer;font-weight:800;padding:10px 0;list-style:none}.asm>summary::-webkit-details-marker{display:none}.asm[open]{padding-bottom:12px}.asm .asb{border:0;padding:6px 0}.prvnx{grid-template-columns:1fr}.prvnx .nx{text-align:left}}
+@media (max-width:640px){.alay .grid{grid-template-columns:1fr}}
+@media (min-width:901px){.cats{display:none}}
 .feat+.grid{padding-top:0}
 .card{background:#fff;border:1px solid var(--line);border-radius:18px;overflow:hidden;text-decoration:none;display:flex;flex-direction:column;transition:transform .15s,box-shadow .15s}
 .card:hover{transform:translateY(-2px);box-shadow:0 10px 26px rgba(15,30,54,.08)}
@@ -198,10 +213,10 @@ a{color:inherit}
 let CH = null;
 // this page's old header/footer styles are dropped so they can't mix with the shared ones
 const CSS_PAGE = CSS.replace(/(^|[}\n])\s*\.(hdr|brand|nav|foot)\b[^{}]*\{[^{}]*\}/g, '$1');
-function page({ title, desc, canonical, image, jsonld, main }) {
+function page({ title, desc, canonical, image, jsonld, main, noindex }) {
   const og = image ? `${SITE}${image}` : `${SITE}/icon-512.png`;
   return `<!doctype html><html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>${esc(title)}</title><meta name="description" content="${esc(desc)}"><link rel="canonical" href="${esc(canonical)}">
+<title>${esc(title)}</title><meta name="description" content="${esc(desc)}"><link rel="canonical" href="${esc(canonical)}">${noindex ? '<meta name="robots" content="noindex,follow">' : ''}
 <meta property="og:type" content="${jsonld ? 'article' : 'website'}"><meta property="og:site_name" content="Auntie Tobi"><meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(desc)}"><meta property="og:url" content="${esc(canonical)}"><meta property="og:image" content="${esc(og)}">
 <meta name="twitter:card" content="${image ? 'summary_large_image' : 'summary'}"><meta name="theme-color" content="#0F1E36"><link rel="icon" href="/favicon-32x32.png"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 ${jsonld ? `<script type="application/ld+json">${JSON.stringify(jsonld).replace(/</g, '\\u003c')}</script>` : ''}
@@ -228,27 +243,67 @@ function card(a) {
   return `<a class="card" href="${href(a)}">${thumb(a)}<div class="tx"><span class="chip">${esc(a.category || 'News')}</span><h3>${esc(a.title)}</h3><p class="ex">${esc(a.summary)}</p><span class="meta">${day(a.publishedAt)} · Auntie Tobi</span></div></a>`;
 }
 
-function home(articles, cat) {
-  const list = cat ? articles.filter(a => a.category === cat) : articles;
-  const used = new Set(articles.map(a => a.category));
-  const cats = ['All', ...FILTERS.filter(c => used.has(c))];
-  const chips = cats.map(c => {
-    const on = c === 'All' ? !cat : c === cat;
-    return `<a class="${on ? 'on' : ''}" href="/articles${c === 'All' ? '' : '?c=' + encodeURIComponent(c)}">${esc(c)}</a>`;
-  }).join('');
+// 🗂️ categories + 📅 archives + 🔎 search + pages of 24 — /articles, /articles/category/<cat>, /articles/<yyyy>/<mm>, …/page/<n>, ?q=
+const PER = 24;
+const CAT_ICONS = { 'News': '📰', 'Events': '🎉', 'Important Deadlines': '⏰', 'Money': '💷', 'Housing': '🏠', 'Lifestyle': '🌿', 'Business': '💼', 'Did You Know': '💡', 'Travel': '✈️', 'Family': '👪', 'Health': '🩺', 'Education': '🎓', 'Food': '🍲', 'Jobs': '🧑🏾‍💼' };
+const CAT_INTRO = { 'News': 'The latest UK news that matters to Nigerians living in the UK — explained simply.', 'Events': 'Nigerian events, parties and community gatherings across the UK.',
+  'Important Deadlines': 'Dates you must not miss — applications, payments and rule changes.', 'Money': 'Bills, benefits, tax, saving and sending money home — practical money help for Nigerians in the UK.',
+  'Housing': 'Renting, buying, council housing and your rights as a tenant in the UK.', 'Lifestyle': 'Everyday life in the UK — culture, community and making it feel like home.',
+  'Business': 'Nigerian businesses in the UK — guides, spotlights and help to grow.', 'Did You Know': 'Quick, useful UK facts every Nigerian should know.', 'Travel': 'Travelling between the UK and Nigeria — passports, visas, flights and tips.',
+  'Family': 'Children, schools, parenting and family life in the UK.', 'Health': 'Using the NHS, GPs, health and wellbeing in the UK.', 'Education': 'Schools, universities, courses and qualifications in the UK.',
+  'Food': 'Nigerian food in the UK — where to buy it, cook it and enjoy it.', 'Jobs': 'Finding work, your rights at work and building your career in the UK.' };
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+const catSlug = c => String(c || '').toLowerCase().replace(/&/g, 'and').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+const catOf = a => a.category || 'News';
+const catUrl = c => `/articles/category/${catSlug(c)}`;
+const ymOf = a => String(a.publishedAt || '').slice(0, 7);
+const ymName = ym => `${MONTHS[+ym.slice(5, 7) - 1] || ''} ${ym.slice(0, 4)}`;
+
+function sideBox(articles, cat, ym, q) {
+  const n = {}; articles.forEach(a => { n[catOf(a)] = (n[catOf(a)] || 0) + 1; });
+  const cats = FILTERS.filter(c => n[c]).concat(Object.keys(n).filter(c => !FILTERS.includes(c)));
+  const years = {}; articles.forEach(a => { const y = ymOf(a); if (/^\d{4}-\d{2}$/.test(y)) { (years[y.slice(0, 4)] = years[y.slice(0, 4)] || {})[y] = (years[y.slice(0, 4)][y] || 0) + 1; } });
+  const it = (h, ic, label, count, on) => `<a class="asi${on ? ' on' : ''}" href="${h}"${on ? ' aria-current="page"' : ''}><span class="asic">${ic}</span><span class="asn">${esc(label)}</span><small>${count}</small></a>`;
+  const curY = (ym || '').slice(0, 4) || Object.keys(years).sort().reverse()[0];
+  return `<form class="asq" action="/articles" method="get" role="search"><input type="search" name="q" value="${esc(q || '')}" placeholder="Search articles…" aria-label="Search articles"><button type="submit" aria-label="Search">🔎</button></form>
+<div class="asb"><h3>🗂️ Categories</h3>${it('/articles', '📚', 'All articles', articles.length, !cat && !ym && !q)}${cats.map(c => it(catUrl(c), CAT_ICONS[c] || '📄', c, n[c], c === cat)).join('')}</div>
+<div class="asb"><h3>📅 Archives</h3>${Object.keys(years).sort().reverse().map(y => { const ms = Object.keys(years[y]).sort().reverse(), tot = ms.reduce((s, m) => s + years[y][m], 0);
+    return `<details class="asy"${y === curY ? ' open' : ''}><summary><b>${y}</b><small>${tot}</small></summary>${ms.map(m => it(`/articles/${m.slice(0, 4)}/${m.slice(5, 7)}`, '🗓️', MONTHS[+m.slice(5, 7) - 1], years[y][m], m === ym)).join('')}</details>`; }).join('') || '<p class="asnone">No articles yet</p>'}</div>`;
+}
+function pager(base, p, pages, extra) {
+  if (pages <= 1) return '';
+  const u = n => (n === 1 ? base : `${base.replace(/\/$/, '')}/page/${n}`) + (extra || '');
+  const nums = []; for (let i = 1; i <= pages; i++) if (i === 1 || i === pages || Math.abs(i - p) <= 2) nums.push(i); else if (nums[nums.length - 1] !== '…') nums.push('…');
+  return `<nav class="pgr" aria-label="Pages">${p > 1 ? `<a href="${u(p - 1)}" rel="prev">‹ Newer</a>` : ''}${nums.map(n => (n === '…' ? '<span>…</span>' : n === p ? `<b aria-current="page">${n}</b>` : `<a href="${u(n)}">${n}</a>`)).join('')}${p < pages ? `<a href="${u(p + 1)}" rel="next">Older ›</a>` : ''}</nav>`;
+}
+function home(articles, cat, opts) {
+  opts = opts || {};
+  const ym = opts.ym || '', q = String(opts.q || '').trim().slice(0, 80), words = q.toLowerCase().split(/\s+/).filter(Boolean);
+  let list = articles;
+  if (cat) list = list.filter(a => catOf(a) === cat);
+  if (ym) list = list.filter(a => ymOf(a) === ym);
+  if (words.length) list = list.filter(a => { const t = `${a.title} ${a.summary} ${catOf(a)}`.toLowerCase(); return words.every(w => t.includes(w)); });
+  const pages = Math.max(1, Math.ceil(list.length / PER)), p = Math.min(Math.max(1, opts.p || 1), pages);
+  const base = cat ? catUrl(cat) : ym ? `/articles/${ym.slice(0, 4)}/${ym.slice(5, 7)}` : '/articles';
+  const shown = list.slice((p - 1) * PER, p * PER), plain = !cat && !ym && !q && p === 1;
   let body;
-  if (!list.length) body = `<div class="empty">No articles here yet — check back soon 💚</div>`;
+  if (!list.length) body = `<div class="empty">${q ? `Nothing found for “${esc(q)}” — try other words, or browse the categories.` : 'No articles here yet — check back soon 💚'}</div>`;
   else {
-    const [f, ...rest] = cat ? [null, ...list] : list;
+    const [f, ...rest] = plain ? shown : [null, ...shown];
     body = (f ? `<a class="feat" href="${href(f)}">${thumb(f)}<div class="tx"><span class="chip gold">Latest</span><h2>${esc(f.title)}</h2><p class="ex">${esc(f.summary)}</p><span class="meta">${day(f.publishedAt)} · Auntie Tobi</span></div></a>` : '')
-      + (rest.length ? `<div class="grid">${rest.slice(0, 150).map(card).join('')}</div>` : '');
+      + (rest.length ? `<div class="grid">${rest.map(card).join('')}</div>` : '') + pager(base, p, pages, q ? `?q=${encodeURIComponent(q)}` : '');
   }
-  const title = cat ? `${cat} articles — Auntie Tobi` : 'Articles — News, guides and stories for Nigerians in the UK | Auntie Tobi';
-  const desc = 'Practical help with money, housing, jobs and everyday life in the UK — plus the latest events and businesses in the Nigerian community.';
+  const head = q ? `Search: “${q}”` : cat ? `${CAT_ICONS[cat] || ''} ${cat}`.trim() : ym ? `${ymName(ym)}` : 'News, guides and stories for Nigerians in the UK';
+  const desc = q ? `Auntie Tobi articles about “${q}”.` : cat ? (CAT_INTRO[cat] || `${cat} articles for Nigerians in the UK.`) : ym ? `Everything Auntie Tobi published in ${ymName(ym)} — news, guides and stories for Nigerians in the UK.`
+    : 'Practical help with money, housing, jobs and everyday life in the UK — plus the latest events and businesses in the Nigerian community.';
+  const title = (q ? `Search “${q}” — Auntie Tobi articles` : cat ? `${cat} — articles for Nigerians in the UK | Auntie Tobi` : ym ? `${ymName(ym)} articles — Auntie Tobi` : 'Articles — News, guides and stories for Nigerians in the UK | Auntie Tobi') + (p > 1 ? ` (page ${p})` : '');
+  const chips = ['All'].concat(FILTERS.filter(c => articles.some(a => catOf(a) === c))).map(c => { const on = c === 'All' ? !cat && !ym && !q : c === cat; return `<a class="${on ? 'on' : ''}" href="${c === 'All' ? '/articles' : catUrl(c)}">${c === 'All' ? '' : (CAT_ICONS[c] || '') + ' '}${esc(c)}</a>`; }).join('');
+  const side = sideBox(articles, cat, ym, q);
   return page({
-    title, desc, canonical: `${SITE}/articles${cat ? '?c=' + encodeURIComponent(cat) : ''}`,
-    main: `<section class="hero"><div class="wrap"><div class="eyebrow">Auntie Tobi Articles</div><h1>${cat ? esc(cat) : 'News, guides and stories for Nigerians in the UK'}</h1><p>${esc(desc)}</p></div></section>
-<main class="wrap"><nav class="cats">${chips}</nav><a href="/sunday-update" style="display:flex;align-items:center;gap:12px;background:#FFF4D6;border:1.5px solid #FFB81C;border-radius:14px;padding:12px 14px;margin:6px 0 14px;text-decoration:none;color:#0F1E36"><span style="font-size:24px">📰</span><span style="flex:1"><b style="display:block">Auntie Tobi’s Sunday Update</b><span style="font-size:13.5px;color:#4B5563">This week’s UK news, events and a business to support — free every Sunday</span></span><b style="color:#057A44">→</b></a>${body}${CTA}</main>`,
+    title, desc, canonical: `${SITE}${q ? '/articles' : base}${p > 1 && !q ? '/page/' + p : ''}`, noindex: !!q,
+    main: `<section class="hero"><div class="wrap"><div class="eyebrow">${cat || ym || q ? '<a href="/articles" style="color:inherit">Auntie Tobi Articles</a>' : 'Auntie Tobi Articles'}</div><h1>${esc(head)}</h1><p>${esc(desc)}${list.length && (cat || ym || q) ? ` <b>${list.length} article${list.length === 1 ? '' : 's'}</b>` : ''}</p></div></section>
+<main class="wrap"><nav class="cats">${chips}</nav><details class="asm"><summary>📅 Archives & search</summary>${side}</details>
+<div class="alay"><aside class="aside">${side}</aside><div class="amain">${plain ? `<a href="/sunday-update" style="display:flex;align-items:center;gap:12px;background:#FFF4D6;border:1.5px solid #FFB81C;border-radius:14px;padding:12px 14px;margin:6px 0 14px;text-decoration:none;color:#0F1E36"><span style="font-size:24px">📰</span><span style="flex:1"><b style="display:block">Auntie Tobi’s Sunday Update</b><span style="font-size:13.5px;color:#4B5563">This week’s UK news, events and a business to support — free every Sunday</span></span><b style="color:#057A44">→</b></a>` : ''}${body}</div></div>${CTA}</main>`,
   });
 }
 
@@ -298,7 +353,9 @@ async function bizBox(slug) {
 // 🗺️ /articles-sitemap.xml — every live article (and the copied old blog posts) for Google
 function sitemap(articles) {
   const x = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;');
-  const urls = [`<url><loc>${SITE}/articles</loc><changefreq>daily</changefreq></url>`].concat(articles.filter(a => a.slug && !a.href || (a.href && a.href.startsWith('/articles/')))
+  const cats = [...new Set(articles.map(catOf))], yms = [...new Set(articles.map(ymOf).filter(y => /^\d{4}-\d{2}$/.test(y)))];
+  const urls = [`<url><loc>${SITE}/articles</loc><changefreq>daily</changefreq></url>`]
+    .concat(cats.map(c => `<url><loc>${SITE}${catUrl(c)}</loc><changefreq>daily</changefreq></url>`), yms.map(y => `<url><loc>${SITE}/articles/${y.slice(0, 4)}/${y.slice(5, 7)}</loc></url>`)).concat(articles.filter(a => a.slug && !a.href || (a.href && a.href.startsWith('/articles/')))
     .map(a => `<url><loc>${x(SITE + href(a))}</loc>${a.updatedAt || a.publishedAt ? `<lastmod>${x(String(a.updatedAt || a.publishedAt).slice(0, 10))}</lastmod>` : ''}</url>`));
   return { statusCode: 200, headers: { 'Content-Type': 'application/xml; charset=utf-8', 'Cache-Control': 'public, max-age=0, must-revalidate', 'Netlify-CDN-Cache-Control': 'public, max-age=600' },
     body: `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.join('\n')}\n</urlset>` };
@@ -307,7 +364,9 @@ function sitemap(articles) {
 function article(a, articles, extra) {
   const url = `${SITE}${href(a)}`;
   const others = articles.filter(x => x.slug !== a.slug);
-  const related = [...others.filter(x => x.category === a.category), ...others.filter(x => x.category !== a.category)].slice(0, 3);
+  const same = others.filter(x => catOf(x) === catOf(a)), related = [...same, ...others.filter(x => catOf(x) !== catOf(a))].slice(0, 3);
+  const i = articles.findIndex(x => x.slug === a.slug), newer = i > 0 ? articles[i - 1] : null, older = i >= 0 ? articles[i + 1] : null;   // the list is newest first
+  const pn = newer || older ? `<nav class="prvnx">${older ? `<a class="pv" href="${href(older)}"><small>‹ Previous article</small><b>${esc(older.title)}</b></a>` : '<span></span>'}${newer ? `<a class="nx" href="${href(newer)}"><small>Next article ›</small><b>${esc(newer.title)}</b></a>` : ''}</nav>` : '';
   const img = imgUrl(a);
   const wa = `https://wa.me/?text=${encodeURIComponent(`${a.title}\n${url}`)}`;
   const jsonld = { '@context': 'https://schema.org', '@type': 'Article', headline: a.title.slice(0, 110), description: a.summary, datePublished: a.publishedAt, dateModified: a.updatedAt || a.publishedAt,
@@ -319,7 +378,7 @@ function article(a, articles, extra) {
   return page({
     title: `${seo.metaTitle || a.title} — Auntie Tobi`, desc: seo.metaDesc || a.summary, canonical: url, image: img, jsonld: ld,
     main: `<article class="art">
-<div class="crumb"><a href="/articles">Articles</a> › <a href="/articles?c=${encodeURIComponent(a.category || 'News')}">${esc(a.category || 'News')}</a></div>
+<div class="crumb"><a href="/articles">Articles</a> › <a href="${catUrl(catOf(a))}">${esc(catOf(a))}</a> › <span>${esc(a.title.length > 60 ? a.title.slice(0, 57) + '…' : a.title)}</span></div>
 <div class="sheet">
 ${img ? `<div class="sheet-img"><img src="${esc(img)}" alt=""></div>` : ''}
 <div class="sheet-in">
@@ -330,7 +389,7 @@ ${a.link ? `<a class="sheet-link" href="${esc(a.link)}" target="_blank" rel="noo
 <div class="sheet-btns"><a class="b-share" href="${esc(wa)}" target="_blank" rel="noopener">📤 Share</a><a class="b-app" href="${a.old ? '/app' : '/blog/' + encodeURIComponent(a.slug)}">📱 Open in app</a></div>
 </div></div>
 </article>
-<section class="more">${extra || ''}${related.length ? `<h2>More from Auntie Tobi</h2><div class="grid">${related.map(card).join('')}</div>` : ''}${CTA}</section>`,
+<section class="more">${pn}${extra || ''}${related.length ? `<div class="mhd"><h2>${same.length >= 2 ? `More in ${esc(catOf(a))}` : 'More from Auntie Tobi'}</h2><a href="${same.length >= 2 ? catUrl(catOf(a)) : '/articles'}">See all →</a></div><div class="grid">${related.map(card).join('')}</div>` : ''}${CTA}</section>`,
   });
 }
 
@@ -354,7 +413,18 @@ exports.handler = core.handler(async (ctx) => {
   const q = ctx.event.queryStringParameters || {};
   CH = await require('./dirsite').chromeParts().catch(e => { console.error('[articles] shared menu', e && e.message); return null; });
   if (q.map || /articles-sitemap\.xml$/.test(String(ctx.event.path || ''))) { const f = await apppub.publicFeed(); return sitemap([...(f.articles || []), ...(await oldPosts())]); }
-  const fromPath = (String(ctx.event.path || '').match(/^\/articles\/([^/?#]+)/) || [])[1] || '';
+  const path = String(ctx.event.path || '').replace(/\/+$/, '');
+  // 🗂️ /articles/category/<cat>[/page/<n>] · 📅 /articles/<yyyy>/<mm>[/page/<n>] · /articles/page/<n> · old ?c=<Category> links → 301
+  const mC = /^\/articles\/category\/([a-z0-9-]+)(?:\/page\/(\d+))?$/.exec(path), mY = /^\/articles\/(20\d\d)\/(0[1-9]|1[0-2])(?:\/page\/(\d+))?$/.exec(path), mP = /^\/articles\/page\/(\d+)$/.exec(path);
+  if (q.c && !mC) { const c = FILTERS.find(x => x === q.c || catSlug(x) === catSlug(q.c)); return { statusCode: 301, headers: { Location: c ? catUrl(c) : '/articles', 'Cache-Control': 'public, max-age=3600' }, body: '' }; }
+  if (mC || mY || mP || q.q) {
+    const feed0 = await apppub.publicFeed(), all0 = [...(feed0.articles || []), ...(await oldPosts())].sort((x, y) => String(y.publishedAt).localeCompare(String(x.publishedAt)));
+    let cat = '';
+    if (mC) { cat = FILTERS.concat([...new Set(all0.map(catOf))]).find(c => catSlug(c) === mC[1]) || ''; if (!cat) return notFound(); }
+    const pg = +((mC && mC[2]) || (mY && mY[3]) || (mP && mP[1]) || q.p || 1);
+    return respond(200, await withAds(home(all0, cat, { ym: mY ? `${mY[1]}-${mY[2]}` : '', q: q.q || '', p: pg }), false));
+  }
+  const fromPath = (path.match(/^\/articles\/([^/?#]+)/) || [])[1] || '';
   let slug = String(q.s || fromPath || '').slice(0, 220);   // old blog posts have long names
   try { slug = decodeURIComponent(slug); } catch (e) { slug = ''; }
   const feed = await apppub.publicFeed();
@@ -370,9 +440,8 @@ exports.handler = core.handler(async (ctx) => {
     const all = [...articles, ...olds].sort((x, y) => String(y.publishedAt).localeCompare(String(x.publishedAt)));
     return respond(200, await withAds(article(a, all, galleryHtml(a) + (await bizBox(a.seo && a.seo.biz)) + (await dirBox(a.seo && a.seo.dirCat)) + (await featBox())), true));
   }
-  const cat = FILTERS.includes(q.c) ? q.c : '';
   const all = [...articles, ...olds].sort((x, y) => String(y.publishedAt).localeCompare(String(x.publishedAt)));
-  return respond(200, await withAds(home(all, cat), false));
+  return respond(200, await withAds(home(all, '', { p: +q.p || 1 }), false));
 }, { allowGet: true });
 
 // for tests

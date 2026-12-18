@@ -272,12 +272,12 @@ function footerHtml() {
 <footer class="fnav"><div class="wrap"><div class="fg"><div><a class="fbrand" href="/directory"><img src="/tobi-face-128.png" alt="">Auntie Tobi</a><p>Helping Nigerians in the UK live, work and thrive.</p>
 <div class="fsoc"><a href="https://www.instagram.com/auntietobi_uk/" target="_blank" rel="noopener" aria-label="Instagram">${IG_SVG}</a><a href="${WA_CHANNEL}" target="_blank" rel="noopener" aria-label="WhatsApp Channel">${WA_SVG}</a><a href="mailto:info@auntietobi.co.uk" aria-label="Email">${MAIL_SVG}</a></div></div>
 ${fcol('Directory', [['/directory', 'Directory home'], ['/directory/categories', 'Categories'], ['/directory/all', 'All businesses'], ['/add-business', 'Add your Business'], ['/business-club', 'Business Club']])}
-${fcol('Explore', [['/marketplace', 'Marketplace'], ['/articles?c=News', 'News'], ['/articles', 'Articles'], ['/events', 'Events']])}
+${fcol('Explore', [['/marketplace', 'Marketplace'], ['/articles/category/news', 'News'], ['/articles', 'Articles'], ['/events', 'Events']])}
 ${fcol('Others', [['/cards', 'Celebration cards'], ['/driving-theory-test', 'Driving theory test'], ['/life-in-uk-test', 'Life in the UK test'], ['/', 'Auntie Tobi app']])}</div>
 <div class="fcopy">© ${new Date().getFullYear()} Auntie Tobi · Nigerian businesses across the UK</div></div></footer>`;
 }
 // 🧭 menu
-const MENU = [['/home', 'Home'], ['/directory/all', 'Businesses'], ['/marketplace', 'Marketplace'], ['/articles?c=News', 'News'], ['/articles', 'Articles'], ['/events', 'Events']].map(([h, t]) => `<a href="${h}">${t}</a>`).join('');
+const MENU = [['/home', 'Home'], ['/directory/all', 'Businesses'], ['/marketplace', 'Marketplace'], ['/articles/category/news', 'News'], ['/articles', 'Articles'], ['/events', 'Events']].map(([h, t]) => `<a href="${h}">${t}</a>`).join('');
 const OTHERS = [['/directory/categories', '🗂️ Categories'], ['/cards', '🎉 Cards'], ['/driving-theory-test', '🚗 Driving theory test'], ['/life-in-uk-test', '🇬🇧 Life in the UK test']].map(([h, t]) => `<a href="${h}">${t}</a>`).join('');
 // 🎥 a London video behind the banner — a different one each time the page opens (free Pexels videos)
 // 🎬 a London clip behind the banner, picked in the browser — only from the clips switched on in HQ (none = no video)
@@ -742,7 +742,7 @@ function blockHtml(D, b, ctx) {
     case 'featured': { const feat = D.items.filter(x => x.featured); return feat.length ? `<section>${secHead(T('⭐ Featured Businesses'), '/directory/featured', `See all ${feat.length}`)}${featMixed(D, feat)}</section>` : ''; }
     case 'cats': return catStrip(D, b.title);
     case 'newbiz': return `<section>${secHead(T('🆕 New on Auntie Tobi'), '/directory/all', 'See more')}<div class="grid g3">${newest(D.items).slice(0, b.n || 6).map(card).join('')}</div>${moreBtn('/directory/all', 'See more businesses')}</section>`;
-    case 'news': { const l = arts().filter(a => a.category === 'News').slice(0, b.n || 3); return l.length ? `<section>${secHead(T('📰 Latest News'), '/articles?c=News', 'All news')}<div class="agrid">${l.map(artCard).join('')}</div></section>` : ''; }
+    case 'news': { const l = arts().filter(a => a.category === 'News').slice(0, b.n || 3); return l.length ? `<section>${secHead(T('📰 Latest News'), '/articles/category/news', 'All news')}<div class="agrid">${l.map(artCard).join('')}</div></section>` : ''; }
     case 'articles': { const l = arts().filter(a => a.category !== 'News').slice(0, b.n || 3); return l.length ? `<section>${secHead(T('📚 Latest Articles'), '/articles', 'All articles')}<div class="agrid">${l.map(artCard).join('')}</div></section>` : ''; }
     case 'addcta': { const href = b.link || '/add-business'; return `<div class="cta"><div><h3>${T('Own a Nigerian business in the UK? 💚')}</h3><p>${esc(b.text || 'List it free on Auntie Tobi — it shows here, in the app, and in Auntie Tobi’s answers.')}</p></div><a class="gbtn" href="${esc(href)}"${tgt(href)}>${ico('plus')} ${esc(b.btn || 'Add your Business')}</a></div>`; }
     case 'more': { const m = ctx.more; return m && m.list.length ? `<h2 class="sec">${b.title ? esc(b.title) : m.title}</h2>${grid(m.list)}<p style="margin-top:14px"><a href="${m.href}">${m.all}</a></p>` : ''; }
