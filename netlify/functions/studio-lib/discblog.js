@@ -109,11 +109,10 @@ async function run(partId, who) {
   if (existing) {
     post = await apppub.save({ id: existing.id, kind: 'article', reviewed: false, title: d.title, summary: d.summary, body: d.body, gallery: gal.length ? gal : existing.gallery || [], seo: Object.assign({}, existing.seo || {}, seo) }, who || 'seo-disc');
   } else {
-    let imgId = '';
-    try { const pic = await require('./eventmedia').makePicture({ kind: 'article', style: 'seo', title: d.title, body: d.summary, sections: [] }); if (pic && String(pic).length < 3.4 * 1024 * 1024) imgId = await require('./eventsub').saveImage(pic); }
-    catch (e) { console.log('[discblog] no cover:', e && e.message); }
+    const imgId = '';   // 🎨 no picture yet — HQ shows a cover preview (📝 SEO Blog) and makes it on Create cover
     post = await apppub.save({ kind: 'article', reviewed: false, title: d.title, summary: d.summary, body: d.body, category: kind === 'events' ? 'Lifestyle' : 'Business', imgId, gallery: gal, status: 'hidden', app: false,
       seo: Object.assign(seo, { state: 'review' }) }, who || 'seo-disc');
+    await require('./seoblog').planCover(post).catch(() => {});
   }
   // 📣 each business's timeline in the Business directory (once per business)
   const logged = new Set(existing ? rec.logged || [] : []), fresh = list.filter(f => !logged.has(f.key));

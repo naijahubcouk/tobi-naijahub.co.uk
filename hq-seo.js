@@ -55,7 +55,7 @@
       '<div><label>When it’s written</label><select data-s="auto"><option value="0"' + (s.auto ? '' : ' selected') + '>✅ Wait for my approval</option><option value="1"' + (s.auto ? ' selected' : '') + '>🚀 Publish automatically</option></select></div></div></div>';
   }
   function reviewCard() {
-    if (!D.review.length) return '<div class="card"><h3>✅ Waiting for your approval</h3><p class="muted" style="margin:0">Nothing waiting. New drafts appear here (and you get an email).</p></div>';
+    if (!D.review.length) return '<div class="card"><h3>✅ Waiting for your approval</h3><p class="muted" style="margin:0">Nothing waiting. New drafts appear here (and as a number on 📝 SEO Blog).</p></div>';
     return '<div class="card"><h3>✅ Waiting for your approval (' + D.review.length + ')</h3><p class="sub">Read it, add anything from your own experience, then publish. It goes on the website and in the app.</p>' + D.review.map(function (p) {
       var sv = p.seo || {}, img = imgOf(p), open = OPEN[p.id], mt = sv.metaTitle || p.title, md = sv.metaDesc || p.summary;
       return '<div class="seod"><div class="seodh">' + (img ? '<img src="' + esc(img) + '" alt="">' : '<span class="ph">📝</span>') + '<div class="nm"><b>' + esc(p.title) + '</b><small>🔎 ' + esc(sv.phrase || '') + (sv.dirCat ? ' · 🏪 ' + esc(catName(sv.dirCat) || sv.dirCat) : '') + ' · ' + esc(p.category) + '</small><small>' + esc(p.summary) + '</small></div>' +
@@ -63,7 +63,8 @@
         (sv.biz ? sendRow(p) : '') +
         (open ? '<div class="seoed" data-ed="' + p.id + '">' +
           '<label>Cover picture</label><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">' + (img ? '<img src="' + esc(img) + '" alt="" style="width:120px;height:90px;object-fit:cover;border-radius:10px;border:1px solid var(--line)">' : '<span class="muted">No picture — the article shows a coloured header.</span>') +
-            '<label class="seoup">🖼️ ' + (img ? 'Change picture' : 'Add a picture') + '<input type="file" accept="image/*" data-img="' + p.id + '"></label><button class="seoic" type="button" data-act="cover" data-id="' + p.id + '" title="Make a new cover in the Auntie Tobi blog style">' + (COVER[p.id] ? '⏳ Making the cover…' : '🎨 New cover') + '</button>' + (img ? '<button class="seoic" type="button" data-act="noimg" data-id="' + p.id + '">✕ Remove</button>' : '') + '</div>' +
+            '<label class="seoup">🖼️ ' + (img ? 'Change picture' : 'Upload my own picture') + '<input type="file" accept="image/*" data-img="' + p.id + '"></label>' + (img ? '<button class="seoic" type="button" data-act="cover" data-id="' + p.id + '" title="Make a new cover in the Auntie Tobi blog style">' + (COVER[p.id] ? '⏳ Making the cover…' : '🎨 New cover') + '</button><button class="seoic" type="button" data-act="noimg" data-id="' + p.id + '">✕ Remove</button>' : '') + '</div>' +
+          (!img && window.HQCover ? window.HQCover.box(p, function () { load(); }) : '') +
           galBox(p) +
           '<label>Title on the page</label><input data-e="title" value="' + esc(p.title) + '" maxlength="160">' +
           '<label>Google title <span class="cnt" data-c="metaTitle"></span></label><input data-e="metaTitle" value="' + esc(mt) + '" maxlength="70">' +
@@ -151,7 +152,7 @@
         var due = D.due.indexOf(p.id) >= 0;
         return '<div class="seot"><div class="nm"><b><a href="/articles/' + encodeURIComponent(p.slug) + '" target="_blank" rel="noopener">' + esc(p.title) + ' ↗</a>' + (p.biz ? '<span class="seopill g">🏪 business blog</span>' + (p.edited ? '<span class="seopill">✏️ Edited by the business ' + day(p.edited) + '</span>' : '') : '') + (due && !p.biz ? '<span class="seopill w">🔁 due for a re-check</span>' : '') + (p.rv ? '' : '<span class="seopill w">Not reviewed</span>') + '</b><small>🔎 ' + esc(p.phrase || '') + ' · published ' + day(p.publishedAt) + (p.checkedAt ? ' · last checked ' + day(p.checkedAt + 'T12:00:00Z') : '') + '</small></div>' +
           (window.HQEvf ? window.HQEvf.rvBtn({ id: p.id, rv: p.rv }) : '') + '<button class="seoic" type="button" data-act="app" data-id="' + p.id + '" data-on="' + (p.app ? '0' : '1') + '" title="' + (p.app ? 'Take it out of the app (it stays on the website)' : 'Also show it in the app') + '">' + (p.app ? '📱 In the app ✓' : '🌐 Website only · ➕ app') + '</button>' +
-          (p.biz ? '' : '<button class="seoic" type="button" data-act="recheck" data-id="' + p.id + '" title="Check it against today’s official pages">🔁 Re-check</button>') + '</div>' + (p.biz ? tellRow(p) : '');
+          (p.biz ? '' : '<button class="seoic" type="button" data-act="recheck" data-id="' + p.id + '" title="Check it against today’s official pages">🔁 Re-check</button>') + (!p.imgId && !p.biz ? '<button class="seoic" type="button" data-act="cvopen" data-id="' + p.id + '">' + (OPEN['cv' + p.id] ? 'Close' : '🎨 No cover yet') + '</button>' : '') + '</div>' + (p.biz ? tellRow(p) : '') + (OPEN['cv' + p.id] && window.HQCover ? window.HQCover.box(p, function () { load(); }) : '');
       }).join('') : '<p class="muted">Nothing published yet.</p>';
     } else {
       var sk = D.topics.filter(function (t) { return t.status === 'skipped'; });
@@ -164,6 +165,7 @@
     var y = window.scrollY;
     $('#view').innerHTML = '<div class="seo">' + statusCard() + reviewCard() + topicsCard() + settingsCard() + '</div>';
     counters(); window.scrollTo(0, y);
+    if (window.HQCover) window.HQCover.hydrate();
   }
   function counters() {
     $$('.seoed').forEach(function (ed) {
@@ -207,6 +209,7 @@
     var b = e.target.closest('[data-act]'); if (!b) return;
     var a = b.dataset.act, id = b.dataset.id;
     if (a === 'open') { OPEN[id] = !OPEN[id]; draw(); return; }
+    if (a === 'cvopen') { OPEN['cv' + id] = !OPEN['cv' + id]; draw(); return; }
     if (a === 'write') { b.disabled = true; try { var r = await X.api('seo-write', { id: id || '' }); X.toast('✍️ Writing “' + r.topic + '” — about 2 minutes. You can leave this page.'); await load(); poll(r.job); } catch (er) { X.toast(er.message); b.disabled = false; } return; }
     if (a === 'add') { var ph = $('#seoP').value.trim(); if (!ph) return; call('seo-add', { topic: { phrase: ph, cat: $('#seoC').value, dir: $('#seoDc').value } }, '➕ Added to the queue'); return; }
     if (a === 'suggest') { b.disabled = true; b.textContent = '✨ Thinking of topics… (about 30 seconds)'; var ok = await call('seo-suggest', { n: 30 }); if (ok) X.toast('💡 ' + (D.added || 0) + ' new topic ideas'); return; }

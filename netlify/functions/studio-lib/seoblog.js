@@ -182,12 +182,7 @@ Readers: Nigerians living in the UK (and Nigerians planning to move), searching 
 Cover what they really need: the direct answer, step-by-step how-to, costs or what to expect (only figures confirmed by official sources), common mistakes, tips that are specific to Nigerians in the UK, and where to get help.
 ${dc ? `Where it fits naturally, mention that readers can find trusted Nigerian ${dc.name.toLowerCase()} across the UK in the Auntie Tobi directory (no link needed — the page adds one).` : ''}`;
   const draft = await require('./appai').write(notes, 'article', topic.cat, { seo: { phrase: topic.phrase } });
-  let imgId = '';
-  try {   // 🖼️ a cover picture (if it can't be made, the article shows its coloured emoji header instead)
-    const pic = await require('./eventmedia').makePicture({ kind: 'article', style: 'seo', title: draft.title, body: draft.summary, sections: headingsOf(draft.body) });
-    if (pic && String(pic).length < 3.4 * 1024 * 1024) imgId = await require('./eventsub').saveImage(pic);
-  } catch (e) { console.log('[seoblog] no cover picture:', e && e.message); }
-  return { draft, imgId };
+  return { draft, imgId: '' };   // 🎨 no picture yet — HQ shows a cover preview and makes it when Seun presses Create cover
 }
 
 async function jobRun(id, t) {
@@ -215,6 +210,7 @@ async function jobRun(id, t) {
       status: live ? 'live' : 'hidden', app: false, seo: Object.assign({}, draft.seo, { dirCat: topic.dir || '', state: live ? 'live' : 'review', topicId: topic.id, checkedAt: core.dayKey() }) }, 'seo-blog');
     await editTopics(items => { const x = items.find(y => y.id === topic.id); if (x) { x.status = live ? 'published' : 'review'; x.postId = post.id; x.error = ''; } });
     j.status = 'done'; j.postId = post.id;
+    if (!imgId) await planCover(post).catch(e => console.log('[seoblog] no cover plan:', e && e.message));
     const link = live ? `${core.siteBase()}/articles/${encodeURIComponent(post.slug)}` : `${core.siteBase()}/hq.html#seo`;
     // (no email — it shows in HQ: 📝 SEO Blog, the Today note and 🎯 2027 goals → ✅ To review)
   } catch (e) {
@@ -266,7 +262,7 @@ async function overview() {
   const bizAll = review.concat(live).filter(p => p.seo.biz);
   const revs = await reviews(bizAll.map(p => p.id));
   const contacts = {}; for (const p of bizAll) { const b = await bizInfo(p.seo.biz).catch(() => null); contacts[p.id] = { name: b ? b.name : p.seo.biz, email: !!(b && core.normalizeEmail(b.email)), wa: !!(b && b.wa) }; }
-  return { revs, contacts, settings: s, topics: items, review, live: live.map(p => ({ id: p.id, title: p.title, slug: p.slug, publishedAt: p.publishedAt, checkedAt: p.seo.checkedAt, phrase: p.seo.phrase, app: p.app !== false, biz: p.seo.biz || '', edited: p.seo.bizEditedAt || '', rv: p.rv || '' })),
+  return { revs, contacts, settings: s, topics: items, review, live: live.map(p => ({ id: p.id, title: p.title, slug: p.slug, publishedAt: p.publishedAt, checkedAt: p.seo.checkedAt, phrase: p.seo.phrase, app: p.app !== false, biz: p.seo.biz || '', edited: p.seo.bizEditedAt || '', rv: p.rv || '', imgId: p.imgId || '' })),
     due: due.map(p => p.id), today: { n: rec.n || 0, running: !!rec.running }, themes: THEMES, cats: CATS, dirCats: await dirCats() };
 }
 async function publish(id, edits, who) {
@@ -519,9 +515,28 @@ async function startCover(postId, who) {
   return { job: id };
 }
 // 🖼️ a fresh cover in the SEO style for an article
+// 🎨 cover preview: the headline split + picture idea, made when an article is written (cheap — no image), checked/edited in HQ,
+// and only turned into a picture when Seun presses 🎨 Create cover.   hq/seo/cover/<postId> { top, big, bottom, subject, place, at }
+const CP = id => `hq/seo/cover/${id}`;
+async function planCover(p) {
+  const cv = await require('./eventmedia').coverIdea(String(p.title || '').replace(/^[^\p{L}\p{N}]+/u, ''), headingsOf(p.body));
+  const plan = { top: cv.top || '', big: cv.big || '', bottom: cv.bottom || '', subject: cv.subject || '', place: cv.place || '', at: core.nowIso() };
+  await setJson(CP(p.id), plan); return plan;
+}
+async function coverPlan(id) {
+  const p = (await apppub.list()).find(x => x.id === id && x.kind === 'article'); if (!p) throw new HttpError(404, 'not_found', 'That article has gone.');
+  return (await getJson(CP(id)).catch(() => null)) || planCover(p);
+}
+async function saveCoverPlan(id, raw) {
+  const c = (x, n) => core.cleanText(x, n), r = raw || {};
+  if (!c(r.big, 40)) throw new HttpError(400, 'big_required', 'Add the big word for the cover first.');
+  const plan = { top: c(r.top, 40), big: c(r.big, 40), bottom: c(r.bottom, 40), subject: c(r.subject, 240), place: c(r.place, 200), at: core.nowIso() };
+  await setJson(CP(id), plan); return plan;
+}
 async function newCover(id, who) {
   const p = (await apppub.list()).find(x => x.id === id && x.kind === 'article'); if (!p) throw new HttpError(404, 'not_found', 'That article has gone.');
-  const pic = await require('./eventmedia').makePicture({ kind: 'article', style: 'seo', title: p.title, body: p.summary, sections: headingsOf(p.body) });
+  const plan = await getJson(CP(id)).catch(() => null);
+  const pic = await require('./eventmedia').makePicture({ kind: 'article', style: 'seo', title: p.title, body: p.summary, sections: headingsOf(p.body), plan });
   if (!pic || String(pic).length >= 3.4 * 1024 * 1024) throw new HttpError(500, 'too_big', 'The picture came out too big — try again.');
   const imgId = await require('./eventsub').saveImage(pic);
   await apppub.save({ id, kind: 'article', imgId }, who);
@@ -557,4 +572,4 @@ async function importDrafts() {
   return done.length ? done : null;
 }
 
-module.exports = { ownerList, ownerSave, ownerImg, ownerGal, ownerUndo, startDisc, startCover, newCover, headingsOf, importDrafts, reviewPreview, galleryOp, reviewGallery, setImage, reviewImg, sendReview, reviews, reviewLoad, reviewAct, settings, writeBiz, bizState, setApp, saveSettings, topics, suggest, addTopic, topicOp, writeNow, jobRun, jobCheck, tick, overview, publish, saveDraft, discard, recheck, THEMES, CATS };
+module.exports = { planCover, coverPlan, saveCoverPlan, ownerList, ownerSave, ownerImg, ownerGal, ownerUndo, startDisc, startCover, newCover, headingsOf, importDrafts, reviewPreview, galleryOp, reviewGallery, setImage, reviewImg, sendReview, reviews, reviewLoad, reviewAct, settings, writeBiz, bizState, setApp, saveSettings, topics, suggest, addTopic, topicOp, writeNow, jobRun, jobCheck, tick, overview, publish, saveDraft, discard, recheck, THEMES, CATS };

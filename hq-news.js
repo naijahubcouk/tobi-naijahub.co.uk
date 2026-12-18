@@ -36,9 +36,10 @@
     return '<div class="nwsc"><div class="nwsh">' + (p.imgId ? '<img src="' + esc(img(p.imgId)) + '" alt="">' : '<div class="ph">📰</div>') + '<div class="tx"><div class="row" style="gap:6px;flex-wrap:wrap;align-items:center"><b>' + esc(p.title) + '</b>' + (live && window.HQEvf ? window.HQEvf.rvPill(p) : '') + '</div>' +
       '<div class="m">' + esc(p.summary || '') + '</div>' +
       '<div class="m">' + (w.source ? '📡 ' + esc((D.sources[w.source] || w.source).split(' (')[0]) + ' · ' : '') + (w.why ? '🇬🇧 ' + esc(w.why) + ' · ' : '') + esc(live ? 'published ' + ago(p.publishedAt) : 'written ' + ago(p.updatedAt)) + (w.url ? ' · <a href="' + esc(w.url) + '" target="_blank" rel="noopener">original story ↗</a>' : '') + '</div></div></div>' +
+      ((open || OPEN['cv' + p.id]) && !p.imgId && window.HQCover ? '<div style="padding:0 10px">' + window.HQCover.box(p, function () { view(); }) + '</div>' : '') +
       (open && !live ? '<div class="nwsed" data-ed="' + p.id + '"><input data-e="title" value="' + esc(p.title) + '" maxlength="160"><input data-e="summary" value="' + esc(p.summary || '') + '" maxlength="400" placeholder="Short summary"><textarea data-e="body">' + esc(p.body || '') + '</textarea></div>' : '') +
-      '<div class="nwsbt">' + (live ? '<a class="btn ghost" href="/articles/' + encodeURIComponent(p.slug) + '" target="_blank" rel="noopener">👀 View</a>' + (window.HQEvf ? window.HQEvf.rvBtn(p) : '') + '<button class="btn ghost" type="button" data-n="cover" data-id="' + p.id + '">🎨 New cover</button>'
-        : '<button class="btn primary" type="button" data-n="pub" data-id="' + p.id + '">✅ Publish</button><button class="btn ghost" type="button" data-n="open" data-id="' + p.id + '">' + (open ? 'Close' : '👀 Read & edit') + '</button>' + (open ? '<button class="btn ghost" type="button" data-n="save" data-id="' + p.id + '">💾 Save</button>' : '') + '<button class="btn ghost" type="button" data-n="cover" data-id="' + p.id + '">🎨 New cover</button><button class="btn ghost" type="button" data-n="discard" data-id="' + p.id + '">🗑️ Discard</button>') + '</div></div>';
+      '<div class="nwsbt">' + (live ? '<a class="btn ghost" href="/articles/' + encodeURIComponent(p.slug) + '" target="_blank" rel="noopener">👀 View</a>' + (window.HQEvf ? window.HQEvf.rvBtn(p) : '') + (p.imgId ? '<button class="btn ghost" type="button" data-n="cover" data-id="' + p.id + '">🎨 New cover</button>' : '<button class="btn ghost" type="button" data-n="cvopen" data-id="' + p.id + '">' + (OPEN['cv' + p.id] ? 'Close' : '🎨 No cover yet') + '</button>')
+        : '<button class="btn primary" type="button" data-n="pub" data-id="' + p.id + '">✅ Publish</button><button class="btn ghost" type="button" data-n="open" data-id="' + p.id + '">' + (open ? 'Close' : '👀 Read & edit') + '</button>' + (open ? '<button class="btn ghost" type="button" data-n="save" data-id="' + p.id + '">💾 Save</button>' : '') + (p.imgId ? '<button class="btn ghost" type="button" data-n="cover" data-id="' + p.id + '">🎨 New cover</button>' : '') + '<button class="btn ghost" type="button" data-n="discard" data-id="' + p.id + '">🗑️ Discard</button>') + '</div></div>';
   }
   function draw() {
     var s = D.settings, y = window.scrollY, hours = []; for (var h = 5; h <= 20; h++) hours.push(h);
@@ -56,6 +57,7 @@
       '<label style="font-size:12.5px;font-weight:700;color:var(--muted);display:block;margin-top:12px">News sources</label>' + Object.keys(D.sources).map(function (k) { return '<label class="nwstog"><input type="checkbox" data-nsrc="' + k + '"' + (s.sources[k] !== false ? ' checked' : '') + '> ' + esc(D.sources[k]) + '</label>'; }).join('') + '</div>';
     $('#view').innerHTML = '<div class="wrap"><div class="nws">' + status + body + settings + '</div></div>';
     bind(); window.scrollTo(0, y);
+    if (window.HQCover) window.HQCover.hydrate();
   }
   function edits(id) { var ed = $('[data-ed="' + id + '"]'), o = {}; if (!ed) return {}; $$('[data-e]', ed).forEach(function (el) { o[el.dataset.e] = el.value; }); return o; }
   async function call(action, data, msg) { try { D = await X.api(action, data || {}); if (msg) X.toast(msg); draw(); return true; } catch (e) { X.toast(e.message); return false; } }
@@ -77,6 +79,7 @@
       b.onclick = async function () {
         var a = b.dataset.n, id = b.dataset.id;
         if (a === 'open') { OPEN[id] = !OPEN[id]; draw(); return; }
+        if (a === 'cvopen') { OPEN['cv' + id] = !OPEN['cv' + id]; draw(); return; }
         if (a === 'discard' && !confirm('Discard this news article?')) return;
         if (a === 'cover') { if (!confirm('Make a new cover picture in the Auntie Tobi blog style? It replaces the current one and takes about a minute.')) return; b.disabled = true; try { await X.api('seo-cover', { id: id }); X.toast('🎨 Making the cover — about a minute. Come back to see it.'); } catch (e) { b.disabled = false; X.toast(e.message); } return; }
         if (a === 'pub' && !confirm('Publish this news article on the website and in the app?')) return;

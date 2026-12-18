@@ -203,22 +203,24 @@ JSON: {"top":"","big":"","bottom":"","place":"","subject":""}` },
   } catch (_) { /* fall back below */ }
   return fallback();
 }
-async function seoCover(title, about, sections) {
-  const cv = await coverIdea(title, sections);
-  return generateImage(`Design a bold, eye-catching WIDE blog cover image (16:9) for a UK website for Nigerians living in the UK. Article: "${title}"${about ? `\nWhat it is about: ${about}` : ''}
+async function seoCover(title, about, sections, plan) {
+  const cv = plan && plan.big ? plan : await coverIdea(title, sections);   // 🎨 the cover plan Seun checked in HQ, if there is one
+  // 🖼️ Seun's chosen example cover (img/blog-cover-style.jpg) is sent as a STYLE reference: same layout, bands, pin and wave
+  const ref = await fetchImage(`${core.siteBase()}/img/blog-cover-style.jpg`).catch(() => '');
+  return generateImage(`${ref ? 'The reference image shows the exact STYLE and LAYOUT to copy (photo look, brush-stroke headline bands, red map pin, green wave). Copy the style only — do NOT copy its food, place, people or words.\n\n' : ''}Design a bold, eye-catching WIDE blog cover image (16:9) for a UK website for Nigerians living in the UK. Article: "${title}"${about ? `\nWhat it is about: ${about}` : ''}
 
-STYLE — like a premium YouTube thumbnail / magazine cover, bright and sunny, very clean and professional:
-- LEFT third: a warm, realistic, sharply focused main picture that tells THIS topic: ${cv.subject || 'the key objects that best show the topic (only a person if people are the story)'}. If it shows a person, they are a friendly Black Nigerian adult (never a celebrity or a real identifiable person); if it shows objects, make them large, clear and nicely lit — no readable writing on documents or screens.
-- BACKGROUND across the whole image: a sunny, recognisable real-life setting — ${cv.place || 'a fitting everyday UK setting'} — slightly soft so the text stands out.
-- CENTRE/RIGHT, the headline in a heavy, rounded, modern sans-serif (like Montserrat Black / Poppins ExtraBold), on three stacked lines, each on its own painted brush-stroke band:
-  1. "${cv.top}" — white text on a deep green (#0B6B3A) brush stroke, medium size${cv.top ? '' : ' (skip this line if empty)'}.
-  2. "${cv.big}" — the BIGGEST text, very dark green/near-black (#0F2A1A) on a bright yellow (#FFD400) brush stroke, with a red map-pin icon just before it if it is a place.
-  3. "${cv.bottom}" — deep green text on a white brush stroke, medium size.
-- BOTTOM edge: a smooth deep-green wave with a thin yellow stripe running across the image.
+STYLE — a premium YouTube-thumbnail / magazine cover, realistic photo, warm and bright, very clean and professional:
+- BACKGROUND, full bleed across the whole image: a real, recognisable photo setting that fits the topic — ${cv.place || 'a fitting everyday UK setting'} — with gentle depth of field so the headline stands out. If people appear in the background they are relaxed Black Nigerian adults, small and out of focus (never celebrities or identifiable real people).
+- FOREGROUND, large in the LOWER-LEFT, sharp and close up, overlapping the bottom wave: the main picture that tells THIS topic — ${cv.subject || 'the key objects that best show the topic (only a person if people are the story)'}.
+- RIGHT half, the headline in a heavy, rounded sans-serif (like Montserrat Black / Poppins ExtraBold), on three stacked lines, each on its own rough painted brush-stroke band that runs off to the right:
+  1. "${cv.top}" — white text on a deep green (#0B6B3A) brush stroke${cv.top ? '' : ' (skip this line if empty)'}.
+  2. A bold red map-pin icon, then "${cv.big}" — the BIGGEST text, near-black green (#0F2A1A) on a bright yellow (#FFD400) brush stroke that is wider than the others.
+  3. "${cv.bottom}" — near-black green (#0F2A1A) text on a white brush stroke${cv.bottom ? '' : ' (skip this line if empty)'}.
+- BOTTOM edge: a smooth deep-green (#0B6B3A) wave with a thin yellow (#FFD400) stripe along its top, rising gently from left to right.
 
-Keep the area around the headline clean — no tiles, boxes, icons or buttons; the headline is the only text.
+Keep the headline area clean — no tiles, boxes, icons or buttons apart from the map pin; the headline is the only text.
 
-TEXT — spell every word EXACTLY as given above and add NO other words, numbers, logos, watermarks or brand names (no "Auntie Tobi", no council or company logos). Real street signs or landmarks may show their real names only if they are part of the place.`, '16:9');
+TEXT — spell every word EXACTLY as given above and add NO other words, numbers, logos, watermarks or brand names (no "Auntie Tobi", no council or company logos). Real street signs or landmarks may show their real names only if they are part of the place.`, '16:9', ref ? [ref] : undefined);
 }
 
 // 🎬 A storyboard start frame for the Video Ad Studio — the prompt is written by the planner.
@@ -250,7 +252,7 @@ async function makePicture(info) {
   const bg = info.kind === 'carousel';
   const scene = (article || bg) && info.style !== 'seo' ? await sceneIdea(title, about) : '';
   // 🖼️ SEO Blog cover: the bold thumbnail style (topic picture + place, brush-stroke headline only, green wave)
-  if (info.style === 'seo') return seoCover(title, about, Array.isArray(info.sections) ? info.sections.map(x => core.cleanText(x, 80)).filter(Boolean) : []);
+  if (info.style === 'seo') return seoCover(title, about, Array.isArray(info.sections) ? info.sections.map(x => core.cleanText(x, 80)).filter(Boolean) : [], info.plan || null);
   // 📰 Blog header photo: wide, people/things that tell the story on the left, calm space on the right where HQ adds the headline
   if (info.style === 'blog') {
     return generateImage(`Create a bright, realistic, high-quality WIDE (16:9) blog header photo for an article titled: "${title}"${about ? `\nWhat the article is about: ${about}` : ''}
@@ -357,4 +359,4 @@ async function compareImages(prompt, aspect, models, ref, quality) {
   return Promise.all(models.map(m => imageCall(m, prompt, aspect, refs, quality).then(r => ({ model: m, image: r.url, costUsd: r.costUsd, ms: r.ms }), e => ({ model: m, error: e.message }))));
 }
 
-module.exports = { readLink, fetchImage, makePicture, checkUrl, generateImage, compareImages, imageSettings, saveImageSettings };
+module.exports = { coverIdea, readLink, fetchImage, makePicture, checkUrl, generateImage, compareImages, imageSettings, saveImageSettings };
