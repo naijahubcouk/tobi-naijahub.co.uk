@@ -1005,6 +1005,20 @@ exports.handler = handler(async (ctx) => {
       else if (act === 'seo-recheck') { await core.rateLimit('hq-ai', who.email, 60, 60 * 60 * 1000, 'That\u2019s a lot of AI drafts this hour — please wait a little.'); await sb.recheck(String(body.id || ''), who.email); }
       return sb.overview();
     }
+    case 'evf-get': case 'evf-settings': case 'evf-find': case 'evf-job': case 'evf-publish': case 'evf-skip': case 'evf-unskip': case 'evf-tell': case 'evf-roundup': case 'rv-set': case 'rv-list': {   // 🔎 Daily Event Finder + ✅ reviewed ticks
+      if (!has(['app'])) throw new HttpError(403, 'forbidden', 'Only Auntie Tobi can use the event finder.');
+      const ef = require('../evfind'), act = body.action, id = String(body.id || '');
+      if (act === 'evf-settings') await ef.saveSettings(body.settings || {});
+      else if (act === 'evf-find') { await core.rateLimit('hq-evfind', who.email, 6, 60 * 60 * 1000, 'That’s a lot of searches this hour — please wait a little.'); return ef.findNow(who.email); }
+      else if (act === 'evf-job') return ef.jobCheck(body.job);
+      else if (act === 'evf-publish') { const post = await ef.publish(id, body.edits, who.email); await core.audit(who.email, 'evf_publish', { id: post.id }); return Object.assign(await ef.overview(), { item: post }); }
+      else if (act === 'evf-skip' || act === 'evf-unskip') await ef.skip(id, act === 'evf-unskip');
+      else if (act === 'evf-tell') return ef.tell(id);
+      else if (act === 'evf-roundup') { const r = await ef.weeklyRoundup(true, 'event-finder'); return Object.assign(await ef.overview(), { roundup: r }); }
+      else if (act === 'rv-set') { const item = await ef.setReviewed(id, body.on !== false, who.email); return { item: appFor(who, [item])[0], review: await ef.review() }; }
+      else if (act === 'rv-list') return { review: await ef.review() };
+      return ef.overview();
+    }
     case 'web-get': case 'web-save': case 'web-img': {   // 🌐 Website page — banner, adverts, Featured, design, colours, blocks
       if (!has(['dir'])) throw new HttpError(403, 'forbidden', 'Only Auntie Tobi can change the website.');
       const sc = require('../sitecfg');

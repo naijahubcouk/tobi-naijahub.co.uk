@@ -267,7 +267,7 @@ async function overview() {
   const bizAll = review.concat(live).filter(p => p.seo.biz);
   const revs = await reviews(bizAll.map(p => p.id));
   const contacts = {}; for (const p of bizAll) { const b = await bizInfo(p.seo.biz).catch(() => null); contacts[p.id] = { name: b ? b.name : p.seo.biz, email: !!(b && core.normalizeEmail(b.email)), wa: !!(b && b.wa) }; }
-  return { revs, contacts, settings: s, topics: items, review, live: live.map(p => ({ id: p.id, title: p.title, slug: p.slug, publishedAt: p.publishedAt, checkedAt: p.seo.checkedAt, phrase: p.seo.phrase, app: p.app !== false, biz: p.seo.biz || '', edited: p.seo.bizEditedAt || '' })),
+  return { revs, contacts, settings: s, topics: items, review, live: live.map(p => ({ id: p.id, title: p.title, slug: p.slug, publishedAt: p.publishedAt, checkedAt: p.seo.checkedAt, phrase: p.seo.phrase, app: p.app !== false, biz: p.seo.biz || '', edited: p.seo.bizEditedAt || '', rv: p.rv || '' })),
     due: due.map(p => p.id), today: { n: rec.n || 0, running: !!rec.running }, themes: THEMES, cats: CATS, dirCats: await dirCats() };
 }
 async function publish(id, edits, who) {
@@ -294,7 +294,7 @@ async function discard(id) {
 async function recheck(id, who) {
   const p = (await apppub.list()).find(x => x.id === id && x.seo); if (!p) throw new HttpError(404, 'not_found', 'That article has gone.');
   const d = await require('./appai').write(`${p.title}\n\n${p.body}`, 'article', p.category, { rewrite: true, seo: { phrase: p.seo.phrase || p.title } });
-  return apppub.save({ id, kind: 'article', summary: d.summary, body: d.body, seo: Object.assign({}, p.seo, { metaDesc: (d.seo && d.seo.metaDesc) || p.seo.metaDesc, faq: (d.seo && d.seo.faq) || p.seo.faq, checkedAt: core.dayKey() }) }, who);
+  return apppub.save({ id, kind: 'article', reviewed: false, summary: d.summary, body: d.body, seo: Object.assign({}, p.seo, { metaDesc: (d.seo && d.seo.metaDesc) || p.seo.metaDesc, faq: (d.seo && d.seo.faq) || p.seo.faq, checkedAt: core.dayKey() }) }, who);
 }
 
 // 📱 show / hide a published blog in the app (it always stays on the website)

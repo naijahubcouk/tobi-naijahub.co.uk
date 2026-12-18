@@ -9,6 +9,9 @@
  *         showUntil, eventDate, eventTime, location, status, slug, publishedAt, createdAt, updatedAt, by }
  * kind:   update | article | event
  * status: live | hidden
+ * rv / rvBy: ✅ when someone in HQ last checked it ('' = not reviewed). A person saving the post's content in HQ
+ *   (an email address as `by`) counts as reviewing it; anything written or changed by the automatic writers/finder
+ *   or by the business owner is "not reviewed" until ticked or edited in HQ. { reviewed: true|false } sets it directly.
  */
 const crypto = require('crypto');
 const core = require('./core');
@@ -16,10 +19,11 @@ const { HttpError, cas, getJson, cleanText } = core;
 
 const KEY = 'hq/app-posts';
 const KINDS = ['update', 'article', 'event'];
+const CONTENT = ['title', 'body', 'summary', 'eventDate', 'eventTime', 'location', 'link', 'imgId', 'gallery', 'category'];   // changing these = an edit
 // Article categories — must match the blog's own categories exactly (never invent new ones).
 const DEADLINES = 'Important Deadlines';   // ⏰ articles with a deadline date: listed soonest first, off the list once it has passed
 const CATEGORIES = ['News', DEADLINES, 'Money', 'Housing', 'Lifestyle', 'Business', 'Did You Know', 'Travel', 'Family', 'Health', 'Education', 'Food', 'Jobs'];
-const MAX_ITEMS = 500;
+const MAX_ITEMS = 1000;   // raised from 500 when the 🔎 Daily Event Finder started adding events every day
 const isDay = d => /^\d{4}-\d{2}-\d{2}$/.test(String(d || ''));
 const newId = () => `a${Date.now().toString(36)}${crypto.randomBytes(3).toString('hex')}`;
 const multi = (s, n) => String(s || '').replace(/\r/g, '').replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, '').trim().slice(0, n);
@@ -166,6 +170,12 @@ async function save(raw, by) {
     const c = clean(raw, prev);
     const taken = new Set(Object.values(cur.items).filter(x => x.id !== id).map(x => x.slug));
     saved = { ...(prev || {}), ...c, id: id || newId(), updatedAt: now, by: by || '' };
+    // ✅ reviewed?
+    const human = /@/.test(String(by || ''));
+    const touched = CONTENT.some(k => raw[k] !== undefined && (!prev || JSON.stringify(c[k]) !== JSON.stringify(prev[k]) || human));
+    if (raw.reviewed === true || raw.reviewed === false) { saved.rv = raw.reviewed ? now : ''; saved.rvBy = raw.reviewed ? (by || '') : ''; }
+    else if (human && (!prev || touched || raw.publishNow)) { saved.rv = now; saved.rvBy = by; }
+    else if (!human && (!prev || touched)) { saved.rv = ''; saved.rvBy = ''; }
     if (!prev) { saved.createdAt = now; saved.publishedAt = now; saved.slug = slugify(c.title, taken); }
     else if (raw.publishNow) saved.publishedAt = now;   // 📝 an approved SEO draft goes out dated today
     cur.items[saved.id] = saved;

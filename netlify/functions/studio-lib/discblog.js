@@ -107,12 +107,12 @@ async function run(partId, who) {
   const seo = { phrase: g.phrase, metaTitle: d.metaTitle, metaDesc: d.metaDesc, faq: require('./appai').faqOf(d.body), dirCat: g.dirCat || '', checkedAt: core.dayKey() };
   let post;
   if (existing) {
-    post = await apppub.save({ id: existing.id, kind: 'article', title: d.title, summary: d.summary, body: d.body, gallery: gal.length ? gal : existing.gallery || [], seo: Object.assign({}, existing.seo || {}, seo) }, who || 'seo-disc');
+    post = await apppub.save({ id: existing.id, kind: 'article', reviewed: false, title: d.title, summary: d.summary, body: d.body, gallery: gal.length ? gal : existing.gallery || [], seo: Object.assign({}, existing.seo || {}, seo) }, who || 'seo-disc');
   } else {
     let imgId = '';
     try { const pic = await require('./eventmedia').makePicture({ kind: 'article', style: 'seo', title: d.title, body: d.summary, sections: [] }); if (pic && String(pic).length < 3.4 * 1024 * 1024) imgId = await require('./eventsub').saveImage(pic); }
     catch (e) { console.log('[discblog] no cover:', e && e.message); }
-    post = await apppub.save({ kind: 'article', title: d.title, summary: d.summary, body: d.body, category: kind === 'events' ? 'Lifestyle' : 'Business', imgId, gallery: gal, status: 'hidden', app: false,
+    post = await apppub.save({ kind: 'article', reviewed: false, title: d.title, summary: d.summary, body: d.body, category: kind === 'events' ? 'Lifestyle' : 'Business', imgId, gallery: gal, status: 'hidden', app: false,
       seo: Object.assign(seo, { state: 'review' }) }, who || 'seo-disc');
   }
   // 📣 each business's timeline in the Business directory (once per business)

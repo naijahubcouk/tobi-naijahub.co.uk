@@ -253,7 +253,7 @@ window.__hqBoot = fetch('/.netlify/functions/studio-hq', { method: 'POST', crede
       <button data-nav="board">🗂️ Board <span class="n" id="nIdeas"></span></button>
       <button data-nav="chat" id="navChat">💬 Ask Auntie</button>
       <button data-nav="ideas" id="navIdeas">✨ Weekly ideas</button>
-      <button data-nav="goals">🎯 2027 goals</button>
+      <button data-nav="goals">🎯 2027 goals <span class="n gold" id="nGoals" title="Live posts not reviewed yet"></span></button>
       <div id="navLife" class="hidden"><button type="button" id="persBtn" aria-expanded="false">🔒 Personal <span class="tar" style="margin-left:auto;opacity:.7">▸</span></button>
         <div id="persBox" class="pers-box hidden"><button data-nav="life">🗓️ My 2027 plan</button><button data-nav="ilr">🛂 ILR checklist</button><button data-nav="money">💷 My money 2027</button></div></div>
       <button data-nav="ga">📊 App analytics</button>
@@ -325,13 +325,14 @@ window.__hqBoot = fetch('/.netlify/functions/studio-hq', { method: 'POST', crede
 <script src="/hq-voicevid.js?v=20261213b"></script>
 <script src="/hq-dance.js?v=20261209b"></script>
 <script src="/hq-igdl.js?v=20261212b"></script>
-<script src="/hq-goals.js?v=20261218a"></script>
+<script src="/hq-goals.js?v=20261218b"></script>
 <script src="/hq-life.js?v=20261212b"></script>
 <script src="/hq-ilr.js?v=20261214a"></script>
 <script src="/hq-money.js?v=20261218a"></script>
 <script src="/hq-brand.js?v=20261214b"></script>
 <script src="/hq-website.js?v=20261217a"></script>
-<script src="/hq-seo.js?v=20261218b"></script>
+<script src="/hq-seo.js?v=20261218c"></script>
+<script src="/hq-evfind.js?v=20261218a"></script>
 <script src="/hq-share.js?v=20261212l"></script>
 <script src="/hq-luq.js?v=20261130b"></script>
 <script src="/hq-pageedit.js?v=20261217b"></script>
@@ -419,6 +420,7 @@ window.__hqBoot = fetch('/.netlify/functions/studio-hq', { method: 'POST', crede
     var cardsOk = ['today', 'board', 'calendar', 'posted'].some(allowed); $('#pasteBtn').classList.toggle('hidden', !cardsOk); $('#addBtn').classList.toggle('hidden', !cardsOk); $('#evBtn').classList.toggle('hidden', !allowed('app'));
     $('#adminLink').classList.toggle('hidden', !S.isAdmin); if (allowed('mkt') && window.HQMkt) window.HQMkt.count().then(function (n) { $('#nMkt').textContent = n || ''; }); $('#teamBtn').classList.toggle('hidden', !S.isAdmin); $('#navBooks').classList.toggle('hidden', !S.isAdmin); $('#navLife').classList.toggle('hidden', !S.isAdmin); $('#ssBtn').classList.toggle('hidden', !S.isAdmin || !window.HQSchoolMail); if (S.isAdmin && window.HQSchoolMail) window.HQSchoolMail.badge();
     if (window.HQTidy) window.HQTidy.apply(r.tucked || []);
+    if (window.HQEvf && allowed('app')) window.HQEvf.load().then(function () { if (S.view === 'today' || S.view === 'subs') rerender(); });   // 🔎 event finder + ✅ not-reviewed counts
     $('#signin').classList.add('hidden'); $('#app').classList.remove('hidden');
     go(location.hash.slice(1) || 'today');
   }
@@ -436,7 +438,7 @@ window.__hqBoot = fetch('/.netlify/functions/studio-hq', { method: 'POST', crede
     var n = S.items.filter(function (c) { return c.status === 'idea'; }).length; $('#nIdeas').textContent = n || '';
     $('#nBin').textContent = (S.bin || []).length || '';
     $('#nApp').textContent = (S.app || []).filter(function (p) { return p.kind !== 'event' && appState(p) === 'live'; }).length || '';
-    $('#nSubs').textContent = subsNew().length || '';
+    $('#nSubs').textContent = (subsNew().length + ((S.evf && S.evf.waiting) || 0)) || ''; if (window.HQEvf && allowed('app')) window.HQEvf.badge();
     $('#nAbiz').textContent = abizCount() || '';
     $('#nIgc').textContent = igcToday() + '/' + (S.igcTarget || 10);
     $('#nVads').textContent = (S.vads || []).filter(function (c) { return c.status !== 'posted'; }).length || '';
@@ -463,7 +465,7 @@ window.__hqBoot = fetch('/.netlify/functions/studio-hq', { method: 'POST', crede
   if (window.HQChars) window.HQChars.init({ api: api, sheet: sheet, toast: toast, esc: esc });
   if (window.HQFinished) window.HQFinished.init({ api: api, sheet: sheet, toast: toast, esc: esc, go: go });
   if (window.HQVoice) window.HQVoice.init({ api: api, sheet: sheet, toast: toast, esc: esc });
-  if (window.HQDance) window.HQDance.init({ api: api, sheet: sheet, toast: toast, esc: esc }); if (window.HQWeb) window.HQWeb.init({ api: api, toast: toast, esc: esc }); if (window.HQSeo) window.HQSeo.init({ api: api, toast: toast, esc: esc }); if (window.HQIgdl) window.HQIgdl.init({ api: api, toast: toast, esc: esc }); if (window.HQGoals) window.HQGoals.init({ api: api, toast: toast, esc: esc }); if (window.HQLife) window.HQLife.init({ api: api, toast: toast, esc: esc }); if (window.HQIlr) window.HQIlr.init({ api: api, toast: toast, esc: esc }); if (window.HQBrand) window.HQBrand.init({ api: api, toast: toast, esc: esc, isAdmin: function () { return !!S.isAdmin; } });
+  if (window.HQDance) window.HQDance.init({ api: api, sheet: sheet, toast: toast, esc: esc }); if (window.HQWeb) window.HQWeb.init({ api: api, toast: toast, esc: esc }); if (window.HQSeo) window.HQSeo.init({ api: api, toast: toast, esc: esc }); if (window.HQEvf) window.HQEvf.init({ api: api, toast: toast, esc: esc, sheet: sheet, S: S, rerender: function () { rerender(); }, go: function (v) { go(v); }, subsNew: function () { return subsNew(); }, appEditor: function (p) { appEditor(p); } }); if (window.HQIgdl) window.HQIgdl.init({ api: api, toast: toast, esc: esc }); if (window.HQGoals) window.HQGoals.init({ api: api, toast: toast, esc: esc }); if (window.HQLife) window.HQLife.init({ api: api, toast: toast, esc: esc }); if (window.HQIlr) window.HQIlr.init({ api: api, toast: toast, esc: esc }); if (window.HQBrand) window.HQBrand.init({ api: api, toast: toast, esc: esc, isAdmin: function () { return !!S.isAdmin; } });
   // 🔒 Personal folder: open/close (remembered), and open by itself when one of its pages is showing
   (function () { var b = $('#persBtn'), box = $('#persBox'); if (!b) return; var set = function (on) { box.classList.toggle('hidden', !on); b.setAttribute('aria-expanded', on); b.querySelector('.tar').textContent = on ? '▾' : '▸'; };
     try { set(localStorage.getItem('hq-pers') === '1'); } catch (e) {} b.onclick = function () { var on = box.classList.contains('hidden'); set(on); try { localStorage.setItem('hq-pers', on ? '1' : '0'); } catch (e) {} };
@@ -564,7 +566,7 @@ window.__hqBoot = fetch('/.netlify/functions/studio-hq', { method: 'POST', crede
     var h = new Date().toLocaleString('en-GB', { hour: 'numeric', hour12: false, timeZone: 'Europe/London' });
     var hi = Number(h) < 12 ? 'Good morning' : Number(h) < 18 ? 'Good afternoon' : 'Good evening';
     $('#view').innerHTML = '<div class="wrap"><p class="muted">' + hi + (S.names[S.me] ? ', ' + esc(S.names[S.me]) : '') + ' 👋🏾</p>' +
-      '<div id="todayBooks"></div><div id="todayLife"></div><div id="todayGoals"></div><div id="todayStories"></div><div id="todayPlan"></div><div id="todayTodo"></div><div id="todayRevamp"></div><div class="stats">' +
+      (window.HQEvf && allowed('app') ? window.HQEvf.todayNote() : '') + '<div id="todayBooks"></div><div id="todayLife"></div><div id="todayGoals"></div><div id="todayStories"></div><div id="todayPlan"></div><div id="todayTodo"></div><div id="todayRevamp"></div><div class="stats">' +
         '<div class="card"><b>' + todays.length + '</b><span>📅 to post today</span></div>' +
         '<div class="card"><b>' + soon.length + '</b><span>planned next 7 days</span></div>' +
         '<div class="card"><b>' + cnt('ready') + '</b><span>✅ ready to plan</span></div>' +
@@ -2805,17 +2807,18 @@ window.__hqBoot = fetch('/.netlify/functions/studio-hq', { method: 'POST', crede
     var tabs = [];
     if (canSub) tabs.push(['wait', '📥 Waiting (' + waiting.length + ')']);
     if (canApp) tabs.push(['live', '● Live (' + live.length + ')'], ['past', 'Past & hidden (' + (past.length + (canSub ? declined.length : 0)) + ')']);
-    if (!S.evTab || !tabs.some(function (x) { return x[0] === S.evTab; })) S.evTab = canSub && waiting.length ? 'wait' : tabs[canSub && canApp ? 1 : 0][0];
+    if (canApp && window.HQEvf) tabs.splice(canSub ? 1 : 0, 0, ['find', '🔎 Daily finder' + (S.evf && S.evf.waiting ? ' (' + S.evf.waiting + ')' : '')]);   // 🔎 Daily Event Finder
+    if (!S.evTab || !tabs.some(function (x) { return x[0] === S.evTab; })) S.evTab = canSub && waiting.length ? 'wait' : canApp && S.evf && S.evf.waiting ? 'find' : canApp ? 'live' : tabs[0][0];
     var bySub = {}; subs.forEach(function (x) { if (x.appId) bySub[x.appId] = x; });
     var wk = addDays(t, 7);
     var evRow = function (p) {
       var st = appState(p), sb = bySub[p.id], d = p.eventDate ? new Date(p.eventDate + 'T12:00:00Z') : null;
       return '<div class="aprow evrow"><div class="evdate">' + (d ? '<b>' + d.getUTCDate() + '</b><span>' + d.toLocaleDateString('en-GB', { month: 'short', timeZone: 'UTC' }) + '</span><small>' + d.toLocaleDateString('en-GB', { weekday: 'short', timeZone: 'UTC' }) + '</small>' : '<span>No date</span>') + '</div>' +
         '<div style="flex:1;min-width:0"><div class="row" style="gap:6px;flex-wrap:wrap;align-items:center">' + (p.featured ? '<span class="ak" style="background:#D4AF37;color:#102A43">⭐ Featured</span>' : '') + (st !== 'live' ? '<span class="as ' + (st === 'hidden' ? 'hid' : st) + '">' + ({ ended: 'Ended', hidden: '🙈 Hidden' })[st] + '</span>' : '') + (p.eventDate && p.eventDate >= t && p.eventDate <= wk && st === 'live' ? '<span class="ak" style="background:#057A44">This week</span>' : '') + '</div>' +
-        '<div style="font-weight:800;margin-top:2px">' + esc(p.title) + '</div>' +
+        '<div style="font-weight:800;margin-top:2px">' + esc(p.title) + (window.HQEvf && st === 'live' ? ' ' + window.HQEvf.rvPill(p) : '') + '</div>' +
         '<div class="muted" style="font-size:12.5px">' + (p.eventTime ? '🕒 ' + esc(p.eventTime) + ' · ' : '') + (p.location ? '📍 ' + esc(p.location) : '') + '</div>' +
-        '<div class="muted" style="font-size:12px;margin-top:2px">' + (sb ? '📥 Sent by ' + esc(sb.contactName || 'someone') : '🎉 Added by ' + esc((S.names && S.names[p.by]) || 'HQ')) + '</div></div>' +
-        '<div class="apact"><button class="btn ghost sm" data-aedit="' + p.id + '">✏️ Edit</button>' +
+        '<div class="muted" style="font-size:12px;margin-top:2px">' + (sb ? '📥 Sent by ' + esc(sb.contactName || 'someone') : p.by === 'event-finder' ? '🔎 Found and posted by the daily finder' : '🎉 Added by ' + esc((S.names && S.names[p.by]) || 'HQ')) + '</div></div>' +
+        '<div class="apact">' + (window.HQEvf && st === 'live' ? window.HQEvf.rvBtn(p) : '') + '<button class="btn ghost sm" data-aedit="' + p.id + '">✏️ Edit</button>' +
         (st === 'live' ? '<button class="btn ghost sm" data-efeat="' + p.id + '">' + (p.featured ? '☆ Unfeature' : '⭐ Feature') + '</button>' : '') +
         '<button class="btn ghost sm" data-acopy="' + p.id + '">🔗 Link</button>' +
         '<button class="btn ghost sm" data-ahide="' + p.id + '">' + (p.status === 'hidden' ? '👁 Show' : '🙈 Hide') + '</button>' +
@@ -2824,6 +2827,7 @@ window.__hqBoot = fetch('/.netlify/functions/studio-hq', { method: 'POST', crede
     };
     var body = '';
     if (S.evTab === 'wait') body = subsHtml(waiting, 'new');
+    else if (S.evTab === 'find') body = window.HQEvf.html();
     else if (S.evTab === 'live') {
       S.evWeek = !!S.evWeek;
       var list = S.evWeek ? live.filter(function (p) { return p.eventDate && p.eventDate <= wk; }) : live;
@@ -2846,6 +2850,7 @@ window.__hqBoot = fetch('/.netlify/functions/studio-hq', { method: 'POST', crede
     $$('[data-ereuse]').forEach(function (b) { b.onclick = function () { var p = appById(b.dataset.ereuse); appEditor({ kind: 'event', title: p.title, body: p.body, location: p.location, eventTime: p.eventTime, link: p.link, featured: false }); toast('Pick the new date, then publish'); }; });
     $$('[data-adel]').forEach(function (b) { b.onclick = async function () { var p = appById(b.dataset.adel); if (!confirm('Delete “' + p.title + '” for good? It will disappear from the app.')) return; try { var r = await api('app-delete', { id: p.id }); S.app = r.app; toast('Deleted'); rerender(); } catch (x) { toast(x.message); } }; });
     bindSubs();
+    if (S.evTab === 'find' && window.HQEvf) window.HQEvf.bind();
     if (canSub && !S.evm) evmLoad().then(function () { if (S.view === 'subs') vEvents(); });
   }
   // 📥 people's event submissions (shown on the 🎉 Events page)
