@@ -315,7 +315,7 @@ ${app ? `<script>try{if(!/[?&](web=1|pv=)/.test(location.search)&&(matchMedia('(
 <header class="hdr"><div class="wrap"><a class="logo" href="/home" aria-label="Auntie Tobi home"><img src="/tobi-face-128.png" alt="Auntie Tobi"></a>
 <nav class="nav" aria-label="Main">${MENU}<details class="dd"><summary>Others <span class="chev">▾</span></summary><div class="ddm">${OTHERS}</div></details></nav>
 <details class="mnav"><summary aria-label="Menu">☰</summary><div class="mnm">${MENU}<div class="mns">Others</div>${OTHERS}</div></details>
-<div class="hacts"><a class="hbtn o" href="${esc(app || '/app')}" onclick="document.cookie='at_app=1;path=/;max-age=31536000;samesite=lax'">📱 Open the app</a><a class="hbtn w" href="/add-business">${ico('plus')} Add your Business</a></div></div></header>
+<div class="hacts"><a class="hbtn o" href="${esc(app || '/app')}">📱 Open the app</a><a class="hbtn w" href="/add-business">${ico('plus')} Add your Business</a></div></div></header>
 ${main}
 ${footerHtml()}
 </body></html>`;
@@ -349,7 +349,7 @@ function chromeHeader(app) {
   return `<div class="atc atc-h"><header class="hdr"><div class="wrap"><a class="logo" href="/home" aria-label="Auntie Tobi home"><img src="/tobi-face-128.png" alt="Auntie Tobi"></a>
 <nav class="nav" aria-label="Main">${MENU}<details class="dd"><summary>Others <span class="chev">▾</span></summary><div class="ddm">${OTHERS}</div></details></nav>
 <details class="mnav"><summary aria-label="Menu">☰</summary><div class="mnm">${MENU}<div class="mns">Others</div>${OTHERS}</div></details>
-<div class="hacts"><a class="hbtn o" href="${esc(app || '/app')}" onclick="document.cookie='at_app=1;path=/;max-age=31536000;samesite=lax'">📱 Open the app</a><a class="hbtn w" href="/add-business">${ico('plus')} Add your Business</a></div></div></header></div>`;
+<div class="hacts"><a class="hbtn o" href="${esc(app || '/app')}">📱 Open the app</a><a class="hbtn w" href="/add-business">${ico('plus')} Add your Business</a></div></div></header></div>`;
 }
 // for other handlers: { css, header, footer } with the saved colours and footer words
 async function chromeParts() {
