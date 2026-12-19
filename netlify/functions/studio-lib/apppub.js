@@ -219,11 +219,16 @@ async function onceDeadlines() {
   }).catch(() => {});
   await core.setJson('app/once-updates-to-deadlines', { at: core.nowIso() }).catch(() => {});
 }
+// 📲 the closing line now points to the WhatsApp Channel (older articles said "check our Instagram Stories regularly")
+const WA_CHANNEL = 'https://whatsapp.com/channel/0029VbE21JgE50Un7MSnm50e';
+function closing(html) {
+  return String(html || '').replace(/(visit the Auntie Tobi App,?\s+and\s+)check our Instagram Stories( regularly)?/gi, `$1<a href="${WA_CHANNEL}" target="_blank" rel="noopener">join our WhatsApp Channel</a>`);
+}
 async function publicFeed() {
   await onceFeature();
   const today = core.dayKey();
   const all = (await list()).filter(p => p.status === 'live');
-  const pick = p => ({ id: p.id, kind: p.kind, slug: p.slug, title: p.title, emoji: p.emoji, html: p.html, summary: p.summary,
+  const pick = p => ({ id: p.id, kind: p.kind, slug: p.slug, title: p.title, emoji: p.emoji, html: closing(p.html), summary: p.summary,
     category: p.category, link: p.link, linkText: p.linkText, showUntil: p.showUntil, eventDate: p.eventDate,
     eventTime: p.eventTime, location: p.location, deadline: p.deadline || '', imgId: p.imgId || '', featured: !!p.featured, publishedAt: p.publishedAt, updatedAt: p.updatedAt,
     ...(p.seo ? { seo: { metaTitle: p.seo.metaTitle, metaDesc: p.seo.metaDesc, faq: p.seo.faq, dirCat: p.seo.dirCat, biz: p.seo.biz || '', checkedAt: p.seo.checkedAt } } : {}),
@@ -246,4 +251,4 @@ async function organisers(submittedAppIds) {
   });
 }
 
-module.exports = { KINDS, CATEGORIES, DEADLINES, list, save, remove, publicFeed, toHtml, organisers };
+module.exports = { closing, KINDS, CATEGORIES, DEADLINES, list, save, remove, publicFeed, toHtml, organisers };

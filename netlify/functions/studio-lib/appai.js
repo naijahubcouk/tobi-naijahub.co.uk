@@ -67,7 +67,7 @@ const ARTICLE_LAYOUT = `ARTICLE LAYOUT — follow this shape (it is how every Au
 8. Then these closing lines, each on its own line:
    "📌 SAVE this guide for future reference."
    "📤 SHARE it with a Nigerian living in the UK." (adjust to the topic, e.g. "…working in social care")
-   "📲 For more <topic> updates, practical guides and community information, visit the Auntie Tobi App and check our Instagram Stories regularly."
+   "📲 For more <topic> updates, practical guides and community information, visit the Auntie Tobi App and join our WhatsApp Channel."
    "👇🏾 <a question inviting comments about the reader's own situation>"
 9. "Last fact-checked: <today's date, e.g. 4 November 2026>. This article provides general information, not personalised <legal/immigration/financial/medical> advice. Rules may change after publication." (fit the advice type to the topic)
 10. "Sources:" — bullet lines "• <site name> — <full URL>" for the official pages you used (only real URLs from the notes or official results).`;

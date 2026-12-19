@@ -9109,7 +9109,7 @@ function tobiShowHqInSheet(url) {
     var meta = item.kind === 'event'
       ? '<div style="background:#F5F3FF;border-radius:10px;padding:10px 12px;margin-bottom:12px;font-size:15px;color:#0F1E36;line-height:1.7;">📅 ' + esc(new Date(item.eventDate + 'T12:00:00').toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })) + (item.eventTime ? '<br>🕐 ' + esc(item.eventTime) : '') + (item.location ? '<br>📍 ' + esc(item.location) : '') + '</div>'
       : '<div style="font-size:14px;color:#6B7280;margin-bottom:12px;">' + esc(item.category ? item.category + ' · ' : '') + esc(tobiShortDate(item.publishedAt)) + '</div>';
-    var btn = item.link ? '<a href="' + esc(item.link) + '" target="_blank" rel="noopener" style="display:block;margin-top:14px;background:#057A44;color:white;text-decoration:none;text-align:center;padding:12px;border-radius:10px;font-weight:700;">' + (item.kind === 'event' ? '🎟️ Get tickets / book' : '🔗 Read more') + '</a>' : '';
+    var btn = item.link && item.kind === 'event' ? '<a href="' + esc(item.link) + '" target="_blank" rel="noopener" style="display:block;margin-top:14px;background:#057A44;color:white;text-decoration:none;text-align:center;padding:12px;border-radius:10px;font-weight:700;">' + (item.kind === 'event' ? '🎟️ Get tickets / book' : '🔗 Read more') + '</a>' : '';
     tobiSetCanon(tobiWebUrl(item));   // 🔎 Google: the website page is the main copy
     document.getElementById('blogSheetTitle').textContent = item.title;
     var im = document.getElementById('blogSheetImage');
@@ -9118,7 +9118,7 @@ function tobiShowHqInSheet(url) {
     document.getElementById('blogSheetContentInner').innerHTML = '<h2 style="margin-top:0">' + esc(item.title) + '</h2>' + meta + (item.html || '') + btn;
     document.getElementById('blogSheetContent').style.display = 'block';
     var open = document.getElementById('blogSheetOpenBtn');
-    if (open) { if (item.link) { open.href = item.link; open.style.display = ''; } else open.style.display = 'none'; }
+    if (open) { if (item.link && item.kind === 'event') { open.href = item.link; open.style.display = ''; } else open.style.display = 'none'; }
   }
   var hit = tobiHqItemBySlug(slug);
   if (hit) render(hit); else tobiHqFeed().then(function () { render(tobiHqItemBySlug(slug)); });

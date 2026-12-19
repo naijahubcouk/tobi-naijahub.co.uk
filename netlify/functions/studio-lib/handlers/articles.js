@@ -401,8 +401,8 @@ ${img ? `<div class="sheet-img"><img src="${esc(img)}" alt=""></div>` : ''}
 <div class="sheet-in">
 <h1>${esc(a.title)}</h1>
 <div class="sheet-meta">${esc(a.category || 'News')} · ${day(a.publishedAt)} · ${readMins(a.html)} min read</div>
-<div class="body">${a.html || ''}</div>
-${a.link ? `<a class="sheet-link" href="${esc(a.link)}" target="_blank" rel="noopener">${esc(a.linkText || 'Find out more')} →</a>` : ''}
+<div class="body">${apppub.closing(a.html)}</div>
+
 <div class="sheet-btns"><a class="b-share" href="${esc(wa)}" target="_blank" rel="noopener">📤 Share</a><a class="b-app" href="${a.old ? '/app' : '/blog/' + encodeURIComponent(a.slug)}">📱 Open in app</a></div>
 </div></div>
 </article>
@@ -614,7 +614,7 @@ exports.handler = core.handler(async (ctx) => {
     }
     if (!a) return notFound();
     const all = [...articles, ...olds].sort((x, y) => String(y.publishedAt).localeCompare(String(x.publishedAt)));
-    return respond(200, await withAds(article(a, all, galleryHtml(a) + (await bizBox(a.seo && a.seo.biz)) + (await dirBox(a.seo && a.seo.dirCat)) + (await featBox())), true));
+    return respond(200, await withAds(article(a, all, galleryHtml(a) + (await bizBox(a.seo && a.seo.biz)) + (await featBox())), true));
   }
   const all = [...articles, ...olds].sort((x, y) => String(y.publishedAt).localeCompare(String(x.publishedAt)));
   return respond(200, await withAds(home(all, '', { p: +q.p || 1 }), false));
@@ -625,7 +625,7 @@ exports.preview = async function (post) {
   const feed = await apppub.publicFeed();
   const a = Object.assign({}, post, { publishedAt: post.status === 'live' ? post.publishedAt : new Date().toISOString() });
   const all = [a, ...(feed.articles || []).filter(x => x.slug !== a.slug)].sort((x, y) => String(y.publishedAt).localeCompare(String(x.publishedAt)));
-  return article(a, all, galleryHtml(a) + (await bizBox(a.seo && a.seo.biz)) + (await dirBox(a.seo && a.seo.dirCat)) + (await featBox()));
+  return article(a, all, galleryHtml(a) + (await bizBox(a.seo && a.seo.biz)) + (await featBox()));
 };
 // 👁 HQ preview: a draft event (found by the daily finder, or hidden) exactly as its website page will look once live
 exports.previewEvent = async function (p) {
