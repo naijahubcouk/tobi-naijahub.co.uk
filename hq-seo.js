@@ -59,7 +59,7 @@
     return '<div class="card"><h3>✅ Waiting for your approval (' + D.review.length + ')</h3><p class="sub">Read it, add anything from your own experience, then publish. It goes on the website and in the app.</p>' + D.review.map(function (p) {
       var sv = p.seo || {}, img = imgOf(p), open = OPEN[p.id], mt = sv.metaTitle || p.title, md = sv.metaDesc || p.summary;
       return '<div class="seod"><div class="seodh">' + (img ? '<img src="' + esc(img) + '" alt="">' : '<span class="ph">📝</span>') + '<div class="nm"><b>' + esc(p.title) + '</b><small>🔎 ' + esc(sv.phrase || '') + (sv.dirCat ? ' · 🏪 ' + esc(catName(sv.dirCat) || sv.dirCat) : '') + ' · ' + esc(p.category) + '</small><small>' + esc(p.summary) + '</small></div>' +
-        '<button class="btn ghost" type="button" data-act="cvopen" data-id="' + p.id + '">' + (OPEN['cv' + p.id] ? 'Close picture' : '🖼️ Cover picture') + '</button><button class="btn ghost" type="button" data-act="preview" data-id="' + p.id + '">👁 Preview</button><button class="btn ghost" type="button" data-act="open" data-id="' + p.id + '">' + (open ? 'Close' : '✏️ Edit') + '</button>' + whereSel(p.id) + '<button class="btn primary" type="button" data-act="publish" data-id="' + p.id + '">✅ Publish</button></div>' +
+        '<button class="btn ghost" type="button" data-act="cvopen" data-id="' + p.id + '">' + (OPEN['cv' + p.id] ? 'Close picture' : '🖼️ Cover picture') + '</button><button class="btn ghost" type="button" data-act="preview" data-id="' + p.id + '">👁 Preview</button><button class="btn ghost" type="button" data-act="open" data-id="' + p.id + '">' + (open ? 'Close' : '✏️ Edit') + '</button>' + whereSel(p.id) + '<button class="btn primary" type="button" data-act="publish" data-id="' + p.id + '">✅ Publish</button><button class="btn ghost" type="button" data-act="discard" data-id="' + p.id + '" style="color:#B91C1C" title="Delete this draft">🗑️ Delete</button></div>' +
         (sv.biz ? sendRow(p) : '') + (OPEN['cv' + p.id] && !open && window.HQCover ? '<div style="padding:0 10px">' + window.HQCover.box(p, function () { load(); }) + '</div>' : '') +
         (open ? '<div class="seoed" data-ed="' + p.id + '">' +
           '<label>Cover picture</label><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">' + (img ? '<img src="' + esc(img) + '" alt="" style="width:120px;height:90px;object-fit:cover;border-radius:10px;border:1px solid var(--line)">' : '<span class="muted">No picture — the article shows a coloured header.</span>') +
@@ -71,7 +71,7 @@
           '<div class="gsn"><i>www.auntietobi.co.uk › articles</i><b data-g="t">' + esc(mt) + ' — Auntie Tobi</b><span data-g="d">' + esc(md) + '</span></div>' +
           '<label>Summary (on cards and in the app)</label><textarea data-e="summary" rows="2" style="min-height:0" maxlength="400">' + esc(p.summary) + '</textarea>' +
           '<label>Article <span class="muted" style="font-weight:500">same format as Publish to App</span></label><textarea data-e="body">' + esc(p.body) + '</textarea>' +
-          '<div style="display:flex;gap:8px;flex-wrap:wrap">' + whereSel(p.id) + '<button class="btn primary" type="button" data-act="publish" data-id="' + p.id + '">✅ Publish</button><button class="btn ghost" type="button" data-act="save" data-id="' + p.id + '">💾 Save, publish later</button><button class="btn ghost" type="button" data-act="discard" data-id="' + p.id + '" style="color:#B91C1C">🗑️ Discard</button></div></div>' : '') + '</div>';
+          '<div style="display:flex;gap:8px;flex-wrap:wrap">' + whereSel(p.id) + '<button class="btn primary" type="button" data-act="publish" data-id="' + p.id + '">✅ Publish</button><button class="btn ghost" type="button" data-act="save" data-id="' + p.id + '">💾 Save, publish later</button><button class="btn ghost" type="button" data-act="discard" data-id="' + p.id + '" style="color:#B91C1C">🗑️ Delete</button></div></div>' : '') + '</div>';
     }).join('') + '</div>';
   }
   // 📤 business blogs: send to the business to approve or edit themselves (it goes live when they do)
@@ -261,7 +261,7 @@
     if (a === 'gfirst') { call('seo-gal', { id: id, op: 'up', imgId: b.dataset.img }); return; }
     if (a === 'app') { call('seo-app', { id: id, on: b.dataset.on === '1' }, b.dataset.on === '1' ? '📱 Now in the app too' : '🌐 Taken out of the app — still on the website'); return; }
     if (a === 'save') { call('seo-save', { id: id, edits: edits(id) || {} }, '💾 Saved'); return; }
-    if (a === 'discard') { if (!confirm('Discard this draft? The topic moves to Skipped.')) return; call('seo-discard', { id: id }, '🗑️ Discarded'); return; }
+    if (a === 'discard') { if (!confirm('Delete this draft? It can’t be brought back. Its topic moves to 🙈 Skipped, so you can queue it again to get a fresh draft.')) return; call('seo-discard', { id: id }, '🗑️ Draft deleted'); return; }
     if (a === 'recheck') { if (!confirm('Re-check this article against today’s official pages and update it? It keeps its title and link. Takes about a minute.')) return; b.disabled = true; b.textContent = '⏳ Checking…'; call('seo-recheck', { id: id }, '🔁 Re-checked and updated'); return; }
   }
   function onChange(e) {
