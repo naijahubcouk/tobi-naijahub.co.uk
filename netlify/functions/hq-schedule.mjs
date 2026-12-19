@@ -30,6 +30,9 @@ export default async () => {
   // 📰 Daily UK News: from the chosen hour, write today's news (waits in HQ, or posts if "Post automatically" is on)
   try { const n = await newsfind.tick(); if (n) console.log('[hq-schedule] news', JSON.stringify(n)); }
   catch (e) { console.error('[hq-schedule] news failed', e && e.message); }
+  // 🗣️ one-off: unpublished business blogs rewritten in the owner's own voice (runs once, then never again)
+  try { const r = await seoblog.revoiceOnce(); if (r) console.log('[hq-schedule] owner voice', JSON.stringify(r)); }
+  catch (e) { console.error('[hq-schedule] owner voice failed', e && e.message); }
   // 🗓️ scheduled blog posts: publish the ones whose time has come (before IndexNow, so they're sent to Bing straight away)
   try { const x = await postsched.tick(); if (x) console.log('[hq-schedule] scheduled posts', JSON.stringify(x)); }
   catch (e) { console.error('[hq-schedule] scheduled posts failed', e && e.message); }
