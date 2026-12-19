@@ -54,12 +54,28 @@
       '<div><label>Start writing from</label><select data-s="hour">' + hours.map(function (n) { return '<option value="' + n + '"' + (s.hour === n ? ' selected' : '') + '>' + (n < 10 ? '0' : '') + n + ':00 (UK)</option>'; }).join('') + '</select></div>' +
       '<div><label>When it’s written</label><select data-s="auto"><option value="0"' + (s.auto ? '' : ' selected') + '>✅ Wait for my approval</option><option value="1"' + (s.auto ? ' selected' : '') + '>🚀 Publish automatically</option></select></div></div></div>';
   }
+  // 🗓️ drafts with a publish time
+  function schedCard() {
+    var SC = (D.sched && D.sched.by) || {}, list = D.review.filter(function (p) { return SC[p.id]; }).sort(function (a, b) { return SC[a.id].at.localeCompare(SC[b.id].at); });
+    var bad = window.HQSched ? window.HQSched.failed(D.sched && D.sched.failed) : '';
+    if (!list.length && !bad) return '';
+    return '<div class="card"><h3>🗓️ Scheduled (' + list.length + ')</h3><p class="sub">These go live by themselves at their time (UK time). Edit and 💾 Save before then to change what goes out.</p>' + bad + list.map(function (p) {
+      var img = imgOf(p);
+      return '<div class="seod"><div class="seodh">' + (img ? '<img src="' + esc(img) + '" alt="">' : '<span class="ph">📝</span>') + '<div class="nm"><b>' + esc(p.title) + '</b><small>🔎 ' + esc((p.seo || {}).phrase || '') + ' · ' + esc(p.category) + '</small></div>' +
+        '<button class="btn ghost" type="button" data-act="preview" data-id="' + p.id + '">👁 Preview</button><button class="btn ghost" type="button" data-pubedit="' + p.id + '">✏️ Edit</button>' + (window.HQOpen ? window.HQOpen.btn(p.id) : '') + (window.HQSched ? window.HQSched.btns(p.id, 'seo', SC[p.id]) : '') + '</div></div>';
+    }).join('') + '</div>';
+  }
   function reviewCard() {
+    var SC = (D.sched && D.sched.by) || {}, all = D, sc = schedCard();
+    D = Object.assign({}, D, { review: D.review.filter(function (p) { return !SC[p.id]; }) });   // scheduled drafts have their own card
+    try { return sc + reviewCardInner(); } finally { D = all; }
+  }
+  function reviewCardInner() {
     if (!D.review.length) return '<div class="card"><h3>✅ Waiting for your approval</h3><p class="muted" style="margin:0">Nothing waiting. New drafts appear here (and as a number on 📝 SEO Blog).</p></div>';
-    return '<div class="card"><h3>✅ Waiting for your approval (' + D.review.length + ')</h3><p class="sub">Read it, add anything from your own experience, then publish. It goes on the website and in the app.</p>' + D.review.map(function (p) {
+    return '<div class="card"><h3>✅ Waiting for your approval (' + D.review.length + ')</h3><p class="sub">Read it, add anything from your own experience, then publish — now, or 🗓️ at a time you choose. It goes on the website and in the app.</p>' + (window.HQSched ? '<div style="margin:-4px 0 10px">' + window.HQSched.spreadBtn('seo', D.review.map(function (p) { return p.id; })) + '</div>' : '') + D.review.map(function (p) {
       var sv = p.seo || {}, img = imgOf(p), open = OPEN[p.id], mt = sv.metaTitle || p.title, md = sv.metaDesc || p.summary;
       return '<div class="seod"><div class="seodh">' + (img ? '<img src="' + esc(img) + '" alt="">' : '<span class="ph">📝</span>') + '<div class="nm"><b>' + esc(p.title) + '</b><small>🔎 ' + esc(sv.phrase || '') + (sv.dirCat ? ' · 🏪 ' + esc(catName(sv.dirCat) || sv.dirCat) : '') + ' · ' + esc(p.category) + '</small><small>' + esc(p.summary) + '</small></div>' +
-        '<button class="btn ghost" type="button" data-act="cvopen" data-id="' + p.id + '">' + (OPEN['cv' + p.id] ? 'Close picture' : '🖼️ Cover picture') + '</button><button class="btn ghost" type="button" data-act="preview" data-id="' + p.id + '">👁 Preview</button>' + (window.HQOpen ? window.HQOpen.btn(p.id) : '') + '<button class="btn ghost" type="button" data-act="open" data-id="' + p.id + '">' + (open ? 'Close' : '✏️ Edit') + '</button>' + whereSel(p.id) + '<button class="btn primary" type="button" data-act="publish" data-id="' + p.id + '">✅ Publish</button><button class="btn ghost" type="button" data-act="discard" data-id="' + p.id + '" style="color:#B91C1C" title="Delete this draft">🗑️ Delete</button></div>' +
+        '<button class="btn ghost" type="button" data-act="cvopen" data-id="' + p.id + '">' + (OPEN['cv' + p.id] ? 'Close picture' : '🖼️ Cover picture') + '</button><button class="btn ghost" type="button" data-act="preview" data-id="' + p.id + '">👁 Preview</button>' + (window.HQOpen ? window.HQOpen.btn(p.id) : '') + '<button class="btn ghost" type="button" data-act="open" data-id="' + p.id + '">' + (open ? 'Close' : '✏️ Edit') + '</button>' + whereSel(p.id) + '<button class="btn primary" type="button" data-act="publish" data-id="' + p.id + '">✅ Publish</button>' + (window.HQSched ? window.HQSched.btns(p.id, 'seo', null, !!WHERE[p.id]) : '') + '<button class="btn ghost" type="button" data-act="discard" data-id="' + p.id + '" style="color:#B91C1C" title="Delete this draft">🗑️ Delete</button></div>' +
         (sv.biz ? sendRow(p) : '') + (OPEN['cv' + p.id] && !open && window.HQCover ? '<div style="padding:0 10px">' + window.HQCover.box(p, function () { load(); }) + '</div>' : '') +
         (open ? '<div class="seoed" data-ed="' + p.id + '">' +
           '<label>Cover picture</label><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">' + (img ? '<img src="' + esc(img) + '" alt="" style="width:120px;height:90px;object-fit:cover;border-radius:10px;border:1px solid var(--line)">' : '<span class="muted">No picture — the article shows a coloured header.</span>') +

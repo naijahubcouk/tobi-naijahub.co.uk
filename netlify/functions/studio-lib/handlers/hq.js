@@ -1019,6 +1019,20 @@ exports.handler = handler(async (ctx) => {
       else if (act === 'seo-recheck') { await core.rateLimit('hq-ai', who.email, 60, 60 * 60 * 1000, 'That\u2019s a lot of AI drafts this hour — please wait a little.'); await sb.recheck(String(body.id || ''), who.email); }
       return sb.overview();
     }
+    case 'ps-set': case 'ps-unset': case 'ps-spread': case 'ps-now': {   // 🗓️ scheduled blog posts (SEO Blog + UK News drafts)
+      if (!has(['app'])) throw new HttpError(403, 'forbidden', 'Only Auntie Tobi can schedule posts.');
+      const ps = require('../postsched'), act = body.action, id = String(body.id || ''), kind = body.kind === 'news' ? 'news' : 'seo';
+      let extra = {};
+      if (act === 'ps-set') { await ps.set(id, kind, String(body.at || ''), !!body.app, who.email); await core.audit(who.email, 'post_scheduled', { id, at: body.at }); }
+      else if (act === 'ps-unset') await ps.unset(id);
+      else if (act === 'ps-spread') extra = { spread: await ps.spread(kind, String(body.day || ''), String(body.time || ''), !!body.app, who.email, body.ids) };
+      else if (act === 'ps-now') {   // publish a scheduled one straight away
+        const it = ((await ps.map(kind)).by || {})[id] || {};
+        if (kind === 'news') await require('../newsfind').publish(id, { app: it.app !== false }, who.email); else await require('../seoblog').publish(id, { app: !!it.app }, who.email);
+        await ps.unset(id);
+      }
+      return Object.assign(kind === 'news' ? await require('../newsfind').overview() : await require('../seoblog').overview(), extra);
+    }
     case 'nws-get': case 'nws-settings': case 'nws-write': case 'nws-job': case 'nws-publish': case 'nws-save': case 'nws-discard': {   // 📰 Daily UK News
       if (!has(['app'])) throw new HttpError(403, 'forbidden', 'Only Auntie Tobi can run the UK News writer.');
       const nf = require('../newsfind'), act = body.action, id = String(body.id || '');

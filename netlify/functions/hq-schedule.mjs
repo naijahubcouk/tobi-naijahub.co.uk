@@ -8,6 +8,7 @@ import seoblog from './studio-lib/seoblog.js';
 import evfind from './studio-lib/evfind.js';
 import newsfind from './studio-lib/newsfind.js';
 import indexnow from './studio-lib/indexnow.js';
+import postsched from './studio-lib/postsched.js';
 
 v2.useBlobs(netlifyBlobs);
 
@@ -29,6 +30,9 @@ export default async () => {
   // 📰 Daily UK News: from the chosen hour, write today's news (waits in HQ, or posts if "Post automatically" is on)
   try { const n = await newsfind.tick(); if (n) console.log('[hq-schedule] news', JSON.stringify(n)); }
   catch (e) { console.error('[hq-schedule] news failed', e && e.message); }
+  // 🗓️ scheduled blog posts: publish the ones whose time has come (before IndexNow, so they're sent to Bing straight away)
+  try { const x = await postsched.tick(); if (x) console.log('[hq-schedule] scheduled posts', JSON.stringify(x)); }
+  catch (e) { console.error('[hq-schedule] scheduled posts failed', e && e.message); }
   // 📣 IndexNow: about once an hour, tell Bing (ChatGPT search / Copilot) about new or changed pages from our sitemaps
   try { const x = await indexnow.tick(); if (x) console.log('[hq-schedule] indexnow', JSON.stringify(x)); }
   catch (e) { console.error('[hq-schedule] indexnow failed', e && e.message); }

@@ -171,7 +171,7 @@ async function overview() {
   const s = await settings(), st = await state(), posts = (await apppub.list()).filter(p => p.kind === 'article' && p.src === 'uk-news');
   const pick = p => ({ id: p.id, app: p.app !== false, title: p.title, summary: p.summary, body: p.body, slug: p.slug, imgId: p.imgId || '', link: p.link || '', status: p.status, rv: p.rv || '', publishedAt: p.publishedAt, updatedAt: p.updatedAt });
   const why = {}; st.picks.forEach(x => { if (x.postId) why[x.postId] = { source: x.source, why: x.why, url: x.url }; });
-  return { settings: s, sources: Object.fromEntries(Object.entries(SOURCES).map(([k, v]) => [k, v.name])), waiting: posts.filter(p => p.status === 'hidden').map(pick), live: posts.filter(p => p.status === 'live').slice(0, 40).map(pick), why,
+  return { sched: await require('./postsched').map('news').catch(() => ({ by: {}, failed: [] })), settings: s, sources: Object.fromEntries(Object.entries(SOURCES).map(([k, v]) => [k, v.name])), waiting: posts.filter(p => p.status === 'hidden').map(pick), live: posts.filter(p => p.status === 'live').slice(0, 40).map(pick), why,
     lastRun: st.lastRun || '', lastNote: st.lastNote || '', running: busy(st) };
 }
 async function own(id) { const p = (await apppub.list()).find(x => x.id === id && x.src === 'uk-news'); if (!p) throw new HttpError(404, 'not_found', 'That news article has gone.'); return p; }
