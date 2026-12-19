@@ -215,7 +215,7 @@ a{color:inherit}
 }
 .gal{margin:0 0 24px}.gal h2{margin:0 0 12px;font-size:20px}.galg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.galg figure{margin:0}.galg img{width:100%;aspect-ratio:1/1;object-fit:cover;border-radius:12px;border:1px solid #E2E8F0;display:block}.galg figcaption{font-size:13px;color:#64748B;margin-top:4px;line-height:1.35}@media(max-width:640px){.galg{grid-template-columns:1fr 1fr}}
 .cbox{display:flex;gap:18px;align-items:center;margin:0 0 22px;padding:20px;border:2px solid #D4AF37;border-radius:18px;background:#FFFBEB}.cbox img{width:110px;height:110px;border-radius:14px;object-fit:cover;flex:none}.cbox h2{margin:0 0 4px;font-size:21px}.cbox p{margin:0 0 12px;color:#64748B}
-.cdet{list-style:none;margin:14px 0 0;padding:12px 0 0;border-top:1px solid #F1E3B5;display:grid;gap:6px;font-size:15.5px}.cdet li{line-height:1.45;word-break:break-word}.cdet a{color:#057A44;font-weight:700}.cbtns{display:flex;gap:8px;flex-wrap:wrap}.cbtn{display:inline-flex;align-items:center;padding:10px 16px;border-radius:10px;color:#fff;font-weight:700;text-decoration:none;font-size:14.5px}@media(max-width:640px){.cbox{flex-direction:column;align-items:flex-start}}
+.cbtns{display:flex;gap:8px;flex-wrap:wrap}.cbtn{display:inline-flex;align-items:center;padding:10px 16px;border-radius:10px;color:#fff;font-weight:700;text-decoration:none;font-size:14.5px}@media(max-width:640px){.cbox{flex-direction:column;align-items:flex-start}}
 .fbx{margin:0 0 28px;padding:20px;border-radius:18px;background:#102A43;color:#fff}.fbh{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}.fbh h2{margin:0;font-size:20px;color:#fff}
 .fbb{display:flex;gap:6px}.fbb button{width:36px;height:36px;border-radius:50%;border:0;background:rgba(255,255,255,.14);color:#fff;font-size:22px;line-height:1;cursor:pointer}.fbb button:hover{background:#D4AF37;color:#102A43}
 .fbt{display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;padding-bottom:2px}.fbt::-webkit-scrollbar{display:none}
@@ -364,16 +364,7 @@ async function bizBox(slug) {
     return `<section class="cbox">${b.img ? `<img src="${esc(b.img)}" alt="" loading="lazy">` : ''}<div><h2>📞 Contact ${esc(b.name)}</h2><p>${esc([(b._cat && b._cat.name) || b.cat, b.loc].filter(Boolean).join(' · '))}${b.verified ? ' · ✅ Checked by Auntie Tobi' : ''}</p><div class="cbtns">` +
       (b.phone ? `<a class="cbtn" style="background:#057A44" href="tel:${esc(String(b.phone).replace(/[^\d+]/g, ''))}">📞 Call</a>` : '') +
       (wa ? btn(wa, '💬 WhatsApp', '#25D366') : '') + (b.email ? `<a class="cbtn" style="background:#B45309" href="mailto:${esc(b.email)}">✉️ Email</a>` : '') + (b.ig ? btn(`https://instagram.com/${encodeURIComponent(b.ig)}`, '📸 Instagram', '#C13584') : '') + (b.fb ? btn(b.fb, '📘 Facebook', '#1877F2') : '') + (b.website ? btn(b.website, '🌐 Website', '#2563EB') : '') +
-      `<a class="cbtn" style="background:#102A43" href="/biz/${encodeURIComponent(b.slug)}">💚 See them on Auntie Tobi</a></div>` +
-      // 📇 the contact details written out (so they can be read, copied or saved without tapping)
-      `<ul class="cdet">${[
-        b.phone && `<li>📞 <b>Phone:</b> <a href="tel:${esc(String(b.phone).replace(/[^\d+]/g, ''))}">${esc(b.phone)}</a></li>`,
-        b.wa && String(b.wa).replace(/\D/g, '') !== String(b.phone || '').replace(/\D/g, '').replace(/^0/, '44') && `<li>💬 <b>WhatsApp:</b> <a href="${esc(wa)}" target="_blank" rel="noopener">+${esc(b.wa)}</a></li>`,
-        b.email && `<li>✉️ <b>Email:</b> <a href="mailto:${esc(b.email)}">${esc(b.email)}</a></li>`,
-        b.website && `<li>🌐 <b>Website:</b> <a href="${esc(b.website)}" target="_blank" rel="noopener">${esc(String(b.website).replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, ''))}</a></li>`,
-        b.ig && `<li>📸 <b>Instagram:</b> <a href="https://instagram.com/${encodeURIComponent(b.ig)}" target="_blank" rel="noopener">@${esc(b.ig)}</a></li>`,
-        (b.addr || b.loc) && `<li>📍 <b>Address:</b> <a href="https://www.google.com/maps/search/?api=1&amp;query=${encodeURIComponent([b.name, b.addr || b.loc].join(', '))}" target="_blank" rel="noopener">${esc(b.addr || b.loc)}</a></li>`,
-      ].filter(Boolean).join('')}</ul></div></section>`;
+      `<a class="cbtn" style="background:#102A43" href="/biz/${encodeURIComponent(b.slug)}">💚 See them on Auntie Tobi</a></div></div></section>`;
   } catch (_) { return ''; }
 }
 
