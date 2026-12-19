@@ -693,7 +693,7 @@ main.wide{max-width:1480px}
   var BEN_LOG = { stories: 'Story repost', reposts: 'Post/Reel repost', discovery: 'Discovery feature', spots: 'Spotlight / Collab' };
   var SPOT_T = { spotlight: '📣 Business Spotlight', collab: '🤝 Collab' };
   function spotSel(id) { return '<select id="' + id + '" style="width:auto">' + Object.keys(SPOT_T).map(function (k) { return '<option value="' + k + '">' + SPOT_T[k] + '</option>'; }).join('') + '</select>'; }
-  var BEN_ICO = { stories: '📲', reposts: '🖼️', reels: '🎬', discovery: '💚', spots: '📣', collabs: '🤝', spotlight: '📣', groupad: '🚀', featured: '⭐', marketplace: '🛍️', verified: '✅', checkup: '📊' };
+  var BEN_ICO = { stories: '📲', reposts: '🖼️', reels: '🎬', discovery: '💚', spots: '📣', collabs: '🤝', spotlight: '📣', groupad: '🚀', featured: '⭐', marketplace: '🛍️', blog: '📝', verified: '✅', checkup: '📊' };
   var BEN_ONE = { groupad: 'Paid Instagram group advert' };
   var BEN_PER = { week: 'this week', month: 'this month', year: 'this year' };
   var BEN_ST = { done: ['#E3F2EA', '#04613A', '#BFE3CE'], part: ['#FFF1CF', '#7A5300', '#F5DC9A'], due: ['#FCE8E6', '#B3261E', '#F4C2BD'], todo: ['#F3F4F6', '#5B6475', '#E5E7EB'], na: ['#F3F4F6', '#9AA1AD', '#E5E7EB'] };
@@ -826,10 +826,10 @@ main.wide{max-width:1480px}
     var groups = [
       ['stories', 'Story reposts owed this week', true], ['reposts', 'Post/Reel reposts owed this week', true],
       ['discovery', 'Discovery features owed this month', true], ['spots', 'Spotlights / collabs owed now', false], ['groupad', 'Paid group adverts still to do', false],
-      ['featured', 'Featured Business to set up', false], ['marketplace', 'Marketplace listing to set up', false], ['verified', 'Verification requests waiting', false], ['checkup', 'Check-Ups not done', false]
+      ['featured', 'Featured Business to set up', false], ['marketplace', 'Marketplace listing to set up', false], ['blog', 'Business blogs to write', false], ['verified', 'Verification requests waiting', false], ['checkup', 'Check-Ups not done', false]
     ];
     var out = groups.map(function (g) {
-      var who = rows.filter(function (x) { var i = item(x, g[0]); if (!i) return false; if (g[0] === 'verified') return !!x.verify; if (g[0] === 'spots') return i.state === 'due'; if (g[0] === 'groupad' || g[0] === 'checkup') return i.state === 'due' || (i.state !== 'done' && x.daysLeft <= 120); return i.state === 'due' || i.state === 'part'; })
+      var who = rows.filter(function (x) { var i = item(x, g[0]); if (!i) return false; if (g[0] === 'verified') return !!x.verify; if (g[0] === 'spots') return i.state === 'due'; if (g[0] === 'groupad' || g[0] === 'checkup') return i.state === 'due' || (i.state !== 'done' && x.daysLeft <= 120); if (g[0] === 'blog') return i.state !== 'done'; return i.state === 'due' || i.state === 'part'; })
         .sort(function (a, b) { return a.daysLeft - b.daysLeft; });
       if (!who.length) return '';
       return '<div class="card stack" style="gap:6px"><b>' + BEN_ICO[g[0]] + ' ' + g[1] + ' <span class="pill p-warn">' + who.length + '</span></b>' + who.map(function (x) {
@@ -871,6 +871,16 @@ main.wide{max-width:1480px}
       $('#qS', s).value = sp.status;
       $('#qGo', s).onclick = async function () { this.disabled = true;
         try { await api('benefits-update', { email: email, patch: (function () { var p = { notify: $('#qT', s).checked }; p[key] = { status: $('#qS', s).value, date: $('#qD', s).value, link: $('#qL', s).value }; return p; })() }); done(key === 'groupad' ? 'Group advert saved' : 'Spotlight saved'); } catch (e) { toast(e.message); this.disabled = false; } };
+    } else if (key === 'blog') {   // 📝 Business blog
+      var rb; try { rb = await api('benefits-get', { email: email }); } catch (e) { toast(e.message); return; }
+      if (!rb.year) { toast('This member has no membership expiry date yet. Set one in Members first.'); return; }
+      var bl = rb.year.blog || { done: false, date: '', link: '' }, autoLink = x.auto && x.auto.blog ? x.auto.blog : '';
+      if (autoLink && !bl.done) head += '<div class="note" style="margin:0">✓ Already live — their blog is on the website: <a href="' + esc(autoLink) + '" target="_blank" rel="noopener">open it</a>. Tick below to record it with a date.</div>';
+      s = sheet(head + '<label style="font-weight:600;display:flex;gap:8px;align-items:center;margin:0"><input type="checkbox" id="qOn" style="width:20px;height:20px"' + (bl.done ? ' checked' : '') + '> Business blog is live</label>' +
+        '<div class="f2"><div><label for="qD">Date</label><input type="date" id="qD" value="' + esc(bl.date || today()) + '"></div><div><label for="qL">Link to the blog (the member sees it)</label><input id="qL" placeholder="https://auntietobi.co.uk/articles/…" value="' + esc(bl.link || autoLink) + '"></div></div>' + tell +
+        '<div class="row"><button class="btn primary" id="qGo">Save</button><button class="btn ghost" id="qMore">Open all their benefits</button><button class="btn ghost" id="qX">Cancel</button></div>');
+      $('#qGo', s).onclick = async function () { this.disabled = true;
+        try { await api('benefits-update', { email: email, patch: { notify: $('#qT', s).checked, blog: { done: $('#qOn', s).checked, date: $('#qD', s).value, link: $('#qL', s).value } } }); done('Business blog saved'); } catch (e) { toast(e.message); this.disabled = false; } };
     } else {  // featured / marketplace
       var live = it && it.state === 'done' && !/\(auto\)/.test(it.text);
       if (it && /\(auto\)/.test(it.text)) head += '<div class="note" style="margin:0">✓ Already live — ticked from ' + (key === 'featured' ? 'their Auntie Tobi listing' : 'their live Marketplace listing') + '. Tick below only to record a date.</div>';
@@ -901,8 +911,10 @@ main.wide{max-width:1480px}
       '<details class="card"><summary style="cursor:pointer;font-weight:700">📜 History this year (' + (r.history || []).length + ')</summary><div class="stack" style="gap:4px;margin-top:8px">' + ((r.history || []).length ? r.history.map(function (h) { return '<div style="border-left:3px solid var(--gold);padding:2px 10px"><b>' + esc(d(h.at)) + '</b> · ' + (BEN_ICO[h.kind] || '•') + ' ' + esc(h.label) + (h.note ? ' — ' + esc(h.note) : '') + (h.link ? ' · <a href="' + esc(h.link) + '" target="_blank" rel="noopener">link</a>' : '') + '</div>'; }).join('') : '<span class="muted">Nothing logged yet this year.</span>') + '</div></details>' +
       '<h2 style="margin:6px 0 0">Log what you’ve done</h2>' + logList('stories') + logList('reposts') + logList('discovery') + logList('spots').replace(/<\/div>$/, '<div class="row" style="align-items:center;gap:8px;border-top:1px solid #F0EBE0;padding-top:8px"><label for="bsD" style="margin:0">📅 Next one booked for</label><input type="date" id="bsD" value="' + esc(y.spotlight.status === 'scheduled' ? y.spotlight.date : '') + '" style="width:auto"><span class="muted" style="font-size:13px">(optional — reminds you in To-do; clears when you log one)</span></div></div>') +
       '<div class="card stack"><div class="row" style="justify-content:space-between;align-items:center"><b>🚀 Paid Instagram group advert (1 a year)</b>' + benProg(p, 'groupad') + '</div><div class="f2"><div><label for="bgS">Status</label><select id="bgS"><option value="none">Not yet</option><option value="scheduled">Booked</option><option value="done">Done</option></select></div><div><label for="bgD">Date</label><input type="date" id="bgD" value="' + esc(ga.date) + '"></div></div><div><label for="bgL">Link to the advert post (optional — the member sees it)</label><input id="bgL" placeholder="https://instagram.com/p/…" value="' + esc(ga.link) + '"></div></div>' +
-      '<div class="card stack"><b>⭐ Featured Business · 🛍️ Marketplace · ✅ Verification (each tracked separately)</b><label style="font-weight:500;display:flex;gap:8px;align-items:center"><input type="checkbox" id="bfF" style="width:auto"' + (y.featured.done ? ' checked' : '') + '> Featured Business is live' + (y.featured.date ? ' <span class="muted">(since ' + esc(d(y.featured.date)) + ')</span>' : '') + '</label>' +
+      '<div class="card stack"><b>⭐ Featured Business · 🛍️ Marketplace · 📝 Business blog · ✅ Verification (each tracked separately)</b><label style="font-weight:500;display:flex;gap:8px;align-items:center"><input type="checkbox" id="bfF" style="width:auto"' + (y.featured.done ? ' checked' : '') + '> Featured Business is live' + (y.featured.date ? ' <span class="muted">(since ' + esc(d(y.featured.date)) + ')</span>' : '') + '</label>' +
         '<label style="font-weight:500;display:flex;gap:8px;align-items:center"><input type="checkbox" id="bfM" style="width:auto"' + (y.marketplace.done ? ' checked' : '') + '> Marketplace listing is live' + (y.marketplace.date ? ' <span class="muted">(since ' + esc(d(y.marketplace.date)) + ')</span>' : '') + '</label>' +
+        '<label style="font-weight:500;display:flex;gap:8px;align-items:center"><input type="checkbox" id="bfBl" style="width:auto"' + ((y.blog || {}).done ? ' checked' : '') + '> 📝 Business blog is live' + ((y.blog || {}).date ? ' <span class="muted">(since ' + esc(d(y.blog.date)) + ')</span>' : '') + '</label>' +
+        '<input id="bfBlL" placeholder="Link to their blog (optional — the member sees it)" value="' + esc((y.blog || {}).link || '') + '">' +
         (y.verify && y.verify.status === 'pending' ? '<div class="note stack"><b>🏛️ Verification request</b><div>Companies House number <b>' + esc(y.verify.number) + '</b> · sent ' + esc(d(y.verify.at.slice(0, 10))) + ' · <a href="https://find-and-update.company-information.service.gov.uk/company/' + encodeURIComponent(y.verify.number) + '" target="_blank" rel="noopener">Check on GOV.UK</a></div><div class="muted">Check the company name and status match their business. Then remember to give their business listing the blue tick in your directory.</div><div class="row"><button class="btn primary small" id="vYes">✓ Verify</button><button class="btn ghost small" id="vNo">Not eligible</button></div></div>' : y.verify ? '<div class="muted">🏛️ Last request: ' + esc(y.verify.number) + ' — ' + (y.verify.status === 'verified' ? 'verified' : 'not eligible') + '</div>' : '') +
         '<div><label for="bfB">✅ Verification badge</label><select id="bfB"><option value="unknown">Not checked yet</option><option value="yes">Verified</option><option value="no">Not verified yet</option><option value="not_eligible">Not eligible</option></select></div></div>' +
       '<div class="card stack"><b>🧭 Business Check-Up with Accountability</b><label style="font-weight:500;display:flex;gap:8px;align-items:center"><input type="checkbox" id="bcD" style="width:auto"' + (y.checkup.done ? ' checked' : '') + '> Check-Up done</label><div><label for="bcT">Date</label><input type="date" id="bcT" value="' + esc(y.checkup.date) + '" style="width:auto"></div>' +
@@ -919,7 +931,7 @@ main.wide{max-width:1480px}
           notify: $('#bNt', s).checked,
           spotlight: { status: $('#bsD', s).value ? 'scheduled' : 'none', date: $('#bsD', s).value, link: '' },
           groupad: { status: $('#bgS', s).value, date: $('#bgD', s).value, link: $('#bgL', s).value },
-          featured: { done: $('#bfF', s).checked, date: y.featured.date }, marketplace: { done: $('#bfM', s).checked, date: y.marketplace.date }, badge: $('#bfB', s).value,
+          featured: { done: $('#bfF', s).checked, date: y.featured.date }, marketplace: { done: $('#bfM', s).checked, date: y.marketplace.date }, blog: { done: $('#bfBl', s).checked, date: (y.blog || {}).date || '', link: $('#bfBlL', s).value }, badge: $('#bfB', s).value,
           checkup: { done: $('#bcD', s).checked, date: $('#bcT', s).value, priorities: $('#bcP', s).value, notes: $('#bcN', s).value } } });
         toast('Benefits saved'); s.remove(); if (after) after();
       } catch (x) { toast(x.message); b.disabled = false; }

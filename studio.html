@@ -4786,7 +4786,7 @@ input[type=color]{width:64px;height:40px;padding:2px;border:1.5px solid var(--li
     if (S.nudges) S.nudges.shared = [];
     var sc = $('#sharedCard'); if (sc) sc.remove();
   }
-  var BEN_ICO = { verified: '✅', stories: '📲', reposts: '🖼️', reels: '🎬', discovery: '💚', spots: '📣', collabs: '🤝', spotlight: '📣', groupad: '🚀', featured: '⭐', marketplace: '🛍️', checkup: '📊' };
+  var BEN_ICO = { verified: '✅', stories: '📲', reposts: '🖼️', reels: '🎬', discovery: '💚', spots: '📣', collabs: '🤝', spotlight: '📣', groupad: '🚀', featured: '⭐', marketplace: '🛍️', blog: '📝', checkup: '📊' };
   function benFeedItem(e) {
     return '<div class="benrow" style="padding:6px 0"><span class="benico">' + (BEN_ICO[e.kind] || '💚') + '</span><div style="flex:1;min-width:0"><b>' + esc(e.label) + '</b> <span class="hint" style="margin:0">' + esc(dmy(e.at)) + '</span>' +
       (e.note ? '<div class="hint" style="margin:0">' + esc(e.note) + '</div>' : '') + (e.link ? '<div><a class="btn link" style="font-size:15px;padding:0;min-height:0" target="_blank" rel="noopener" href="' + esc(e.link) + '">View →</a></div>' : '') + '</div></div>';

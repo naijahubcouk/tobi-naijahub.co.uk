@@ -10,7 +10,7 @@ const { HttpError, cas, getJson, enc, cleanText } = core;
 
 const key = email => `benefits/${enc(email)}`;
 const LOG_KINDS = ['stories', 'reposts', 'discovery', 'spots'];   // 'spots' = Business Spotlight or Collab (one benefit, Dec 2026)  // 'reposts' = Post/Reel reposts (one benefit)
-const LABELS = { verified: 'Verification badge', stories: 'Story repost', reposts: 'Post/Reel repost', checkup: 'Business Check-Up', discovery: 'Discovery feature', spots: 'Spotlight / Collab', collabs: 'Collab', spotlight: 'Business Spotlight', groupad: 'Paid Instagram group advert', featured: 'Featured Business', marketplace: 'Marketplace listing' };
+const LABELS = { blog: 'Business blog', verified: 'Verification badge', stories: 'Story repost', reposts: 'Post/Reel repost', checkup: 'Business Check-Up', discovery: 'Discovery feature', spots: 'Spotlight / Collab', collabs: 'Collab', spotlight: 'Business Spotlight', groupad: 'Paid Instagram group advert', featured: 'Featured Business', marketplace: 'Marketplace listing' };
 
 // Minimum targets per member (the aim is to over-deliver). Admin-only; members never see these.
 const DEFAULT_TARGETS = { storiesWeek: 2, repostsWeek: 2, discoveryMonth: 2, spotsYear: 3, groupadYear: 1 };
@@ -45,6 +45,7 @@ function emptyYear() {
     groupad: { status: 'none', date: '', link: '' },
     featured: { done: false, date: '' },
     marketplace: { done: false, date: '' },
+    blog: { done: false, date: '', link: '' },   // 📝 an article about their business on auntietobi.co.uk
     badge: 'unknown',
     stories: [], reposts: [], discovery: [], spots: [],
     checkup: { done: false, date: '', notes: '', priorities: [] },
@@ -116,6 +117,11 @@ async function update(email, member, raw) {
         y[k] = { done: !!raw[k].done, date: raw[k].done ? (validDate(raw[k].date) ? raw[k].date : core.dayKey()) : '' };
         if (y[k].done) { y[k].loggedAt = was.done && was.loggedAt ? was.loggedAt : core.nowIso(); y[k].notify = was.done ? was.notify !== false : raw.notify !== false; }
       }
+    }
+    if (raw.blog) {   // 📝 Business blog — ticks itself when their blog is live (see admin.js); a tick by hand still counts
+      const was = y.blog || {};
+      y.blog = { done: !!raw.blog.done, date: raw.blog.done ? (validDate(raw.blog.date) ? raw.blog.date : core.dayKey()) : '', link: raw.blog.done ? httpsUrl(raw.blog.link) : '' };
+      if (y.blog.done) { y.blog.loggedAt = was.done && was.loggedAt ? was.loggedAt : core.nowIso(); y.blog.notify = was.done ? was.notify !== false : raw.notify !== false; }
     }
     if ('badge' in raw && BADGE.includes(raw.badge)) {
       const was = y.badge;
@@ -215,7 +221,7 @@ function spotsPace(n, target, daysLeft) {
  */
 const BOARD = [
   ['spots', '📣', 'Spotlight / Collab'], ['groupad', '🚀', 'Group advert'], ['discovery', '💚', 'Discovery'], ['featured', '⭐', 'Featured'],
-  ['marketplace', '🛍️', 'Marketplace'], ['verified', '✅', 'Verified'], ['stories', '📲', 'Story reposts'], ['reposts', '🖼️', 'Post/Reel reposts'],
+  ['marketplace', '🛍️', 'Marketplace'], ['blog', '📝', 'Business blog'], ['verified', '✅', 'Verified'], ['stories', '📲', 'Story reposts'], ['reposts', '🖼️', 'Post/Reel reposts'],
   ['checkup', '📊', 'Check-Up'], ['checkups', '💚', 'Monthly check-ups'],
 ];
 /*
@@ -253,6 +259,9 @@ function board(y, t, day, daysLeft, forMember, extra) {
     } else if (key === 'featured' || key === 'marketplace') {
       const done = !!(y[key] && y[key].done), auto = !done && !!(x && x[key]);
       state = done || auto ? 'done' : 'due'; text = auto ? 'Live (auto)' : done ? 'Live' : 'Set up';
+    } else if (key === 'blog') {
+      const done = !!(y.blog && y.blog.done), auto = !done && !!(x && x.blog);
+      state = done || auto ? 'done' : 'todo'; text = auto ? 'Live (auto)' : done ? 'Live' : 'Not yet';
     } else if (key === 'verified') {
       if (y.badge === 'yes') { state = 'done'; text = 'Verified'; }
       else if (y.badge === 'not_eligible') { state = 'na'; text = 'Not eligible'; }
@@ -277,6 +286,7 @@ function feed(y) {
   const out = [];
   for (const k of LOG_KINDS) for (const e of y[k] || []) out.push({ kind: k, type: e.type || '', label: k === 'spots' ? SPOT_TYPES[e.type] || LABELS.spots : LABELS[k], at: e.at, note: e.note || '', link: e.link || '', loggedAt: e.loggedAt || '', notify: e.notify !== false && !!e.loggedAt });
   for (const k of ['featured', 'marketplace']) if (y[k] && y[k].done) out.push({ kind: k, label: LABELS[k], at: y[k].date, note: 'Now live', link: '', loggedAt: y[k].loggedAt || '', notify: y[k].notify !== false && !!y[k].loggedAt });
+  if (y.blog && y.blog.done) out.push({ kind: 'blog', label: LABELS.blog, at: y.blog.date, note: 'Your blog on auntietobi.co.uk is live', link: y.blog.link || '', loggedAt: y.blog.loggedAt || '', notify: y.blog.notify !== false && !!y.blog.loggedAt });
   if (y.badge === 'yes' && y.badgeLoggedAt) out.push({ kind: 'verified', label: LABELS.verified, at: y.badgeDate || y.badgeLoggedAt.slice(0, 10), note: 'Your business is verified ✓', link: '', loggedAt: y.badgeLoggedAt, notify: y.badgeNotify !== false });
   if (y.checkup && y.checkup.done) out.push({ kind: 'checkup', label: LABELS.checkup, at: y.checkup.date, note: 'Done', link: '', loggedAt: '', notify: false });
   for (const k of ['groupad']) if (y[k] && y[k].status === 'done') out.push({ kind: k, label: LABELS[k], at: y[k].date, note: '', link: y[k].link || '', loggedAt: y[k].loggedAt || '', notify: y[k].notify !== false && !!y[k].loggedAt });
@@ -297,6 +307,7 @@ function yearSummary(y, who, extra) {
   if (n('reposts')) lines.push('🖼️ ' + pl(n('reposts'), 'Post/Reel repost'));
   if (y.featured.done || x.featured) lines.push('⭐ A Featured spot on the Auntie Tobi App');
   if (y.marketplace.done || x.marketplace) lines.push('🛍️ Your Marketplace listing');
+  if ((y.blog && y.blog.done) || x.blog) lines.push('📝 A blog article about your business on auntietobi.co.uk');
   if (y.badge === 'yes' || x.verified) lines.push('✅ Your Verified Business tick');
   if (y.checkup.done) lines.push('📊 Your Business Check-Up');
   if (x.checkups) lines.push('💬 ' + pl(x.checkups, 'monthly check-up'));
@@ -315,7 +326,7 @@ function forMember(yearKey, y) {
     spotlight: { status: y.spotlight.status === 'scheduled' ? 'scheduled' : 'none', date: y.spotlight.status === 'scheduled' ? y.spotlight.date : '', link: '' },
     spots: (y.spots || []).map(e => ({ type: e.type || 'spotlight', label: SPOT_TYPES[e.type] || LABELS.spots, at: e.at, note: e.note || '', link: e.link || '' })),
     groupad: { status: (y.groupad || {}).status || 'none', date: (y.groupad || {}).date || '', link: (y.groupad || {}).link || '' },
-    featured: y.featured, marketplace: y.marketplace, badge: y.badge,
+    featured: y.featured, marketplace: y.marketplace, blog: y.blog || { done: false, date: '', link: '' }, badge: y.badge,
     counts: { stories: (y.stories || []).length, reposts: (y.reposts || []).length, discovery: (y.discovery || []).length, spots: (y.spots || []).length },
     board: board(y, null, null, null, true),
     feed: feed(y).map(({ kind, label, at, note, link }) => ({ kind, label, at, note, link })),

@@ -526,6 +526,8 @@ exports.handler = handler(async (ctx) => {
       ]);
       const bySlug = {}; for (const b of biz) if (b && b.slug) bySlug[b.slug] = b;
       const liveMk = new Set(mk.filter(r => r && r.owner && market.status(r) === 'live').map(r => r.owner));
+      // 📝 business blogs that are live on the website: listing slug → article link
+      const blogs = {}; for (const a of await require('../apppub').list().catch(() => [])) if (a.kind === 'article' && a.status === 'live' && a.seo && a.seo.biz && !blogs[a.seo.biz]) blogs[a.seo.biz] = `${core.siteBase()}/articles/${encodeURIComponent(a.slug)}`;
       const rows = await mapLimit(members, 8, async m => {
         const [b, p, usage, prog] = await Promise.all([benefits.getYear(m.email, m), getJson(`profiles/${enc(m.email)}`), getJson(gen.monthUsageKey(m.email, month)), growth.getProgress(m.email)]);
         const y = b.year || benefits.emptyYear();
@@ -535,7 +537,7 @@ exports.handler = handler(async (ctx) => {
         const startMonth = growth.addDays(m.membershipExpiresAt, -365).slice(0, 7);
         const yearMonths = months.filter(mo => mo >= startMonth && mo <= month);
         const checkups = yearMonths.filter(mo => { const st = ccs[months.indexOf(mo)]; const r = st && st.items && st.items[m.email]; return r && ['sent', 'replied', 'help'].includes(r.status); }).length;
-        const extra = { featured: !!(listing && listing.featured), marketplace: liveMk.has(m.email), verified: !!(listing && listing.verified), checkups, checkupsOf: yearMonths.length };
+        const extra = { featured: !!(listing && listing.featured), marketplace: liveMk.has(m.email), blog: listing ? (blogs[listing.slug] || '') : '', verified: !!(listing && listing.verified), checkups, checkupsOf: yearMonths.length };
         const [wel, sent] = await Promise.all([getJson(`msg/wel/${enc(m.email)}`).catch(() => null), getJson(`benefits-summary/${enc(m.email)}`).catch(() => null)]);
         const start = [
           { key: 'welcome', label: 'Welcome series', ok: !!(wel && wel.sent && Object.keys(wel.sent).length), todo: 'Welcome series not sent' },
@@ -547,7 +549,7 @@ exports.handler = handler(async (ctx) => {
           start, auto: extra, summarySent: sent && sent.year === m.membershipExpiresAt ? sent.at : '', summary: daysLeft <= 30 ? benefits.yearSummary(y, { name: name1, business: (p && p.businessName) || (listing && listing.name) || '', expires: m.membershipExpiresAt }, extra) : '',
           whatsapp: (() => { const w = String((p && p.whatsapp) || '').replace(/\D/g, ''); return w.length >= 10 ? (w.startsWith('0') ? '44' + w.slice(1) : w) : ''; })(),
           email: m.email, name: m.name || '', business: (p && p.businessName) || '', expires: m.membershipExpiresAt, daysLeft,
-          spotlight: y.spotlight.status, spotlightDate: y.spotlight.date, spots: (y.spots || []).length, groupad: (y.groupad || {}).status || 'none', groupadDate: (y.groupad || {}).date || '', featured: y.featured.done, marketplace: y.marketplace.done, badge: y.badge,
+          spotlight: y.spotlight.status, spotlightDate: y.spotlight.date, spots: (y.spots || []).length, groupad: (y.groupad || {}).status || 'none', groupadDate: (y.groupad || {}).date || '', featured: y.featured.done, marketplace: y.marketplace.done, blog: !!(y.blog && y.blog.done), badge: y.badge,
           stories: y.stories.length, reposts: y.reposts.length, discovery: y.discovery.length, lastShared: benefits.lastShared(y),
           prog: benefits.progress(y, targets, day, daysLeft), board: benefits.board(y, targets, day, daysLeft, false, extra),
           checkup: y.checkup.done, checkupDate: y.checkup.date, priorities: y.checkup.priorities.length, prioritiesDone: (y.prioritiesDone || []).length,
