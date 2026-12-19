@@ -418,17 +418,21 @@ const evDay = d => new Date(String(d).slice(0, 10) + 'T12:00:00Z');
 const evLong = d => evDay(d).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
 const addD = (d, n) => new Date(evDay(d).getTime() + n * 864e5).toISOString().slice(0, 10);
 const townSlug = t => String(t || '').toLowerCase().replace(/&/g, 'and').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
-async function allEvents() {
-  const list = (await apppub.list()).filter(p => p.kind === 'event' && p.status === 'live' && /^\d{4}-\d{2}-\d{2}$/.test(p.eventDate || ''));
+async function evTowns() {
   let towns = []; try { towns = [...(await require('./dirsite')._t.data()).towns.values()].map(t => t.name).filter(Boolean); } catch (_) { towns = []; }
   if (!towns.includes('London')) towns.push('London');
-  towns.sort((a, b) => b.length - a.length);
-  return list.map(p => {
+  return towns.sort((a, b) => b.length - a.length);
+}
+function evOf(p, towns) {
     const loc = String(p.location || ''), l = loc.toLowerCase();
     let town = towns.find(t => new RegExp(`\\b${t.toLowerCase().replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`).test(l)) || '';
     if (!town && loc) town = (loc.replace(/\b[A-Z]{1,2}\d[A-Z\d]?\s*\d[A-Z]{2}\b/gi, '').split(',').map(x => x.trim()).filter(x => x && !/\d/.test(x) && !/\b(road|rd|street|st|lane|ln|avenue|ave|close|way|hall|centre|center|church|hotel|house|park|place|square)\b/i.test(x)).pop() || '').slice(0, 40);
     return { id: p.id, slug: p.slug, title: p.title, summary: p.summary || '', html: p.html || '', date: p.eventDate, time: p.eventTime || '', loc, town, link: p.link || '', linkText: p.linkText || '', imgId: p.imgId || '', emoji: p.emoji || '🎉', publishedAt: p.publishedAt };
-  });
+}
+async function allEvents() {
+  const list = (await apppub.list()).filter(p => p.kind === 'event' && p.status === 'live' && /^\d{4}-\d{2}-\d{2}$/.test(p.eventDate || ''));
+  const towns = await evTowns();
+  return list.map(p => evOf(p, towns));
 }
 function evWhen(e, today) {
   if (e.date < today) return { t: 'Event ended', c: 'end' };
@@ -622,6 +626,12 @@ exports.preview = async function (post) {
   const a = Object.assign({}, post, { publishedAt: post.status === 'live' ? post.publishedAt : new Date().toISOString() });
   const all = [a, ...(feed.articles || []).filter(x => x.slug !== a.slug)].sort((x, y) => String(y.publishedAt).localeCompare(String(x.publishedAt)));
   return article(a, all, galleryHtml(a) + (await bizBox(a.seo && a.seo.biz)) + (await dirBox(a.seo && a.seo.dirCat)) + (await featBox()));
+};
+// 👁 HQ preview: a draft event (found by the daily finder, or hidden) exactly as its website page will look once live
+exports.previewEvent = async function (p) {
+  const post = Object.assign({ slug: 'preview', emoji: '🎉' }, p, { html: p.html || apppub.toHtml(p.body || '') });
+  const towns = await evTowns(), e = evOf(post, towns), evs = await allEvents();
+  return eventPage(e, [e, ...evs.filter(x => x.slug !== e.slug)], core.dayKey(), await featBox());
 };
 // for tests
 exports._render = { home, article };

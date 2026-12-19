@@ -58,7 +58,8 @@
   }
   function hydrate() { $$('[data-cvid]').forEach(function (el) { bindOne(el); }); }
   // 👁 read a draft exactly as it will look on the website (phone or computer size)
-  async function openPreview(id, before) {
+  async function openPreview(id, before, opts) {
+    opts = opts || {};
     try { if (before) await before(); } catch (e) { X.toast(e.message); return; }
     var ov = document.createElement('div');
     ov.style.cssText = 'position:fixed;inset:0;z-index:9999;background:rgba(15,30,54,.78);display:flex;flex-direction:column;align-items:center;padding:12px';
@@ -70,9 +71,9 @@
     $('[data-pvx]', ov).onclick = close; ov.onclick = function (e) { if (e.target === ov) close(); };
     $$('[data-pvw]', ov).forEach(function (b) { b.onclick = function () { $('[data-pvbox]', ov).style.maxWidth = b.dataset.pvw + 'px'; }; });
     try {
-      var r = await X.api('seo-preview', { id: id });
+      var r = await X.api(opts.action || 'seo-preview', Object.assign({ id: id }, opts.data || {}));
       var html = String(r.html).replace(/<head>/i, '<head><base href="' + location.origin + '/" target="_blank">')
-        .replace(/<body([^>]*)>/i, '<body$1><div style="position:sticky;top:0;z-index:99;background:#FFD400;color:#0F1E36;text-align:center;font:800 13px system-ui,sans-serif;padding:7px">' + (r.live ? '👁 Preview — this article is live' : '👁 Preview — not published yet') + '</div>');
+        .replace(/<body([^>]*)>/i, '<body$1><div style="position:sticky;top:0;z-index:99;background:#FFD400;color:#0F1E36;text-align:center;font:800 13px system-ui,sans-serif;padding:7px">' + (r.live ? '👁 Preview — this is live' : '👁 Preview — not published yet') + '</div>');
       var f = document.createElement('iframe'); f.setAttribute('title', 'Article preview'); f.style.cssText = 'width:100%;height:100%;border:0;display:block'; f.srcdoc = html;
       var box = $('[data-pvbox]', ov); box.innerHTML = ''; box.appendChild(f);
     } catch (e) { $('[data-pvbox]', ov).innerHTML = '<p style="padding:20px;color:#B91C1C">' + esc(e.message) + '</p>'; }

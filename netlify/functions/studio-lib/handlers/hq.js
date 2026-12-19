@@ -1019,7 +1019,7 @@ exports.handler = handler(async (ctx) => {
       else if (act === 'nws-discard') await nf.discard(id);
       return nf.overview();
     }
-    case 'evf-get': case 'evf-settings': case 'evf-find': case 'evf-job': case 'evf-publish': case 'evf-skip': case 'evf-unskip': case 'evf-tell': case 'evf-roundup': case 'rv-set': case 'rv-list': {   // 🔎 Daily Event Finder + ✅ reviewed ticks
+    case 'evf-get': case 'evf-settings': case 'evf-find': case 'evf-job': case 'evf-publish': case 'evf-skip': case 'evf-unskip': case 'evf-tell': case 'evf-roundup': case 'evf-preview': case 'rv-set': case 'rv-list': {   // 🔎 Daily Event Finder + ✅ reviewed ticks
       if (!has(['app'])) throw new HttpError(403, 'forbidden', 'Only Auntie Tobi can use the event finder.');
       const ef = require('../evfind'), act = body.action, id = String(body.id || '');
       if (act === 'evf-settings') await ef.saveSettings(body.settings || {});
@@ -1028,6 +1028,7 @@ exports.handler = handler(async (ctx) => {
       else if (act === 'evf-publish') { const post = await ef.publish(id, body.edits, who.email); await core.audit(who.email, 'evf_publish', { id: post.id }); return Object.assign(await ef.overview(), { item: post }); }
       else if (act === 'evf-skip' || act === 'evf-unskip') await ef.skip(id, act === 'evf-unskip');
       else if (act === 'evf-tell') return ef.tell(id);
+      else if (act === 'evf-preview') return { html: await require('./articles').previewEvent(await ef.draftOf(id, body.edits)), live: false };
       else if (act === 'evf-roundup') { const r = await ef.weeklyRoundup(true, 'event-finder'); return Object.assign(await ef.overview(), { roundup: r }); }
       else if (act === 'rv-set') { const item = await ef.setReviewed(id, body.on !== false, who.email); return { item: appFor(who, [item])[0], review: await ef.review() }; }
       else if (act === 'rv-list') return { review: await ef.review() };

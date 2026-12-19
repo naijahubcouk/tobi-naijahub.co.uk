@@ -333,9 +333,9 @@ window.__hqBoot = fetch('/.netlify/functions/studio-hq', { method: 'POST', crede
 <script src="/hq-brand.js?v=20261214b"></script>
 <script src="/hq-website.js?v=20261217a"></script>
 <script src="/hq-seo.js?v=20261219c"></script>
-<script src="/hq-evfind.js?v=20261218c"></script>
+<script src="/hq-evfind.js?v=20261219a"></script>
 <script src="/hq-news.js?v=20261219c"></script>
-<script src="/hq-cover.js?v=20261219c"></script>
+<script src="/hq-cover.js?v=20261219d"></script>
 <script src="/hq-share.js?v=20261212l"></script>
 <script src="/hq-luq.js?v=20261130b"></script>
 <script src="/hq-pageedit.js?v=20261217b"></script>
@@ -2821,7 +2821,7 @@ window.__hqBoot = fetch('/.netlify/functions/studio-hq', { method: 'POST', crede
         '<div style="font-weight:800;margin-top:2px">' + esc(p.title) + (window.HQEvf && st === 'live' ? ' ' + window.HQEvf.rvPill(p) : '') + '</div>' +
         '<div class="muted" style="font-size:12.5px">' + (p.eventTime ? '🕒 ' + esc(p.eventTime) + ' · ' : '') + (p.location ? '📍 ' + esc(p.location) : '') + '</div>' +
         '<div class="muted" style="font-size:12px;margin-top:2px">' + (sb ? '📥 Sent by ' + esc(sb.contactName || 'someone') : p.by === 'event-finder' ? '🔎 Found and posted by the daily finder' : '🎉 Added by ' + esc((S.names && S.names[p.by]) || 'HQ')) + '</div></div>' +
-        '<div class="apact">' + (window.HQEvf && st === 'live' ? window.HQEvf.rvBtn(p) : '') + '<button class="btn ghost sm" data-aedit="' + p.id + '">✏️ Edit</button>' +
+        '<div class="apact">' + (window.HQEvf && st === 'live' ? window.HQEvf.rvBtn(p) : '') + (st !== 'live' && window.HQCover ? '<button class="btn ghost sm" data-evprev="' + p.id + '">👁 Preview</button>' : '') + '<button class="btn ghost sm" data-aedit="' + p.id + '">✏️ Edit</button>' +
         (st === 'live' ? '<button class="btn ghost sm" data-efeat="' + p.id + '">' + (p.featured ? '☆ Unfeature' : '⭐ Feature') + '</button>' : '') +
         '<button class="btn ghost sm" data-acopy="' + p.id + '">🔗 Link</button>' +
         '<button class="btn ghost sm" data-ahide="' + p.id + '">' + (p.status === 'hidden' ? '👁 Show' : '🙈 Hide') + '</button>' +

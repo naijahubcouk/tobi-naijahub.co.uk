@@ -210,6 +210,19 @@ async function publish(id, edits, who) {
   await editState(s => { const y = s.items.find(i => i.id === id); if (y) Object.assign(y, { status: 'published', appId: post.id, title: post.title, eventDate: post.eventDate, eventTime: post.eventTime, location: post.location, link: post.link, body: post.body }); });
   return post;
 }
+// 👁 a found event (with any edits typed in HQ), or a hidden event in the app, as a post for the website preview
+async function draftOf(id, edits) {
+  const st = await state(), x = st.items.find(i => i.id === id);
+  if (x) {
+    const e = edits || {}, item = Object.assign({}, x);
+    ['title', 'eventTime', 'location', 'link', 'body'].forEach(k => { if (typeof e[k] === 'string') item[k] = e[k]; });
+    if (isDay(e.eventDate)) item.eventDate = e.eventDate;
+    return Object.assign(toPost(item), { slug: 'preview' });
+  }
+  const p = (await apppub.list()).find(y => y.id === id && y.kind === 'event');
+  if (!p) throw new HttpError(404, 'not_found', 'That event has gone.');
+  return p;
+}
 async function skip(id, undo) {
   let ok = false;
   await editState(s => { const y = s.items.find(i => i.id === id); if (y && y.status !== 'published') { y.status = undo ? 'new' : 'skipped'; ok = true; } });
@@ -281,4 +294,4 @@ async function weeklyRoundup(force, who) {
   return { roundup: live ? 'published' : 'waiting', id: post.id, n: evs.length };
 }
 
-module.exports = { settings, saveSettings, overview, findNow, jobRun, jobCheck, tick, publish, skip, review, reviewList, setReviewed, tell, weeklyRoundup, _t: { run, nextQuery, evKey, urlKey, weekendOf, search, readEvent } };
+module.exports = { settings, saveSettings, overview, findNow, jobRun, jobCheck, tick, publish, skip, draftOf, review, reviewList, setReviewed, tell, weeklyRoundup, _t: { run, nextQuery, evKey, urlKey, weekendOf, search, readEvent } };

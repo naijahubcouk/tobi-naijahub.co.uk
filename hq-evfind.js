@@ -83,6 +83,11 @@
     return '<div class="evfnote"><span style="font-size:22px">🔔</span><div class="grow">' + parts.join('<br>') + '</div>' +
       (w ? '<button class="btn primary sm" type="button" data-evfgo="find">Check events</button>' : '') + (nw ? '<button class="btn ghost sm" type="button" data-evfgo="news">Check news</button>' : '') + (sw ? '<button class="btn ghost sm" type="button" data-evfgo="seo">Check blogs</button>' : '') + (u.length ? '<button class="btn ghost sm" type="button" data-evfgo="review">See the list ↓</button>' : '') + '</div>';
   }
+  // 👁 hidden events in 🎉 Events → preview the website page
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('[data-evprev]'); if (!b || !X || !window.HQCover) return;
+    e.preventDefault(); window.HQCover.preview(b.dataset.evprev, null, { action: 'evf-preview' });
+  });
   document.addEventListener('click', function (e) {
     var b = e.target.closest && e.target.closest('[data-evfgo]'); if (!b || !X) return;
     var g = b.dataset.evfgo;
@@ -130,7 +135,7 @@
         '<div class="m">🗓 ' + esc(fmt(x.eventDate)) + (x.eventTime ? ' · 🕒 ' + esc(x.eventTime) : '') + (x.location ? ' · 📍 ' + esc(x.location) : '') + '</div>' +
         '<div class="m">🔗 <a href="' + esc(x.link) + '" target="_blank" rel="noopener">' + esc(String(x.link).replace(/^https?:\/\/(www\.)?/, '').slice(0, 60)) + '</a>' + (x.why ? ' · Why: ' + esc(x.why) : '') + ' · found ' + esc(ago(x.foundAt)) + '</div>' +
         (open && x.status !== 'published' ? '<div class="evfed" data-evfed="' + x.id + '"><input data-e="title" value="' + esc(x.title) + '" maxlength="160" placeholder="Event name"><div class="r"><input type="date" data-e="eventDate" value="' + esc(x.eventDate) + '"><input data-e="eventTime" value="' + esc(x.eventTime || '') + '" placeholder="Time (e.g. 7pm – late)"></div><div class="r"><input data-e="location" value="' + esc(x.location || '') + '" placeholder="Venue, town"><input data-e="link" value="' + esc(x.link || '') + '" placeholder="Tickets link"></div><textarea data-e="body" placeholder="About the event">' + esc(x.body || '') + '</textarea></div>' : (open ? '<p class="m" style="white-space:pre-wrap">' + esc(x.body || '') + '</p>' : '')) +
-        '<div class="bt">' + (x.status === 'new' ? '<button class="btn primary" type="button" data-evf="pub" data-id="' + x.id + '">✅ Publish</button><button class="btn ghost" type="button" data-evf="open" data-id="' + x.id + '">' + (open ? 'Close' : '✏️ Edit first') + '</button><button class="btn ghost" type="button" data-evf="skip" data-id="' + x.id + '">🙈 Skip</button>'
+        '<div class="bt">' + (x.status === 'new' ? '<button class="btn primary" type="button" data-evf="pub" data-id="' + x.id + '">✅ Publish</button><button class="btn ghost" type="button" data-evf="preview" data-id="' + x.id + '">👁 Preview</button><button class="btn ghost" type="button" data-evf="open" data-id="' + x.id + '">' + (open ? 'Close' : '✏️ Edit first') + '</button><button class="btn ghost" type="button" data-evf="skip" data-id="' + x.id + '">🙈 Skip</button>'
           : x.status === 'published' ? (post ? '<a class="btn ghost" href="/events/' + encodeURIComponent(post.slug) + '" target="_blank" rel="noopener">👀 View</a>' + rvBtn(post) + '<button class="btn ghost" type="button" data-evf="edit" data-id="' + esc(post.id) + '">✏️ Edit</button>' : '<span class="muted" style="font-size:12.5px">Deleted from the app</span>') + '<button class="btn ghost" type="button" data-evf="tell" data-id="' + x.id + '">📣 Tell the organiser</button>'
           : (x.eventDate >= t ? '<button class="btn ghost" type="button" data-evf="unskip" data-id="' + x.id + '">↩ Back to waiting</button>' : '<span class="muted" style="font-size:12.5px">Date has passed</span>')) + '</div></div></div>';
     };
@@ -170,6 +175,7 @@
       b.onclick = async function () {
         var a = b.dataset.evf, id = b.dataset.id;
         if (a === 'open') { OPEN[id] = !OPEN[id]; X.rerender(); return; }
+        if (a === 'preview') { if (window.HQCover) window.HQCover.preview(id, null, { action: 'evf-preview', data: { edits: edits(id) || {} } }); return; }
         if (a === 'edit') { var p = (X.S.app || []).filter(function (q) { return q.id === id; })[0]; if (p && X.appEditor) X.appEditor(p); return; }
         b.disabled = true;
         try {
