@@ -13,7 +13,7 @@
  */
 const core = require('./core');
 
-const SITE = 'https://www.auntietobi.co.uk';
+const SITE = 'https://auntietobi.co.uk';
 const CACHE_MS = 2 * 60 * 1000;
 let cache = { at: 0, data: null };
 

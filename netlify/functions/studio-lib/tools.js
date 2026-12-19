@@ -780,7 +780,7 @@ function validateInput(toolId, raw) {
 
 const CHANNEL_NAMES = { instagram: 'Instagram', facebook: 'Facebook', tiktok: 'TikTok', whatsapp: 'WhatsApp', website: 'their website', listing: 'their Auntie Tobi listing page', google: 'Google Business profile' };
 
-function listingUrl(p) { return p.listingSlug ? `https://www.auntietobi.co.uk/biz/${p.listingSlug}` : ''; }
+function listingUrl(p) { return p.listingSlug ? `https://auntietobi.co.uk/biz/${p.listingSlug}` : ''; }
 function waLink(p) { const n = String(p.whatsapp || '').replace(/\D/g, ''); return n ? `https://wa.me/${n}` : ''; }
 
 // Where calls to action should send people.

@@ -81,7 +81,7 @@ async function load(event) {
   return list;
 }
 
-function listingUrl(slug) { return `https://www.auntietobi.co.uk/biz/${slug}`; }
+function listingUrl(slug) { return `https://auntietobi.co.uk/biz/${slug}`; }
 
 // Public view of a listing (email never returned).
 function publicListing(b) {

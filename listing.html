@@ -127,7 +127,7 @@ input:focus,textarea:focus{outline:2px solid var(--green);outline-offset:1px;bor
     if (!cur) return;
     var name = $('#oTitle').value.trim();
     cur.details = cur.details || {};
-    if (name) { cur.details.name = name; cur.details.slug = slugify(name); cur.details.listingUrl = cur.details.slug ? 'https://www.auntietobi.co.uk/biz/' + cur.details.slug : ''; }
+    if (name) { cur.details.name = name; cur.details.slug = slugify(name); cur.details.listingUrl = cur.details.slug ? 'https://auntietobi.co.uk/biz/' + cur.details.slug : ''; }
     $('#sUrl').textContent = cur.details.slug ? 'auntietobi.co.uk › biz › ' + cur.details.slug : 'auntietobi.co.uk › biz';
     renderDetails(cur.details); renderTitles(); refreshCounts();
   }

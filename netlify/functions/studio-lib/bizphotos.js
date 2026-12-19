@@ -16,7 +16,7 @@ const SITE = () => String(core.env('DIRECTORY_SITE', 'https://directory.auntieto
 const KEY = 'bizphotos/state';
 const MAX_TRIES = 3;
 const SERVE_MAX = 4 * 1024 * 1024;   // a copied photo must stay under this to be sent to phones
-const UA = 'Mozilla/5.0 (compatible; AuntieTobiBot/1.0; +https://www.auntietobi.co.uk)';
+const UA = 'Mozilla/5.0 (compatible; AuntieTobiBot/1.0; +https://auntietobi.co.uk)';
 
 const ours = u => /^\/(bimg|biz-img)\//.test(String(u || '')) || /^https:\/\/(www\.)?auntietobi\.co\.uk\/(bimg|biz-img)\//.test(String(u || ''));
 const external = u => /^https:\/\//.test(String(u || '')) && !ours(u);

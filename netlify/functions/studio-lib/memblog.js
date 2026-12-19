@@ -18,7 +18,7 @@ const apppub = require('./apppub');
 const KEY = 'hq/memblog';
 const CATS = ['Business', 'Money', 'Lifestyle', 'Food', 'Family', 'Health', 'Education', 'Travel', 'Housing'].filter(c => apppub.CATEGORIES.includes(c));
 const MIN_WORDS = 250, MAX_WORDS = 2000;
-const SITE = 'https://www.auntietobi.co.uk';
+const SITE = 'https://auntietobi.co.uk';
 const STATUS = { draft: '📝 Draft', review: '⏳ Waiting for review', changes: '✏️ Changes needed', published: '✅ Published', declined: '❌ Not published' };
 
 const newId = () => 'mb' + crypto.randomBytes(6).toString('hex');

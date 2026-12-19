@@ -45,7 +45,7 @@ async function readSite(url, ms) {
   if (!url || /instagram\.com|facebook\.com|tiktok\.com/i.test(url)) return {};
   const ctrl = new AbortController(), t = setTimeout(() => ctrl.abort(), ms || 4000);
   try {
-    const r = await fetch(/^https?:/i.test(url) ? url : 'https://' + url, { signal: ctrl.signal, redirect: 'follow', headers: { 'User-Agent': 'Mozilla/5.0 (compatible; AuntieTobiDirectory/1.0; +https://www.auntietobi.co.uk)' } });
+    const r = await fetch(/^https?:/i.test(url) ? url : 'https://' + url, { signal: ctrl.signal, redirect: 'follow', headers: { 'User-Agent': 'Mozilla/5.0 (compatible; AuntieTobiDirectory/1.0; +https://auntietobi.co.uk)' } });
     if (!r.ok) return {};
     // Many site builders (Wix, Squarespace…) put links inside scripts as "instagram.com\/name" or encoded — undo that, and read the whole page (footers are at the end)
     const html = (await r.text()).slice(0, 2500000).replace(/\\\//g, '/').replace(/%2F/gi, '/').replace(/&#x2F;|&#47;/gi, '/').replace(/\\u002F/gi, '/');

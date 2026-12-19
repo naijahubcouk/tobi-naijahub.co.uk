@@ -34,7 +34,7 @@ async function igOf(event, email, profile) {
   const fromListing = igClean(b && b.ig);
   return fromListing ? { handle: fromListing, source: 'listing' } : null;
 }
-function siteUrl() { return String(core.env('STUDIO_SITE_URL', process.env.URL || 'https://www.auntietobi.co.uk')).replace(/\/$/, ''); }
+function siteUrl() { return String(core.env('STUDIO_SITE_URL', process.env.URL || 'https://auntietobi.co.uk')).replace(/\/$/, ''); }
 
 // Business Club status. 'none' = not a Club member (e.g. Business Studio Pro-only customer).
 const STATUSES = ['pending', 'active', 'inactive', 'none'];
@@ -293,7 +293,7 @@ exports.handler = handler(async (ctx) => {
         const out = summarizeMember(m, settings, months[i], days[i]);
         const p = profiles[i] || {};
         out.credits = creditBals[i] || 0;
-        out.business = { name: p.businessName || '', listingSlug: p.listingSlug || '', listingUrl: p.listingSlug ? `https://www.auntietobi.co.uk/biz/${p.listingSlug}` : '',
+        out.business = { name: p.businessName || '', listingSlug: p.listingSlug || '', listingUrl: p.listingSlug ? `https://auntietobi.co.uk/biz/${p.listingSlug}` : '',
           listingCheck: p.listingCheck || '', listingConfirmed: !!p.listingConfirmed, listingTrusted: links.trusted(p),
           websiteCheck: p.websiteCheck || '', websiteConfirmed: !!p.websiteConfirmed, websiteTrusted: webcheck.trusted(p),
           website: p.website || '', channels: p.channels || [], mainChannel: p.mainChannel || '' };

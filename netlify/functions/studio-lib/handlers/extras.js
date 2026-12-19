@@ -174,5 +174,5 @@ async function dashboard(email, auth) {
   };
 }
 
-function siteUrl() { return String(core.env('STUDIO_SITE_URL', process.env.URL || 'https://www.auntietobi.co.uk')).replace(/\/$/, ''); }
+function siteUrl() { return String(core.env('STUDIO_SITE_URL', process.env.URL || 'https://auntietobi.co.uk')).replace(/\/$/, ''); }
 exports.siteUrl = siteUrl;

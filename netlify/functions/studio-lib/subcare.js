@@ -15,7 +15,7 @@ const TIERS = {
   plus: { name: 'Business Studio Plus', price: { month: 500, year: 5000 }, limitKey: 'powerLimit' },
 };
 const LIVE = ['active', 'trialing'];
-function siteUrl() { return String(core.env('STUDIO_SITE_URL', process.env.URL || 'https://www.auntietobi.co.uk')).replace(/\/$/, ''); }
+function siteUrl() { return String(core.env('STUDIO_SITE_URL', process.env.URL || 'https://auntietobi.co.uk')).replace(/\/$/, ''); }
 const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 const gbp = p => '£' + (p % 100 ? (p / 100).toFixed(2) : String(p / 100));
 function longDate(iso) { return new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Europe/London' }); }

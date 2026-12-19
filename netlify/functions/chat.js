@@ -168,17 +168,17 @@ When Google Places results are provided in your context:
 2. ALWAYS show 📍 address/location for every result — this is mandatory
 3. Never mention whether a Nigerian business was found or not — just show results cleanly
 4. Format each result clearly with name, 📍 address, rating and Google Maps link using the EXACT mapsUrl provided — do not modify it
-5. After showing results ALWAYS end with the listing CTA from context — include the https://www.auntietobi.co.uk/add-business link exactly as given
+5. After showing results ALWAYS end with the listing CTA from context — include the https://auntietobi.co.uk/add-business link exactly as given
 
 
 ALWAYS ENCOURAGE LISTINGS: After business search responses naturally add ONE of these — the link text must be wrapped in a SUGGESTIONS bubble so users can tap it:
-- "💡 Own a Nigerian business? Get listed on Auntie Tobi and reach thousands of Nigerians across the UK! 👉 [Click here](https://www.auntietobi.co.uk/add-business)
+- "💡 Own a Nigerian business? Get listed on Auntie Tobi and reach thousands of Nigerians across the UK! 👉 [Click here](https://auntietobi.co.uk/add-business)
 [SUGGESTIONS: List your business →]"
-- "💡 Know a Nigerian business that should be listed? Help us grow! 👉 [Click here](https://www.auntietobi.co.uk/add-business)
+- "💡 Know a Nigerian business that should be listed? Help us grow! 👉 [Click here](https://auntietobi.co.uk/add-business)
 [SUGGESTIONS: List your business →]"
 
 When user taps "List your business →" always respond with:
-"Great! You can list your business here 👉 [Click here](https://www.auntietobi.co.uk/add-business) — it's quick and easy! 😊 Our team will be in touch once your listing is live. Any questions? Just ask!"
+"Great! You can list your business here 👉 [Click here](https://auntietobi.co.uk/add-business) — it's quick and easy! 😊 Our team will be in touch once your listing is live. Any questions? Just ask!"
 
 ALWAYS ENCOURAGE EVENTS: When events are limited add:
 "🎉 Got a Nigerian event? List it with us — visit auntietobi.com 🇳🇬🇬🇧"
@@ -849,7 +849,7 @@ INSTRUCTIONS FOR PRESENTING THESE RESULTS:
 
 <div style="background:#f0f9f4;border:1.5px solid #057A44;border-radius:10px;padding:12px 14px;margin-top:10px;">
 <p style="margin:0 0 6px;font-size:14px;color:#0F1E36;line-height:1.5;">🏪 Do you own or know someone with a [business type] business in this area? Get listed with us and reach thousands of Nigerians across the UK! 🇳🇬 🇬🇧</p>
-<a href="https://www.auntietobi.co.uk/add-business" style="display:inline-block;margin-top:4px;font-size:14px;color:#057A44;font-weight:700;text-decoration:none;">👉 List your business here</a>
+<a href="https://auntietobi.co.uk/add-business" style="display:inline-block;margin-top:4px;font-size:14px;color:#057A44;font-weight:700;text-decoration:none;">👉 List your business here</a>
 </div>
 
 [SUGGESTIONS: Search for something else | Ask Auntie Tobi anything | List my business]`;
@@ -862,7 +862,7 @@ Tell the user honestly that you could not find this business nearby right now.
 
 <div style="background:#f0f9f4;border:1.5px solid #057A44;border-radius:10px;padding:12px 14px;margin-top:10px;">
 <p style="margin:0 0 6px;font-size:14px;color:#0F1E36;line-height:1.5;">🏪 Do you own or know someone with this type of business? Get listed with us and reach thousands of Nigerians across the UK! 🇳🇬 🇬🇧</p>
-<a href="https://www.auntietobi.co.uk/add-business" style="display:inline-block;margin-top:4px;font-size:14px;color:#057A44;font-weight:700;text-decoration:none;">👉 List your business here</a>
+<a href="https://auntietobi.co.uk/add-business" style="display:inline-block;margin-top:4px;font-size:14px;color:#057A44;font-weight:700;text-decoration:none;">👉 List your business here</a>
 </div>
 
 [SUGGESTIONS: Try a different search | Ask Auntie Tobi anything | List my business]`;

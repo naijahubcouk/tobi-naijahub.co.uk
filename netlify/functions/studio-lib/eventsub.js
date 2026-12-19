@@ -168,7 +168,7 @@ async function submit(raw, ip) {
 async function notify(s) {
   const to = core.adminEmails();
   if (!to.length) return;
-  const site = core.env('STUDIO_SITE_URL', 'https://www.auntietobi.co.uk').replace(/\/$/, '');
+  const site = core.env('STUDIO_SITE_URL', 'https://auntietobi.co.uk').replace(/\/$/, '');
   const text = `A new event has been sent in for the Auntie Tobi app.\n\n${s.title}\n${s.eventDate}${s.eventTime ? ' · ' + s.eventTime : ''}\n${s.location}\n\nFrom: ${s.contactName} (${s.contact})\n\nReview it in HQ: ${site}/hq#subs`;
   try { await core.sendEmail(to, `[Auntie Tobi HQ] New event: ${s.title}`, text); } catch (e) { console.error('[evsub] email failed', e && e.message); }
 }

@@ -38,7 +38,7 @@ function nowUk() {
 }
 function niceDate(d) { return new Date(d + 'T12:00:00Z').toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' }); }
 function niceTime(t) { const n = hm(t); if (n == null) return ''; const h = Math.floor(n / 60), m = n % 60; return (h % 12 || 12) + (m ? ':' + String(m).padStart(2, '0') : '') + (h < 12 ? 'am' : 'pm'); }
-function base() { const b = String(process.env.BOOKING_BASE || '').trim(); return /^https:\/\/[a-z0-9./-]+\/$/i.test(b) ? b : 'https://www.auntietobi.co.uk/booking/'; }
+function base() { const b = String(process.env.BOOKING_BASE || '').trim(); return /^https:\/\/[a-z0-9./-]+\/$/i.test(b) ? b : 'https://auntietobi.co.uk/booking/'; }
 const linkFor = slug => slug ? base() + slug : '';
 const manageLink = (slug, tok) => base() + slug + '?m=' + tok;
 

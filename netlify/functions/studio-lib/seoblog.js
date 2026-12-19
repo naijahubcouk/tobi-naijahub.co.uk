@@ -336,7 +336,7 @@ async function bizState() {
     const st = p ? (p.status === 'live' ? 'live' : 'review') : t.status === 'writing' ? 'writing' : t.status === 'failed' ? 'failed' : '';
     if (!st || (out[t.biz] && out[t.biz].status === 'live' && st !== 'live')) continue;
     const b = D && D.items.find(x => x.slug === t.biz);
-    out[t.biz] = { status: st, error: t.error || '', at: (p && p.publishedAt) || t.at, url: p && p.status === 'live' ? `${core.siteBase().replace('://auntietobi', '://www.auntietobi')}/articles/${p.slug}` : '', title: p ? p.title : '', job: t.job || '',
+    out[t.biz] = { status: st, error: t.error || '', at: (p && p.publishedAt) || t.at, url: p && p.status === 'live' ? `${core.siteBase()}/articles/${p.slug}` : '', title: p ? p.title : '', job: t.job || '',
       wa: (b && b.wa) || '', email: (b && b.email) || '', name: (b && b.name) || '' };
   }
   return out;
@@ -346,7 +346,7 @@ async function bizState() {
 //   hq/seo/rev/<postId>    { token, via, sentAt, reminders, state: 'sent'|'approved'|'edited', respondedAt, biz }
 //   hq/seo/revtok/<token>  { postId, exp }      — the private link (14 days; stops working once the post is live)
 const RV = id => `hq/seo/rev/${id}`, RT = t => `hq/seo/revtok/${t}`;
-const wwwBase = () => core.siteBase().replace('://auntietobi', '://www.auntietobi');
+const wwwBase = () => core.siteBase();
 // ✉️ the review message (your saved standard wording, or ours) — {name} and {link} are filled in
 const TPL_KEY = 'hq/seo/revtpl';
 const DEF_TPL = { subject: 'Please check your Auntie Tobi blog post 💚', text: 'Hi {name} 💚 Auntie Tobi has written a blog post about your business for our website. Please have a look — you can edit it, add your own photos, or approve it, and it goes live as soon as you do:\n\n{link}\n\nThe link works for 14 days.\n\nThank you,\nAuntie Tobi\nwww.auntietobi.co.uk' };

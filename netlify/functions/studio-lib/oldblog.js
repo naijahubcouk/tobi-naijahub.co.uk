@@ -13,7 +13,7 @@ const { getJson, setJson, cas } = core;
 let OLD = [];
 try { OLD = require('../../../blog-posts.json'); } catch (_) { OLD = []; }
 const SITE = () => String(core.env('DIRECTORY_SITE', 'https://directory.auntietobi.co.uk')).replace(/\/$/, '');
-const UA = 'Mozilla/5.0 (compatible; AuntieTobiBot/1.0; +https://www.auntietobi.co.uk)';
+const UA = 'Mozilla/5.0 (compatible; AuntieTobiBot/1.0; +https://auntietobi.co.uk)';
 const KEY = 'oldblog/state';
 const key = s => String(s || '').replace(/[^A-Za-z0-9._~,&'-]/g, '').slice(0, 120);
 

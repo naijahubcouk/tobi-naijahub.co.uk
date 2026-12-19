@@ -9,7 +9,7 @@ const messages = require('../messages');
 const welcome = require('../welcome');
 
 const AFTER_MS = 3 * 60 * 60 * 1000, MAX_PER_RUN = 40;
-function siteUrl() { return String(core.env('STUDIO_SITE_URL', process.env.URL || 'https://www.auntietobi.co.uk')).replace(/\/$/, ''); }
+function siteUrl() { return String(core.env('STUDIO_SITE_URL', process.env.URL || 'https://auntietobi.co.uk')).replace(/\/$/, ''); }
 const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
 async function run() {

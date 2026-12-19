@@ -10,7 +10,7 @@ const core = require('./core');
 const { cas, getJson, enc } = core;
 
 function addYear(day) { const d = new Date(`${day}T12:00:00Z`); d.setUTCFullYear(d.getUTCFullYear() + 1); return d.toISOString().slice(0, 10); }
-function siteUrl() { return String(core.env('STUDIO_SITE_URL', process.env.URL || 'https://www.auntietobi.co.uk')).replace(/\/$/, ''); }
+function siteUrl() { return String(core.env('STUDIO_SITE_URL', process.env.URL || 'https://auntietobi.co.uk')).replace(/\/$/, ''); }
 
 function isClubSession(session) {
   // One or more link IDs, comma-separated (e.g. a new link plus the old one while it's still in use).

@@ -13,7 +13,7 @@ const apppub = require('../apppub');
 let OLD = [];
 try { OLD = require('../../../../blog-posts.json'); } catch (_) { OLD = []; }
 
-const SITE = 'https://www.auntietobi.co.uk';
+const SITE = 'https://auntietobi.co.uk';
 const DIRECTORY = 'https://directory.auntietobi.co.uk';   // old website — only for blog posts not copied yet
 const DIR_PAGE = '/directory';
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);

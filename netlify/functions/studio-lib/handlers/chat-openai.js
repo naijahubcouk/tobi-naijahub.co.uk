@@ -311,7 +311,7 @@ exports.handler=async function(event){
     if(!reply){   // 💚 never "something went wrong": show what we found instead
       console.log('[chat] no AI reply:',parsed.error&&parsed.error.message);
       reply=siteItems.length?'Here’s what I found on Auntie Tobi for you 💚':businessContext?'Here’s what I found for you 💚':'Sorry — Auntie Tobi is a little busy right now 🙏🏾 Please ask me again in a moment, or have a look at what’s on below 💚';
-      if(!siteItems.length&&!businessContext){siteItems=[{t:'page',e:'📅',title:'All Nigerian events in the UK',url:'https://www.auntietobi.co.uk/events',sum:'Every upcoming Nigerian event, by month and town.'},{t:'page',e:'📰',title:'News and articles',url:'https://www.auntietobi.co.uk/articles',sum:'UK news and guides for Nigerians in the UK.'}];}
+      if(!siteItems.length&&!businessContext){siteItems=[{t:'page',e:'📅',title:'All Nigerian events in the UK',url:'https://auntietobi.co.uk/events',sum:'Every upcoming Nigerian event, by month and town.'},{t:'page',e:'📰',title:'News and articles',url:'https://auntietobi.co.uk/articles',sum:'UK news and guides for Nigerians in the UK.'}];}
     }
     reply=reply.replace(/\[SEARCH_SCOPE:[^\]]*\]/g,'').trim();
     reply=reply.replace(/\[SUGGESTIONS:[\s\S]*?\]/g,'').trim();

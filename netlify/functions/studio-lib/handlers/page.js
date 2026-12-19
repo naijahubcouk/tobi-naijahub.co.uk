@@ -48,7 +48,7 @@ exports.handler = core.handler(async (ctx) => {
   const name = s.title || p.businessName || '';
   const wa = (text) => `https://wa.me/${s.whatsapp}?text=${encodeURIComponent(text)}`;
   const orderText = it => `Hi ${name}, I’d like to order: ${it.name}${it.price ? ` (${it.price})` : ''}. I found you on your Auntie Tobi page.`;
-  const listing = p.listingSlug ? `https://www.auntietobi.co.uk/biz/${encodeURIComponent(p.listingSlug)}` : '';
+  const listing = p.listingSlug ? `https://auntietobi.co.uk/biz/${encodeURIComponent(p.listingSlug)}` : '';
   const desc = (s.intro || `${name}${s.area ? ` · ${s.area}` : ''}`).slice(0, 160);
   const body = `<!doctype html><html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${esc(name)}${s.area ? ` · ${esc(s.area)}` : ''} — prices &amp; ordering</title>

@@ -15,7 +15,7 @@ const emails = require('./emails');
 const apppub = require('./apppub');
 const eventsub = require('./eventsub');
 
-const PROMO = 'https://www.auntietobi.co.uk/event-promotion';
+const PROMO = 'https://auntietobi.co.uk/event-promotion';
 const FROM = () => core.env('OUTREACH_EMAIL_FROM', 'Auntie Tobi <hello@mail.auntietobi.co.uk>');
 const REPLY_TO = () => core.env('OUTREACH_REPLY_TO', 'info@auntietobi.co.uk');
 const FOOTER = 'You’re receiving this because your event is listed on Auntie Tobi. Don’t want emails from Auntie Tobi? Unsubscribe: {unsubscribe_link}';

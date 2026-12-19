@@ -35,7 +35,7 @@ async function needs(add, removeName) {
 async function fetchPage(url, ms) {
   const ctrl = new AbortController(), t = setTimeout(() => ctrl.abort(), ms || 3500);
   try {
-    const r = await fetch(url, { signal: ctrl.signal, redirect: 'follow', headers: { 'User-Agent': 'AuntieTobiHQ/1.0 (+https://www.auntietobi.co.uk)', Accept: 'text/html' } });
+    const r = await fetch(url, { signal: ctrl.signal, redirect: 'follow', headers: { 'User-Agent': 'AuntieTobiHQ/1.0 (+https://auntietobi.co.uk)', Accept: 'text/html' } });
     if (!r.ok) return { status: r.status, html: '' };
     return { status: r.status, html: (await r.text()).slice(0, 1500000) };
   } catch (e) { return { status: 0, html: '', err: e.name === 'AbortError' ? 'timed out' : e.message }; }

@@ -2802,7 +2802,7 @@
   // 📰 a published News or blog article → 🎠 an AI-written carousel, or 📸 a one-slide post (both open in the carousel editor)
   async function fromArticle(a, kind) {
     var title = String(a.title || '').replace(/^[^\p{L}\p{N}]+/u, '').trim(), sum = String(a.summary || '').trim();
-    var url = 'https://www.auntietobi.co.uk/articles/' + encodeURIComponent(a.slug);
+    var url = 'https://auntietobi.co.uk/articles/' + encodeURIComponent(a.slug);
     var tags = '#NigeriansInUK #AuntieTobi' + (a.category === 'News' ? ' #UKNews' : '');
     if (X.go) X.go('tcars');
     if (kind === 'post') {

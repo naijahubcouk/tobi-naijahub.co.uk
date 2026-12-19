@@ -52,7 +52,7 @@ Your listing: {listing}
 No pressure at all — wishing you a great week!`,
 };
 
-function siteUrl() { return String(core.env('STUDIO_SITE_URL', process.env.URL || 'https://www.auntietobi.co.uk')).replace(/\/$/, ''); }
+function siteUrl() { return String(core.env('STUDIO_SITE_URL', process.env.URL || 'https://auntietobi.co.uk')).replace(/\/$/, ''); }
 const clubUrl = () => `${siteUrl()}/business-club`;
 const addDays = (day, n) => { const d = new Date(`${day}T12:00:00Z`); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
 const empty = () => ({ items: {}, settings: { perDay: 5, templates: {} } });

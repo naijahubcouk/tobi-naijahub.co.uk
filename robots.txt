@@ -4,4 +4,4 @@ Disallow: /hq
 Disallow: /studio-admin
 Disallow: /.netlify/
 
-Sitemap: https://www.auntietobi.co.uk/sitemap-index.xml
+Sitemap: https://auntietobi.co.uk/sitemap-index.xml

@@ -15,7 +15,7 @@
 const core = require('../core');
 const bizdir = require('../bizdir');
 
-const SITE = 'https://www.auntietobi.co.uk';
+const SITE = 'https://auntietobi.co.uk';
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const slugify = s => bizdir.slugify(String(s || '').replace(/&/g, ' and ').replace(/\//g, ' '));
 const GENERIC = /^(uk|u\.k\.?|united kingdom|england|scotland|wales|northern ireland|gb|great britain|nationwide|online|uk wide|uk-wide|across the uk|-)?$/i;

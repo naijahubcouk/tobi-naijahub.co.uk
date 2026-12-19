@@ -62,7 +62,7 @@ input,textarea{width:100%;font:inherit;font-size:16px;padding:12px 13px;border:1
   function niceTime(t) { var p = String(t).split(':'), h = +p[0], m = +p[1]; return (h % 12 || 12) + (m ? ':' + p[1] : '') + (h < 12 ? 'am' : 'pm'); }
   function dur(m) { if (!m) return ''; var h = Math.floor(m / 60), r = m % 60; return (h ? h + ' hr' + (h > 1 ? 's' : '') : '') + (h && r ? ' ' : '') + (r ? r + ' min' : ''); }
   function waLink(n, txt) { var d = String(n || '').replace(/\D/g, ''); if (/^0\d{10}$/.test(d)) d = '44' + d.slice(1); return d ? 'https://wa.me/' + d + (txt ? '?text=' + encodeURIComponent(txt) : '') : ''; }
-  function foot() { return '<div class="foot">Booked with <a href="https://www.auntietobi.co.uk/business-studio" target="_blank" rel="noopener">Auntie Tobi</a></div>'; }
+  function foot() { return '<div class="foot">Booked with <a href="https://auntietobi.co.uk/business-studio" target="_blank" rel="noopener">Auntie Tobi</a></div>'; }
   function hero(p) {
     var wa = waLink(p.whatsapp, 'Hi ' + p.name + ', I have a question about booking');
     return '<div class="hero"><div class="wrap"><div class="logo">' + esc((p.name || '?').trim().charAt(0).toUpperCase()) + '</div><h1>' + esc(p.name) + '</h1>' +
@@ -94,9 +94,9 @@ input,textarea{width:100%;font:inherit;font-size:16px;padding:12px 13px;border:1
     A.innerHTML = '<div class="hero"><div class="wrap"><div class="logo">📅</div><h1>Auntie Tobi Bookings</h1><p class="mut" style="margin:0">Book appointments with Nigerian businesses in the UK, online in a minute.</p></div></div>' +
       '<div class="wrap"><div class="card"><h2 style="margin-top:0">Booking with a business?</h2><p class="mut small" style="margin-top:0">Use the booking link the business shared with you, or type the name at the end of it.</p>' +
       '<form id="go" autocomplete="off"><label for="sl">booking.auntietobi.co.uk/</label><input id="sl" placeholder="business-name" autocapitalize="none" spellcheck="false"><button class="btn" type="submit">Go to booking page</button></form>' +
-      '<a class="btn ghost" href="https://www.auntietobi.co.uk/" style="margin-top:10px">Find a business in the Auntie Tobi app</a></div>' +
+      '<a class="btn ghost" href="https://auntietobi.co.uk/" style="margin-top:10px">Find a business in the Auntie Tobi app</a></div>' +
       '<div class="card" style="margin-top:14px"><h2 style="margin-top:0">Run a business?</h2><p class="mut small" style="margin-top:0">Get your own booking page: your services, your opening times, emails to your customers and a reminder the day before. Try it with 2 free bookings.</p>' +
-      '<a class="btn" href="https://www.auntietobi.co.uk/business-studio">Set up bookings in Business Studio</a></div>' + foot() + '</div>';
+      '<a class="btn" href="https://auntietobi.co.uk/business-studio">Set up bookings in Business Studio</a></div>' + foot() + '</div>';
     document.getElementById('go').onsubmit = function (e) {
       e.preventDefault();
       var v = document.getElementById('sl').value.trim().toLowerCase().replace(/^https?:\/\/[^/]+\/(booking\/)?/, '').replace(/[^a-z0-9-]+/g, '-').replace(/^-+|-+$/g, '');

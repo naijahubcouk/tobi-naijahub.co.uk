@@ -268,7 +268,7 @@ Auntie Tobi 💚`, ['idea', 'reply', 'status'], ['reply']),
 Thank you for sending “{listing}” to the Auntie Tobi Marketplace. Auntie Tobi will review it and email you as soon as it’s live (or if anything needs changing).
 
 Auntie Tobi 💚
-https://www.auntietobi.co.uk/marketplace`, ['name', 'listing']),
+https://auntietobi.co.uk/marketplace`, ['name', 'listing']),
   'market.approve': S('sys-market', 'Listing is live', 'When you approve a Marketplace listing', 'Your listing is live on the Auntie Tobi Marketplace 🎉',
 `Hi {name},
 
@@ -321,7 +321,7 @@ Good news! **{business_name}** is now listed on the Auntie Tobi app and website,
 
 Sign in with this email address ({email}). We’ll send you a 6-digit code, no password needed.
 
-Want even more people to find you? The Auntie Tobi Business Club puts you at the top as a Featured Business: https://www.auntietobi.co.uk/business-club
+Want even more people to find you? The Auntie Tobi Business Club puts you at the top as a Featured Business: https://auntietobi.co.uk/business-club
 
 Auntie Tobi 💚`, BIZ_VARS),
   'biz.listed.site': S('out-n', 'You’re listed (signed up on the website)', 'New business · email 1 for owners who signed up on the directory website (sent from HQ → Add your business)', '🎉 {business_name} is live on Auntie Tobi',
@@ -339,7 +339,7 @@ Good news! **{business_name}** is now live on the Auntie Tobi website and app, w
 
 [[Try Business Studio free|{studio_link}]]
 
-Want even more people to find you? The Auntie Tobi Business Club puts you at the top as a Featured Business: https://www.auntietobi.co.uk/business-club
+Want even more people to find you? The Auntie Tobi Business Club puts you at the top as a Featured Business: https://auntietobi.co.uk/business-club
 
 Any questions? Message us on WhatsApp: {whatsapp_link}
 
@@ -553,7 +553,7 @@ function renderWith(tpl, vars, footer, opts) {
   const btn = h => h.replace(/background:#057A44;color:#ffffff;text-decoration:none;font-weight:bold;padding:12px 20px;border-radius:10px;margin:4px 0/g, 'background:#FFB81C;color:#0F1E36;text-decoration:none;font-weight:bold;padding:13px 22px;border-radius:10px;margin:6px 0');
   const html = `<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"></head><body style="margin:0;background:#F4F1EA"><div style="max-width:600px;margin:0 auto;padding:24px 14px;font-family:Arial,Helvetica,sans-serif;color:#0F1E36">
 <div style="background:#ffffff;padding:26px 24px 12px;font-size:16px;line-height:1.65;border:1px solid #E7E1D2;border-bottom:0;border-radius:16px 16px 0 0;border-top:5px solid #057A44">${btn(toHtml(body))}</div>
-<div style="background:#0F1E36;color:#ffffff;border-radius:0 0 16px 16px;padding:16px 22px;font-size:13px;text-align:center">📱 <a href="https://www.auntietobi.co.uk" style="color:#FFB81C;font-weight:bold;text-decoration:none">auntietobi.co.uk</a> &nbsp;·&nbsp; 📸 <a href="https://www.instagram.com/auntietobi_uk/" style="color:#FFB81C;font-weight:bold;text-decoration:none">@auntietobi_uk</a>${opts && opts.noChannel ? '' : ' &nbsp;·&nbsp; 📣 <a href="https://whatsapp.com/channel/0029VbE21JgE50Un7MSnm50e" style="color:#FFB81C;font-weight:bold;text-decoration:none">WhatsApp Channel</a>'}</div>
+<div style="background:#0F1E36;color:#ffffff;border-radius:0 0 16px 16px;padding:16px 22px;font-size:13px;text-align:center">📱 <a href="https://auntietobi.co.uk" style="color:#FFB81C;font-weight:bold;text-decoration:none">auntietobi.co.uk</a> &nbsp;·&nbsp; 📸 <a href="https://www.instagram.com/auntietobi_uk/" style="color:#FFB81C;font-weight:bold;text-decoration:none">@auntietobi_uk</a>${opts && opts.noChannel ? '' : ' &nbsp;·&nbsp; 📣 <a href="https://whatsapp.com/channel/0029VbE21JgE50Un7MSnm50e" style="color:#FFB81C;font-weight:bold;text-decoration:none">WhatsApp Channel</a>'}</div>
 ${foot ? `<p style="font-size:12px;color:#6B7280;margin:14px 8px;text-align:center">${inline(foot)}</p>` : ''}</div></body></html>`;
   return { subject: fill(tpl.subject, v).replace(/\s+/g, ' ').trim(), text: toText(body) + (foot ? '\n\n—\n' + foot : ''), html };
 }

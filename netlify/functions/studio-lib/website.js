@@ -68,7 +68,7 @@ async function safeFetch(startUrl) {
     const timer = setTimeout(() => ctrl.abort(), TIMEOUT_MS);
     let res;
     try {
-      res = await fetch(url.toString(), { redirect: 'manual', signal: ctrl.signal, headers: { 'User-Agent': 'Mozilla/5.0 (compatible; AuntieTobiStudio/1.0; +https://www.auntietobi.co.uk)', Accept: 'text/html,application/xhtml+xml' } });
+      res = await fetch(url.toString(), { redirect: 'manual', signal: ctrl.signal, headers: { 'User-Agent': 'Mozilla/5.0 (compatible; AuntieTobiStudio/1.0; +https://auntietobi.co.uk)', Accept: 'text/html,application/xhtml+xml' } });
     } catch (_) {
       clearTimeout(timer);
       throw new HttpError(400, 'unreachable', 'We couldn’t reach that website just now. You can type your details instead.');

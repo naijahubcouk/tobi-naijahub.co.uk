@@ -9,7 +9,7 @@ const core = require('../core');
 const { HttpError, handler } = core;
 const messages = require('../messages');
 
-function siteUrl() { return String(core.env('STUDIO_SITE_URL', process.env.URL || 'https://www.auntietobi.co.uk')).replace(/\/$/, ''); }
+function siteUrl() { return String(core.env('STUDIO_SITE_URL', process.env.URL || 'https://auntietobi.co.uk')).replace(/\/$/, ''); }
 
 exports.handler = handler(async (ctx) => {
   const { body } = ctx;

@@ -91,7 +91,7 @@ function backTo(ctx, k, where) {
   const host = String(core.header(ctx.event, 'host') || '').toLowerCase().split(':')[0];
   const site = where !== 'app';
   if (site && Object.values(HOSTS).includes(host)) return `https://${host}/`;
-  const base = MAIN.includes(host) || /\.netlify\.app$/.test(host) ? `https://${host}` : 'https://www.auntietobi.co.uk';
+  const base = MAIN.includes(host) || /\.netlify\.app$/.test(host) ? `https://${host}` : 'https://auntietobi.co.uk';
   if (site) return MAIN.includes(host) || /\.netlify\.app$/.test(host) ? `${base}/test-sites/${k === 'drive' ? 'ukdriving' : 'lifeinuk'}` : `https://${HOSTS[k]}/`;
   return `${base}/?${k === 'drive' ? 'drive' : 'lifeuk'}=1`;
 }

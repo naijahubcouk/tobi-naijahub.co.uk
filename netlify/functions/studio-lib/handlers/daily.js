@@ -26,7 +26,7 @@ async function sendReminderPush() {
     headings: { en: 'Auntie Tobi Business Studio' },
     contents: { en: 'Your Business Tip for today is ready 💡 Open your Business Studio to read it.' },
     web_url: `${core.appUrl()}`,
-    chrome_web_icon: 'https://www.auntietobi.co.uk/tobi-face-256.png',
+    chrome_web_icon: 'https://auntietobi.co.uk/tobi-face-256.png',
   });
   const parts = [];
   for (const r of out) { const d = await r.json().catch(() => ({})); parts.push(`${r.status} recipients=${d.recipients || 0}`); }

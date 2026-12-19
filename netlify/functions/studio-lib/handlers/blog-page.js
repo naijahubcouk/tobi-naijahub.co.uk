@@ -41,7 +41,7 @@ exports.handler = async (event) => {
         desc = ['📅 ' + when + (p.eventTime ? ' · ' + p.eventTime : ''), p.location ? '📍 ' + p.location : '', desc].filter(Boolean).join(' · ');
       }
       if (desc.length > 200) desc = desc.slice(0, 197).replace(/\s+\S*$/, '') + '…';
-      const img = p.imgId ? `https://${host.replace(/^auntietobi\.co\.uk$/, 'www.auntietobi.co.uk')}/.netlify/functions/app-content?img=${encodeURIComponent(p.imgId)}` : '';
+      const img = p.imgId ? `https://${host.replace(/^www\.auntietobi\.co\.uk$/, 'auntietobi.co.uk')}/.netlify/functions/app-content?img=${encodeURIComponent(p.imgId)}` : '';
       out = out.replace(/<title>[^<]*<\/title>/, `<title>${escA(title)} — Auntie Tobi</title>`)
         .replace(/<meta property="og:title" content="[^"]*">/, `<meta property="og:title" content="${escA(title)}">`)
         .replace(/<meta property="og:description" content="[^"]*">/, `<meta property="og:description" content="${escA(desc)}">`)

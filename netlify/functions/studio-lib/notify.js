@@ -24,7 +24,7 @@ async function sendAll(payload) {
   }
   return res;
 }
-function siteUrl() { return String(core.env('STUDIO_SITE_URL', process.env.URL || 'https://www.auntietobi.co.uk')).replace(/\/$/, ''); }
+function siteUrl() { return String(core.env('STUDIO_SITE_URL', process.env.URL || 'https://auntietobi.co.uk')).replace(/\/$/, ''); }
 
 async function pushToMember(email, heading, message, opts) {
   try {
@@ -36,7 +36,7 @@ async function pushToMember(email, heading, message, opts) {
         include_aliases: { external_id: [prefs.pushId(email)] }, target_channel: 'push',
         headings: { en: heading }, contents: { en: message },
         web_url: (p => (p.startsWith('/studio') && !p.startsWith('/studio-') ? core.appUrl() + p.slice(7) : `${siteUrl()}${p}`))((opts && opts.path) || '/studio'),
-        chrome_web_icon: 'https://www.auntietobi.co.uk/tobi-face-256.png',
+        chrome_web_icon: 'https://auntietobi.co.uk/tobi-face-256.png',
     });
     return out.map(r => r.status).join(',');
   } catch (e) { console.error('[studio] member push failed', e && e.message); return 'error'; }
@@ -52,7 +52,7 @@ async function pushToMany(emails, heading, message) {
           include_aliases: { external_id: emails.slice(i, i + 2000).map(e => prefs.pushId(e)) }, target_channel: 'push',
           headings: { en: heading }, contents: { en: message },
           web_url: `${core.appUrl()}#messages`,
-          chrome_web_icon: 'https://www.auntietobi.co.uk/tobi-face-256.png',
+          chrome_web_icon: 'https://auntietobi.co.uk/tobi-face-256.png',
       });
       if (out.some(r => r.ok)) sent++;
     }

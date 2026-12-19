@@ -45,7 +45,7 @@ const COOKIE_HQ = '__Host-studio_hq';   // HQ-only sign-in (Content Hub team, e.
 
 // Where members open the app. STUDIO_APP_URL (e.g. https://studio.auntietobi.co.uk) switches it to its own address;
 // without it the app stays at <site>/studio. appUrl() + '?x=1' / '#account' works for both.
-function siteBase() { return String(env('STUDIO_SITE_URL', process.env.URL || 'https://www.auntietobi.co.uk')).replace(/\/$/, ''); }
+function siteBase() { return String(env('STUDIO_SITE_URL', process.env.URL || 'https://auntietobi.co.uk')).replace(/\/$/, '').replace('://www.auntietobi.co.uk', '://auntietobi.co.uk'); }   // one address: auntietobi.co.uk (www redirects there)
 function appOrigin() { const a = String(env('STUDIO_APP_URL', '') || '').trim().replace(/\/$/, ''); return /^https:\/\/[a-z0-9.-]+$/i.test(a) ? a : ''; }
 function appUrl() { const a = appOrigin(); return a ? `${a}/` : `${siteBase()}/studio`; }
 // Public price list pages live on the app's address when it has one.

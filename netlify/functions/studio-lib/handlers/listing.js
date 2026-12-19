@@ -82,7 +82,7 @@ function cleanDetails(d, handle) {
   if (!SECTIONS.includes(out.section)) out.section = '';
   out.category = out.category.toLowerCase();
   out.slug = slugify(out.name || out.instagram);
-  out.listingUrl = out.slug ? `https://www.auntietobi.co.uk/biz/${out.slug}` : '';
+  out.listingUrl = out.slug ? `https://auntietobi.co.uk/biz/${out.slug}` : '';
   return out;
 }
 
