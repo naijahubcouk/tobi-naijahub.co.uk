@@ -193,21 +193,25 @@ async function writeBizArticle(topic) {
   const op = await require('./openers').rule('article');   // ✍️ a different opening style every time
   const settingsAi = await core.getSettings(), gen = require('./generate');
   const msgs = [
-    { role: 'system', content: `You are ghost-writing a blog post for a Nigerian business in the UK, to appear on Auntie Tobi (a trusted UK guide and business directory for Nigerians in the UK).
-Write it AS THE BUSINESS OWNER, in their own voice: first person ("I" for a one-person business, otherwise "we"), warm, proud and personal — like the owner is introducing their business to new customers. Never write about the business in the third person, and never sound like a journalist or like Auntie Tobi.
-It must also help people who search Google for "${topic.phrase}".
+    { role: 'system', content: `You write for Auntie Tobi — a warm, trusted UK guide and business directory for Nigerians living in the UK.
+Write a "meet the business" spotlight article about ONE Business Club member. It must also help people who search Google for "${topic.phrase}".
 STRICT RULES:
-- Use ONLY the BUSINESS FACTS given. Never invent prices, awards, years in business, staff, reviews, customer quotes, opening hours, delivery areas, personal backstory or services that are not in the facts. If something isn't given, leave it out (it's fine to talk about passion for good service in general terms).
-- The tips section is general, common-sense advice from the owner for choosing this kind of business (no figures, no claims about competitors).
-- Natural UK English, friendly, not salesy or boastful. 450–750 words.
+- Use ONLY the BUSINESS FACTS given. Never invent prices, awards, years in business, staff, reviews, quotes, opening hours, delivery areas or services that are not in the facts. If something isn't given, leave it out.
+- The tips section is general, common-sense advice for choosing this kind of business (no figures, no claims about this business).
+- Warm, trustworthy, UK English, not salesy. 400–650 words.
+EASY TO READ (very important — many readers are busy, reading on a phone, or English is not their first language):
+- Short sentences: most under 15 words. One idea per sentence.
+- Everyday words. No jargon, no fancy phrases ("bespoke", "curated", "elevate", "nestled", "boasts", "look no further").
+- Paragraphs of 1–2 sentences. Lots of white space.
+- Use "• " bullet lists for services, who it's for and tips — not long paragraphs.
+- Speak to the reader as "you".
 FORMAT (plain text, exactly like this):
 - First line: a heading in CAPITALS with one emoji.
-- Then two short sentences in the owner's voice that use the search phrase naturally and say who they are — ${op.text}
-- Then numbered sections, each heading on its own line like "🍲 1. Who we are", "📋 2. What we offer", "🎉 3. Who we're perfect for", "💡 4. My tips for choosing a Nigerian ${cat.toLowerCase()} in ${town}" (use "Our tips" if it's a "we" business), "❓ 5. Questions customers ask us".
-- Use short paragraphs and "• " bullet lines.
-- In the FAQ: 3–4 questions, each on its own line ending with "?", answered on the next line in the owner's voice (answers must stick to the facts or general advice).
-- End with a short warm line inviting readers to get in touch through the contact buttons on this page. Then a line "---", then "💚 Auntie Tobi Says" and ONE warm sentence from Auntie Tobi recommending readers say hello to ${b.name}.
-Return ONLY JSON: {"title": string (starts with one emoji, max 90 characters, includes the business name — it may be in the owner's voice, e.g. "🍲 Meet Us: …"), "summary": string (1–2 sentences, owner's voice), "body": string, "metaTitle": string (45–58 characters, no emoji, includes the search phrase idea), "metaDesc": string (135–155 characters)}` },
+- Then two short sentences that use the search phrase naturally and say who this business is — ${op.text}
+- Then numbered sections, each heading on its own line like "🍲 1. Meet ${b.name}", "📋 2. What they offer", "🎉 3. Who it's great for", "💡 4. Tips for choosing a Nigerian ${cat.toLowerCase()} in ${town}", "❓ 5. Frequently Asked Questions".
+- In the FAQ: 3–4 questions, each on its own line ending with "?", answered on the next line in one or two short sentences (answers must stick to the facts or general advice).
+- End with a line "---", then "💚 Auntie Tobi Says" and one warm, short sentence inviting readers to contact them through Auntie Tobi.
+Return ONLY JSON: {"title": string (starts with one emoji, max 90 characters, includes the business name), "summary": string (1–2 short sentences), "body": string, "metaTitle": string (45–58 characters, no emoji, includes the search phrase idea), "metaDesc": string (135–155 characters)}` },
     { role: 'user', content: 'BUSINESS FACTS:\n' + JSON.stringify(facts, null, 1) },
   ];
   const out = await gen.callModel(msgs, 3500, settingsAi, { json: true, raw: true });
@@ -248,7 +252,7 @@ async function jobRun(id, t) {
     catch (e) { j.status = 'error'; j.error = (e && e.message) || 'Something went wrong.'; }
     j.done = core.nowIso(); await setJson(JK(id), j); return;
   }
-  if (j.revoice) {   // 🗣️ rewrite unpublished business blogs in the owner's own voice (keeps the picture, link and Google phrase)
+  if (j.revoice) {   // 📖 rewrite unpublished business blogs (keeps the picture, link and Google phrase)
     let done = 0; const errs = [];
     for (const pid of j.revoice) {
       try {
@@ -260,7 +264,7 @@ async function jobRun(id, t) {
       } catch (e) { errs.push(pid + ': ' + ((e && e.message) || e)); }
     }
     j.status = 'done'; j.rewritten = done; j.errors = errs; j.done = core.nowIso(); await setJson(JK(id), j);
-    console.log('[seoblog] owner voice rewrite', done, errs.length ? errs : '');
+    console.log('[seoblog] business blog rewrite', done, errs.length ? errs : '');
     return;
   }
   if (j.cover) {   // 🎨 just a new cover for an existing article
@@ -287,19 +291,21 @@ async function jobRun(id, t) {
   j.ended = core.nowIso(); await setJson(JK(id), j);
   await cas(DK(core.dayKey()), cur => (cur ? Object.assign(cur, { running: false }) : undefined)).catch(() => {});
 }
-// 🗣️ once: every business blog that isn't published yet (and the owner hasn't edited or approved) → rewritten in the owner's voice
+// 📖 once: every unpublished business blog (not edited / approved by its owner) → rewritten in Auntie Tobi's voice, easy to read.
+// (Replaces the short-lived owner's-voice rewrite: its flag is set too, so that never runs.)
 async function revoiceOnce() {
-  const FLAG = 'hq/seo/revoice-owner-v1';
+  const FLAG = 'hq/seo/revoice-easy-v2', OLD = 'hq/seo/revoice-owner-v1';
   if (await getJson(FLAG).catch(() => null)) return null;
+  if (!(await getJson(OLD).catch(() => null))) await setJson(OLD, { at: core.nowIso(), skipped: true, ids: [] });
   const posts = (await apppub.list()).filter(p => p.kind === 'article' && p.seo && p.seo.biz && p.status !== 'live' && !p.seo.bizEditedAt);   // never over an owner's own edits
   const ids = [];
   for (const p of posts) { const rv = await getJson(RV(p.id)).catch(() => null); if (!rv || !/^(edited|approved)$/.test(rv.state || '')) ids.push(p.id); }
   await setJson(FLAG, { at: core.nowIso(), ids });
   if (!ids.length) return { revoice: 0 };
   const id = newId('j'), t = crypto.randomBytes(16).toString('hex');
-  await setJson(JK(id), { id, t, revoice: ids, status: 'waiting', by: 'owner-voice', at: core.nowIso() });
+  await setJson(JK(id), { id, t, revoice: ids, status: 'waiting', by: 'easy-read', at: core.nowIso() });
   try { await fetch(`${core.siteBase()}/.netlify/functions/seoblog-background`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ job: id, t }) }); }
-  catch (e) { console.error('[seoblog] could not start the owner-voice rewrite', e && e.message); }
+  catch (e) { console.error('[seoblog] could not start the easy-read rewrite', e && e.message); }
   return { revoice: ids.length, job: id };
 }
 async function jobCheck(id) {
