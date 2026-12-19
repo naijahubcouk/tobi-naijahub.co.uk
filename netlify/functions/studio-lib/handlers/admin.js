@@ -64,6 +64,14 @@ async function allMembers() {
   const list = await mapLimit(keys, 10, k => getJson(k));
   return list.filter(Boolean);
 }
+// 🏠 Auntie Tobi's own accounts (admins, @auntietobi.co.uk, anyone named "Auntie Tobi") are not Business Club members:
+// they're left out of the members list, benefits and the daily to-do list.
+function isTobiAccount(m, profile) {
+  const admins = core.adminEmails().map(e => String(e).toLowerCase()), email = String((m && m.email) || '').toLowerCase();
+  if (admins.includes(email) || /@auntietobi\.co\.uk$/i.test(email)) return true;
+  return /auntie\s*tobi/i.test(`${(m && m.name) || ''} ${(profile && profile.businessName) || ''}`.replace(/_/g, ' '));
+}
+async function clubMembers() { return (await allMembers()).filter(m => !isTobiAccount(m)); }
 
 function validDate(d) {
   return /^\d{4}-\d{2}-\d{2}$/.test(String(d || '')) && !isNaN(Date.parse(d));
@@ -275,7 +283,7 @@ exports.handler = handler(async (ctx) => {
     case 'members-list': {
       const month = monthOk(body.month) ? body.month : core.monthKey();
       const day = core.dayKey();
-      const members = await allMembers();
+      const members = await clubMembers();
       const months = await mapLimit(members, 10, m => getJson(gen.monthUsageKey(m.email, month)));
       const days = await mapLimit(members, 10, m => getJson(gen.usageKey(m.email, day)));
       const profiles = await mapLimit(members, 10, m => getJson(`profiles/${enc(m.email)}`));
@@ -292,7 +300,7 @@ exports.handler = handler(async (ctx) => {
         const sh = shops[i];
         out.shop = sh && sh.slug ? { slug: sh.slug, published: !!sh.published, disabled: !!m.shopDisabled, items: sh.items.length } : null;
         return out;
-      }).sort((a, b) => a.email.localeCompare(b.email)) };
+      }).filter(x => !/auntie\s*tobi/i.test(String((x.business && x.business.name) || '').replace(/_/g, ' '))).sort((a, b) => a.email.localeCompare(b.email)) };
     }
 
     case 'member-add': {
@@ -506,7 +514,7 @@ exports.handler = handler(async (ctx) => {
       return { targets };
     }
     case 'benefits-overview': case 'benefits-due': {
-      const members = (await allMembers()).filter(m => core.access(m, settings).membershipActive);
+      const members = (await clubMembers()).filter(m => core.access(m, settings).membershipActive);
       const month = core.monthKey(), day = core.dayKey();
       const targets = await benefits.getTargets();
       if (action === 'benefits-due') {
@@ -557,7 +565,7 @@ exports.handler = handler(async (ctx) => {
           generationsMonth: usage ? usage.used || 0 : 0, posts30,
         };
       });
-      return { rows, today: day, targets, weekStart: benefits.weekStart(day) };
+      return { rows: rows.filter(r => !/auntie\s*tobi/i.test(String(r.business || '').replace(/_/g, ' '))), today: day, targets, weekStart: benefits.weekStart(day) };
     }
 
     case 'benefits-summary-email': {
@@ -576,7 +584,7 @@ exports.handler = handler(async (ctx) => {
 
     // ── Daily to-do list ──
     case 'todo-today': {
-      const members = await allMembers();
+      const members = await clubMembers();
       const club = members.filter(m => core.access(m, settings).membershipActive);
       const profiles = {};
       await mapLimit(club, 8, async m => { profiles[m.email] = await getJson(`profiles/${enc(m.email)}`); });
