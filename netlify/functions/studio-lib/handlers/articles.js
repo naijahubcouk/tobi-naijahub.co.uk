@@ -20,7 +20,7 @@ const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&a
 // ⭐ the Featured businesses carousel's little script (mixes the order on every visit, slides on its own) — allowed by its hash only
 const FEAT_JS = "(function(){var t=document.getElementById('fbT');if(!t)return;var c=[].slice.call(t.children);for(var i=c.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var k=c[i];c[i]=c[j];c[j]=k;}c.forEach(function(x){t.appendChild(x)});var go=function(d){var w=t.children[0]?t.children[0].getBoundingClientRect().width+14:300;var end=t.scrollLeft+t.clientWidth>=t.scrollWidth-4;t.scrollTo({left:d>0&&end?0:t.scrollLeft+d*w,behavior:'smooth'})};var p=document.getElementById('fbP'),n=document.getElementById('fbN');if(p)p.onclick=function(){go(-1)};if(n)n.onclick=function(){go(1)};var hold=false;['mouseenter','touchstart','focusin'].forEach(function(e){t.addEventListener(e,function(){hold=true},{passive:true})});['mouseleave','touchend','focusout'].forEach(function(e){t.addEventListener(e,function(){setTimeout(function(){hold=false},3000)},{passive:true})});if(!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches))setInterval(function(){if(!hold&&!document.hidden)go(1)},4000)})();";
 const FEAT_HASH = require('crypto').createHash('sha256').update(FEAT_JS).digest('base64');
-const CSP = "default-src 'none'; script-src 'sha256-" + FEAT_HASH + "' 'self' https://www.googletagmanager.com; connect-src https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com; img-src 'self' data: https:; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; base-uri 'none'; form-action 'self'; frame-ancestors 'none'";
+const CSP = "default-src 'none'; script-src 'sha256-" + FEAT_HASH + "' 'self' https://www.googletagmanager.com; connect-src 'self' https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com; img-src 'self' data: https:; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; base-uri 'none'; form-action 'self'; frame-ancestors 'none'";
 const CAT_EMOJI = { News: '📰', Immigration: '🛂', Money: '💷', Housing: '🏠', Lifestyle: '✨', Business: '💼', 'Did You Know': '💡', Travel: '✈️', Family: '👨‍👩‍👧', Health: '🩺', Education: '🎓', Food: '🍲', Jobs: '🧑🏾‍💼' };
 const TINTS = ['#E8F5EE', '#FFF4D6', '#E6ECF5', '#FDE8E1'];
 
@@ -196,6 +196,9 @@ a{color:inherit}
 .sheet-img img{display:block;width:100%;max-height:460px;object-fit:contain;background:#EEF0F3}
 .sheet-in{padding:26px 32px 28px}
 .sheet h1{font-size:34px;line-height:1.3;font-weight:700;color:#0F1E36;margin:0 0 8px;letter-spacing:0}
+.b-save{font:inherit;cursor:pointer}.sheet-btns .b-save{background:#fff;color:#057A44;border:1.5px solid #057A44}.sheet-btns .b-save.on{background:#E8F5EE}
+.svpage{max-width:780px;margin:0 auto;padding:0 20px 30px}.svpage h1{margin:10px 0 4px}.svsub{color:#6B7280;margin:0 0 16px}.svrow{display:flex;gap:10px;align-items:flex-start;background:#fff;border:1px solid #E5E7EB;border-radius:14px;padding:12px 14px;margin-bottom:10px}.svrow a{flex:1;text-decoration:none;color:inherit;display:grid;gap:3px}.svrow b{color:#0F1E36}.svrow span{color:#4B5563;font-size:14px}.svrow small{color:#9CA3AF}.svrow button{background:none;border:0;font-size:18px;color:#9CA3AF;cursor:pointer}.svnone{color:#6B7280}
+.savedlink{display:inline-flex;align-items:center;gap:4px;font-weight:800;color:#057A44;text-decoration:none;border:1.5px solid #CFE3D8;background:#F3FAF6;border-radius:999px;padding:6px 13px;font-size:14px;margin:10px 0 0}
 .sheet-meta{font-size:16px;color:#6B7280;margin-bottom:18px}
 .sheet .body{color:#2B2B2B}
 .sheet .body p,.sheet .body li{font-size:19.5px;line-height:1.7}
@@ -207,7 +210,7 @@ a{color:inherit}
 .sheet .body .at-call,.sheet .body .at-cta{font-size:19px}.sheet .body .at-kicker{font-size:20px}.sheet .body .at-tbl table{font-size:18px}.sheet .body h4.at-q{font-size:20.5px}.sheet .body .at-fact{font-size:16px}
 .sheet-link{display:block;margin-top:16px;background:#057A44;color:#fff;text-decoration:none;text-align:center;padding:13px;border-radius:12px;font-weight:700}
 .sheet-btns{display:flex;gap:10px;margin-top:22px}
-.sheet-btns a{flex:1;text-align:center;text-decoration:none;font-weight:700;font-size:15px;padding:13px;border-radius:12px}
+.sheet-btns a,.sheet-btns .b-save{flex:1;text-align:center;text-decoration:none;font-weight:700;font-size:15px;padding:13px;border-radius:12px}
 .b-share{background:#FFB81C;color:#0F1E36}.b-app{background:#f0faf5;color:#057A44}
 .more-link{margin:6px 0 26px}
 .more-link a{display:inline-flex;text-decoration:none;font-weight:800;border-radius:12px;padding:12px 18px;background:var(--green);color:#fff}
@@ -251,13 +254,13 @@ ${CH ? `<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;
 ${CH.header}
 ${main}
 ${CH.footer}
-<script src="/site-stats.js?v=20261219b" defer></script>
+<script src="/site-stats.js?v=20261219b" defer></script><script src="/article-extras.js?v=20261219a" defer></script>
 </body></html>` : `<style>${CSS}</style></head><body>
 <header class="hdr"><div class="wrap"><a class="brand" href="/articles"><img src="/icon-192.png" alt="">Auntie Tobi</a>
 <nav class="nav"><a href="${DIR_PAGE}">Directory</a><a class="on" href="/articles">Articles</a><a href="/events">Events</a><a class="app" href="/app">Get the app</a></nav></div></header>
 ${main}
 <footer class="foot"><div class="wrap"><span>© ${new Date().getFullYear()} Auntie Tobi · Helping Nigerians in the UK live, work and thrive</span><nav><a href="${DIR_PAGE}">Directory</a><a href="/articles">Articles</a><a href="/business-club">Business Club</a><a href="/app">Auntie Tobi app</a></nav></div></footer>
-<script src="/site-stats.js?v=20261219b" defer></script>
+<script src="/site-stats.js?v=20261219b" defer></script><script src="/article-extras.js?v=20261219a" defer></script>
 </body></html>`}`;
 }
 
@@ -331,7 +334,7 @@ function home(articles, cat, opts) {
   return page({
     title, desc, canonical: `${SITE}${q ? '/articles' : base}${p > 1 && !q ? '/page/' + p : ''}`, noindex: !!q,
     main: `<section class="hero"><div class="wrap"><div class="eyebrow">${cat || ym || q ? '<a href="/articles" style="color:inherit">Auntie Tobi Articles</a>' : 'Auntie Tobi Articles'}</div><h1>${esc(head)}</h1><p>${esc(desc)}${list.length && (cat || ym || q) ? ` <b>${list.length} article${list.length === 1 ? '' : 's'}</b>` : ''}</p></div></section>
-<main class="wrap"><nav class="cats">${chips}</nav><details class="asm"><summary>📅 Archives & search</summary>${side}</details>
+<main class="wrap"><nav class="cats">${chips}</nav><a class="savedlink" href="/articles/saved">🔖 Saved<span data-atsavedn></span></a><details class="asm"><summary>📅 Archives & search</summary>${side}</details>
 <div class="alay"><aside class="aside">${side}</aside><div class="amain">${plain ? `<a href="/sunday-update" style="display:flex;align-items:center;gap:12px;background:#FFF4D6;border:1.5px solid #FFB81C;border-radius:14px;padding:12px 14px;margin:6px 0 14px;text-decoration:none;color:#0F1E36"><span style="font-size:24px">📰</span><span style="flex:1"><b style="display:block">Auntie Tobi’s Sunday Update</b><span style="font-size:13.5px;color:#4B5563">This week’s UK news, events and a business to support — free every Sunday</span></span><b style="color:#057A44">→</b></a>` : ''}${body}</div></div>${CTA}</main>`,
   });
 }
@@ -432,7 +435,8 @@ ${img ? `<div class="sheet-img"><img src="${esc(img)}" alt=""></div>` : ''}
 <div class="sheet-meta">${esc(a.category || 'News')} · ${day(a.publishedAt)} · ${readMins(a.html)} min read</div>
 <div class="body">${apppub.closing(a.html)}</div>
 
-<div class="sheet-btns"><a class="b-share" href="${esc(wa)}" target="_blank" rel="noopener">📤 Share</a><a class="b-app" href="${a.old ? '/app' : '/blog/' + encodeURIComponent(a.slug)}">📱 Open in app</a></div>
+<div class="sheet-btns"><a class="b-share" href="${esc(wa)}" target="_blank" rel="noopener">📤 Share</a><button type="button" class="b-save" data-atsave data-slug="${esc(a.slug)}" data-title="${esc(a.title)}" data-summary="${esc(String(a.summary || '').slice(0, 200))}">🔖 Save</button><a class="b-app" href="${a.old ? '/app' : '/blog/' + encodeURIComponent(a.slug)}">📱 Open in app</a></div>
+<section class="atcm" id="comments" data-slug="${esc(a.slug)}"><h2>💬 Comments</h2><p class="sub">Loading comments…</p></section>
 </div></div>
 </article>
 <aside class="aside artside" aria-label="More on Auntie Tobi">${artSide(a, articles)}</aside></div>
@@ -630,6 +634,8 @@ exports.handler = core.handler(async (ctx) => {
     const pg = +((mC && mC[2]) || (mY && mY[3]) || (mP && mP[1]) || q.p || 1);
     return respond(200, await withAds(home(all0, cat, { ym: mY ? `${mY[1]}-${mY[2]}` : '', q: q.q || '', p: pg }), false));
   }
+  if (path === '/articles/saved' || q.s === 'saved') return respond(200, page({ title: 'Saved articles — Auntie Tobi', desc: 'Articles you saved to read later.', canonical: `${SITE}/articles/saved`, noindex: true,
+    main: `<main class="wrap svpage"><div class="crumb" style="margin-top:22px"><a href="/articles">Articles</a> › <span>Saved</span></div><h1>🔖 Saved articles</h1><p class="svsub">Kept on this phone or computer — no account needed. On your phone, these are the same as 🔖 Saved in the Auntie Tobi app.</p><div id="atSavedList"><p class="svnone">Loading…</p></div><p style="margin-top:18px"><a href="/articles">← All articles</a></p></main>` }));
   const fromPath = (path.match(/^\/articles\/([^/?#]+)/) || [])[1] || '';
   let slug = String(q.s || fromPath || '').slice(0, 220);   // old blog posts have long names
   try { slug = decodeURIComponent(slug); } catch (e) { slug = ''; }

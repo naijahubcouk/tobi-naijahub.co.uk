@@ -979,6 +979,18 @@ exports.handler = handler(async (ctx) => {
       if (body.action === 'chat-cap') { if (!who.isAdmin) throw new HttpError(403, 'forbidden', 'Only Auntie Tobi can change the limit.'); await ac.setCap(body.capUsd); }
       return Object.assign(await ac.state(who.email), { isAdmin: who.isAdmin });
     }
+    case 'cm-get': case 'cm-act': case 'cm-count': case 'cm-alerts': {   // 💬 article comments
+      if (!has(['app'])) throw new HttpError(403, 'forbidden', 'Only Auntie Tobi can manage comments.');
+      const cm = require('../artcomments'), act = body.action;
+      if (act === 'cm-count') return cm.count();
+      if (act === 'cm-act') await cm.act(String(body.id || ''), String(body.op || ''), body.text, who.email);
+      if (act === 'cm-alerts') {
+        const op = String(body.op || '');
+        if (op === 'test') { const n = require('../notify'), pr = require('../prefs'); await n.sendAll({ include_aliases: { external_id: [pr.pushId(who.email)] }, target_channel: 'push', headings: { en: '💬 Test — comment alerts work' }, contents: { en: 'You’ll get one of these for every new comment on Auntie Tobi.' }, web_url: `${core.siteBase()}/hq#cm`, chrome_web_icon: 'https://auntietobi.co.uk/tobi-face-256.png' }); }
+        else await cm.alerts(who.email, op === 'on');
+      }
+      return cm.overview(who.email);
+    }
     case 'art-opening': {   // ✍️ Fresh opening: suggest a new first paragraph for an article / news story, then keep it
       if (!has(['app'])) throw new HttpError(403, 'forbidden', 'Only Auntie Tobi can change articles.');
       const ap = require('../apppub'), op = require('../openers');

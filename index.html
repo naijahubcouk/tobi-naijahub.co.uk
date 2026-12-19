@@ -20,6 +20,7 @@ try { if (!/(?:^|;\s*)at_app=/.test(document.cookie)) document.cookie = 'at_app=
 </script>
 <script src="/site-stats.js?v=20261219b" defer></script>
 <link rel="manifest" href="/manifest.json">
+<script src="/article-extras.js?v=20261219a" defer></script>
 <meta name="theme-color" content="#057A44">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -9122,6 +9123,8 @@ function tobiShowHqInSheet(url) {
     if (item.imgId) { var wide = item.kind !== 'event'; im.src = '/.netlify/functions/app-content?img=' + encodeURIComponent(item.imgId); im.style.display = 'block'; im.style.maxHeight = '420px'; im.style.objectFit = 'contain'; im.style.background = wide ? '#f0f2f5' : '#0F1E36'; im.style.cursor = 'zoom-in'; im.onclick = function () { if (typeof tobi_imgZoom === 'function') tobi_imgZoom(im.src); }; }
     else { im.style.display = 'none'; im.onclick = null; im.style.maxHeight = '200px'; im.style.objectFit = 'cover'; im.style.background = ''; im.style.cursor = ''; }
     document.getElementById('blogSheetContentInner').innerHTML = '<h2 style="margin-top:0">' + esc(item.title) + '</h2>' + meta + (item.html || '') + btn;
+    // 💬 comments under articles and news (same as the website) — live straight away, Auntie Tobi checks them in HQ
+    if (item.kind !== 'event' && item.slug && window.atComments) { var cmx = document.createElement('div'); cmx.className = 'atcm'; cmx.setAttribute('data-slug', item.slug); document.getElementById('blogSheetContentInner').appendChild(cmx); window.atComments.mount(cmx); }
     document.getElementById('blogSheetContent').style.display = 'block';
     var open = document.getElementById('blogSheetOpenBtn');
     if (open) { if (item.link && item.kind === 'event') { open.href = item.link; open.style.display = ''; } else open.style.display = 'none'; }
