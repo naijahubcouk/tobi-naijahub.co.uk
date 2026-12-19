@@ -49,6 +49,7 @@ async function facts(items, kind, D) {
 
 async function write(g, kind, list) {
   const what = kind === 'market' ? 'product' : kind === 'events' ? 'event' : 'business';
+  const op = await require('./openers').rule('article');   // ✍️ a different opening style every time
   const settingsAi = await core.getSettings(), gen = require('./generate');
   const msgs = [
     { role: 'system', content: `You write for Auntie Tobi — a warm, trusted UK guide and business directory for Nigerians living in the UK.
@@ -59,7 +60,7 @@ STRICT RULES:
 - Warm, trustworthy, UK English, not salesy. Around ${Math.min(1600, 300 + list.length * 110)} words.
 FORMAT (plain text, exactly like this):
 - First line: a heading in CAPITALS with one emoji.
-- Then 2–3 short sentences that use the search phrase naturally.
+- Then 2–3 short sentences that use the search phrase naturally — ${op.text}
 - Then one numbered section per ${what}, in the order given, heading on its own line like "⭐ 1. <name> — <town or short description>", then 2–4 short sentences from the facts. End EVERY section with a line that is exactly "[[LINK:<key>]]" (the key given in the facts).
 - Then a section "💡 Tips for choosing ${kind === 'events' ? 'an event' : kind === 'market' ? 'Nigerian products online' : 'a ' + (g.label.replace(/^Nigerian\s+/i, 'Nigerian ').replace(/ in .*/i, '').toLowerCase())}" with "• " bullet lines.
 - Then "❓ Frequently Asked Questions": 3–4 questions, each on its own line ending with "?", answered on the next line.
@@ -71,6 +72,7 @@ Return ONLY JSON: {"title": string (starts with one emoji, max 90 characters, in
   gen.addGlobal(core.monthKey(), { cost: 0, inTok: out.inTok, outTok: out.outTok, costUsd: out.costUsd }, settingsAi).catch(() => {});
   let j; try { j = JSON.parse(String(out.text).replace(/^```(?:json)?\s*|\s*```$/g, '')); } catch (_) { try { j = JSON.parse(require('jsonrepair').jsonrepair(String(out.text))); } catch (__) { throw new Error('The AI reply came back garbled — please try again.'); } }
   if (!j.title || !j.body) throw new Error('The AI couldn’t write that just now — please try again.');
+  j.body = await require('./openers').fixOpening(String(j.body), 'article');
   // our own links (never the AI's): their Auntie Tobi page + Instagram
   let body = String(j.body).replace(/\[\[LINK:([^\]]+)\]\]/g, (m, key) => {
     const f = list.find(x => x.key === key.trim()); if (!f) return '';

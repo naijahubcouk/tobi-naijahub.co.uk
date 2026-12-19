@@ -190,6 +190,7 @@ async function writeBizArticle(topic) {
   const cat = (b._cat && b._cat.name) || b.cat || 'business', town = String(b.loc || '').split(',')[0].trim() || 'the UK';
   const facts = { name: b.name, category: cat, location: b.loc || '', about: String(b.long || b.desc || '').slice(0, 2500), services: b.lines || b.text || '',
     contact: [b.wa && 'WhatsApp', b.ig && 'Instagram @' + b.ig, b.website && 'website', b.phone && 'phone'].filter(Boolean).join(', '), checkedByAuntieTobi: !!b.verified, businessClubMember: !!b.featured };
+  const op = await require('./openers').rule('article');   // ✍️ a different opening style every time
   const settingsAi = await core.getSettings(), gen = require('./generate');
   const msgs = [
     { role: 'system', content: `You write for Auntie Tobi — a warm, trusted UK guide and business directory for Nigerians living in the UK.
@@ -200,7 +201,7 @@ STRICT RULES:
 - Warm, trustworthy, UK English, not salesy. 450–750 words.
 FORMAT (plain text, exactly like this):
 - First line: a heading in CAPITALS with one emoji.
-- Then two short sentences that use the search phrase naturally and say who this business is.
+- Then two short sentences that use the search phrase naturally and say who this business is — ${op.text}
 - Then numbered sections, each heading on its own line like "🍲 1. Meet ${b.name}", "📋 2. What they offer", "🎉 3. Who it's great for", "💡 4. Tips for choosing a Nigerian ${cat.toLowerCase()} in ${town}", "❓ 5. Frequently Asked Questions".
 - Use short paragraphs and "• " bullet lines.
 - In the FAQ: 3–4 questions, each on its own line ending with "?", answered on the next line (answers must stick to the facts or general advice).
@@ -212,6 +213,7 @@ Return ONLY JSON: {"title": string (starts with one emoji, max 90 characters, in
   gen.addGlobal(core.monthKey(), { cost: 0, inTok: out.inTok, outTok: out.outTok, costUsd: out.costUsd }, settingsAi).catch(() => {});
   let j; try { j = JSON.parse(String(out.text).replace(/^```(?:json)?\s*|\s*```$/g, '')); } catch (_) { throw new Error('The AI reply came back garbled — please try again.'); }
   if (!j.title || !j.body) throw new Error('The AI couldn’t write that just now — please try again.');
+  j.body = await require('./openers').fixOpening(String(j.body), 'article');
   const draft = { title: str(j.title, 160), summary: str(j.summary, 400), body: String(j.body).slice(0, 20000), category: 'Lifestyle', link: `${core.siteBase()}/biz/${encodeURIComponent(b.slug)}`,
     seo: { phrase: topic.phrase, metaTitle: str(j.metaTitle, 70).replace(/^[^\p{L}\p{N}]+/u, ''), metaDesc: str(j.metaDesc, 170), faq: require('./appai').faqOf(j.body), biz: b.slug } };
   let imgId = '';

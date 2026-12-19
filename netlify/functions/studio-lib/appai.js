@@ -53,7 +53,7 @@ const VOICE_LONG = `VOICE — this is Auntie Tobi explaining something clearly:
 
 const ARTICLE_LAYOUT = `ARTICLE LAYOUT — follow this shape (it is how every Auntie Tobi article reads):
 1. FIRST LINE: a hook in CAPITALS that names the reader's real question, starting with one flag/emoji — e.g. "🇬🇧 UK ILR UPDATE: WILL YOU STILL QUALIFY FOR SETTLEMENT AFTER FIVE YEARS?"
-2. Opening (4–6 very short paragraphs): who this matters to ("If you're a Nigerian living in the UK, especially…"); what happened and when; what it changes in one sentence; then calm the worry ("But before you start worrying about…, there's something important to understand."); end with "Here's what … and what it could mean for Nigerians in the UK."
+2. Opening (4–6 very short paragraphs): {{OPENING_STYLE}} Then, in your own words: what happened and when (news) or what this guide answers; what it changes in one sentence; calm any worry; end with a line that leads into the sections (vary it — not always "Here's what…").
 3. 6–10 numbered sections. Each heading is its own line: ONE fitting emoji, the number, a full stop, then a Title Case heading — usually the question the reader is asking. e.g. "⏳ 2. Will Everyone Have to Wait Ten Years?". Sections cover, as relevant: what it is; who it affects / does it affect everyone; the groups most relevant to Nigerians in the UK (care workers, nurses, students, families, renters, drivers…); requirements or costs; what doesn't change; when it starts; what to do now; FAQ.
 4. Inside sections use, where they help:
    • a lead-in line ending with ":" then "• " bullets
@@ -76,14 +76,14 @@ const ARTICLE_LAYOUT = `ARTICLE LAYOUT — follow this shape (it is how every Au
 function seoRules(phrase) {
   return `
 SEO — this is an EVERGREEN guide that people will find on Google by searching: "${phrase}"
-- It must stay useful for years: no "this week", "recently" or news framing. In the opening, skip "what happened and when" — instead say who this helps and ANSWER the search in the first two sentences.
-- Use the search phrase (or a very close, natural form of it) in: the title, the first two sentences, and at least one numbered heading. Use related words people also search for. Never stuff keywords.
+- It must stay useful for years: no "this week", "recently" or news framing. In the opening, skip "what happened and when" — after the creative opening line(s), ANSWER the search by the end of the second paragraph.
+- Use the search phrase (or a very close, natural form of it) in: the title, the first two paragraphs, and at least one numbered heading. Use related words people also search for. Never stuff keywords.
 - Headings should be the questions people really type into Google.
 - The FAQ answers must be complete on their own (2–3 sentences each), because Google may show them.
 - Also return "metaTitle": 45–58 characters, contains the search phrase, NO emoji, no "Auntie Tobi" (it is added after), and "metaDesc": 135–155 characters, contains the search phrase, says what the reader gets, plain and inviting.`;
 }
 
-function prompt(notes, kind, category, today, facts, rewrite, seo) {
+function prompt(notes, kind, category, today, facts, rewrite, seo, opening) {
   const long = LONG[kind];
   const longDay = new Date(today + 'T12:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Europe/London' });
   const factRules = long
@@ -106,7 +106,7 @@ ${seo && seo.phrase ? seoRules(seo.phrase) + '\n' : ''}${facts ? `\nTRUSTED FACT
 BODY FORMAT (plain text — no markdown "#" headings, no "**" around headings):
 - Short paragraphs separated by a blank line.
 ${long ? '- Headings exactly as in the ARTICLE LAYOUT. Bullet lines start with "• ". Numbered steps start with "1. ". Tables use " | " between columns. Use **bold** only for a few key facts inside sentences.' : '- A short heading is its own line ending with "?" or ":" (max 60 characters).\n- Bullet lines start with "• ". Numbered steps start with "1. ", "2. ". Use **bold** sparingly for key facts.\n- One or two relevant emojis at most per section.'}
-${long ? ARTICLE_LAYOUT.replace('<today\'s date, e.g. 4 November 2026>', longDay) : `- Near the end, an OPTIONAL line "💚 **Auntie Tobi Tip:** …" — ONE short sentence (max 25 words) with a practical tip directly about this topic that the reader has not already been told. If you do not have a genuinely useful, specific tip, leave the tip out completely — never add a generic one. Then a short line encouraging people to share it with someone it would help.${long ? '\n- Then "Sources:" with bullet lines "• <site name> — <full URL>" for any official pages you used.' : ''}`}
+${long ? ARTICLE_LAYOUT.replace('<today\'s date, e.g. 4 November 2026>', longDay).replace('{{OPENING_STYLE}}', opening || 'a creative, unique first paragraph that never starts with "If you\'re a Nigerian living in the UK".') : `- Near the end, an OPTIONAL line "💚 **Auntie Tobi Tip:** …" — ONE short sentence (max 25 words) with a practical tip directly about this topic that the reader has not already been told. If you do not have a genuinely useful, specific tip, leave the tip out completely — never add a generic one. Then a short line encouraging people to share it with someone it would help.${long ? '\n- Then "Sources:" with bullet lines "• <site name> — <full URL>" for any official pages you used.' : ''}`}
 - For events, do NOT repeat date/time/place lines at the top — the app shows them separately.
 
 Return ONLY a JSON object with these keys:
@@ -134,7 +134,8 @@ async function write(notes, kind, category, opts) {
   const settings = await core.getSettings();
   const today = core.dayKey();
   const factsRec = await core.getJson('app/facts').catch(() => null);
-  const msgs = prompt(notes, kind, category, today, (factsRec && factsRec.text) || '', !!opts.rewrite, opts.seo);
+  const openers = require('./openers'), op = LONG[kind] ? await openers.rule(kind) : null;   // ✍️ a different opening style every time
+  const msgs = prompt(notes, kind, category, today, (factsRec && factsRec.text) || '', !!opts.rewrite, opts.seo, op && op.text);
   const maxTok = LONG[kind] ? (kind === 'article' ? 6000 : 4500) : kind === 'deadline' ? 2500 : 1400;
   let out;
   if (LONG[kind] || kind === 'deadline') {
@@ -148,6 +149,7 @@ async function write(notes, kind, category, opts) {
   try { j = JSON.parse(String(out.text).replace(/^```(?:json)?\s*|\s*```$/g, '')); } catch (_) { throw new HttpError(502, 'ai_error', 'The AI reply came back garbled — please try again.'); }
 
   let body = cleanLinksIn(String(j.body || '').replace(/\r/g, '').trim());
+  if (LONG[kind]) body = await openers.fixOpening(body, kind);   // a stock opening slipped through → rewrite just that paragraph
   // make sure the official pages that were checked are listed
   const official = [...new Set((out.sources || []).map(cleanLink).filter(u => u && /(gov\.uk|nhs\.uk|citizensadvice|moneyhelper)/.test(u)))].slice(0, 4);
   const missing = official.filter(u => body.indexOf(u) < 0);
