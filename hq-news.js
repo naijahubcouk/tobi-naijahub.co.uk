@@ -5,7 +5,7 @@
  */
 (function () {
   'use strict';
-  var X = null, D = null, OPEN = {}, POLL = null, TAB = 'wait';
+  var X = null, D = null, OPEN = {}, POLL = null, TAB = 'wait', WHERE = {};
   function $(s, r) { return (r || document).querySelector(s); }
   function $$(s, r) { return [].slice.call((r || document).querySelectorAll(s)); }
   function esc(s) { return X.esc(s == null ? '' : String(s)); }
@@ -38,8 +38,8 @@
       '<div class="m">' + (w.source ? '📡 ' + esc((D.sources[w.source] || w.source).split(' (')[0]) + ' · ' : '') + (w.why ? '🇬🇧 ' + esc(w.why) + ' · ' : '') + esc(live ? 'published ' + ago(p.publishedAt) : 'written ' + ago(p.updatedAt)) + (w.url ? ' · <a href="' + esc(w.url) + '" target="_blank" rel="noopener">original story ↗</a>' : '') + '</div></div></div>' +
       ((open || OPEN['cv' + p.id]) && window.HQCover ? '<div style="padding:0 10px">' + window.HQCover.box(p, function () { view(); }) + '</div>' : '') +
       (open && !live ? '<div class="nwsed" data-ed="' + p.id + '"><input data-e="title" value="' + esc(p.title) + '" maxlength="160"><input data-e="summary" value="' + esc(p.summary || '') + '" maxlength="400" placeholder="Short summary"><textarea data-e="body">' + esc(p.body || '') + '</textarea></div>' : '') +
-      '<div class="nwsbt">' + (live ? '<a class="btn ghost" href="/articles/' + encodeURIComponent(p.slug) + '" target="_blank" rel="noopener">👀 View</a>' + (window.HQEvf ? window.HQEvf.rvBtn(p) : '') + '<button class="btn ghost" type="button" data-tomake="carousel" data-id="' + p.id + '">🎠 Carousel</button><button class="btn ghost" type="button" data-tomake="post" data-id="' + p.id + '">📸 Post</button>' + '<button class="btn ghost" type="button" data-n="cvopen" data-id="' + p.id + '">' + (OPEN['cv' + p.id] ? 'Close' : p.imgId ? '🖼️ Cover picture' : '🖼️ Add picture') + '</button>'
-        : '<button class="btn primary" type="button" data-n="pub" data-id="' + p.id + '">✅ Publish</button><button class="btn ghost" type="button" data-n="preview" data-id="' + p.id + '">👁 Preview</button><button class="btn ghost" type="button" data-n="open" data-id="' + p.id + '">' + (open ? 'Close' : '✏️ Edit') + '</button>' + (open ? '<button class="btn ghost" type="button" data-n="save" data-id="' + p.id + '">💾 Save</button>' : '') + '<button class="btn ghost" type="button" data-n="cvopen" data-id="' + p.id + '">' + (OPEN['cv' + p.id] ? 'Close picture' : '🖼️ Cover picture') + '</button><button class="btn ghost" type="button" data-n="discard" data-id="' + p.id + '">🗑️ Discard</button>') + '</div></div>';
+      '<div class="nwsbt">' + (live ? '<a class="btn ghost" href="/articles/' + encodeURIComponent(p.slug) + '" target="_blank" rel="noopener">👀 View</a>' + (window.HQEvf ? window.HQEvf.rvBtn(p) : '') + '<button class="btn ghost" type="button" data-pubedit="' + p.id + '">✏️ Edit</button><button class="btn ghost" type="button" data-n="app" data-id="' + p.id + '" data-on="' + (p.app === false ? '1' : '0') + '">' + (p.app === false ? '🌐 Website only — add to app' : '📱 In the app ✓') + '</button><button class="btn ghost" type="button" data-tomake="carousel" data-id="' + p.id + '">🎠 Carousel</button><button class="btn ghost" type="button" data-tomake="post" data-id="' + p.id + '">📸 Post</button>' + '<button class="btn ghost" type="button" data-n="cvopen" data-id="' + p.id + '">' + (OPEN['cv' + p.id] ? 'Close' : p.imgId ? '🖼️ Cover picture' : '🖼️ Add picture') + '</button>'
+        : '<select data-nwhere="' + p.id + '" aria-label="Where it goes" style="width:auto"><option value="1"' + (WHERE[p.id] === false ? '' : ' selected') + '>🌐📱 Website + app</option><option value="0"' + (WHERE[p.id] === false ? ' selected' : '') + '>🌐 Website only</option></select><button class="btn primary" type="button" data-n="pub" data-id="' + p.id + '">✅ Publish</button><button class="btn ghost" type="button" data-n="preview" data-id="' + p.id + '">👁 Preview</button><button class="btn ghost" type="button" data-n="open" data-id="' + p.id + '">' + (open ? 'Close' : '✏️ Edit') + '</button>' + (open ? '<button class="btn ghost" type="button" data-n="save" data-id="' + p.id + '">💾 Save</button>' : '') + '<button class="btn ghost" type="button" data-n="cvopen" data-id="' + p.id + '">' + (OPEN['cv' + p.id] ? 'Close picture' : '🖼️ Cover picture') + '</button><button class="btn ghost" type="button" data-n="discard" data-id="' + p.id + '">🗑️ Discard</button>') + '</div></div>';
   }
   function draw() {
     var s = D.settings, y = window.scrollY, hours = []; for (var h = 5; h <= 20; h++) hours.push(h);
@@ -71,6 +71,7 @@
   }
   function settingsPatch(p) { call('nws-settings', { settings: Object.assign({}, D.settings, p, { sources: Object.assign({}, D.settings.sources, p.sources || {}) }) }, '⚙️ Saved'); }
   function bind() {
+    $$('[data-nwhere]').forEach(function (el) { el.onchange = function () { WHERE[el.dataset.nwhere] = el.value === '1'; }; });
     $$('[data-nt]').forEach(function (b) { b.onclick = function () { TAB = b.dataset.nt; draw(); }; });
     $$('[data-nm]').forEach(function (b) { b.onclick = function () { var on = b.dataset.nm === '1'; if (on && !confirm('Post news automatically? Articles go live on the website and in the app straight away, marked “not reviewed” until you check them.')) return; settingsPatch({ auto: on }); }; });
     $$('[data-ns]').forEach(function (el) { el.onchange = function () { var p = {}; p[el.dataset.ns] = el.type === 'checkbox' ? el.checked : +el.value; settingsPatch(p); }; });
@@ -82,10 +83,11 @@
         if (a === 'preview') { var ne = $('[data-ed="' + id + '"]') ? edits(id) : null; window.HQCover.preview(id, ne ? async function () { D = await X.api('nws-save', { id: id, edits: ne }); } : null); return; }
         if (a === 'cvopen') { OPEN['cv' + id] = !OPEN['cv' + id]; draw(); return; }
         if (a === 'discard' && !confirm('Discard this news article?')) return;
-        if (a === 'pub' && !confirm('Publish this news article on the website and in the app?')) return;
+        if (a === 'pub' && !confirm(WHERE[id] === false ? 'Publish this news article on the website only (not in the app)?' : 'Publish this news article on the website and in the app?')) return;
         b.disabled = true;
         if (a === 'write') { try { var r = await X.api('nws-write', {}); D.running = true; X.toast('✍️ Reading today’s UK news — a few minutes. You can leave this page.'); draw(); poll(r.job); } catch (e) { b.disabled = false; X.toast(e.message); } return; }
-        if (a === 'pub') { if (await call('nws-publish', { id: id, edits: edits(id) }, '✅ Live on the website and in the app')) { delete OPEN[id]; refreshApp(); } return; }
+        if (a === 'app') { b.disabled = true; try { await X.api('seo-app', { id: id, on: b.dataset.on === '1' }); X.toast(b.dataset.on === '1' ? '📱 Now in the app too' : '🌐 Taken out of the app — still on the website'); await refreshApp(); view(); } catch (e) { b.disabled = false; X.toast(e.message); } return; }
+        if (a === 'pub') { var ne2 = Object.assign(edits(id), { app: WHERE[id] !== false }); if (await call('nws-publish', { id: id, edits: ne2 }, WHERE[id] === false ? '✅ Live on the website' : '✅ Live on the website and in the app')) { delete OPEN[id]; refreshApp(); } return; }
         if (a === 'save') { call('nws-save', { id: id, edits: edits(id) }, '💾 Saved'); return; }
         if (a === 'discard') { if (await call('nws-discard', { id: id }, '🗑️ Discarded')) refreshApp(); return; }
       };

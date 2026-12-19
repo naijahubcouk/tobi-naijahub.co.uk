@@ -83,6 +83,14 @@
     return '<div class="evfnote"><span style="font-size:22px">🔔</span><div class="grow">' + parts.join('<br>') + '</div>' +
       (w ? '<button class="btn primary sm" type="button" data-evfgo="find">Check events</button>' : '') + (nw ? '<button class="btn ghost sm" type="button" data-evfgo="news">Check news</button>' : '') + (sw ? '<button class="btn ghost sm" type="button" data-evfgo="seo">Check blogs</button>' : '') + (u.length ? '<button class="btn ghost sm" type="button" data-evfgo="review">See the list ↓</button>' : '') + '</div>';
   }
+  // ✏️ edit a published blog or news article in the full article editor (editing marks it ✅ reviewed)
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('[data-pubedit]'); if (!b || !X || !X.appEditor) return;
+    e.preventDefault();
+    var p = (X.S.app || []).filter(function (x) { return x.id === b.dataset.pubedit; })[0];
+    if (!p) { X.toast('That article isn’t loaded — refresh HQ and try again.'); return; }
+    X.appEditor(p);
+  });
   // 👁 hidden events in 🎉 Events → preview the website page
   document.addEventListener('click', function (e) {
     var b = e.target.closest && e.target.closest('[data-evprev]'); if (!b || !X || !window.HQCover) return;

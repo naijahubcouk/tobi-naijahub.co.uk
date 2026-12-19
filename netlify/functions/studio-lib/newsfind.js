@@ -169,14 +169,14 @@ async function tick() {
 // ── HQ ──
 async function overview() {
   const s = await settings(), st = await state(), posts = (await apppub.list()).filter(p => p.kind === 'article' && p.src === 'uk-news');
-  const pick = p => ({ id: p.id, title: p.title, summary: p.summary, body: p.body, slug: p.slug, imgId: p.imgId || '', link: p.link || '', status: p.status, rv: p.rv || '', publishedAt: p.publishedAt, updatedAt: p.updatedAt });
+  const pick = p => ({ id: p.id, app: p.app !== false, title: p.title, summary: p.summary, body: p.body, slug: p.slug, imgId: p.imgId || '', link: p.link || '', status: p.status, rv: p.rv || '', publishedAt: p.publishedAt, updatedAt: p.updatedAt });
   const why = {}; st.picks.forEach(x => { if (x.postId) why[x.postId] = { source: x.source, why: x.why, url: x.url }; });
   return { settings: s, sources: Object.fromEntries(Object.entries(SOURCES).map(([k, v]) => [k, v.name])), waiting: posts.filter(p => p.status === 'hidden').map(pick), live: posts.filter(p => p.status === 'live').slice(0, 40).map(pick), why,
     lastRun: st.lastRun || '', lastNote: st.lastNote || '', running: busy(st) };
 }
 async function own(id) { const p = (await apppub.list()).find(x => x.id === id && x.src === 'uk-news'); if (!p) throw new HttpError(404, 'not_found', 'That news article has gone.'); return p; }
 const pickEdits = e => { const o = {}; ['title', 'summary', 'body'].forEach(k => { if (e && typeof e[k] === 'string' && e[k].trim()) o[k] = e[k]; }); return o; };
-async function publish(id, edits, who) { await own(id); return apppub.save(Object.assign({ id, kind: 'article', status: 'live', publishNow: true }, pickEdits(edits)), who); }
+async function publish(id, edits, who) { await own(id); return apppub.save(Object.assign({ id, kind: 'article', status: 'live', publishNow: true, app: !(edits && edits.app === false) }, pickEdits(edits)), who); }
 async function saveDraft(id, edits, who) { await own(id); return apppub.save(Object.assign({ id, kind: 'article' }, pickEdits(edits)), who); }
 async function discard(id) { const p = await own(id); if (p.status === 'live') throw new HttpError(400, 'live', 'That article is live — hide or delete it in Publish to App.'); await apppub.remove(id); return true; }
 

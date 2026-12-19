@@ -86,6 +86,16 @@ async function addTopic(raw, who) {
   });
 }
 
+// 📋 many topics at once (one per line) — skips duplicates and lines that are too short
+async function addTopics(lines, raw, who) {
+  const out = { added: 0, dup: 0, short: 0 };
+  for (const line of (Array.isArray(lines) ? lines : []).slice(0, 100)) {
+    const phrase = String(line || '').replace(/^\s*(?:[-•*]|\d+[.)])\s*/, '').trim(); if (!phrase) continue;
+    try { await addTopic(Object.assign({}, raw || {}, { phrase }), who); out.added++; }
+    catch (e) { if (e && e.code === 'dup') out.dup++; else out.short++; }
+  }
+  return out;
+}
 // queue / skip / back to ideas / move / remove / edit
 async function topicOp(id, op, raw) {
   if (id === '*' && op === 'queue') return editTopics(items => { items.filter(t => t.status === 'idea').forEach(t => { t.status = 'queued'; }); return true; });   // ✓ queue every idea
@@ -577,4 +587,4 @@ async function importDrafts() {
   return done.length ? done : null;
 }
 
-module.exports = { planCover, coverPlan, coverPrompt, saveCoverPlan, ownerList, ownerSave, ownerImg, ownerGal, ownerUndo, startDisc, startCover, newCover, headingsOf, importDrafts, reviewPreview, galleryOp, reviewGallery, setImage, reviewImg, sendReview, reviews, reviewLoad, reviewAct, settings, writeBiz, bizState, setApp, saveSettings, topics, suggest, addTopic, topicOp, writeNow, jobRun, jobCheck, tick, overview, publish, saveDraft, discard, recheck, THEMES, CATS };
+module.exports = { addTopics, planCover, coverPlan, coverPrompt, saveCoverPlan, ownerList, ownerSave, ownerImg, ownerGal, ownerUndo, startDisc, startCover, newCover, headingsOf, importDrafts, reviewPreview, galleryOp, reviewGallery, setImage, reviewImg, sendReview, reviews, reviewLoad, reviewAct, settings, writeBiz, bizState, setApp, saveSettings, topics, suggest, addTopic, topicOp, writeNow, jobRun, jobCheck, tick, overview, publish, saveDraft, discard, recheck, THEMES, CATS };
