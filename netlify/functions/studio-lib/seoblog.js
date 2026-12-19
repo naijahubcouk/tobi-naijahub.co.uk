@@ -87,13 +87,28 @@ async function addTopic(raw, who) {
 }
 
 // 📋 many topics at once (one per line) — skips duplicates and lines that are too short
+// 🔀 mix the queue: old and new topics take turns (old, new, old, new …). `newIds` = these are the new ones;
+// without it, the newer half of the queue (by date added) counts as new.
+function mixQueued(items, newIds) {
+  const pos = items.map((t, k) => (t.status === 'queued' ? k : -1)).filter(k => k >= 0);
+  const q = pos.map(k => items[k]); if (q.length < 3) return false;
+  let fresh, old;
+  if (newIds && newIds.size) { fresh = q.filter(t => newIds.has(t.id)); old = q.filter(t => !newIds.has(t.id)); }
+  else { const byAge = q.slice().sort((a, b) => String(a.at || '').localeCompare(String(b.at || ''))), half = Math.ceil(byAge.length / 2); old = byAge.slice(0, half); fresh = byAge.slice(half); }
+  if (!old.length || !fresh.length) return false;
+  const mixed = []; for (let k = 0; k < Math.max(old.length, fresh.length); k++) { if (old[k]) mixed.push(old[k]); if (fresh[k]) mixed.push(fresh[k]); }
+  pos.forEach((k, n) => { items[k] = mixed[n]; });
+  return true;
+}
+async function mixQueue() { let ok = false; await editTopics(items => { ok = mixQueued(items); return true; }); return ok; }
 async function addTopics(lines, raw, who) {
-  const out = { added: 0, dup: 0, short: 0 };
+  const out = { added: 0, dup: 0, short: 0 }, ids = new Set();
   for (const line of (Array.isArray(lines) ? lines : []).slice(0, 100)) {
     const phrase = String(line || '').replace(/^\s*(?:[-•*]|\d+[.)])\s*/, '').trim(); if (!phrase) continue;
-    try { await addTopic(Object.assign({}, raw || {}, { phrase }), who); out.added++; }
+    try { const t = await addTopic(Object.assign({}, raw || {}, { phrase }), who); out.added++; if (t && t.id) ids.add(t.id); }
     catch (e) { if (e && e.code === 'dup') out.dup++; else out.short++; }
   }
+  if (ids.size) await editTopics(items => { mixQueued(items, ids); return true; });   // 🔀 new topics take turns with the ones already waiting
   return out;
 }
 // queue / skip / back to ideas / move / remove / edit
@@ -593,4 +608,4 @@ async function importDrafts() {
   return done.length ? done : null;
 }
 
-module.exports = { addTopics, planCover, coverPlan, coverPrompt, saveCoverPlan, ownerList, ownerSave, ownerImg, ownerGal, ownerUndo, startDisc, startCover, newCover, headingsOf, importDrafts, reviewPreview, galleryOp, reviewGallery, setImage, reviewImg, sendReview, reviews, reviewLoad, reviewAct, settings, writeBiz, bizState, setApp, saveSettings, topics, suggest, addTopic, topicOp, writeNow, jobRun, jobCheck, tick, overview, publish, saveDraft, discard, recheck, THEMES, CATS };
+module.exports = { mixQueue, addTopics, planCover, coverPlan, coverPrompt, saveCoverPlan, ownerList, ownerSave, ownerImg, ownerGal, ownerUndo, startDisc, startCover, newCover, headingsOf, importDrafts, reviewPreview, galleryOp, reviewGallery, setImage, reviewImg, sendReview, reviews, reviewLoad, reviewAct, settings, writeBiz, bizState, setApp, saveSettings, topics, suggest, addTopic, topicOp, writeNow, jobRun, jobCheck, tick, overview, publish, saveDraft, discard, recheck, THEMES, CATS };
