@@ -54,6 +54,22 @@
       '<div><label>Start writing from</label><select data-s="hour">' + hours.map(function (n) { return '<option value="' + n + '"' + (s.hour === n ? ' selected' : '') + '>' + (n < 10 ? '0' : '') + n + ':00 (UK)</option>'; }).join('') + '</select></div>' +
       '<div><label>When it’s written</label><select data-s="auto"><option value="0"' + (s.auto ? '' : ' selected') + '>✅ Wait for my approval</option><option value="1"' + (s.auto ? ' selected' : '') + '>🚀 Publish automatically</option></select></div></div></div>';
   }
+  // 📋 business blog extras from the Spotlight writer: keywords, picture text, link ideas, Instagram caption, missing details
+  function bizExtras(p) {
+    var x = (D.bizx || {})[p.id]; if (!x) return '';
+    var li = function (a) { return a && a.length ? '<ul style="margin:4px 0 8px;padding-left:20px">' + a.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul>' : '<p class="muted" style="margin:4px 0 8px">—</p>'; };
+    return '<details class="seox" style="margin:6px 10px 10px;border:1px solid var(--line);border-radius:12px;padding:8px 12px;background:#FCFCFD"><summary style="cursor:pointer;font-weight:800">📋 Keywords, Instagram caption &amp; missing details' + (x.missing && x.missing.length ? ' <span class="seopill" style="background:#FEF3C7;color:#92400E">⚠️ ' + x.missing.length + ' missing</span>' : '') + '</summary>' +
+      '<div style="font-size:14px;margin-top:8px"><b>🔑 Main keyword:</b> ' + esc(x.keyword || '—') + '<br><b>Other keywords:</b> ' + esc((x.keywords || []).join(' · ') || '—') +
+      '<br><b>🖼️ Picture text (alt):</b> ' + esc(x.alt || '—') +
+      '<div style="margin-top:8px"><b>🔗 Internal link ideas</b>' + li(x.links) + '</div>' +
+      '<div><b>⚠️ Missing details to ask the owner for</b>' + li(x.missing) + '</div>' +
+      '<div><b>📸 Instagram caption</b><textarea readonly rows="5" style="width:100%;margin:4px 0;font-size:13.5px">' + esc(x.caption || '') + '</textarea><button class="btn ghost sm" type="button" data-copytxt="' + esc(x.caption || '') + '">📋 Copy caption</button></div></div></details>';
+  }
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('[data-copytxt]'); if (!b) return;
+    var t = b.getAttribute('data-copytxt'), done = function () { X.toast('📋 Copied'); };
+    try { navigator.clipboard.writeText(t).then(done, function () { var ta = b.previousElementSibling; if (ta && ta.select) { ta.removeAttribute('readonly'); ta.select(); document.execCommand('copy'); ta.setAttribute('readonly', ''); done(); } }); } catch (x) {}
+  });
   // 🗓️ drafts with a publish time
   function schedCard() {
     var SC = (D.sched && D.sched.by) || {}, list = D.review.filter(function (p) { return SC[p.id]; }).sort(function (a, b) { return SC[a.id].at.localeCompare(SC[b.id].at); });
@@ -76,7 +92,7 @@
       var sv = p.seo || {}, img = imgOf(p), open = OPEN[p.id], mt = sv.metaTitle || p.title, md = sv.metaDesc || p.summary;
       return '<div class="seod"><div class="seodh">' + (img ? '<img src="' + esc(img) + '" alt="">' : '<span class="ph">📝</span>') + '<div class="nm"><b>' + esc(p.title) + '</b><small>🔎 ' + esc(sv.phrase || '') + (sv.dirCat ? ' · 🏪 ' + esc(catName(sv.dirCat) || sv.dirCat) : '') + ' · ' + esc(p.category) + '</small><small>' + esc(p.summary) + '</small></div>' +
         '<button class="btn ghost" type="button" data-act="cvopen" data-id="' + p.id + '">' + (OPEN['cv' + p.id] ? 'Close picture' : '🖼️ Cover picture') + '</button><button class="btn ghost" type="button" data-act="preview" data-id="' + p.id + '">👁 Preview</button>' + (window.HQOpen ? window.HQOpen.btn(p.id) : '') + '<button class="btn ghost" type="button" data-act="open" data-id="' + p.id + '">' + (open ? 'Close' : '✏️ Edit') + '</button>' + whereSel(p.id) + '<button class="btn primary" type="button" data-act="publish" data-id="' + p.id + '">✅ Publish</button>' + (window.HQSched ? window.HQSched.btns(p.id, 'seo', null, !!WHERE[p.id]) : '') + '<button class="btn ghost" type="button" data-act="discard" data-id="' + p.id + '" style="color:#B91C1C" title="Delete this draft">🗑️ Delete</button></div>' +
-        (sv.biz ? sendRow(p) : '') + (OPEN['cv' + p.id] && !open && window.HQCover ? '<div style="padding:0 10px">' + window.HQCover.box(p, function () { load(); }) + '</div>' : '') +
+        (sv.biz ? sendRow(p) + bizExtras(p) : '') + (OPEN['cv' + p.id] && !open && window.HQCover ? '<div style="padding:0 10px">' + window.HQCover.box(p, function () { load(); }) + '</div>' : '') +
         (open ? '<div class="seoed" data-ed="' + p.id + '">' +
           '<label>Cover picture</label><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">' + (img ? '<img src="' + esc(img) + '" alt="" style="width:120px;height:90px;object-fit:cover;border-radius:10px;border:1px solid var(--line)">' : '<span class="muted">No picture — the article shows a coloured header.</span>') +
             '<label class="seoup">🖼️ ' + (img ? 'Change picture' : 'Upload my own picture') + '<input type="file" accept="image/*" data-img="' + p.id + '"></label>' + (img ? '<button class="seoic" type="button" data-act="noimg" data-id="' + p.id + '">✕ Remove</button>' : '') + '</div>' +

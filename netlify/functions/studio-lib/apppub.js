@@ -77,7 +77,7 @@ function toHtml(text) {
     flushList();
     const t = plain(line);
     if (/^[-–—_*]{3,}$/.test(t)) { faq = false; if (says) endSays(); else out.push('<hr>'); continue; }
-    if (/^💚\s*Auntie Tobi Says:?$/iu.test(t)) { endSays(); faq = false; says = [`<h3>${inline(t.replace(/:$/, ''))}</h3>`]; continue; }
+    if (/^💚\s*Auntie Tobi (Says|Recommends):?$/iu.test(t)) { endSays(); faq = false; says = [`<h3>${inline(t.replace(/:$/, ''))}</h3>`]; continue; }
     if (CTA.test(t)) { endSays(); out.push(`<p class="at-cta">${inline(line)}</p>`); continue; }
     if (/^(last (fact-)?checked|last updated|this (article|post|guide) (provides|gives|is) general information)/i.test(t)) { endSays(); out.push(`<p class="at-fact">${inline(line)}</p>`); continue; }
     if (/^sources?:$/i.test(t)) { endSays(); }

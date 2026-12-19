@@ -193,25 +193,40 @@ async function writeBizArticle(topic) {
   const op = await require('./openers').rule('article');   // ✍️ a different opening style every time
   const settingsAi = await core.getSettings(), gen = require('./generate');
   const msgs = [
-    { role: 'system', content: `You write for Auntie Tobi — a warm, trusted UK guide and business directory for Nigerians living in the UK.
-Write a "meet the business" spotlight article about ONE Business Club member. It must also help people who search Google for "${topic.phrase}".
+    { role: 'system', content: `You are a professional SEO content writer and business journalist for Auntie Tobi (auntietobi.co.uk), a UK information and business-discovery platform for Nigerians living in the UK.
+Write a high-quality, SEO-optimised BUSINESS SPOTLIGHT article about ONE Auntie Tobi Business Club member. It should read like a polished lifestyle-magazine feature — not a directory listing, not an advert.
+Main search phrase: "${topic.phrase}".
+GOALS: help the business appear in relevant Google searches; help readers understand exactly what it offers; build trust with real, checkable information; help customers decide if it suits them; encourage them to contact the business through its Auntie Tobi page; connect it naturally to Auntie Tobi's wider directory of Nigerian businesses.
 STRICT RULES:
-- Use ONLY the BUSINESS FACTS given. Never invent prices, awards, years in business, staff, reviews, quotes, opening hours, delivery areas or services that are not in the facts. If something isn't given, leave it out.
-- The tips section is general, common-sense advice for choosing this kind of business (no figures, no claims about this business).
-- Warm, trustworthy, UK English, not salesy. 400–650 words.
-EASY TO READ (very important — many readers are busy, reading on a phone, or English is not their first language):
-- Short sentences: most under 15 words. One idea per sentence.
-- Everyday words. No jargon, no fancy phrases ("bespoke", "curated", "elevate", "nestled", "boasts", "look no further").
-- Paragraphs of 1–2 sentences. Lots of white space.
-- Use "• " bullet lists for services, who it's for and tips — not long paragraphs.
-- Speak to the reader as "you".
-FORMAT (plain text, exactly like this):
-- First line: a heading in CAPITALS with one emoji.
-- Then two short sentences that use the search phrase naturally and say who this business is — ${op.text}
-- Then numbered sections, each heading on its own line like "🍲 1. Meet ${b.name}", "📋 2. What they offer", "🎉 3. Who it's great for", "💡 4. Tips for choosing a Nigerian ${cat.toLowerCase()} in ${town}", "❓ 5. Frequently Asked Questions".
-- In the FAQ: 3–4 questions, each on its own line ending with "?", answered on the next line in one or two short sentences (answers must stick to the facts or general advice).
-- End with a line "---", then "💚 Auntie Tobi Says" and one warm, short sentence inviting readers to contact them through Auntie Tobi.
-Return ONLY JSON: {"title": string (starts with one emoji, max 90 characters, includes the business name), "summary": string (1–2 short sentences), "body": string, "metaTitle": string (45–58 characters, no emoji, includes the search phrase idea), "metaDesc": string (135–155 characters)}` },
+- Use ONLY the BUSINESS FACTS given. NEVER invent facts, reviews, testimonials, qualifications, years of experience, prices, locations, delivery areas, awards or a founder story. If something is missing, leave it out — never guess. ("checkedByAuntieTobi": true means the listing is ✓ Verified; never say Auntie Tobi has personally tried, tested or endorsed the business.)
+- No "the best", "number one" or other unsupported superlatives. No empty praise. No "my dear". Few emojis (only the heading emojis below).
+- Natural British English. Friendly, confident, polished, warm and community-focused; informative rather than sales-heavy.
+- EASY TO READ on a phone: short sentences (most under 15 words), everyday words, paragraphs of 1–2 sentences, "• " bullet lists where they help.
+- Length: 700–1,000 words when the facts allow; shorter (never padded) when there is little information.
+- Original wording; the opening must not start with "Are you looking for". ${op.text}
+BODY FORMAT (plain text, exactly like this):
+- First line: the headline in CAPITALS with one emoji (business name + main service + town where known).
+- Introduction: 2–4 short paragraphs that open with a relatable customer need, then introduce the business and what readers will discover. Use the search phrase naturally.
+- Then numbered sections, each heading on its own line with ONE emoji, the number, a full stop and a Title Case heading:
+  "🏪 1. Meet ${b.name}" (what they do, who they serve, where, what customers can expect)
+  "📋 2. Products and Services" (main services/products, with short "Label: explanation" lines or bullets; benefits and practical details, no promises)
+  "✨ 3. What Makes ${b.name} Worth Exploring?" (only documented qualities — speciality, range, convenience, approach)
+  "🎯 4. Who Might Find ${b.name} Useful?" (realistic customer situations, helpful not promotional)
+  "📍 5. Location, Availability and Booking" (where they operate, online/in person, how to enquire — only confirmed details; otherwise say to contact them through their Auntie Tobi page)
+  "❓ 6. Frequently Asked Questions" — 3–5 natural Google-style questions, each on its own line ending with "?", answered on the next line ONLY from the facts (or "Contact ${b.name} through their Auntie Tobi page to ask about …" when the facts don't say)
+  "🔎 7. Discover ${b.name} on Auntie Tobi" (a natural call to action: view their profile, explore what they offer, get in touch, and discover more Nigerian-owned businesses on Auntie Tobi)
+- Then a line "---", then a line "💚 Auntie Tobi Recommends", then 1–2 short warm sentences in this spirit: "Interested in what ${b.name} offers? Explore their profile on Auntie Tobi to learn more and get in touch about prices, availability or bookings."
+Return ONLY JSON:
+{"title": string (SEO headline, starts with one emoji, max 90 characters, includes the business name, main category and town where known),
+ "summary": string (1–2 short sentences),
+ "body": string,
+ "metaTitle": string (45–58 characters, no emoji, no "Auntie Tobi"),
+ "metaDesc": string (140–155 characters: business name, service, location where relevant, natural invitation),
+ "keyword": string (primary SEO keyword), "keywords": [3–6 secondary keywords],
+ "alt": string (descriptive alt text for the cover picture, max 125 characters),
+ "links": [3–5 internal-link ideas, each "anchor text → what Auntie Tobi page it should go to"],
+ "caption": string (short Instagram caption with 5–10 relevant hashtags, no invented facts),
+ "missing": [short list of useful details NOT in the facts that the editor could ask the owner for — e.g. prices, delivery area, opening times]}` },
     { role: 'user', content: 'BUSINESS FACTS:\n' + JSON.stringify(facts, null, 1) },
   ];
   const out = await gen.callModel(msgs, 3500, settingsAi, { json: true, raw: true });
@@ -219,7 +234,9 @@ Return ONLY JSON: {"title": string (starts with one emoji, max 90 characters, in
   let j; try { j = JSON.parse(String(out.text).replace(/^```(?:json)?\s*|\s*```$/g, '')); } catch (_) { throw new Error('The AI reply came back garbled — please try again.'); }
   if (!j.title || !j.body) throw new Error('The AI couldn’t write that just now — please try again.');
   j.body = await require('./openers').fixOpening(String(j.body), 'article');
-  const draft = { title: str(j.title, 160), summary: str(j.summary, 400), body: String(j.body).slice(0, 20000), category: 'Lifestyle', link: `${core.siteBase()}/biz/${encodeURIComponent(b.slug)}`,
+  const arr = (v, n, m) => (Array.isArray(v) ? v : []).map(x => str(x, m)).filter(Boolean).slice(0, n);
+  const extras = { keyword: str(j.keyword, 120), keywords: arr(j.keywords, 8, 120), alt: str(j.alt, 160), links: arr(j.links, 6, 200), caption: String(j.caption || '').replace(/\r/g, '').trim().slice(0, 2200), missing: arr(j.missing, 10, 160), at: core.nowIso() };
+  const draft = { extras, title: str(j.title, 160), summary: str(j.summary, 400), body: String(j.body).slice(0, 20000), category: 'Lifestyle', link: `${core.siteBase()}/biz/${encodeURIComponent(b.slug)}`,
     seo: { phrase: topic.phrase, metaTitle: str(j.metaTitle, 70).replace(/^[^\p{L}\p{N}]+/u, ''), metaDesc: str(j.metaDesc, 170), faq: require('./appai').faqOf(j.body), biz: b.slug } };
   let imgId = '';
   try {   // 🖼️ their own photo as the cover (our saved copy)
@@ -260,6 +277,7 @@ async function jobRun(id, t) {
         if (!p || p.status === 'live') continue;
         const { draft } = await writeBizArticle({ phrase: p.seo.phrase || p.title, biz: p.seo.biz });
         await apppub.save({ id: p.id, kind: 'article', title: draft.title, summary: draft.summary, body: draft.body, reviewed: false, seo: Object.assign({}, p.seo, { metaTitle: draft.seo.metaTitle, metaDesc: draft.seo.metaDesc, faq: draft.seo.faq }) }, 'seo-blog');
+        if (draft.extras) await setJson(BX(p.id), draft.extras).catch(() => {});
         done++;
       } catch (e) { errs.push(pid + ': ' + ((e && e.message) || e)); }
     }
@@ -280,6 +298,7 @@ async function jobRun(id, t) {
     const live = !!s.auto;
     const post = await apppub.save({ kind: 'article', title: draft.title, summary: draft.summary, body: draft.body, category: draft.category, link: draft.link, imgId,
       status: live ? 'live' : 'hidden', app: false, seo: Object.assign({}, draft.seo, { dirCat: topic.dir || '', state: live ? 'live' : 'review', topicId: topic.id, checkedAt: core.dayKey() }) }, 'seo-blog');
+    if (draft.extras) await setJson(BX(post.id), draft.extras).catch(() => {});   // 📋 keywords, alt text, link ideas, Instagram caption, missing details
     await editTopics(items => { const x = items.find(y => y.id === topic.id); if (x) { x.status = live ? 'published' : 'review'; x.postId = post.id; x.error = ''; } });
     j.status = 'done'; j.postId = post.id;
     const link = live ? `${core.siteBase()}/articles/${encodeURIComponent(post.slug)}` : `${core.siteBase()}/hq.html#seo`;
@@ -291,19 +310,19 @@ async function jobRun(id, t) {
   j.ended = core.nowIso(); await setJson(JK(id), j);
   await cas(DK(core.dayKey()), cur => (cur ? Object.assign(cur, { running: false }) : undefined)).catch(() => {});
 }
-// 📖 once: every unpublished business blog (not edited / approved by its owner) → rewritten in Auntie Tobi's voice, easy to read.
+// 📰 once: every unpublished business blog (not edited / approved by its owner) → rewritten with the Business Spotlight brief.
 // (Replaces the short-lived owner's-voice rewrite: its flag is set too, so that never runs.)
 async function revoiceOnce() {
-  const FLAG = 'hq/seo/revoice-easy-v2', OLD = 'hq/seo/revoice-owner-v1';
+  const FLAG = 'hq/seo/revoice-spotlight-v3';
   if (await getJson(FLAG).catch(() => null)) return null;
-  if (!(await getJson(OLD).catch(() => null))) await setJson(OLD, { at: core.nowIso(), skipped: true, ids: [] });
+  for (const OLD of ['hq/seo/revoice-owner-v1', 'hq/seo/revoice-easy-v2']) if (!(await getJson(OLD).catch(() => null))) await setJson(OLD, { at: core.nowIso(), skipped: true, ids: [] });   // the older one-offs never run now
   const posts = (await apppub.list()).filter(p => p.kind === 'article' && p.seo && p.seo.biz && p.status !== 'live' && !p.seo.bizEditedAt);   // never over an owner's own edits
   const ids = [];
   for (const p of posts) { const rv = await getJson(RV(p.id)).catch(() => null); if (!rv || !/^(edited|approved)$/.test(rv.state || '')) ids.push(p.id); }
   await setJson(FLAG, { at: core.nowIso(), ids });
   if (!ids.length) return { revoice: 0 };
   const id = newId('j'), t = crypto.randomBytes(16).toString('hex');
-  await setJson(JK(id), { id, t, revoice: ids, status: 'waiting', by: 'easy-read', at: core.nowIso() });
+  await setJson(JK(id), { id, t, revoice: ids, status: 'waiting', by: 'spotlight', at: core.nowIso() });
   try { await fetch(`${core.siteBase()}/.netlify/functions/seoblog-background`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ job: id, t }) }); }
   catch (e) { console.error('[seoblog] could not start the easy-read rewrite', e && e.message); }
   return { revoice: ids.length, job: id };
@@ -350,7 +369,8 @@ async function overview() {
   const bizAll = review.concat(live).filter(p => p.seo.biz);
   const revs = await reviews(bizAll.map(p => p.id));
   const contacts = {}; for (const p of bizAll) { const b = await bizInfo(p.seo.biz).catch(() => null); contacts[p.id] = { name: b ? b.name : p.seo.biz, email: !!(b && core.normalizeEmail(b.email)), wa: !!(b && b.wa) }; }
-  return { sched: await require('./postsched').map('seo').catch(() => ({ by: {}, failed: [] })), revs, contacts, settings: s, topics: items, review, live: live.map(p => ({ id: p.id, title: p.title, slug: p.slug, publishedAt: p.publishedAt, checkedAt: p.seo.checkedAt, phrase: p.seo.phrase, app: p.app !== false, biz: p.seo.biz || '', edited: p.seo.bizEditedAt || '', rv: p.rv || '', imgId: p.imgId || '' })),
+  const bizx = {}; for (const p of review.filter(x => x.seo && x.seo.biz)) { const x = await getJson(BX(p.id)).catch(() => null); if (x) bizx[p.id] = x; }
+  return { bizx, sched: await require('./postsched').map('seo').catch(() => ({ by: {}, failed: [] })), revs, contacts, settings: s, topics: items, review, live: live.map(p => ({ id: p.id, title: p.title, slug: p.slug, publishedAt: p.publishedAt, checkedAt: p.seo.checkedAt, phrase: p.seo.phrase, app: p.app !== false, biz: p.seo.biz || '', edited: p.seo.bizEditedAt || '', rv: p.rv || '', imgId: p.imgId || '' })),
     due: due.map(p => p.id), today: { n: rec.n || 0, running: !!rec.running }, themes: THEMES, cats: CATS, dirCats: await dirCats() };
 }
 async function publish(id, edits, who) {
@@ -404,6 +424,7 @@ async function bizState() {
 //   hq/seo/rev/<postId>    { token, via, sentAt, reminders, state: 'sent'|'approved'|'edited', respondedAt, biz }
 //   hq/seo/revtok/<token>  { postId, exp }      — the private link (14 days; stops working once the post is live)
 const RV = id => `hq/seo/rev/${id}`, RT = t => `hq/seo/revtok/${t}`;
+const BX = id => `hq/seo/bizx/${id}`;   // 📋 business blog extras (keywords, alt text, link ideas, Instagram caption, missing details)
 const wwwBase = () => core.siteBase();
 // ✉️ the review message (your saved standard wording, or ours) — {name} and {link} are filled in
 const TPL_KEY = 'hq/seo/revtpl';

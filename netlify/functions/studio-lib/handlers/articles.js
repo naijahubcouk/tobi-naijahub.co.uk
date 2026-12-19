@@ -429,7 +429,7 @@ function article(a, articles, extra) {
     main: `<div class="artlay"><article class="art">
 <div class="crumb"><a href="/articles">Articles</a> › <a href="${catUrl(catOf(a))}">${esc(catOf(a))}</a> › <span>${esc(a.title.length > 60 ? a.title.slice(0, 57) + '…' : a.title)}</span></div>
 <div class="sheet">
-${img ? `<div class="sheet-img"><img src="${esc(img)}" alt=""></div>` : ''}
+${img ? `<div class="sheet-img"><img src="${esc(img)}" alt="${esc(a.imgAlt || '')}"></div>` : ''}
 <div class="sheet-in">
 <h1>${esc(a.title)}</h1>
 <div class="sheet-meta">${esc(a.category || 'News')} · ${day(a.publishedAt)} · ${readMins(a.html)} min read</div>
@@ -644,6 +644,7 @@ exports.handler = core.handler(async (ctx) => {
   const olds = await oldPosts();
   if (slug) {
     let a = articles.find(x => x.slug === slug);
+    if (a && a.id && a.seo && a.seo.biz) { const bx = await core.getJson(`hq/seo/bizx/${a.id}`).catch(() => null); if (bx && bx.alt) a = Object.assign({}, a, { imgAlt: bx.alt }); }   // 🖼️ business blog: descriptive picture text
     if (!a && slug.startsWith('old-')) {   // 📰 an old directory blog post, copied into Auntie Tobi
       const o = olds.find(x => x.have && x.key === require('../oldblog').key(slug.slice(4))), rec = o && await require('../oldblog').get(o.key);
       if (rec) a = Object.assign({}, o, { html: rec.html });
