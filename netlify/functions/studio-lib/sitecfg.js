@@ -18,6 +18,8 @@
  *     colors: { main, header, verBg, … }  // 🎨 colours (see COLORS); missing = the standard colour
  *     blocks: { home: [block…], list: [block…], biz: [block…] }   // 🧱 page sections, in order (see BLOCKS)
  *     footer: { wa: {t,p,b}, sunday: {t,p,b}, cards: {t,p,b} }   // the three footer boxes' words
+ *     social: { instagram, facebook, tiktok, linkedin, youtube, x, whatsapp }   // 🔗 Auntie Tobi's own profiles: footer icons + Google's "same organisation" list
+ *                                         //   blank = the standard link (Instagram, WhatsApp Channel) or not shown (the others)
  *     updatedAt, by
  *   }
  */
@@ -84,6 +86,23 @@ const FOOTER = {
   sunday: { t: 'Auntie Tobi’s Sunday Update', p: 'One friendly email every Sunday: the week’s UK updates, events and a business to support.', b: 'Subscribe free' },
   cards: { t: 'Create a celebration card', p: 'Birthdays, weddings, naming ceremonies — make a beautiful card and share the link.', b: 'Make a card' },
 };
+// 🔗 Auntie Tobi's own profiles — [key, name, standard link, allowed web addresses]
+const SOCIAL = [
+  ['instagram', 'Instagram', 'https://www.instagram.com/auntietobi_uk/', /^(www\.)?instagram\.com$/],
+  ['facebook', 'Facebook', '', /^((www|m|web)\.)?(facebook|fb)\.com$/],
+  ['tiktok', 'TikTok', '', /^(www\.)?tiktok\.com$/],
+  ['linkedin', 'LinkedIn', '', /^([a-z]{2,3}\.)?linkedin\.com$/],
+  ['youtube', 'YouTube', '', /^((www|m)\.)?youtube\.com$/],
+  ['x', 'X (Twitter)', '', /^(www\.)?(x|twitter)\.com$/],
+  ['whatsapp', 'WhatsApp Channel', 'https://whatsapp.com/channel/0029VbE21JgE50Un7MSnm50e', /^(www\.)?whatsapp\.com$/],
+];
+function socialUrl(v, re) {
+  v = String(v == null ? '' : v).trim(); if (!v) return '';
+  if (!/^https?:\/\//i.test(v)) v = 'https://' + v.replace(/^\/+/, '');
+  try { const u = new URL(v); if (!re.test(u.hostname.toLowerCase())) return null; u.protocol = 'https:'; u.hash = ''; return u.toString().slice(0, 200); } catch (e) { return null; }
+}
+// the links to use: saved ones, else the standard ones
+function socialLinks(saved) { const o = {}; for (const [k, , d] of SOCIAL) { const v = saved && saved[k]; if (v || d) o[k] = v || d; } return o; }
 const DEFAULT_HEADING = 'Find trusted Nigerian businesses near you';
 const DEFAULT_SUB = 'Caterers, makeup artists, wig vendors and more — across the UK.';
 
@@ -181,7 +200,8 @@ function norm(v) {
   const adPlaces = {};
   for (const k of Object.keys(PLACES)) { const P = PLACES[k], a = (v.adPlaces && v.adPlaces[k]) || {}; adPlaces[k] = { on: a.on == null ? P[2] : !!a.on, n: Math.min(4, Math.max(1, parseInt(a.n, 10) || P[3])) }; if (P[1].length) adPlaces[k].pos = P[1].includes(a.pos) ? a.pos : P[1][0]; }
   const footer = {}; for (const k of Object.keys(FOOTER)) { const f = (v.footer && v.footer[k]) || {}; footer[k] = { t: clean(f.t, 60), p: clean(f.p, 160), b: clean(f.b, 30) }; }
-  return { heading: clean(v.heading, 90), sub: clean(v.sub, 160), video: v.video !== false, vidOff: [...new Set((Array.isArray(v.vidOff) ? v.vidOff : []).filter(x => vids.has(x)))],
+  const social = {}; for (const [k, , , re] of SOCIAL) { const u = socialUrl(v.social && v.social[k], re); if (u) social[k] = u; }
+  return { social, heading: clean(v.heading, 90), sub: clean(v.sub, 160), video: v.video !== false, vidOff: [...new Set((Array.isArray(v.vidOff) ? v.vidOff : []).filter(x => vids.has(x)))],
     adsOn: v.adsOn !== false, ads, adPlaces, adTitle: clean(v.adTitle, 60), adLabel: v.adLabel == null ? 'Advert' : clean(v.adLabel, 24), rotate: v.rotate !== false, pins, design: design(v.design), colors, blocks, footer, home: normHome(v.home), updatedAt: v.updatedAt || '', by: v.by || '' };
 }
 
@@ -192,6 +212,7 @@ async function get() {
 
 async function save(who, data) {
   if (data && data.home == null) data = Object.assign({}, data, { home: (await get()).home });   // a save that doesn't carry the home page keeps it
+  for (const [k, n, , re] of SOCIAL) { const raw = data && data.social && data.social[k]; if (raw && socialUrl(raw, re) === null) throw new core.HttpError(400, 'invalid', `That ${n} link doesn’t look right — paste the full address from your ${n} profile (e.g. ${({ instagram: 'https://www.instagram.com/auntietobi_uk/', facebook: 'https://www.facebook.com/auntietobi', tiktok: 'https://www.tiktok.com/@auntietobi_uk', linkedin: 'https://www.linkedin.com/company/auntie-tobi', youtube: 'https://www.youtube.com/@auntietobi', x: 'https://x.com/auntietobi', whatsapp: 'https://whatsapp.com/channel/…' })[k]}).`); }
   const v = norm(data);
   v.updatedAt = core.nowIso(); v.by = (who && (who.name || who.email)) || '';
   await core.setJson(KEY, v);
@@ -215,7 +236,7 @@ async function forHq() {
     cats = [...D.cats.values()].map(c => ({ slug: c.slug, name: c.name, n: c.list.length })).sort((a, b) => a.name.localeCompare(b.name));
     towns = [...D.towns.values()].map(t => ({ slug: t.slug, name: t.name, n: t.list.length })).sort((a, b) => b.n - a.n || a.name.localeCompare(b.name));
   } catch (_) { /* lists are optional */ }
-  return { settings: await get(), businesses: list, cats, towns, defaults: { heading: DEFAULT_HEADING, sub: DEFAULT_SUB, footer: FOOTER }, homeText: HOME_TEXT, homeSections: HOME_SECTIONS, design: DESIGN, colors: COLORS, videos: VIDEOS, blocks: BLOCKS, places: PLACES, posNames: POS_NAMES };
+  return { settings: await get(), businesses: list, cats, towns, defaults: { heading: DEFAULT_HEADING, sub: DEFAULT_SUB, footer: FOOTER }, social: SOCIAL.map(([k, n, d]) => [k, n, d]), homeText: HOME_TEXT, homeSections: HOME_SECTIONS, design: DESIGN, colors: COLORS, videos: VIDEOS, blocks: BLOCKS, places: PLACES, posNames: POS_NAMES };
 }
 
-module.exports = { get, save, forHq, norm, normHome, HOME_TEXT, HOME_DEF, HOME_SECTIONS, putImg, PLACES, DESIGN, design, COLORS, VIDEOS, BLOCKS, FOOTER, DEFAULT_HEADING, DEFAULT_SUB };
+module.exports = { SOCIAL, socialLinks, get, save, forHq, norm, normHome, HOME_TEXT, HOME_DEF, HOME_SECTIONS, putImg, PLACES, DESIGN, design, COLORS, VIDEOS, BLOCKS, FOOTER, DEFAULT_HEADING, DEFAULT_SUB };

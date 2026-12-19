@@ -262,15 +262,24 @@ var d=document.getElementById('appp');setTimeout(function(){d.hidden=false;reque
 const WA_CHANNEL = 'https://whatsapp.com/channel/0029VbE21JgE50Un7MSnm50e';
 const WA_SVG = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm5.3 14.1c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .3-3.4-.7-2.9-1.2-4.7-4.1-4.8-4.3-.1-.2-1.1-1.5-1.1-2.9s.7-2.1 1-2.4c.3-.3.6-.3.8-.3h.6c.2 0 .4 0 .6.5l.9 2.1c.1.2.1.4 0 .5l-.3.5-.4.5c-.1.1-.3.3-.1.6.2.3.8 1.3 1.7 2.1 1.2 1 2.1 1.3 2.4 1.5.3.1.5.1.6-.1l.9-1c.2-.3.4-.2.7-.1l2 .9c.3.1.5.2.6.3.1.2.1.7-.1 1.2z"/></svg>';
 const IG_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="2" y="2" width="20" height="20" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r=".8" fill="currentColor"/></svg>';
+const FB_SVG = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M14 8.5V6.8c0-.8.2-1.3 1.4-1.3H17V2.2A21 21 0 0 0 14.6 2C12.2 2 10.6 3.5 10.6 6.2v2.3H8v3.6h2.6V22H14v-9.9h2.7l.4-3.6z"/></svg>';
+const TT_SVG = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16.6 2h-3.3v13.4a2.9 2.9 0 1 1-2.1-2.8V9.2a6.3 6.3 0 1 0 5.4 6.2V8.6a7.9 7.9 0 0 0 4.4 1.3V6.6a4.5 4.5 0 0 1-4.4-4.6z"/></svg>';
+const LI_SVG = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4.98 3.5a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5zM3 9.5h4V21H3zM9.5 9.5h3.8v1.6h.1c.5-1 1.8-2 3.8-2 4 0 4.8 2.6 4.8 6V21h-4v-5.3c0-1.3 0-2.9-1.8-2.9s-2.1 1.4-2.1 2.8V21h-4z"/></svg>';
+const YT_SVG = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M23 7.2a3 3 0 0 0-2.1-2.1C19 4.6 12 4.6 12 4.6s-7 0-8.9.5A3 3 0 0 0 1 7.2 31 31 0 0 0 .5 12 31 31 0 0 0 1 16.8a3 3 0 0 0 2.1 2.1c1.9.5 8.9.5 8.9.5s7 0 8.9-.5a3 3 0 0 0 2.1-2.1 31 31 0 0 0 .5-4.8 31 31 0 0 0-.5-4.8zM9.8 15.1V8.9l5.7 3.1z"/></svg>';
+const X_SVG = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M17.8 2.5h3.3l-7.2 8.2 8.5 10.8h-6.6l-5.2-6.6-5.9 6.6H1.4l7.7-8.8L1 2.5h6.8l4.7 6.1zm-1.2 17h1.8L6.6 4.3H4.6z"/></svg>';
+// 🔗 Auntie Tobi's own profiles (HQ → 🌐 Website → Social links)
+function socials() { return require('../sitecfg').socialLinks(web().social); }
+const waChannel = () => socials().whatsapp || WA_CHANNEL;
 const MAIL_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 6L2 7"/></svg>';
 const fcol = (t, l) => `<div class="fcol"><h4>${t}</h4>${l.map(([h, x]) => `<a href="${h}">${x}</a>`).join('')}</div>`;
 function footerHtml() {
   const F = require('../sitecfg').FOOTER, f = web().footer || {}, x = (k, w) => esc((f[k] && f[k][w]) || F[k][w]);
-  return `<div class="wrap fctas"><div class="fcta"><div class="fic" style="background:#DCFCE7;color:#16A34A">${WA_SVG}</div><h3>${x('wa', 't')}</h3><p>${x('wa', 'p')}</p><a style="background:#25D366" href="${WA_CHANNEL}" target="_blank" rel="noopener">${x('wa', 'b')}</a></div>
+  return `<div class="wrap fctas"><div class="fcta"><div class="fic" style="background:#DCFCE7;color:#16A34A">${WA_SVG}</div><h3>${x('wa', 't')}</h3><p>${x('wa', 'p')}</p><a style="background:#25D366" href="${esc(waChannel())}" target="_blank" rel="noopener">${x('wa', 'b')}</a></div>
 <div class="fcta"><div class="fic" style="background:#FEF3C7">📰</div><h3>${x('sunday', 't')}</h3><p>${x('sunday', 'p')}</p><a style="background:var(--g)" href="/sunday-update">${x('sunday', 'b')}</a></div>
 <div class="fcta"><div class="fic" style="background:#FCE7F3">🎉</div><h3>${x('cards', 't')}</h3><p>${x('cards', 'p')}</p><a style="background:#DB2777" href="/cards">${x('cards', 'b')}</a></div></div>
 <footer class="fnav"><div class="wrap"><div class="fg"><div><a class="fbrand" href="/directory"><img src="/tobi-face-128.png" alt="">Auntie Tobi</a><p>Helping Nigerians in the UK live, work and thrive.</p>
-<div class="fsoc"><a href="https://www.instagram.com/auntietobi_uk/" target="_blank" rel="noopener" aria-label="Instagram">${IG_SVG}</a><a href="${WA_CHANNEL}" target="_blank" rel="noopener" aria-label="WhatsApp Channel">${WA_SVG}</a><a href="mailto:info@auntietobi.co.uk" aria-label="Email">${MAIL_SVG}</a></div></div>
+<div class="fsoc">${(() => { const L = socials(), I = { instagram: [IG_SVG, 'Instagram'], facebook: [FB_SVG, 'Facebook'], tiktok: [TT_SVG, 'TikTok'], linkedin: [LI_SVG, 'LinkedIn'], youtube: [YT_SVG, 'YouTube'], x: [X_SVG, 'X'], whatsapp: [WA_SVG, 'WhatsApp Channel'] };
+  return Object.keys(I).filter(k => L[k]).map(k => `<a href="${esc(L[k])}" target="_blank" rel="noopener me" aria-label="${I[k][1]}">${I[k][0]}</a>`).join(''); })()}<a href="mailto:info@auntietobi.co.uk" aria-label="Email">${MAIL_SVG}</a></div></div>
 ${fcol('Directory', [['/directory', 'Directory home'], ['/directory/categories', 'Categories'], ['/directory/all', 'All businesses'], ['/add-business', 'Add your Business'], ['/business-club', 'Business Club']])}
 ${fcol('Explore', [['/marketplace', 'Marketplace'], ['/articles/category/news', 'News'], ['/articles', 'Articles'], ['/events', 'Events']])}
 ${fcol('Others', [['/cards', 'Celebration cards'], ['/driving-theory-test', 'Driving theory test'], ['/life-in-uk-test', 'Life in the UK test'], ['/', 'Auntie Tobi app']])}</div>
@@ -469,7 +478,7 @@ try{var t=document.getElementById('hpTip');if(!sessionStorage.getItem('hpTip')&&
     canonical: `${SITE}/`, image: pic, main, head: HOME_HEAD, noPrompt: true,
     jsonld: { '@context': 'https://schema.org', '@graph': [
       { '@type': 'WebSite', name: 'Auntie Tobi', url: `${SITE}/`, potentialAction: { '@type': 'SearchAction', target: `${SITE}/directory?q={search_term_string}`, 'query-input': 'required name=search_term_string' } },
-      { '@type': 'Organization', name: 'Auntie Tobi', url: `${SITE}/`, logo: `${SITE}/tobi-face-512.png`, email: em || 'info@auntietobi.co.uk', description: 'A free guide and business directory for Nigerians living in the UK.', sameAs: ig ? [`https://www.instagram.com/${ig}/`] : [] }] } });
+      { '@type': 'Organization', name: 'Auntie Tobi', url: `${SITE}/`, logo: `${SITE}/tobi-face-512.png`, email: em || 'info@auntietobi.co.uk', description: 'A free guide and business directory for Nigerians living in the UK.', sameAs: [...new Set(Object.values(socials()).concat(ig ? [`https://www.instagram.com/${ig}/`] : []))] }] } });
 }
 
 function respond(status, body, extra) {
@@ -760,7 +769,7 @@ function blockHtml(D, b, ctx) {
     }
     case 'picture': { if (!b.pic) return ''; const img = `<img src="${esc(b.pic)}" alt="${T('')}" loading="lazy">`; return `<section>${b.link ? `<a class="bpic" href="${esc(b.link)}"${tgt(b.link)}>${img}</a>` : `<div class="bpic">${img}</div>`}</section>`; }
     case 'text': return `<section class="btx" style="background:${b.bg};color:${b.fg}"><div><h2 style="color:${b.fg}">${T('Your heading')}</h2>${b.text ? `<p>${esc(b.text)}</p>` : ''}</div>${b.btn && b.link ? `<a class="btxb" style="background:${b.fg};color:${b.bg}" href="${esc(b.link)}"${tgt(b.link)}>${esc(b.btn)}</a>` : ''}</section>`;
-    case 'wachannel': { const f = (web().footer || {}).wa || {}, F = require('../sitecfg').FOOTER.wa; return `<section class="bcta"><span class="fic" style="background:#DCFCE7;color:#16A34A">${WA_SVG}</span><div><h3>${T(f.t || F.t)}</h3><p>${esc(f.p || F.p)}</p></div><a style="background:#25D366" href="${WA_CHANNEL}" target="_blank" rel="noopener">${esc(f.b || F.b)}</a></section>`; }
+    case 'wachannel': { const f = (web().footer || {}).wa || {}, F = require('../sitecfg').FOOTER.wa; return `<section class="bcta"><span class="fic" style="background:#DCFCE7;color:#16A34A">${WA_SVG}</span><div><h3>${T(f.t || F.t)}</h3><p>${esc(f.p || F.p)}</p></div><a style="background:#25D366" href="${esc(waChannel())}" target="_blank" rel="noopener">${esc(f.b || F.b)}</a></section>`; }
     case 'sunday': { const f = (web().footer || {}).sunday || {}, F = require('../sitecfg').FOOTER.sunday; return `<section class="bcta"><span class="fic" style="background:#FEF3C7">📰</span><div><h3>${T(f.t || F.t)}</h3><p>${esc(f.p || F.p)}</p></div><a style="background:var(--g)" href="/sunday-update">${esc(f.b || F.b)}</a></section>`; }
     case 'bizset': {
       const c = b.cat ? D.cats.get(b.cat) : null, t = b.town ? D.towns.get(b.town) : null; if (!c && !t) return '';

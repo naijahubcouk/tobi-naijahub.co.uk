@@ -208,9 +208,18 @@
     }).join(''));
   }
 
+  // 🔗 Auntie Tobi's own profiles: footer icons on every website page + Google's "same organisation" list
+  function socialCard() {
+    var L = D.social || [], ex = { instagram: 'https://www.instagram.com/auntietobi_uk/', facebook: 'https://www.facebook.com/…', tiktok: 'https://www.tiktok.com/@…', linkedin: 'https://www.linkedin.com/company/…', youtube: 'https://www.youtube.com/@…', x: 'https://x.com/…', whatsapp: 'https://whatsapp.com/channel/…' };
+    return card('🔗 Social links', 'Auntie Tobi’s own profiles. Each one shows as an icon in the footer of every website page, and tells Google and AI assistants these accounts are all the same Auntie Tobi. Leave blank to use the standard link (Instagram, WhatsApp) or to hide it.',
+      '<div style="display:grid;grid-template-columns:150px 1fr;gap:8px 10px;align-items:center">' + L.map(function (x) {
+        return '<label style="font-weight:800;font-size:13.5px">' + esc(x[1]) + '</label>' + inp('social.' + x[0], (S.social || {})[x[0]], x[2] || ex[x[0]] || '', 200, ' inputmode="url" autocomplete="off"');
+      }).join('') + '</div><p class="muted" style="font-size:12.5px;margin:8px 0 0">Paste the full address from each profile (open it, copy the link from the address bar or Share → Copy link).</p>');
+  }
+
   function draw() {
     if (!$('#wbL')) shell();
-    $('#wbL').innerHTML = '<div class="wb">' + bannerCard() + designCard() + colorsCard() + blocksCard() + adsCard() + pinsCard() + footerCard() +
+    $('#wbL').innerHTML = '<div class="wb">' + bannerCard() + designCard() + colorsCard() + blocksCard() + adsCard() + pinsCard() + socialCard() + footerCard() +
       '<div class="wbsave"><button class="btn primary" id="wbSave"' + (DIRTY ? '' : ' disabled') + '>' + (DIRTY ? '💾 Save changes' : '✓ Saved') + '</button><a class="btn ghost" href="/directory" target="_blank" rel="noopener">🌐 Open the website ↗</a>' +
         '<span class="muted" style="font-size:12.5px">' + (D.settings.updatedAt ? 'Last saved ' + new Date(D.settings.updatedAt).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) + (D.settings.by ? ' by ' + esc(D.settings.by) : '') : '') + ' · changes show on the website within about 2 minutes</span></div></div>';
     $('#wbSave').onclick = save;
@@ -321,7 +330,7 @@
     var feat = D.businesses.filter(function (b) { return b.featured; }), slug = S.pins[0] || (feat[0] || D.businesses[0] || {}).slug || '';
     var cat = (D.cats || []).slice().sort(function (a, b) { return b.n - a.n; })[0];
     var path = PV.page === 'all' ? '/directory/all' : PV.page === 'cat' ? '/directory/' + (cat ? cat.slug : 'caterers') : PV.page === 'cats' ? '/directory/categories' : PV.page === 'biz' && slug ? '/biz/' + encodeURIComponent(slug) : '/directory';
-    var o = {}; ['heading', 'sub', 'video', 'vidOff', 'adsOn', 'ads', 'adPlaces', 'adTitle', 'adLabel', 'rotate', 'pins', 'design', 'colors', 'blocks', 'footer'].forEach(function (k) { o[k] = S[k]; });
+    var o = {}; ['heading', 'sub', 'video', 'vidOff', 'adsOn', 'ads', 'adPlaces', 'adTitle', 'adLabel', 'rotate', 'pins', 'design', 'colors', 'blocks', 'footer', 'social'].forEach(function (k) { o[k] = S[k]; });
     return path + '?pv=' + b64(o);
   }
   function preview(now) {
@@ -346,7 +355,7 @@
   }
   function loaded(r) {
     D = r; S = JSON.parse(JSON.stringify(D.settings)); DIRTY = false; BL_NAMES = D.blocks || {};
-    S.colors = S.colors || {}; S.footer = S.footer || {}; S.vidOff = S.vidOff || []; S.blocks = S.blocks || { home: [], list: [], biz: [] }; S.design = S.design || {}; S.adPlaces = S.adPlaces || {};
+    S.colors = S.colors || {}; S.footer = S.footer || {}; S.social = S.social || {}; S.vidOff = S.vidOff || []; S.blocks = S.blocks || { home: [], list: [], biz: [] }; S.design = S.design || {}; S.adPlaces = S.adPlaces || {};
   }
   async function view() {
     css();
