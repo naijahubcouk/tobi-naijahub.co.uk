@@ -34,7 +34,15 @@ async function saveSettings(raw) {
   await setJson(SK, s); return s;
 }
 async function topics() { return ((await getJson(TK).catch(() => null)) || { items: [] }).items; }
-async function editTopics(fn) { let out; await cas(TK, cur => { cur = cur || { items: [] }; out = fn(cur.items) ; return cur; }); return out; }
+async function editTopics(fn) { let out; await cas(TK, cur => { cur = cur || { items: [] }; out = fn(cur.items); keepPins(cur.items); return cur; }); return out; }
+// 📌 pinned topics always lead the queue (most recently pinned first); everything else keeps its order behind them
+function keepPins(items) {
+  const pos = items.map((t, k) => (t.status === 'queued' ? k : -1)).filter(k => k >= 0);
+  const q = pos.map(k => items[k]), pins = q.filter(t => t.pin).sort((a, b) => String(b.pinAt || '').localeCompare(String(a.pinAt || '')));
+  const sorted = pins.concat(q.filter(t => !t.pin));
+  pos.forEach((k, n) => { items[k] = sorted[n]; });
+  items.forEach(t => { if (t.pin && t.status !== 'queued') { delete t.pin; delete t.pinAt; } });   // written / skipped / back to ideas → no longer pinned
+}
 
 // directory categories the articles can point readers to (slug → name)
 async function dirCats() {
@@ -90,7 +98,7 @@ async function addTopic(raw, who) {
 // 🔀 mix the queue: old and new topics take turns (old, new, old, new …). `newIds` = these are the new ones;
 // without it, the newer half of the queue (by date added) counts as new.
 function mixQueued(items, newIds) {
-  const pos = items.map((t, k) => (t.status === 'queued' ? k : -1)).filter(k => k >= 0);
+  const pos = items.map((t, k) => (t.status === 'queued' && !t.pin ? k : -1)).filter(k => k >= 0);   // 📌 pinned topics stay where they are
   const q = pos.map(k => items[k]); if (q.length < 3) return false;
   let fresh, old;
   if (newIds && newIds.size) { fresh = q.filter(t => newIds.has(t.id)); old = q.filter(t => !newIds.has(t.id)); }
@@ -118,6 +126,8 @@ async function topicOp(id, op, raw) {
     const i = items.findIndex(t => t.id === id); if (i < 0) throw new HttpError(404, 'not_found', 'That topic has gone.');
     const t = items[i];
     if (op === 'queue') { t.status = 'queued'; t.error = ''; items.splice(i, 1); const last = items.map(x => x.status).lastIndexOf('queued'); items.splice(last + 1, 0, t); }
+    else if (op === 'pin') { if (t.status !== 'queued') throw new HttpError(400, 'not_queued', 'Only topics in the queue can be pinned.'); t.pin = true; t.pinAt = core.nowIso(); }
+    else if (op === 'unpin') { delete t.pin; delete t.pinAt; }
     else if (op === 'skip') t.status = 'skipped';
     else if (op === 'idea') t.status = 'idea';
     else if (op === 'del') items.splice(i, 1);
