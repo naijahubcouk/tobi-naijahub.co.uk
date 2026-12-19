@@ -100,7 +100,6 @@ async function writeOne(c, live) {
   const draft = await appai.write(notes, 'news', 'News');
   if (!draft.link) draft.link = appai.cleanLink(c.url);
   const post = await apppub.save({ kind: 'article', src: 'uk-news', title: draft.title, summary: draft.summary, body: draft.body, category: 'News', link: draft.link, imgId: '', status: live ? 'live' : 'hidden', app: true }, 'uk-news');
-  await require('./seoblog').planCover(post).catch(e => console.log('[newsfind] no cover plan:', e && e.message));   // 🎨 preview only — the picture is made on Create cover
   return post;
 }
 

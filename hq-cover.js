@@ -1,12 +1,11 @@
 /*
- * Auntie Tobi HQ — 🎨 cover preview for blog articles (SEO Blog, Discovery articles, the events round-up, UK News).
- * No picture is made automatically: HQ shows a preview of the cover (headline lines, main picture, background) that
- * Seun can edit, and the picture is only made when she presses 🎨 Create cover (about a minute, in the background).
+ * Auntie Tobi HQ — 🖼️ cover picture for blog articles (SEO Blog, Discovery articles, the events round-up, UK News).
+ * No picture is made automatically: Seun uploads her own (current picture, Change, Remove).
  *   HQCover.init({ api, toast, esc })   HQCover.box(post, onDone)  → HTML   HQCover.hydrate()  after the HTML is on the page
  */
 (function () {
   'use strict';
-  var X = null, PLANS = {}, BUSY = {}, DONE = {}, HAS = {};
+  var X = null, BUSY = {}, DONE = {}, HAS = {};
   function $(s, r) { return (r || document).querySelector(s); }
   function $$(s, r) { return [].slice.call((r || document).querySelectorAll(s)); }
   function esc(s) { return X.esc(s == null ? '' : String(s)); }
@@ -25,20 +24,11 @@
       '.cvbt{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}@media(max-width:600px){.cvf{grid-template-columns:1fr}.cvp .g{font-size:22px}.cvp .t,.cvp .w{font-size:12px}}';
     document.head.appendChild(st);
   }
-  function preview(pl) {
-    return '<div class="cvp"><div class="bg">Background: ' + esc(pl.place || 'a fitting everyday UK setting') + '</div><div class="pic"><b>🖼️</b>' + esc(pl.subject || 'Main picture for the topic') + '</div>' +
-      '<div class="hl">' + (pl.top ? '<span class="t">' + esc(pl.top) + '</span>' : '') + '<span class="g"><span class="pin">📍</span>' + esc(pl.big || '…') + '</span>' + (pl.bottom ? '<span class="w">' + esc(pl.bottom) + '</span>' : '') + '</div><div class="wave"></div></div>';
-  }
   function inner(id) {
-    var pl = PLANS[id];
-    if (BUSY[id]) return '<h4>🎨 Making the cover…</h4><p class="muted">About a minute. You can carry on — it appears here when it’s ready.</p>' + (pl ? preview(pl) : '');
-    if (!pl) return '<h4>🎨 Cover preview</h4><p class="muted">Getting the cover idea…</p>';
-    return (HAS[id] ? '<h4>🖼️ Current picture</h4><img src="/.netlify/functions/app-content?img=' + encodeURIComponent(HAS[id]) + '" alt="" style="max-width:520px;width:100%;border-radius:12px;display:block;margin-bottom:10px">' : '') +
-      '<h4>🎨 Cover preview <span class="muted" style="font-weight:500">— ' + (HAS[id] ? 'Create cover makes a new picture in this style, or upload your own' : 'no picture is made until you press Create cover — or upload your own') + '</span></h4>' + preview(pl) +
-      '<div class="cvf"><div><label>Top line</label><input data-cv="top" value="' + esc(pl.top) + '" maxlength="40"></div><div><label>Big word(s)</label><input data-cv="big" value="' + esc(pl.big) + '" maxlength="40"></div><div><label>Bottom line</label><input data-cv="bottom" value="' + esc(pl.bottom) + '" maxlength="40"></div>' +
-      '<div class="wide"><label>Main picture (left)</label><input data-cv="subject" value="' + esc(pl.subject) + '" maxlength="240"></div><div class="wide"><label>Background</label><input data-cv="place" value="' + esc(pl.place) + '" maxlength="200"></div></div>' +
-      '<div class="cvbt"><button class="btn primary" type="button" data-cvgo="' + esc(id) + '">🎨 Create cover</button><button class="btn ghost" type="button" data-cvsave="' + esc(id) + '">💾 Save preview</button>' +
-      '<label class="btn ghost" style="cursor:pointer">🖼️ ' + (HAS[id] ? 'Change picture' : 'Upload my own picture') + '<input type="file" accept="image/*" data-cvup="' + esc(id) + '" style="display:none"></label></div>';
+    if (BUSY[id]) return '<h4>🖼️ Uploading the picture…</h4>';
+    return (HAS[id] ? '<h4>🖼️ Current picture</h4><img src="/.netlify/functions/app-content?img=' + encodeURIComponent(HAS[id]) + '" alt="" style="max-width:520px;width:100%;border-radius:12px;display:block;margin-bottom:8px">' : '<h4>🖼️ No picture yet</h4><p class="muted" style="margin:0 0 6px">Upload a picture for this article — it shows on the website and in the app.</p>') +
+      '<div class="cvbt"><label class="btn primary" style="cursor:pointer">🖼️ ' + (HAS[id] ? 'Change picture' : 'Upload a picture') + '<input type="file" accept="image/*" data-cvup="' + esc(id) + '" style="display:none"></label>' +
+      (HAS[id] ? '<button class="btn ghost" type="button" data-cvdel="' + esc(id) + '">✕ Remove picture</button>' : '') + '</div>';
   }
   function box(p, onDone) { css(); if (onDone) DONE[p.id] = onDone; HAS[p.id] = p.imgId || ''; return '<div class="cvb" data-cvid="' + esc(p.id) + '">' + inner(p.id) + '</div>'; }
   // a phone photo → a web-sized JPEG (max 1600px wide) before it's sent
@@ -52,38 +42,21 @@
       r.readAsDataURL(file);
     });
   }
-  function read(el) { var o = {}; $$('[data-cv]', el).forEach(function (i) { o[i.dataset.cv] = i.value.trim(); }); return o; }
   function paint(id) { $$('[data-cvid="' + id + '"]').forEach(function (el) { el.innerHTML = inner(id); bindOne(el); }); }
   function bindOne(el) {
     var id = el.dataset.cvid;
-    $$('[data-cv]', el).forEach(function (i) { i.oninput = function () { var pv = $('.cvp', el); var pl = Object.assign({}, PLANS[id], read(el)); if (pv) pv.outerHTML = preview(pl); }; });
-    var sv = $('[data-cvsave]', el); if (sv) sv.onclick = async function () { sv.disabled = true; try { var rs = await X.api('seo-coverplan-save', { id: id, plan: read(el) }); PLANS[id] = rs.plan; X.toast('💾 Cover preview saved'); paint(id); } catch (e) { sv.disabled = false; X.toast(e.message); } };
     var up = $('[data-cvup]', el); if (up) up.onchange = async function () {
       if (!up.files || !up.files[0]) return;
-      X.toast('Uploading the picture…');
-      try { var d = await shrink(up.files[0]); var ri = await X.api('seo-img', { id: id, dataUrl: d }); HAS[id] = (ri && ri.imgId) || HAS[id] || 'x'; X.toast('🖼️ Picture added'); if (DONE[id]) DONE[id](id); else paint(id); }
-      catch (e) { X.toast(e.message || 'Could not upload that picture'); }
+      BUSY[id] = true; paint(id);
+      try { var d = await shrink(up.files[0]); await X.api('seo-img', { id: id, dataUrl: d }); delete BUSY[id]; X.toast('🖼️ Picture added'); if (DONE[id]) DONE[id](id); else paint(id); }
+      catch (e) { delete BUSY[id]; paint(id); X.toast(e.message || 'Could not upload that picture'); }
     };
-    var go = $('[data-cvgo]', el); if (go) go.onclick = async function () {
-      go.disabled = true;
-      try {
-        var rs = await X.api('seo-coverplan-save', { id: id, plan: read(el) }); PLANS[id] = rs.plan;
-        var r = await X.api('seo-cover', { id: id }); BUSY[id] = true; paint(id); X.toast('🎨 Making the cover — about a minute');
-        var n = 0, t = setInterval(async function () {
-          if (++n > 30) { clearInterval(t); delete BUSY[id]; paint(id); return; }
-          try { var j = await X.api('seo-job', { job: r.job }); if (j.status === 'done' || j.status === 'error') { clearInterval(t); delete BUSY[id]; X.toast(j.status === 'done' ? '🎨 Cover ready' : j.error); if (j.status === 'done' && DONE[id]) DONE[id](id); else paint(id); } } catch (e) { clearInterval(t); delete BUSY[id]; paint(id); }
-        }, 8000);
-      } catch (e) { go.disabled = false; X.toast(e.message); }
+    var rm = $('[data-cvdel]', el); if (rm) rm.onclick = async function () {
+      if (!confirm('Remove this picture?')) return;
+      try { await X.api('seo-img', { id: id, dataUrl: '' }); HAS[id] = ''; X.toast('Picture removed'); if (DONE[id]) DONE[id](id); else paint(id); } catch (e) { X.toast(e.message); }
     };
   }
-  async function hydrate() {
-    var els = $$('[data-cvid]');
-    for (var i = 0; i < els.length; i++) {
-      var id = els[i].dataset.cvid;
-      if (!PLANS[id]) { try { PLANS[id] = (await X.api('seo-coverplan', { id: id })).plan; } catch (e) { els[i].innerHTML = '<p class="muted">Cover preview unavailable: ' + esc(e.message) + '</p>'; continue; } }
-      paint(id);
-    }
-  }
+  function hydrate() { $$('[data-cvid]').forEach(function (el) { bindOne(el); }); }
   // 👁 read a draft exactly as it will look on the website (phone or computer size)
   async function openPreview(id, before) {
     try { if (before) await before(); } catch (e) { X.toast(e.message); return; }

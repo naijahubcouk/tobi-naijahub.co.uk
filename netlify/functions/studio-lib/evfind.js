@@ -278,8 +278,6 @@ async function weeklyRoundup(force, who) {
   const post = await apppub.save({ kind: 'article', title, summary: lines[0], body: lines.join('\n'), category: 'Lifestyle', link: `${base}/events`, status: live ? 'live' : 'hidden', app: false,
     seo: { phrase: 'nigerian events in the uk this weekend', metaTitle: `Nigerian events in the UK this weekend (${range})`.slice(0, 70), metaDesc: `${evs.length} Nigerian events across the UK this weekend: dates, venues and tickets. Updated every week by Auntie Tobi.`.slice(0, 170), state: live ? 'live' : 'review', checkedAt: t } },
   who || 'event-finder');
-  // 🎨 a cover preview — the picture is only made when Seun presses Create cover in 📝 SEO Blog
-  await require('./seoblog').planCover(post).catch(e => console.log('[evfind] roundup cover plan:', e && e.message));
   return { roundup: live ? 'published' : 'waiting', id: post.id, n: evs.length };
 }
 

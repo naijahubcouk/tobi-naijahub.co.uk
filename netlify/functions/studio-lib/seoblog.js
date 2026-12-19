@@ -182,7 +182,7 @@ Readers: Nigerians living in the UK (and Nigerians planning to move), searching 
 Cover what they really need: the direct answer, step-by-step how-to, costs or what to expect (only figures confirmed by official sources), common mistakes, tips that are specific to Nigerians in the UK, and where to get help.
 ${dc ? `Where it fits naturally, mention that readers can find trusted Nigerian ${dc.name.toLowerCase()} across the UK in the Auntie Tobi directory (no link needed — the page adds one).` : ''}`;
   const draft = await require('./appai').write(notes, 'article', topic.cat, { seo: { phrase: topic.phrase } });
-  return { draft, imgId: '' };   // 🎨 no picture yet — HQ shows a cover preview and makes it when Seun presses Create cover
+  return { draft, imgId: '' };   // no picture — Seun uploads her own in HQ
 }
 
 async function jobRun(id, t) {
@@ -210,7 +210,6 @@ async function jobRun(id, t) {
       status: live ? 'live' : 'hidden', app: false, seo: Object.assign({}, draft.seo, { dirCat: topic.dir || '', state: live ? 'live' : 'review', topicId: topic.id, checkedAt: core.dayKey() }) }, 'seo-blog');
     await editTopics(items => { const x = items.find(y => y.id === topic.id); if (x) { x.status = live ? 'published' : 'review'; x.postId = post.id; x.error = ''; } });
     j.status = 'done'; j.postId = post.id;
-    if (!imgId) await planCover(post).catch(e => console.log('[seoblog] no cover plan:', e && e.message));
     const link = live ? `${core.siteBase()}/articles/${encodeURIComponent(post.slug)}` : `${core.siteBase()}/hq.html#seo`;
     // (no email — it shows in HQ: 📝 SEO Blog, the Today note and 🎯 2027 goals → ✅ To review)
   } catch (e) {

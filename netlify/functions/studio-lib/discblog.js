@@ -112,7 +112,6 @@ async function run(partId, who) {
     const imgId = '';   // 🎨 no picture yet — HQ shows a cover preview (📝 SEO Blog) and makes it on Create cover
     post = await apppub.save({ kind: 'article', reviewed: false, title: d.title, summary: d.summary, body: d.body, category: kind === 'events' ? 'Lifestyle' : 'Business', imgId, gallery: gal, status: 'hidden', app: false,
       seo: Object.assign(seo, { state: 'review' }) }, who || 'seo-disc');
-    await require('./seoblog').planCover(post).catch(() => {});
   }
   // 📣 each business's timeline in the Business directory (once per business)
   const logged = new Set(existing ? rec.logged || [] : []), fresh = list.filter(f => !logged.has(f.key));
