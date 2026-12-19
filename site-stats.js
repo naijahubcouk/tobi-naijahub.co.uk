@@ -8,6 +8,7 @@
 (function () {
   'use strict';
   if (window.__atStats) return; window.__atStats = 1;
+  if (/[?&]pv=/.test(location.search)) return;   // HQ's live preview of the website: no cookie bar, nothing counted
   var ID = 'G-W04NZL044S', K = 'at_stats', loaded = false;
   var isApp = /^\/app(\/|$)/.test(location.pathname) || !!document.getElementById('tobiCanon');
   window.dataLayer = window.dataLayer || [];

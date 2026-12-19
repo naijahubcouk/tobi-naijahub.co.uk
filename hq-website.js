@@ -208,6 +208,49 @@
     }).join(''));
   }
 
+  // 🔎 Directory page words: each category / town page's Google title, intro and questions (automatic unless you write your own)
+  var SEO = { list: null, path: '', auto: null, busy: false };
+  function seoLoad(path) {
+    SEO.busy = true;
+    var u = '/.netlify/functions/dir-site?seo=' + encodeURIComponent(path || 'list') + '&t=' + Date.now();
+    return fetch(u, { credentials: 'omit' }).then(function (r) { return r.json(); }).then(function (j) {
+      if (!path) SEO.list = j.pages || []; else if (j.auto) { SEO.path = j.path; SEO.auto = j.auto; }
+    }).catch(function () { X.toast('Couldn’t load the directory pages — try again'); }).then(function () { SEO.busy = false; draw(); });
+  }
+  function seoCard() {
+    var intro = 'Every category and town page gets its own intro, questions and Google title, written automatically from your real listings. Pick a page to read them, or write your own. Pages with fewer than 2 businesses are kept out of Google.';
+    if (!SEO.list) { if (!SEO.busy) seoLoad(''); return card('🔎 Directory page words (Google)', intro, '<p class="muted">Loading pages…</p>'); }
+    var g = { cat: [], town: [], cattown: [] }, ed = S.seo || {};
+    SEO.list.forEach(function (p) { g[p.kind].push('<option value="' + esc(p.path) + '"' + (p.path === SEO.path ? ' selected' : '') + '>' + esc(p.label) + ' · ' + p.n + (ed[p.path] ? ' ✏️' : '') + (p.google ? '' : ' — not in Google') + '</option>'); });
+    var body = '<select id="seoPg" style="width:100%"><option value="">Choose a page…</option><optgroup label="🗂️ Categories">' + g.cat.join('') + '</optgroup><optgroup label="📍 Towns">' + g.town.join('') + '</optgroup><optgroup label="🗂️📍 A category in a town">' + g.cattown.join('') + '</optgroup></select>';
+    if (SEO.path && SEO.auto) {
+      var P = SEO.path, o = ed[P] || {}, A = SEO.auto, base = 'seo.' + P + '.';
+      var faq = o.faq && o.faq.length ? o.faq : null, lab = function (t, n) { return '<label style="font-weight:800;font-size:13.5px">' + t + ' <span class="muted" style="font-weight:500">(' + n + ')</span></label>'; };
+      body += '<div style="display:grid;gap:8px;margin-top:12px">' +
+        lab('Google title', 'blank = automatic') + inp(base + 'title', o.title, A.title, 70) +
+        lab('Intro under the heading', 'blank = automatic') + '<textarea data-f="' + esc(base + 'intro') + '" rows="3" maxlength="400" placeholder="' + esc(A.intro) + '">' + esc(o.intro || '') + '</textarea>' +
+        lab('Questions people ask', faq ? 'your own' : 'automatic — they update as businesses are added') +
+        (faq ? faq.map(function (f, i) {
+          return '<div style="border:1px solid #E5E7EB;border-radius:10px;padding:8px;display:grid;gap:6px"><div style="display:flex;gap:6px">' + inp(base + 'faq.' + i + '.q', f.q, 'Question', 140) + '<button class="wbic" type="button" data-seoact="del" data-i="' + i + '" title="Remove">✕</button></div><textarea data-f="' + esc(base + 'faq.' + i + '.a') + '" rows="2" maxlength="600" placeholder="Answer">' + esc(f.a || '') + '</textarea></div>';
+        }).join('') + '<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn ghost sm" type="button" data-seoact="add">＋ Add a question</button><button class="btn ghost sm" type="button" data-seoact="auto">↺ Back to automatic questions</button></div>'
+          : '<ol style="margin:0;padding-left:20px;line-height:1.5">' + A.faq.map(function (f) { return '<li><b>' + esc(f.q) + '</b><br><span class="muted">' + esc(f.a) + '</span></li>'; }).join('') + '</ol><div><button class="btn ghost sm" type="button" data-seoact="own">✏️ Change these questions</button></div>') +
+        '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:4px"><button class="btn ghost sm" type="button" data-seoact="pv">👁️ Preview this page</button>' + (ed[P] ? '<button class="btn ghost sm" type="button" data-seoact="reset">↺ Reset this page to automatic</button>' : '') + '<a class="btn ghost sm" href="' + esc(P) + '" target="_blank" rel="noopener">Open live page ↗</a></div></div>';
+    }
+    return card('🔎 Directory page words (Google)', intro, body);
+  }
+  function seoClick(b) {
+    var a = b.dataset.seoact, P = SEO.path; if (!a || !P) return;
+    S.seo = S.seo || {}; var o = S.seo[P] = S.seo[P] || {};
+    if (a === 'own') o.faq = SEO.auto.faq.map(function (f) { return { q: f.q, a: f.a }; });
+    else if (a === 'add') { o.faq = o.faq || []; o.faq.push({ q: '', a: '' }); }
+    else if (a === 'del') o.faq.splice(+b.dataset.i, 1);
+    else if (a === 'auto') delete o.faq;
+    else if (a === 'reset') delete S.seo[P];
+    else if (a === 'pv') { if (!Object.keys(o).length) delete S.seo[P]; PV.page = 'seo'; PV.last = ''; var sel = $('#wbPg'); if (sel) sel.value = 'seo'; preview(true); return; }
+    if (S.seo[P] && !Object.keys(S.seo[P]).length) delete S.seo[P];
+    mark(); draw();
+  }
+
   // 🔗 Auntie Tobi's own profiles: footer icons on every website page + Google's "same organisation" list
   function socialCard() {
     var L = D.social || [], ex = { instagram: 'https://www.instagram.com/auntietobi_uk/', facebook: 'https://www.facebook.com/…', tiktok: 'https://www.tiktok.com/@…', linkedin: 'https://www.linkedin.com/company/…', youtube: 'https://www.youtube.com/@…', x: 'https://x.com/…', whatsapp: 'https://whatsapp.com/channel/…' };
@@ -219,7 +262,7 @@
 
   function draw() {
     if (!$('#wbL')) shell();
-    $('#wbL').innerHTML = '<div class="wb">' + bannerCard() + designCard() + colorsCard() + blocksCard() + adsCard() + pinsCard() + socialCard() + footerCard() +
+    $('#wbL').innerHTML = '<div class="wb">' + bannerCard() + designCard() + colorsCard() + blocksCard() + adsCard() + pinsCard() + seoCard() + socialCard() + footerCard() +
       '<div class="wbsave"><button class="btn primary" id="wbSave"' + (DIRTY ? '' : ' disabled') + '>' + (DIRTY ? '💾 Save changes' : '✓ Saved') + '</button><a class="btn ghost" href="/directory" target="_blank" rel="noopener">🌐 Open the website ↗</a>' +
         '<span class="muted" style="font-size:12.5px">' + (D.settings.updatedAt ? 'Last saved ' + new Date(D.settings.updatedAt).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) + (D.settings.by ? ' by ' + esc(D.settings.by) : '') : '') + ' · changes show on the website within about 2 minutes</span></div></div>';
     $('#wbSave').onclick = save;
@@ -241,6 +284,7 @@
   }
   function onChange(e) {
     var el = e.target;
+    if (el.id === 'seoPg') { SEO.path = ''; SEO.auto = null; if (el.value) seoLoad(el.value); else draw(); return; }
     if (el.dataset.vid) { var id = el.dataset.vid, at = S.vidOff.indexOf(id); if (el.checked && at >= 0) S.vidOff.splice(at, 1); if (!el.checked && at < 0) S.vidOff.push(id); mark(); draw(); return; }
     if (el.dataset.up) { upload(el); return; }
     if (el.dataset.add) { add(el.dataset.add, el.value); return; }
@@ -248,6 +292,7 @@
   }
   function move(arr, i, d) { var j = i + d; if (j < 0 || j >= arr.length) return; arr.splice(j, 0, arr.splice(i, 1)[0]); }
   function onClick(e) {
+    var sb = e.target.closest('[data-seoact]'); if (sb) { seoClick(sb); return; }
     var b = e.target.closest('[data-act]'); if (!b) return;
     var a = b.dataset.act, i = +b.dataset.i, L = S.blocks[BPG];
     if (a === 'dz') { S.design = S.design || {}; S.design[b.dataset.k] = b.dataset.v; }
@@ -310,7 +355,7 @@
   // 👁️ live preview: the real directory page, with the unsaved settings (?pv=) — only inside this window
   function shell() {
     $('#view').innerHTML = '<div class="wbwrap"><div id="wbL"></div><div class="wbpv" id="wbPv"><div class="wbpvb">' +
-      '<select id="wbPg" aria-label="Page to preview"><option value="home">🏠 Home page</option><option value="all">📋 All businesses (filters)</option><option value="cat">🗂️ A category page</option><option value="cats">📂 All categories page</option><option value="biz">🪪 A business page</option></select>' +
+      '<select id="wbPg" aria-label="Page to preview"><option value="home">🏠 Home page</option><option value="all">📋 All businesses (filters)</option><option value="cat">🗂️ A category page</option><option value="cats">📂 All categories page</option><option value="biz">🪪 A business page</option><option value="seo">🔎 Chosen directory page</option></select>' +
       '<div class="seg"><button type="button" data-dev="pc" title="Computer">💻</button><button type="button" data-dev="ph" title="Phone">📱</button></div>' +
       '<button class="wbic" type="button" id="wbPr" title="Reload the preview">↻</button><span class="wbpvt" id="wbPt">Live preview</span>' +
       '<button class="wbic wbpvx" type="button" id="wbPx">✕ Close</button></div>' +
@@ -329,8 +374,9 @@
   function pvUrl() {
     var feat = D.businesses.filter(function (b) { return b.featured; }), slug = S.pins[0] || (feat[0] || D.businesses[0] || {}).slug || '';
     var cat = (D.cats || []).slice().sort(function (a, b) { return b.n - a.n; })[0];
-    var path = PV.page === 'all' ? '/directory/all' : PV.page === 'cat' ? '/directory/' + (cat ? cat.slug : 'caterers') : PV.page === 'cats' ? '/directory/categories' : PV.page === 'biz' && slug ? '/biz/' + encodeURIComponent(slug) : '/directory';
+    var path = PV.page === 'all' ? '/directory/all' : PV.page === 'cat' ? '/directory/' + (cat ? cat.slug : 'caterers') : PV.page === 'cats' ? '/directory/categories' : PV.page === 'biz' && slug ? '/biz/' + encodeURIComponent(slug) : PV.page === 'seo' && SEO.path ? SEO.path : '/directory';
     var o = {}; ['heading', 'sub', 'video', 'vidOff', 'adsOn', 'ads', 'adPlaces', 'adTitle', 'adLabel', 'rotate', 'pins', 'design', 'colors', 'blocks', 'footer', 'social'].forEach(function (k) { o[k] = S[k]; });
+    if (S.seo && S.seo[path]) { o.seo = {}; o.seo[path] = S.seo[path]; }   // only this page's words (the preview address has a size limit)
     return path + '?pv=' + b64(o);
   }
   function preview(now) {
@@ -355,7 +401,7 @@
   }
   function loaded(r) {
     D = r; S = JSON.parse(JSON.stringify(D.settings)); DIRTY = false; BL_NAMES = D.blocks || {};
-    S.colors = S.colors || {}; S.footer = S.footer || {}; S.social = S.social || {}; S.vidOff = S.vidOff || []; S.blocks = S.blocks || { home: [], list: [], biz: [] }; S.design = S.design || {}; S.adPlaces = S.adPlaces || {};
+    S.colors = S.colors || {}; S.footer = S.footer || {}; S.social = S.social || {}; S.seo = S.seo || {}; S.vidOff = S.vidOff || []; S.blocks = S.blocks || { home: [], list: [], biz: [] }; S.design = S.design || {}; S.adPlaces = S.adPlaces || {};
   }
   async function view() {
     css();

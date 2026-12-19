@@ -108,6 +108,7 @@ a{color:var(--g)}img{max-width:100%;display:block}.wrap{max-width:1232px;margin:
 .wachip{display:inline-block;background:var(--g);color:#fff!important;font-size:11.5px;font-weight:700;padding:2px 8px;border-radius:4px;white-space:nowrap}.vf{color:var(--slate);font-size:14px}
 .ft{display:flex;gap:10px;margin-top:16px;padding-top:12px;border-top:1px solid #F3F4F6}.ft a{flex:1;display:inline-flex;align-items:center;justify-content:center;height:48px;padding:0 12px;border-radius:6px;font-size:14px;font-weight:500;text-decoration:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border:2px solid var(--line);color:var(--ink);background:#fff}.ft a.go{background:var(--g);border-color:transparent;color:#fff;box-shadow:0 1px 2px rgba(0,0,0,.05)}
 .more{text-align:center;margin:30px 0 10px}.more a{display:inline-flex;align-items:center;height:46px;padding:0 26px;border-radius:8px;border:2px solid var(--line);color:var(--ink);text-decoration:none;font-weight:600}
+.seo-in{max-width:860px;line-height:1.6;margin:6px 0 14px}.seo-x{margin:34px 0 10px}.seo-x .faq{display:grid;gap:10px;max-width:900px}.seo-x details{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px 16px}.seo-x summary{cursor:pointer;font-weight:800;color:var(--ink);font-size:15.5px}.seo-x details p{margin:8px 0 2px;color:var(--slate);line-height:1.6;font-weight:500}.seo-x .xl{margin-top:22px}.seo-x .xl h3{font-size:16px;margin:0 0 10px;color:var(--ink)}.seo-x .xl .chips{display:flex;flex-wrap:wrap;gap:8px}.seo-x .xl .chips a{background:#fff;border:1px solid var(--line);border-radius:999px;padding:7px 13px;font-size:14px;font-weight:700;color:var(--slate);text-decoration:none}.seo-x .xl .chips a:hover{border-color:var(--g);color:var(--g)}
 .crumb{font-size:14px;color:var(--muted)}.crumb a{color:var(--slate);text-decoration:none}.crumb a:hover{text-decoration:underline}
 h1.pg{font-size:32px;line-height:1.2;margin:18px 0 4px;color:#111827}.sub{color:var(--muted);margin:0}
 h2.sec{font-size:22px;margin:40px 0 14px;color:#111827}
@@ -327,7 +328,7 @@ ${app ? `<script>try{if(!/[?&](web=1|pv=)/.test(location.search)&&(matchMedia('(
 <div class="hacts"><a class="hbtn o" href="${esc(app || '/app')}">📱 Open the app</a><a class="hbtn w" href="/add-business">${ico('plus')} Add your Business</a></div></div></header>
 ${main}
 ${footerHtml()}
-<script src="/site-stats.js?v=20261219a" defer></script>
+<script src="/site-stats.js?v=20261219b" defer></script>
 </body></html>`;
 }
 // 🧭 the same menu + footer on every website page (articles, marketplace products and the static pages via /site-chrome.js).
@@ -885,6 +886,92 @@ function withFilters(D, cat, town, inner) {
 <script>(function(){var d=document.getElementById('fdr');function o(v){d.hidden=!v;document.body.style.overflow=v?'hidden':''}document.getElementById('fbtn').onclick=function(){o(1)};document.getElementById('fdx').onclick=function(){o(0)};d.onclick=function(e){if(e.target===d)o(0)};document.addEventListener('keydown',function(e){if(e.key==='Escape')o(0)})})();</script>`;
   return `<div class="fabove">${pan}</div>${inner}`;
 }
+// ── 🔎 Directory page words for Google & AI (HQ → 🌐 Website → Directory page words) ──
+// Automatic intro, FAQ and Google title written from the real listings (never made-up facts); HQ can replace any of them per page.
+const SEO_MIN = 2;   // pages with fewer businesses stay out of Google and the sitemap (thin pages pull the whole site down)
+const lw = s => String(s).split(' ').map(w => (/[A-Z].*[A-Z]/.test(w) ? w : w.toLowerCase())).join(' ');   // "Makeup Artists" → "makeup artists", keeps "DJs"
+const andJ = a => (a.length <= 1 ? a[0] || '' : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1]);
+const tally = (list, key) => { const o = {}; list.forEach(b => { const k = key(b); if (k) o[k] = (o[k] || 0) + 1; }); return Object.entries(o).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])); };
+function listOf(D, cat, town) { let l = cat ? cat.list : town.list; if (cat && town) l = l.filter(b => b._town === town.slug); return l; }
+function seoPath(cat, town) { return `/directory/${[cat && cat.slug, town && town.slug].filter(Boolean).join('/')}`; }
+function seoAuto(D, cat, town) {
+  const list = listOf(D, cat, town), n = list.length, ord = order(list);
+  const L = cat ? lw(cat.name) : 'businesses', inTown = town ? `in ${town.name}` : 'in the UK';
+  const ver = list.filter(b => b.verified).length, wa = list.filter(b => b.wa).length;
+  const names = ord.slice(0, 5).map(b => b.name);
+  const tName = s => (D.towns.get(s) || {}).name || s, cName = s => (D.cats.get(s) || {}).name || s;
+  const faq = [];
+  let title, intro;
+  if (cat && town) {
+    title = `Nigerian ${cat.name} in ${town.name} (${n}) | Auntie Tobi`;
+    intro = `${n} Nigerian ${L} in ${town.name}${names.length ? `, including ${andJ(names.slice(0, 3))}` : ''}. Message them on WhatsApp, call or email straight from their page — it’s free, and you deal with the business directly.`;
+    faq.push([`Where can I find Nigerian ${L} in ${town.name}?`, `Auntie Tobi lists ${n} in ${town.name}: ${andJ(names)}${n > names.length ? ` and ${n - names.length} more` : ''}. Open any of them to see photos and contact details.`]);
+    const others = tally(town.list.filter(b => b._cat.slug !== cat.slug), b => b._cat.slug);
+    if (others.length) faq.push([`What other Nigerian businesses are in ${town.name}?`, `There are ${town.list.length - n} more Nigerian businesses in ${town.name}, including ${andJ(others.slice(0, 4).map(([k, c]) => `${lw(cName(k))} (${c})`))}.`]);
+    const elsewhere = tally(cat.list.filter(b => b._town && b._town !== town.slug), b => b._town);
+    if (elsewhere.length) faq.push([`Are there Nigerian ${L} in other towns?`, `Yes — ${cat.list.length} across the UK, including ${andJ(elsewhere.slice(0, 4).map(([k, c]) => `${tName(k)} (${c})`))}.`]);
+  } else if (cat) {
+    const towns = tally(list, b => b._town);
+    title = `Nigerian ${cat.name} in the UK (${n}) | Auntie Tobi`;
+    intro = `Auntie Tobi lists ${n} Nigerian ${L} across the UK${towns.length ? `, with the most in ${andJ(towns.slice(0, 3).map(([k]) => tName(k)))}` : ''}. Pick your town to find one near you, then contact them directly on WhatsApp, phone or email.`;
+    if (towns.length) faq.push([`Where can I find Nigerian ${L} near me?`, `Auntie Tobi has Nigerian ${L} in ${andJ(towns.slice(0, 6).map(([k, c]) => `${tName(k)} (${c})`).concat(towns.length > 6 ? [`${towns.length - 6} more towns`] : []))}. Choose your town to see who’s closest.`]);
+    if (names.length) faq.push([`Which Nigerian ${L} are listed?`, `They include ${andJ(names)}${n > names.length ? `, plus ${n - names.length} more` : ''}.`]);
+  } else {
+    const cats = tally(list, b => b._cat.slug);
+    title = `Nigerian Businesses in ${town.name} (${n}) | Auntie Tobi`;
+    intro = `${n} Nigerian businesses in ${town.name}${cats.length ? ` — ${andJ(cats.slice(0, 4).map(([k, c]) => `${lw(cName(k))} (${c})`).concat(cats.length > 4 ? ['more'] : []))}` : ''}. Contact any of them directly from their page on WhatsApp, phone or email.`;
+    if (cats.length) faq.push([`What Nigerian businesses are in ${town.name}?`, `Auntie Tobi lists ${n}: ${andJ(cats.slice(0, 8).map(([k, c]) => `${lw(cName(k))} (${c})`).concat(cats.length > 8 ? [`${cats.length - 8} more kinds`] : []))}.`]);
+  }
+  if (wa) faq.push([`Can I message them on WhatsApp?`, wa === n ? (n === 1 ? 'Yes — you can message them on WhatsApp straight from their page.' : `Yes — all ${n} can be messaged on WhatsApp straight from their page.`) : `${wa} of the ${n} can be messaged on WhatsApp straight from their page. ${n - wa === 1 ? 'The other one' : 'The others'} can be called or emailed.`]);
+  faq.push([`Are these businesses checked by Auntie Tobi?`, ver ? `${ver} of the ${n} ${ver === 1 ? 'is' : 'are'} ✓ Verified — Auntie Tobi has checked ${ver === 1 ? 'its' : 'their'} details. As with any business, ask questions and agree prices before you book.` : `Businesses marked ✓ Verified have been checked by Auntie Tobi. As with any business, ask questions and agree prices before you book.`]);
+  faq.push([`How do I add my business to Auntie Tobi?`, `It’s free — fill in the form at auntietobi.co.uk/add-business and your business can appear here.`]);
+  return { title, intro, faq: faq.map(([q, a]) => ({ q, a })), n };
+}
+function seoFor(D, cat, town) {
+  const a = seoAuto(D, cat, town), o = (web().seo || {})[seoPath(cat, town)] || {};
+  return { title: o.title || a.title, intro: o.intro || a.intro, faq: o.faq && o.faq.length ? o.faq : a.faq, n: a.n };
+}
+// 🔗 links between category, town and business pages
+function linkRow(title, items) { return items.length ? `<div class="xl"><h3>${esc(title)}</h3><div class="chips">${items.map(([h, t, n]) => `<a href="${h}">${esc(t)}${n ? ` · ${n}` : ''}</a>`).join('')}</div></div>` : ''; }
+function crossLinks(D, cat, town) {
+  const out = [], cName = s => (D.cats.get(s) || {}).name || s, tName = s => (D.towns.get(s) || {}).name || s;
+  if (cat) out.push(linkRow(town ? `Nigerian ${lw(cat.name)} in other towns` : `Nigerian ${lw(cat.name)} by town`, tally(cat.list.filter(b => !town || b._town !== town.slug), b => b._town).slice(0, 24).map(([k, c]) => [`/directory/${cat.slug}/${k}`, tName(k), c])));
+  if (town) out.push(linkRow(cat ? `Other Nigerian businesses in ${town.name}` : `Nigerian businesses in ${town.name} by category`, tally(town.list.filter(b => !cat || b._cat.slug !== cat.slug), b => b._cat.slug).slice(0, 24).map(([k, c]) => [`/directory/${k}/${town.slug}`, cName(k), c])));
+  if (cat && town) out.push(linkRow('See more', [[`/directory/${cat.slug}`, `All Nigerian ${lw(cat.name)} in the UK`, cat.list.length], [`/directory/${town.slug}`, `All Nigerian businesses in ${town.name}`, town.list.length]]));
+  if (!cat) out.push(linkRow('Other towns', [...D.towns.values()].filter(t => t.slug !== town.slug && t.list.length >= SEO_MIN).sort((a, b) => b.list.length - a.list.length).slice(0, 16).map(t => [`/directory/${t.slug}`, t.name, t.list.length])));
+  return out.join('');
+}
+function seoBlock(D, cat, town, s) {
+  return `<section class="seo-x">${s.faq.length ? `<h2 class="sec">Questions people ask</h2><div class="faq">${s.faq.map((f, i) => `<details${i ? '' : ' open'}><summary>${esc(f.q)}</summary><p>${esc(f.a)}</p></details>`).join('')}</div>` : ''}${crossLinks(D, cat, town)}</section>`;
+}
+function bizLinks(D, b) {
+  const cat = b._cat, town = b._town ? D.towns.get(b._town) : null, rows = [];
+  if (!b.featured) {
+    const same = town ? cat.list.filter(x => x._town === town.slug && x.slug !== b.slug).length : 0;
+    if (same) rows.push([`/directory/${cat.slug}/${town.slug}`, `More ${lw(cat.name)} in ${town.name}`, same]);
+    rows.push([`/directory/${cat.slug}`, `All Nigerian ${lw(cat.name)} in the UK`, cat.list.length]);
+  }
+  if (town && town.list.length > 1) rows.push([`/directory/${town.slug}`, `Other Nigerian businesses in ${town.name}`, town.list.length - 1]);
+  if (town && !b.featured) tally(town.list.filter(x => x._cat.slug !== cat.slug), x => x._cat.slug).slice(0, 4).forEach(([k, c]) => rows.push([`/directory/${k}/${town.slug}`, `${(D.cats.get(k) || {}).name || k} in ${town.name}`, c]));
+  rows.push(['/directory/categories', 'Browse all categories', 0]);
+  return `<section class="seo-x">${linkRow('Explore Nigerian businesses', rows)}</section>`;
+}
+// HQ → Directory page words: the page list and each page's automatic words
+function seoJson(D, v) {
+  const J = o => ({ statusCode: 200, headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' }, body: JSON.stringify(o) });
+  if (v === 'list') {
+    const pages = [];
+    for (const c of [...D.cats.values()].sort((a, b) => b.list.length - a.list.length)) pages.push({ path: seoPath(c), kind: 'cat', label: c.name, n: c.list.length });
+    for (const t of [...D.towns.values()].sort((a, b) => b.list.length - a.list.length)) pages.push({ path: seoPath(null, t), kind: 'town', label: t.name, n: t.list.length });
+    for (const c of D.cats.values()) for (const [k, n] of tally(c.list, b => b._town)) pages.push({ path: seoPath(c, D.towns.get(k)), kind: 'cattown', label: `${c.name} in ${D.towns.get(k).name}`, n });
+    pages.forEach(p => { p.google = p.n >= SEO_MIN; p.edited = !!(web().seo || {})[p.path]; });
+    return J({ pages, min: SEO_MIN });
+  }
+  const segs = String(v).replace(/^\/?directory\//, '').split('/').filter(Boolean);
+  const cat = D.cats.get(segs[0]), town = cat ? (segs[1] ? D.towns.get(segs[1]) : null) : D.towns.get(segs[0]);
+  if (!cat && !town) return J({ error: 'not_found' });
+  return J({ path: seoPath(cat, town), auto: seoAuto(D, cat, town) });
+}
 function listing(D, cat, town) {
   let list = cat ? cat.list : town.list;
   if (cat && town) list = list.filter(b => b._town === town.slug);
@@ -892,11 +979,15 @@ function listing(D, cat, town) {
   const h1 = `Nigerian ${label}${town ? ` in ${town.name}` : ' in the UK'}`;
   const path = `/directory/${[cat && cat.slug, town && town.slug].filter(Boolean).join('/')}`;
   const n = list.length;
-  const desc = `${n} Nigerian ${label.toLowerCase()}${town ? ` in ${town.name}` : ' across the UK'} listed on Auntie Tobi — see photos, WhatsApp and Instagram, and contact them directly.`;
-  const jsonld = { '@context': 'https://schema.org', '@type': 'ItemList', name: h1, numberOfItems: n, itemListElement: order(list).slice(0, 50).map((b, i) => ({ '@type': 'ListItem', position: i + 1, url: `${SITE}/biz/${b.slug}`, name: b.name })) };
-  return page({ title: `${h1} — Auntie Tobi`, desc, canonical: SITE + path, jsonld, noindex: n === 0,
+  const S = seoFor(D, cat, town);
+  const desc = short(S.intro, 158);
+  const jsonld = { '@context': 'https://schema.org', '@graph': [
+    { '@type': 'ItemList', name: h1, numberOfItems: n, itemListElement: order(list).slice(0, 50).map((b, i) => ({ '@type': 'ListItem', position: i + 1, url: `${SITE}/biz/${b.slug}`, name: b.name })) },
+    ...(S.faq.length ? [{ '@type': 'FAQPage', mainEntity: S.faq.map(f => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })) }] : []),
+    { '@type': 'BreadcrumbList', itemListElement: [['Directory', '/directory'], ...(cat ? [[cat.name, `/directory/${cat.slug}`]] : []), ...(town ? [[town.name, path]] : [])].map(([nm, u], i) => ({ '@type': 'ListItem', position: i + 1, name: nm, item: SITE + u })) }] };
+  return page({ title: S.title, desc, canonical: SITE + path, jsonld, noindex: n < SEO_MIN,
     main: `<div class="wrap"><div class="crumb" style="margin-top:22px"><a href="/directory">Home</a> &gt; <a href="/directory/categories">Categories</a>${cat && town ? ` &gt; <a href="/directory/${cat.slug}">${esc(cat.name)}</a>` : ''} &gt; ${esc(cat && town ? town.name : cat ? cat.name : town.name)}</div>
-<h1 class="pg">${esc(h1)}</h1>${blocks(D, 'list', {}, 'top')}${withFilters(D, cat, town, `${listAds(D, 'top')}<div class="bar" style="margin-top:8px"><span>${n} Listings</span></div>${gridL(D, order(list).map(card))}${listAds(D, 'bottom')}`)}${blocks(D, 'list', {}, 'bottom')}</div>` });
+<h1 class="pg">${esc(h1)}</h1><p class="sub seo-in">${esc(S.intro)}</p>${blocks(D, 'list', {}, 'top')}${withFilters(D, cat, town, `${listAds(D, 'top')}<div class="bar" style="margin-top:8px"><span>${n} Listings</span></div>${gridL(D, order(list).map(card))}${listAds(D, 'bottom')}${seoBlock(D, cat, town, S)}`)}${blocks(D, 'list', {}, 'bottom')}</div>` });
 }
 
 function bizPage(D, b) {
@@ -928,7 +1019,7 @@ function bizPage(D, b) {
 <div class="side"><div class="box"><h2>Contact Information</h2><div class="ci"><span class="bub">${ico('pin')}</span><div><small>Address</small><b>${esc(place(b))}</b></div></div>${soc.length ? `<div class="ci"><span class="bub p">${ico('share')}</span><div><small>Follow us</small><div class="soc">${soc.join('')}</div></div></div>` : ''}</div>
 ${mapBox(b)}<div class="box qabox"><h2>Quick Actions</h2>${acts.join('')}</div>${(web().adPlaces || {}).biz && web().adPlaces.biz.pos === 'side' ? adsHtml(D, 'biz') : ''}</div></div></div>
 ${(web().adPlaces || {}).biz && web().adPlaces.biz.pos === 'bottom' ? adsHtml(D, 'biz') : ''}
-${blocks(D, 'biz', { more: { list: more, title: `More ${esc(cat.name.toLowerCase())}${town ? ` in ${esc(town.name)}` : ''}`, href: `/directory/${cat.slug}${town ? '/' + town.slug : ''}`, all: `See all ${esc(cat.name.toLowerCase())} →` } })}</div>` });
+${blocks(D, 'biz', { more: { list: more, title: `More ${esc(cat.name.toLowerCase())}${town ? ` in ${esc(town.name)}` : ''}`, href: `/directory/${cat.slug}${town ? '/' + town.slug : ''}`, all: `See all ${esc(cat.name.toLowerCase())} →` } })}${bizLinks(D, b)}</div>` });
 }
 
 function notFound(D, what) {
@@ -958,11 +1049,11 @@ async function sitemap(D) {
   const day = iso => String(iso || '').slice(0, 10);
   const urls = [[`${SITE}/directory`, '', 'daily', '0.9'], [`${SITE}/directory/featured`, '', 'daily', '0.7'], [`${SITE}/directory/all`, '', 'daily', '0.6'], [`${SITE}/directory/categories`, '', 'weekly', '0.7']];
   for (const c of D.cats.values()) {
-    urls.push([`${SITE}/directory/${c.slug}`, '', 'weekly', '0.8']);
+    if (c.list.length >= SEO_MIN) urls.push([`${SITE}/directory/${c.slug}`, '', 'weekly', '0.8']);
     const ts = {}; c.list.forEach(b => { if (b._town) ts[b._town] = (ts[b._town] || 0) + 1; });
-    for (const t of Object.keys(ts)) if (ts[t] >= 2) urls.push([`${SITE}/directory/${c.slug}/${t}`, '', 'weekly', '0.6']);
+    for (const t of Object.keys(ts)) if (ts[t] >= SEO_MIN) urls.push([`${SITE}/directory/${c.slug}/${t}`, '', 'weekly', '0.6']);
   }
-  for (const t of D.towns.values()) urls.push([`${SITE}/directory/${t.slug}`, '', 'weekly', '0.7']);
+  for (const t of D.towns.values()) if (t.list.length >= SEO_MIN) urls.push([`${SITE}/directory/${t.slug}`, '', 'weekly', '0.7']);
   for (const b of D.items) urls.push([`${SITE}/biz/${b.slug}`, day(b.updatedAt), 'weekly', b.featured ? '0.8' : '0.7']);
   urls.push([`${SITE}/articles`, '', 'daily', '0.8']);
   try { const feed = await require('../apppub').publicFeed(); for (const a of feed.articles || []) urls.push([`${SITE}/articles/${encodeURIComponent(a.slug)}`, day(a.updatedAt || a.publishedAt), 'monthly', '0.7']); } catch (_) { /* articles optional */ }
@@ -1039,6 +1130,7 @@ async function route(D, q, ev) {
   // 📊 live numbers for the About us page
   if (q.stats) return { statusCode: 200, headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'public, max-age=0, must-revalidate', 'Netlify-CDN-Cache-Control': 'public, max-age=600' }, body: JSON.stringify({ businesses: D.items.length, towns: D.towns.size, categories: D.cats.size }) };
   if (q.map) return sitemap(D);
+  if (q.seo != null) return seoJson(D, String(q.seo).slice(0, 120));
   if (q.suggest != null) return suggest(D, String(q.suggest).trim().slice(0, 60));
   if (q.old != null) return oldAddress(D, q.old);
   if (q.biz) {
@@ -1061,4 +1153,4 @@ async function route(D, q, ev) {
 
 exports.adsFor = adsFor;
 exports.chromeParts = chromeParts;
-exports._t = { data, home, listing, bizPage, sitemap, oldAddress, forget: () => { memo = null; } };
+exports._t = { data, home, listing, bizPage, sitemap, oldAddress, seoAuto, seoJson, forget: () => { memo = null; } };

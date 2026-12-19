@@ -18,6 +18,7 @@
  *     colors: { main, header, verBg, … }  // 🎨 colours (see COLORS); missing = the standard colour
  *     blocks: { home: [block…], list: [block…], biz: [block…] }   // 🧱 page sections, in order (see BLOCKS)
  *     footer: { wa: {t,p,b}, sunday: {t,p,b}, cards: {t,p,b} }   // the three footer boxes' words
+ *     seo: { '/directory/<cat>[/<town>]': { title, intro, faq: [{q, a}] } }   // 🔎 Directory page words — replaces the automatic ones (blank = automatic)
  *     social: { instagram, facebook, tiktok, linkedin, youtube, x, whatsapp }   // 🔗 Auntie Tobi's own profiles: footer icons + Google's "same organisation" list
  *                                         //   blank = the standard link (Instagram, WhatsApp Channel) or not shown (the others)
  *     updatedAt, by
@@ -200,8 +201,15 @@ function norm(v) {
   const adPlaces = {};
   for (const k of Object.keys(PLACES)) { const P = PLACES[k], a = (v.adPlaces && v.adPlaces[k]) || {}; adPlaces[k] = { on: a.on == null ? P[2] : !!a.on, n: Math.min(4, Math.max(1, parseInt(a.n, 10) || P[3])) }; if (P[1].length) adPlaces[k].pos = P[1].includes(a.pos) ? a.pos : P[1][0]; }
   const footer = {}; for (const k of Object.keys(FOOTER)) { const f = (v.footer && v.footer[k]) || {}; footer[k] = { t: clean(f.t, 60), p: clean(f.p, 160), b: clean(f.b, 30) }; }
+  const seo = {};
+  for (const [k, o] of Object.entries((v.seo && typeof v.seo === 'object') ? v.seo : {}).slice(0, 400)) {
+    if (!/^\/directory\/[a-z0-9-]{1,60}(\/[a-z0-9-]{1,60})?$/.test(k) || !o) continue;
+    const e = { title: clean(o.title, 70), intro: clean(o.intro, 400), faq: (Array.isArray(o.faq) ? o.faq : []).map(f => ({ q: clean(f && f.q, 140), a: clean(f && f.a, 600) })).filter(f => f.q && f.a).slice(0, 8) };
+    if (!e.title) delete e.title; if (!e.intro) delete e.intro; if (!e.faq.length) delete e.faq;
+    if (Object.keys(e).length) seo[k] = e;
+  }
   const social = {}; for (const [k, , , re] of SOCIAL) { const u = socialUrl(v.social && v.social[k], re); if (u) social[k] = u; }
-  return { social, heading: clean(v.heading, 90), sub: clean(v.sub, 160), video: v.video !== false, vidOff: [...new Set((Array.isArray(v.vidOff) ? v.vidOff : []).filter(x => vids.has(x)))],
+  return { seo, social, heading: clean(v.heading, 90), sub: clean(v.sub, 160), video: v.video !== false, vidOff: [...new Set((Array.isArray(v.vidOff) ? v.vidOff : []).filter(x => vids.has(x)))],
     adsOn: v.adsOn !== false, ads, adPlaces, adTitle: clean(v.adTitle, 60), adLabel: v.adLabel == null ? 'Advert' : clean(v.adLabel, 24), rotate: v.rotate !== false, pins, design: design(v.design), colors, blocks, footer, home: normHome(v.home), updatedAt: v.updatedAt || '', by: v.by || '' };
 }
 

@@ -251,13 +251,13 @@ ${CH ? `<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;
 ${CH.header}
 ${main}
 ${CH.footer}
-<script src="/site-stats.js?v=20261219a" defer></script>
+<script src="/site-stats.js?v=20261219b" defer></script>
 </body></html>` : `<style>${CSS}</style></head><body>
 <header class="hdr"><div class="wrap"><a class="brand" href="/articles"><img src="/icon-192.png" alt="">Auntie Tobi</a>
 <nav class="nav"><a href="${DIR_PAGE}">Directory</a><a class="on" href="/articles">Articles</a><a href="/events">Events</a><a class="app" href="/app">Get the app</a></nav></div></header>
 ${main}
 <footer class="foot"><div class="wrap"><span>© ${new Date().getFullYear()} Auntie Tobi · Helping Nigerians in the UK live, work and thrive</span><nav><a href="${DIR_PAGE}">Directory</a><a href="/articles">Articles</a><a href="/business-club">Business Club</a><a href="/app">Auntie Tobi app</a></nav></div></footer>
-<script src="/site-stats.js?v=20261219a" defer></script>
+<script src="/site-stats.js?v=20261219b" defer></script>
 </body></html>`}`;
 }
 
