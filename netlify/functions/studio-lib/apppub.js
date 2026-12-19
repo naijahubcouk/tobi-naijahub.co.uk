@@ -22,7 +22,7 @@ const KINDS = ['update', 'article', 'event'];
 const CONTENT = ['title', 'body', 'summary', 'eventDate', 'eventTime', 'location', 'link', 'imgId', 'gallery', 'category'];   // changing these = an edit
 // Article categories — must match the blog's own categories exactly (never invent new ones).
 const DEADLINES = 'Important Deadlines';   // ⏰ articles with a deadline date: listed soonest first, off the list once it has passed
-const CATEGORIES = ['News', DEADLINES, 'Money', 'Housing', 'Lifestyle', 'Business', 'Did You Know', 'Travel', 'Family', 'Health', 'Education', 'Food', 'Jobs'];
+const CATEGORIES = ['News', DEADLINES, 'Immigration', 'Money', 'Housing', 'Lifestyle', 'Business', 'Did You Know', 'Travel', 'Family', 'Health', 'Education', 'Food', 'Jobs'];
 const MAX_ITEMS = 1000;   // raised from 500 when the 🔎 Daily Event Finder started adding events every day
 const isDay = d => /^\d{4}-\d{2}-\d{2}$/.test(String(d || ''));
 const newId = () => `a${Date.now().toString(36)}${crypto.randomBytes(3).toString('hex')}`;
