@@ -199,6 +199,9 @@ Main search phrase: "${topic.phrase}".
 GOALS: help the business appear in relevant Google searches; help readers understand exactly what it offers; build trust with real, checkable information; help customers decide if it suits them; encourage them to contact the business through its Auntie Tobi page; connect it naturally to Auntie Tobi's wider directory of Nigerian businesses.
 STRICT RULES:
 - Use ONLY the BUSINESS FACTS given. NEVER invent facts, reviews, testimonials, qualifications, years of experience, prices, locations, delivery areas, awards or a founder story. If something is missing, leave it out — never guess. ("checkedByAuntieTobi": true means the listing is ✓ Verified; never say Auntie Tobi has personally tried, tested or endorsed the business.)
+- STATE THE FACTS PLAINLY AND CONFIDENTLY, as simple statements about the business. Never mention where a fact came from and never hedge: no "associated with", "linked to", "its Instagram profile describes/states", "according to its listing/website", "it appears", "reportedly", "claims to". Say where it is simply ("in Kent", "based in Kent").
+  e.g. NOT "Gemma Luxe Beauty is a professional makeup artist associated with Kent. Its Instagram profile describes the artist as a makeup artist and bridal artist, and states that the business has been established since 2015."
+       BUT "Gemma Luxe Beauty is a professional makeup artist in Kent. They are a makeup and bridal artist, and the business has been established since 2015."
 - No "the best", "number one" or other unsupported superlatives. No empty praise. No "my dear". Few emojis (only the heading emojis below).
 - Natural British English. Friendly, confident, polished, warm and community-focused; informative rather than sales-heavy.
 - EASY TO READ on a phone: short sentences (most under 15 words), everyday words, paragraphs of 1–2 sentences, "• " bullet lists where they help.
@@ -313,9 +316,9 @@ async function jobRun(id, t) {
 // 📰 once: every unpublished business blog (not edited / approved by its owner) → rewritten with the Business Spotlight brief.
 // (Replaces the short-lived owner's-voice rewrite: its flag is set too, so that never runs.)
 async function revoiceOnce() {
-  const FLAG = 'hq/seo/revoice-spotlight-v3';
+  const FLAG = 'hq/seo/revoice-plain-v4';
   if (await getJson(FLAG).catch(() => null)) return null;
-  for (const OLD of ['hq/seo/revoice-owner-v1', 'hq/seo/revoice-easy-v2']) if (!(await getJson(OLD).catch(() => null))) await setJson(OLD, { at: core.nowIso(), skipped: true, ids: [] });   // the older one-offs never run now
+  for (const OLD of ['hq/seo/revoice-owner-v1', 'hq/seo/revoice-easy-v2', 'hq/seo/revoice-spotlight-v3']) if (!(await getJson(OLD).catch(() => null))) await setJson(OLD, { at: core.nowIso(), skipped: true, ids: [] });   // the older one-offs never run now
   const posts = (await apppub.list()).filter(p => p.kind === 'article' && p.seo && p.seo.biz && p.status !== 'live' && !p.seo.bizEditedAt);   // never over an owner's own edits
   const ids = [];
   for (const p of posts) { const rv = await getJson(RV(p.id)).catch(() => null); if (!rv || !/^(edited|approved)$/.test(rv.state || '')) ids.push(p.id); }
