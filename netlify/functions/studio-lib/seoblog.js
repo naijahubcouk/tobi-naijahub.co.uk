@@ -35,10 +35,10 @@ async function saveSettings(raw) {
 }
 async function topics() { return ((await getJson(TK).catch(() => null)) || { items: [] }).items; }
 async function editTopics(fn) { let out; await cas(TK, cur => { cur = cur || { items: [] }; out = fn(cur.items); keepPins(cur.items); return cur; }); return out; }
-// 📌 pinned topics always lead the queue (most recently pinned first); everything else keeps its order behind them
+// 📌 pinned topics always lead the queue (in the order you arrange them with ↑ ↓ or dragging); everything else keeps its order behind them
 function keepPins(items) {
   const pos = items.map((t, k) => (t.status === 'queued' ? k : -1)).filter(k => k >= 0);
-  const q = pos.map(k => items[k]), pins = q.filter(t => t.pin).sort((a, b) => String(b.pinAt || '').localeCompare(String(a.pinAt || '')));
+  const q = pos.map(k => items[k]), pins = q.filter(t => t.pin);
   const sorted = pins.concat(q.filter(t => !t.pin));
   pos.forEach((k, n) => { items[k] = sorted[n]; });
   items.forEach(t => { if (t.pin && t.status !== 'queued') { delete t.pin; delete t.pinAt; } });   // written / skipped / back to ideas → no longer pinned
@@ -126,7 +126,11 @@ async function topicOp(id, op, raw) {
     const i = items.findIndex(t => t.id === id); if (i < 0) throw new HttpError(404, 'not_found', 'That topic has gone.');
     const t = items[i];
     if (op === 'queue') { t.status = 'queued'; t.error = ''; items.splice(i, 1); const last = items.map(x => x.status).lastIndexOf('queued'); items.splice(last + 1, 0, t); }
-    else if (op === 'pin') { if (t.status !== 'queued') throw new HttpError(400, 'not_queued', 'Only topics in the queue can be pinned.'); t.pin = true; t.pinAt = core.nowIso(); }
+    else if (op === 'pin') {   // 📌 straight to the very top
+      if (t.status !== 'queued') throw new HttpError(400, 'not_queued', 'Only topics in the queue can be pinned.');
+      t.pin = true; t.pinAt = core.nowIso(); items.splice(i, 1);
+      const first = items.findIndex(x => x.status === 'queued'); items.splice(first < 0 ? items.length : first, 0, t);
+    }
     else if (op === 'unpin') { delete t.pin; delete t.pinAt; }
     else if (op === 'skip') t.status = 'skipped';
     else if (op === 'idea') t.status = 'idea';
@@ -140,7 +144,12 @@ async function topicOp(id, op, raw) {
       const b = raw && raw.before ? items.findIndex(x => x.id === raw.before && x.status === 'queued') : -1;
       if (b >= 0) items.splice(b, 0, t);
       else { const last = items.map(x => x.status).lastIndexOf('queued'); items.splice(last + 1, 0, t); }
-    } else if (op === 'edit') {
+    }
+    if ((op === 'up' || op === 'down' || op === 'moveTo') && t.pin) {   // 📌 moved down past the pinned ones → it's an ordinary queued topic again
+      const q = items.filter(x => x.status === 'queued'), at = q.indexOf(t);
+      if (q.slice(0, at).some(x => !x.pin)) { delete t.pin; delete t.pinAt; }
+    }
+    if (op === 'edit') {
       if (raw.phrase) t.phrase = str(raw.phrase, 120).toLowerCase();
       if (raw.title != null) t.title = str(raw.title, 100);
       if (CATS.includes(raw.cat)) t.cat = raw.cat;
