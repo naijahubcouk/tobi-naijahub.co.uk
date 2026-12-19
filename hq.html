@@ -315,7 +315,7 @@ window.__hqBoot = fetch('/.netlify/functions/studio-hq', { method: 'POST', crede
 
 <script src="/hq-split.js?v=20261202b"></script>
 <script src="/hq-carousel.js?v=20261208b"></script>
-<script src="/hq-tplcarousel.js?v=20261214e"></script>
+<script src="/hq-tplcarousel.js?v=20261219x"></script>
 <script src="/hq-stylecar.js?v=20261205h"></script>
 <script src="/hq-quizvid.js?v=20261203a"></script>
 <script src="/hq-remix.js?v=20261124a"></script>
@@ -332,9 +332,9 @@ window.__hqBoot = fetch('/.netlify/functions/studio-hq', { method: 'POST', crede
 <script src="/hq-money.js?v=20261218a"></script>
 <script src="/hq-brand.js?v=20261214b"></script>
 <script src="/hq-website.js?v=20261217a"></script>
-<script src="/hq-seo.js?v=20261219c"></script>
+<script src="/hq-seo.js?v=20261219y"></script>
 <script src="/hq-evfind.js?v=20261219a"></script>
-<script src="/hq-news.js?v=20261219c"></script>
+<script src="/hq-news.js?v=20261219y"></script>
 <script src="/hq-cover.js?v=20261219d"></script>
 <script src="/hq-share.js?v=20261212l"></script>
 <script src="/hq-luq.js?v=20261130b"></script>
@@ -452,7 +452,7 @@ window.__hqBoot = fetch('/.netlify/functions/studio-hq', { method: 'POST', crede
   }
   function rerender() { go(S.view); }
   if (window.HQCar) window.HQCar.init({ api: api, sheet: sheet, toast: toast, esc: esc, S: S });
-  if (window.HQTpl) window.HQTpl.init({ api: api, sheet: sheet, toast: toast, esc: esc, S: S });
+  if (window.HQTpl) window.HQTpl.init({ api: api, sheet: sheet, toast: toast, esc: esc, S: S, go: function (v) { go(v); } });
   if (window.HQClub) window.HQClub.init({ api: api, sheet: sheet, toast: toast, esc: esc });
   if (window.HQLuq) window.HQLuq.init({ api: api, sheet: sheet, toast: toast, esc: esc });
   if (window.HQPage) window.HQPage.init({ api: api, sheet: sheet, toast: toast, esc: esc });
@@ -2389,6 +2389,7 @@ window.__hqBoot = fetch('/.netlify/functions/studio-hq', { method: 'POST', crede
         '<div class="muted" style="font-size:12.5px">Published ' + esc(new Date(p.publishedAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })) + (S.names && S.names[p.by] ? ' by ' + esc(S.names[p.by]) : '') + '</div></div>' +
         '<div class="apact"><button class="btn ghost sm" data-aedit="' + p.id + '">✏️ Edit</button>' +
         (p.kind === 'article' ? '<button class="btn ghost sm" data-arew="' + p.id + '" title="Rewrite in Auntie Tobi style">✨ Rewrite</button>' : '') +
+        (p.kind === 'article' && p.status === 'live' ? '<button class="btn ghost sm" data-tomake="carousel" data-id="' + p.id + '">🎠 Carousel</button><button class="btn ghost sm" data-tomake="post" data-id="' + p.id + '">📸 Post</button>' : '') +
         '<button class="btn ghost sm" data-acopy="' + p.id + '">🔗 Link</button>' +
         '<button class="btn ghost sm" data-ahide="' + p.id + '">' + (p.status === 'hidden' ? '👁 Show' : '🙈 Hide') + '</button>' +
         '<button class="btn ghost sm" data-adel="' + p.id + '" title="Delete">🗑</button></div></div>';

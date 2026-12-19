@@ -2799,5 +2799,33 @@
     fontsReady().then(function () { paint(); paintThumbs(); });
   }
 
-  window.HQTpl = { init: init, view: view, draw: draw, W: W, H: H, _tweet: tweetStarter, _faq: faqStarter, _looks: LOOKS };
+  // 📰 a published News or blog article → 🎠 an AI-written carousel, or 📸 a one-slide post (both open in the carousel editor)
+  async function fromArticle(a, kind) {
+    var title = String(a.title || '').replace(/^[^\p{L}\p{N}]+/u, '').trim(), sum = String(a.summary || '').trim();
+    var url = 'https://www.auntietobi.co.uk/articles/' + encodeURIComponent(a.slug);
+    var tags = '#NigeriansInUK #AuntieTobi' + (a.category === 'News' ? ' #UKNews' : '');
+    if (X.go) X.go('tcars');
+    if (kind === 'post') {
+      var w = title.split(/\s+/), head = w.length > 3 ? w.slice(0, -2).join(' ') + ' **' + w.slice(-2).join(' ') + '**' : '**' + title + '**';
+      var slides = fromPaste(head + (sum ? ' | ' + sum.replace(/\|/g, '/') : ''), false);
+      editor({ title: title.slice(0, 140), slides: slides, numbers: false, handle: true, swipe: false, caption: (sum ? sum + '\n\n' : '') + '📖 Read the full article on auntietobi.co.uk — link in bio 💚', hashtags: tags }, true);
+      X.toast('📸 Your post is ready — pick a look and a picture, then share or download');
+      return;
+    }
+    var s = X.sheet('<h2>🎠 Making the carousel…</h2><p class="muted">Auntie Tobi is turning “' + X.esc(title) + '” into slides — about 20 seconds.</p>');
+    try {
+      var body = String(a.body || '').slice(0, 4000);
+      var r = await X.api('tc-ai', { url: body.length > 200 ? '' : url, notes: title + (sum ? '\n' + sum : '') + (body ? '\n\n' + body : ''), count: 7, end: true });
+      var d = r.draft; s.remove();
+      editor({ title: d.title, slides: d.slides, numbers: true, handle: true, swipe: true, caption: (d.caption || '') + '\n\n📖 Full article on auntietobi.co.uk — link in bio 💚', hashtags: d.hashtags || tags }, true);
+    } catch (e) { s.remove(); X.toast(e.message || 'Could not make the carousel'); }
+  }
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('[data-tomake]'); if (!b || !X) return;
+    e.preventDefault();
+    var p = (X.S.app || []).filter(function (x) { return x.id === b.dataset.id; })[0];
+    if (!p) { X.toast('That article isn’t loaded — refresh HQ and try again.'); return; }
+    fromArticle(p, b.dataset.tomake);
+  });
+  window.HQTpl = { fromArticle: fromArticle, init: init, view: view, draw: draw, W: W, H: H, _tweet: tweetStarter, _faq: faqStarter, _looks: LOOKS };
 })();
