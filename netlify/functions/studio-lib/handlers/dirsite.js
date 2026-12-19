@@ -162,6 +162,7 @@ ${AD_CSS}
 /* business page */
 .bp{background:linear-gradient(180deg,#F5F3FF 0,#fff 420px)}.panel{position:relative;border:1px solid var(--line);border-radius:20px;background:rgba(255,255,255,.85);padding:24px 16px 20px;margin-top:40px}
 .fpill{position:absolute;top:-17px;left:50%;transform:translateX(-50%);display:inline-flex;align-items:center;gap:6px;background:#2563EB;color:#fff;font-weight:600;font-size:14px;padding:7px 16px;border-radius:999px}
+.claimb.cl-un{background:var(--g);border-color:var(--g);color:#fff !important;font-weight:800}.claimb.cl-un svg{stroke:#fff}.claimb.cl-ok{background:#ECFDF5;border-color:#A7F3D0;color:#047857;font-weight:800;cursor:default}
 .ptop{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:24px}.claimb{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:#fff;border-radius:8px;padding:6px 12px;font-size:14px;color:var(--ink);text-decoration:none}
 .bcols{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:24px}.hero-img{border-radius:12px;overflow:hidden;background:#F1F5F9;aspect-ratio:16/9;display:flex;align-items:center;justify-content:center;font-size:90px}.hero-img img{width:100%;height:100%;object-fit:cover}
 .thumbs{display:grid;grid-template-columns:repeat(auto-fill,minmax(90px,1fr));gap:8px;margin-top:10px}.thumbs img{aspect-ratio:1/1;object-fit:cover;border-radius:8px}
@@ -512,8 +513,11 @@ const place = b => (b.addr ? b.addr : b._town ? `${titleCase(String(b.loc).toLow
 const POSTCODE = /\b[A-Z]{1,2}\d[A-Z\d]?\s*\d[A-Z]{2}\b/i;
 function mapSpot(b) {
   const addr = String(b.addr || '').trim();
-  if (b.lat && b.lng) return { exact: true, q: `${b.lat},${b.lng}`, z: 16, label: addr || place(b) };
-  if (addr && (POSTCODE.test(addr) || /^\s*(unit\s*)?\d/i.test(addr))) return { exact: true, q: `${b.name}, ${addr}`.replace(/\s+/g, ' '), z: 16, label: addr };
+  // 📍 a full address (postcode or house number) wins: the map drops a pin on that exact address
+  if (addr && (POSTCODE.test(addr) || /^\s*(unit|flat|suite)?\s*\d/i.test(addr))) return { exact: true, q: addr.replace(/\s+/g, ' '), z: 16, label: addr };
+  // saved map points only count when they're precise (3+ decimals) — a rough town-centre point would put the pin in the wrong place
+  const precise = v => /\.\d{3,}/.test(String(v));
+  if (b.lat && b.lng && precise(b.lat) && precise(b.lng)) return { exact: true, q: `${b.lat},${b.lng}`, z: 16, label: addr || place(b) };
   if (b._town) { const t = titleCase(String(b.loc).toLowerCase()); return { exact: false, q: `${t}, UK`, z: 12, label: `Based in ${t}` }; }
   return null;
 }
@@ -1013,7 +1017,7 @@ function bizPage(D, b) {
     sameAs: [igUrl, b.fb, b.tt, site].filter(Boolean), ...(b.lat ? { geo: { '@type': 'GeoCoordinates', latitude: b.lat, longitude: b.lng } } : {}) };
   return page({ title: `${b.name} - Auntie Tobi`, desc, canonical: url, image: b.img, jsonld, app, cls: 'bp',
     main: `<div class="wrap"><div class="panel">${b.featured ? `<span class="fpill">${ico('star')} Featured</span>` : ''}
-<div class="ptop"><div class="crumb"><a href="/directory">Home</a> &gt; <a href="/directory/${cat.slug}">${esc(cat.name)}</a> &gt; ${esc(b.name)}</div>${b.claimable ? `<a class="claimb" href="/add-business?claim=${encodeURIComponent(b.slug)}">${ico('key')} Claim This Listing</a>` : ''}</div>
+<div class="ptop"><div class="crumb"><a href="/directory">Home</a> &gt; <a href="/directory/${cat.slug}">${esc(cat.name)}</a> &gt; ${esc(b.name)}</div>${b.claimable ? `<a class="claimb cl-un" href="/add-business?claim=${encodeURIComponent(b.slug)}">${ico('key')} Claim this business</a>` : `<span class="claimb cl-ok" title="The owner manages this listing">✓ Business Claimed</span>`}</div>
 <div class="bcols"><div><div class="hero-img">${b.img ? `<img src="${esc(b.img)}" alt="${esc(b.name)}">` : (CAT_EMOJI[cat.group] || '🏪')}</div>${b.gallery && b.gallery.length ? `<div class="thumbs">${b.gallery.map(u => `<img src="${esc(u)}" alt="${esc(b.name)}" loading="lazy">`).join('')}</div>` : ''}
 <div class="box">${b.img ? `<img class="plogo" src="${esc(b.img)}" alt="" loading="lazy">` : ''}<h1>${esc(b.name)}</h1><div class="meta2">${esc(cat.name)} · ${esc(where(b))}${b.verified ? ' · ✓ Verified' : ''}</div>${waUrl || b.phone || b.book ? `<div class="mact">${waUrl ? `<a class="w" href="${esc(waUrl)}" target="_blank" rel="noopener">💬 WhatsApp</a>` : ''}${b.phone ? `<a href="tel:${esc(String(b.phone).replace(/[^\d+]/g, ''))}">📞 Call</a>` : ''}${b.book ? `<a href="${esc(b.book)}" target="_blank" rel="noopener">📅 Book</a>` : ''}</div>` : ''}${b.desc || b.long ? `<div class="desc">${md(b.featured && b.long ? b.long : b.desc)}</div>` : ''}${trust}<p style="font-size:13px;color:var(--muted);margin:14px 0 0">Tell them you found them on Auntie Tobi 💚</p></div></div>
 <div class="side"><div class="box"><h2>Contact Information</h2><div class="ci"><span class="bub">${ico('pin')}</span><div><small>Address</small><b>${esc(place(b))}</b></div></div>${soc.length ? `<div class="ci"><span class="bub p">${ico('share')}</span><div><small>Follow us</small><div class="soc">${soc.join('')}</div></div></div>` : ''}</div>
