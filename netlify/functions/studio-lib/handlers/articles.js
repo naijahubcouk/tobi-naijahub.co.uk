@@ -140,6 +140,16 @@ a{color:inherit}
 .foot .wrap{display:flex;gap:18px;flex-wrap:wrap;justify-content:space-between}
 .foot nav a{text-decoration:none;margin-left:12px}
 .art{max-width:740px;margin:0 auto;padding:34px 20px 20px}
+.artlay{max-width:1160px;margin:0 auto;padding:34px 20px 20px;display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:30px;align-items:start}
+.artlay .art{max-width:none;margin:0;padding:0}
+.artside{top:84px}
+.asapp{background:linear-gradient(160deg,#057A44,#0B5E37);color:#fff;border:0}.asapp h3{color:#fff}.asapp p{margin:0 0 12px;font-size:14px;line-height:1.5;opacity:.95}
+.asbtn{display:block;text-align:center;background:#FFB81C;color:#0F1E36;font-weight:800;text-decoration:none;padding:11px;border-radius:10px}
+.aslt{display:flex;gap:10px;align-items:center;padding:8px 0;border-top:1px solid #EEF0F3;text-decoration:none;color:#0F1E36;font-size:14px;font-weight:700;line-height:1.35}.aslt:first-of-type{border-top:0}
+.aslt img,.aslt .asem{width:58px;height:44px;border-radius:8px;object-fit:cover;flex:none;background:#F1EFEA;display:flex;align-items:center;justify-content:center;font-size:20px}
+.aslt span:last-child{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+@media (max-width:1000px){.artlay{grid-template-columns:minmax(0,1fr);max-width:780px}.artside{display:none}}
+@media (max-width:620px){.artlay{padding:18px 12px 10px}}
 .crumb{font-size:14.5px;color:var(--muted);margin-bottom:16px}
 .crumb a{color:var(--green);font-weight:700;text-decoration:none}
 .art h1{font-size:40px;line-height:1.18;letter-spacing:-.5px;margin:12px 0 14px}
@@ -183,7 +193,7 @@ a{color:inherit}
 .body hr{border:0;border-top:1px dashed #D8D2C2;margin:22px 0}
 .body ol li{font-size:18.5px;line-height:1.65;margin-bottom:10px}
 .sheet{background:#fff;border-radius:20px;overflow:hidden;box-shadow:0 6px 28px rgba(15,30,54,.08);border:1px solid var(--line)}
-.sheet-img img{display:block;width:100%;max-height:520px;object-fit:contain;background:#EEF0F3}
+.sheet-img img{display:block;width:100%;max-height:460px;object-fit:contain;background:#EEF0F3}
 .sheet-in{padding:26px 32px 28px}
 .sheet h1{font-size:34px;line-height:1.3;font-weight:700;color:#0F1E36;margin:0 0 8px;letter-spacing:0}
 .sheet-meta{font-size:16px;color:#6B7280;margin-bottom:18px}
@@ -388,6 +398,13 @@ async function sitemap(articles) {
     body: `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.join('\n')}\n</urlset>` };
 }
 
+// 🖥️ article pages on a computer: a right-hand column (search, latest articles, categories, the app) instead of empty space
+function artSide(a, articles) {
+  const latest = articles.filter(x => x.slug !== a.slug).slice(0, 5);
+  return `<div class="asb asapp"><h3>📱 Auntie Tobi app</h3><p>UK guides, events, businesses and help for Nigerians — free on your phone.</p><a class="asbtn" href="/app">Open the app</a></div>` +
+    (latest.length ? `<div class="asb"><h3>🆕 Latest articles</h3>${latest.map(x => `<a class="aslt" href="${href(x)}">${imgUrl(x) ? `<img src="${esc(imgUrl(x))}" alt="" loading="lazy">` : `<span class="asem">${esc(x.emoji || '📰')}</span>`}<span>${esc(x.title)}</span></a>`).join('')}</div>` : '') +
+    sideBox(articles, catOf(a), '', '');
+}
 function article(a, articles, extra) {
   const url = `${SITE}${href(a)}`;
   const others = articles.filter(x => x.slug !== a.slug);
@@ -404,7 +421,7 @@ function article(a, articles, extra) {
   const ld = faq.length >= 2 ? [jsonld, { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: faq.map(f => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })) }] : jsonld;
   return page({
     title: `${seo.metaTitle || a.title} — Auntie Tobi`, desc: seo.metaDesc || a.summary, canonical: url, image: img, jsonld: ld,
-    main: `<article class="art">
+    main: `<div class="artlay"><article class="art">
 <div class="crumb"><a href="/articles">Articles</a> › <a href="${catUrl(catOf(a))}">${esc(catOf(a))}</a> › <span>${esc(a.title.length > 60 ? a.title.slice(0, 57) + '…' : a.title)}</span></div>
 <div class="sheet">
 ${img ? `<div class="sheet-img"><img src="${esc(img)}" alt=""></div>` : ''}
@@ -416,6 +433,7 @@ ${img ? `<div class="sheet-img"><img src="${esc(img)}" alt=""></div>` : ''}
 <div class="sheet-btns"><a class="b-share" href="${esc(wa)}" target="_blank" rel="noopener">📤 Share</a><a class="b-app" href="${a.old ? '/app' : '/blog/' + encodeURIComponent(a.slug)}">📱 Open in app</a></div>
 </div></div>
 </article>
+<aside class="aside artside" aria-label="More on Auntie Tobi">${artSide(a, articles)}</aside></div>
 <section class="more">${pn}${extra || ''}${related.length ? `<div class="mhd"><h2>${same.length >= 2 ? `More in ${esc(catOf(a))}` : 'More from Auntie Tobi'}</h2><a href="${same.length >= 2 ? catUrl(catOf(a)) : '/articles'}">See all →</a></div><div class="grid">${related.map(card).join('')}</div>` : ''}${CTA}</section>`,
   });
 }
