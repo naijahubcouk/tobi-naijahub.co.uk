@@ -214,8 +214,8 @@ a{color:inherit}
   .body p,.body li{font-size:17.5px}.byline .share a span{display:none}
 }
 .gal{margin:0 0 24px}.gal h2{margin:0 0 12px;font-size:20px}.galg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.galg figure{margin:0}.galg img{width:100%;aspect-ratio:1/1;object-fit:cover;border-radius:12px;border:1px solid #E2E8F0;display:block}.galg figcaption{font-size:13px;color:#64748B;margin-top:4px;line-height:1.35}@media(max-width:640px){.galg{grid-template-columns:1fr 1fr}}
-.cbox{display:flex;gap:18px;align-items:center;margin:0 0 22px;padding:20px;border:2px solid #D4AF37;border-radius:18px;background:#FFFBEB}.cbox img{width:110px;height:110px;border-radius:14px;object-fit:cover;flex:none}.cbox h2{margin:0 0 4px;font-size:21px}.cbox p{margin:0 0 12px;color:#64748B}
-.cbtns{display:flex;gap:8px;flex-wrap:wrap}.cbtn{display:inline-flex;align-items:center;padding:10px 16px;border-radius:10px;color:#fff;font-weight:700;text-decoration:none;font-size:14.5px}@media(max-width:640px){.cbox{flex-direction:column;align-items:flex-start}}
+.cbox{display:flex;gap:18px;align-items:center;margin:22px 0;padding:20px;border:2px solid #D4AF37;border-radius:18px;background:#FFFBEB}.cbox img{width:110px;height:110px;border-radius:14px;object-fit:cover;flex:none}.cbox h2{margin:0 0 4px;font-size:21px}.cbox p{margin:0 0 12px;color:#64748B}
+.cbtns{display:flex;gap:8px;flex-wrap:wrap}.body .cbtn,.body .cbtn:visited{color:#fff !important;text-decoration:none !important}.body .cbox h2{margin-top:0}.cbtn{display:inline-flex;align-items:center;padding:10px 16px;border-radius:10px;color:#fff;font-weight:700;text-decoration:none;font-size:14.5px}@media(max-width:640px){.cbox{flex-direction:column;align-items:flex-start}}
 .fbx{margin:0 0 28px;padding:20px;border-radius:18px;background:#102A43;color:#fff}.fbh{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}.fbh h2{margin:0;font-size:20px;color:#fff}
 .fbb{display:flex;gap:6px}.fbb button{width:36px;height:36px;border-radius:50%;border:0;background:rgba(255,255,255,.14);color:#fff;font-size:22px;line-height:1;cursor:pointer}.fbb button:hover{background:#D4AF37;color:#102A43}
 .fbt{display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;padding-bottom:2px}.fbt::-webkit-scrollbar{display:none}
@@ -355,6 +355,14 @@ function galleryHtml(a) {
 }
 
 // 📞 under a ⭐ Spotlight business blog: how to contact that business
+// 📞 business blogs: the contact box goes INSIDE the article — just before "💚 Auntie Tobi Says" (or the 📌/📤/📲 closing lines, or the end)
+function withBizBox(html, box) {
+  html = String(html || ''); if (!box) return html;
+  let i = html.indexOf('<div class="at-says">');
+  if (i >= 0) { const hr = html.lastIndexOf('<hr>', i); if (hr >= 0 && !html.slice(hr + 4, i).trim()) i = hr; }
+  else { const m = /<p>\s*(📌|📤|📲|👇)/u.exec(html); i = m ? m.index : -1; }
+  return i >= 0 ? html.slice(0, i) + box + html.slice(i) : html + box;
+}
 async function bizBox(slug) {
   if (!slug) return '';
   try {
@@ -616,7 +624,8 @@ exports.handler = core.handler(async (ctx) => {
     }
     if (!a) return notFound();
     const all = [...articles, ...olds].sort((x, y) => String(y.publishedAt).localeCompare(String(x.publishedAt)));
-    return respond(200, await withAds(article(a, all, galleryHtml(a) + (await bizBox(a.seo && a.seo.biz)) + (await featBox())), true));
+    const biz = await bizBox(a.seo && a.seo.biz), a2 = biz ? Object.assign({}, a, { html: withBizBox(apppub.closing(a.html), biz) }) : a;
+    return respond(200, await withAds(article(a2, all, galleryHtml(a) + (await featBox())), true));
   }
   const all = [...articles, ...olds].sort((x, y) => String(y.publishedAt).localeCompare(String(x.publishedAt)));
   return respond(200, await withAds(home(all, '', { p: +q.p || 1 }), false));
@@ -627,7 +636,8 @@ exports.preview = async function (post) {
   const feed = await apppub.publicFeed();
   const a = Object.assign({}, post, { publishedAt: post.status === 'live' ? post.publishedAt : new Date().toISOString() });
   const all = [a, ...(feed.articles || []).filter(x => x.slug !== a.slug)].sort((x, y) => String(y.publishedAt).localeCompare(String(x.publishedAt)));
-  return article(a, all, galleryHtml(a) + (await bizBox(a.seo && a.seo.biz)) + (await featBox()));
+  const biz = await bizBox(a.seo && a.seo.biz), a2 = biz ? Object.assign({}, a, { html: withBizBox(apppub.closing(a.html), biz) }) : a;
+  return article(a2, all, galleryHtml(a) + (await featBox()));
 };
 // 👁 HQ preview: a draft event (found by the daily finder, or hidden) exactly as its website page will look once live
 exports.previewEvent = async function (p) {
