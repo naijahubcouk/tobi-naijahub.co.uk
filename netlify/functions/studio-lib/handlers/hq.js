@@ -979,6 +979,15 @@ exports.handler = handler(async (ctx) => {
       if (body.action === 'chat-cap') { if (!who.isAdmin) throw new HttpError(403, 'forbidden', 'Only Auntie Tobi can change the limit.'); await ac.setCap(body.capUsd); }
       return Object.assign(await ac.state(who.email), { isAdmin: who.isAdmin });
     }
+    case 'art-opening': {   // ✍️ Fresh opening: suggest a new first paragraph for an article / news story, then keep it
+      if (!has(['app'])) throw new HttpError(403, 'forbidden', 'Only Auntie Tobi can change articles.');
+      const ap = require('../apppub'), op = require('../openers');
+      const p = (await ap.list()).find(x => x.id === String(body.id || '') && x.kind === 'article');
+      if (!p) throw new HttpError(404, 'not_found', 'That article has gone.');
+      if (body.keep) { await ap.save({ id: p.id, kind: 'article', body: op.apply(p.body, body.text) }, who.email); return { ok: true }; }
+      await core.rateLimit('hq-opening', who.email, 60, 60 * 60 * 1000);
+      return op.suggest(p.body, p.src === 'uk-news' ? 'news' : 'article');
+    }
     case 'seo-get': case 'seo-settings': case 'seo-suggest': case 'seo-add': case 'seo-add-many': case 'seo-mix': case 'seo-topic': case 'seo-write': case 'seo-job':
     case 'seo-publish': case 'seo-save': case 'seo-discard': case 'seo-recheck': case 'seo-biz': case 'seo-bizstate': case 'seo-app': case 'seo-send': case 'seo-img': case 'seo-cover': case 'seo-disc': case 'seo-discstate': case 'seo-sendprep': case 'seo-gal': case 'seo-coverplan': case 'seo-coverplan-save': case 'seo-preview': {   // 📝 SEO Blog — daily evergreen articles
       if (!has(['app'])) throw new HttpError(403, 'forbidden', 'Only Auntie Tobi can run the SEO blog.');

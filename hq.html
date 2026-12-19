@@ -331,10 +331,11 @@ window.__hqBoot = fetch('/.netlify/functions/studio-hq', { method: 'POST', crede
 <script src="/hq-ilr.js?v=20261214a"></script>
 <script src="/hq-money.js?v=20261218a"></script>
 <script src="/hq-brand.js?v=20261214b"></script>
+<script src="/hq-opening.js?v=20261219a"></script>
 <script src="/hq-website.js?v=20261219seo"></script>
-<script src="/hq-seo.js?v=20261219pin2"></script>
+<script src="/hq-seo.js?v=20261219fo"></script>
 <script src="/hq-evfind.js?v=20261219z"></script>
-<script src="/hq-news.js?v=20261219z"></script>
+<script src="/hq-news.js?v=20261219fo"></script>
 <script src="/hq-cover.js?v=20261219d"></script>
 <script src="/hq-share.js?v=20261212l"></script>
 <script src="/hq-luq.js?v=20261130b"></script>
@@ -468,7 +469,7 @@ window.__hqBoot = fetch('/.netlify/functions/studio-hq', { method: 'POST', crede
   if (window.HQChars) window.HQChars.init({ api: api, sheet: sheet, toast: toast, esc: esc });
   if (window.HQFinished) window.HQFinished.init({ api: api, sheet: sheet, toast: toast, esc: esc, go: go });
   if (window.HQVoice) window.HQVoice.init({ api: api, sheet: sheet, toast: toast, esc: esc });
-  if (window.HQDance) window.HQDance.init({ api: api, sheet: sheet, toast: toast, esc: esc }); if (window.HQWeb) window.HQWeb.init({ api: api, toast: toast, esc: esc }); if (window.HQSeo) window.HQSeo.init({ api: api, toast: toast, esc: esc }); if (window.HQCover) window.HQCover.init({ api: api, toast: toast, esc: esc }); if (window.HQNews) window.HQNews.init({ api: api, toast: toast, esc: esc, S: S, rerender: function () { rerender(); } }); if (window.HQEvf) window.HQEvf.init({ api: api, toast: toast, esc: esc, sheet: sheet, S: S, rerender: function () { rerender(); }, go: function (v) { go(v); }, subsNew: function () { return subsNew(); }, appEditor: function (p) { appEditor(p); } }); if (window.HQIgdl) window.HQIgdl.init({ api: api, toast: toast, esc: esc }); if (window.HQGoals) window.HQGoals.init({ api: api, toast: toast, esc: esc }); if (window.HQLife) window.HQLife.init({ api: api, toast: toast, esc: esc }); if (window.HQIlr) window.HQIlr.init({ api: api, toast: toast, esc: esc }); if (window.HQBrand) window.HQBrand.init({ api: api, toast: toast, esc: esc, isAdmin: function () { return !!S.isAdmin; } });
+  if (window.HQDance) window.HQDance.init({ api: api, sheet: sheet, toast: toast, esc: esc }); if (window.HQWeb) window.HQWeb.init({ api: api, toast: toast, esc: esc }); if (window.HQOpen) window.HQOpen.init({ api: api, toast: toast, esc: esc, sheet: sheet }); if (window.HQSeo) window.HQSeo.init({ api: api, toast: toast, esc: esc }); if (window.HQCover) window.HQCover.init({ api: api, toast: toast, esc: esc }); if (window.HQNews) window.HQNews.init({ api: api, toast: toast, esc: esc, S: S, rerender: function () { rerender(); } }); if (window.HQEvf) window.HQEvf.init({ api: api, toast: toast, esc: esc, sheet: sheet, S: S, rerender: function () { rerender(); }, go: function (v) { go(v); }, subsNew: function () { return subsNew(); }, appEditor: function (p) { appEditor(p); } }); if (window.HQIgdl) window.HQIgdl.init({ api: api, toast: toast, esc: esc }); if (window.HQGoals) window.HQGoals.init({ api: api, toast: toast, esc: esc }); if (window.HQLife) window.HQLife.init({ api: api, toast: toast, esc: esc }); if (window.HQIlr) window.HQIlr.init({ api: api, toast: toast, esc: esc }); if (window.HQBrand) window.HQBrand.init({ api: api, toast: toast, esc: esc, isAdmin: function () { return !!S.isAdmin; } });
   // 🔒 Personal folder: open/close (remembered), and open by itself when one of its pages is showing
   (function () { var b = $('#persBtn'), box = $('#persBox'); if (!b) return; var set = function (on) { box.classList.toggle('hidden', !on); b.setAttribute('aria-expanded', on); b.querySelector('.tar').textContent = on ? '▾' : '▸'; };
     try { set(localStorage.getItem('hq-pers') === '1'); } catch (e) {} b.onclick = function () { var on = box.classList.contains('hidden'); set(on); try { localStorage.setItem('hq-pers', on ? '1' : '0'); } catch (e) {} };
