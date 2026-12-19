@@ -483,7 +483,7 @@ async function reviewGallery(token, op, raw) {
   return galleryOp(p.id, op, raw, `business:${p.seo.biz}`);
 }
 async function setImage(postId, dataUrl, who) {
-  const p = (await apppub.list()).find(x => x.id === postId && x.kind === 'article' && x.seo); if (!p) throw new HttpError(404, 'not_found', 'That article has gone.');
+  const p = (await apppub.list()).find(x => x.id === postId && x.kind === 'article' && (x.seo || x.src === 'uk-news')); if (!p) throw new HttpError(404, 'not_found', 'That article has gone.');
   const imgId = dataUrl ? await require('./eventsub').saveImage(dataUrl) : '';
   await apppub.save({ id: postId, kind: 'article', imgId }, who);
   return { imgId };
