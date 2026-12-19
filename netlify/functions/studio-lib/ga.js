@@ -11,9 +11,12 @@ const core = require('./core');
 const { HttpError, getJson, setJson } = core;
 
 const CFG = 'hq/ga/cfg';
+const MAIN = ['auntietobi.co.uk', 'www.auntietobi.co.uk'];
+// website and app share auntietobi.co.uk: the app lives under /app, everything else is the website
 const SITES = {
   all: null,
-  app: ['auntietobi.co.uk', 'www.auntietobi.co.uk'],
+  website: MAIN,
+  app: MAIN,
   lifeuk: ['lifeinuktest.auntietobi.co.uk'],
   driving: ['ukdrivingtheorytest.auntietobi.co.uk'],
 };
@@ -70,10 +73,16 @@ async function disconnect() { await core.del(CFG).catch(() => {}); TOKEN = null;
 // ── the report ──
 const RANGES = { today: ['today', 'today', 'yesterday', 'yesterday'], '7': ['6daysAgo', 'today', '13daysAgo', '7daysAgo'], '28': ['27daysAgo', 'today', '55daysAgo', '28daysAgo'], '90': ['89daysAgo', 'today', '179daysAgo', '90daysAgo'] };
 const AUTO = new Set(['page_view', 'session_start', 'first_visit', 'user_engagement', 'scroll', 'click', 'form_start', 'form_submit', 'video_start', 'video_progress', 'video_complete', 'file_download', 'view_search_results']);
+const APP_PATH = { filter: { fieldName: 'pagePath', stringFilter: { matchType: 'BEGINS_WITH', value: '/app' } } };
 function hostFilter(site) {
   const h = SITES[site]; if (!h) return undefined;
-  return { filter: { fieldName: 'hostName', inListFilter: { values: h } } };
+  const host = { filter: { fieldName: 'hostName', inListFilter: { values: h } } };
+  if (site === 'website') return { andGroup: { expressions: [host, { notExpression: APP_PATH }] } };
+  if (site === 'app') return { andGroup: { expressions: [host, APP_PATH] } };
+  return host;
 }
+const AI_SRC = '(chatgpt|openai|perplexity|copilot|gemini|claude|deepseek|meta\\.ai|you\\.com|grok)';
+function andF(f, g) { return f ? { andGroup: { expressions: [f, g] } } : g; }
 function rows(rep, n) {
   return ((rep && rep.rows) || []).map(r => ({ d: (r.dimensionValues || []).map(x => x.value), m: (r.metricValues || []).map(x => Number(x.value) || 0) })).slice(0, n || 50);
 }
@@ -104,6 +113,17 @@ async function report(range, site) {
       { dateRanges: cur, dimensions: [{ name: 'hostName' }], metrics: [{ name: 'activeUsers' }, { name: 'screenPageViews' }], orderBys: [{ metric: { metricName: 'activeUsers' }, desc: true }], limit: 10 },
     ]),
   ]);
+  // 🌐 website vs app, 🤖 visits from AI assistants, and the website's top articles / businesses / events
+  const web = hostFilter('website'), appF = hostFilter('app');
+  const cRes = await batch(c, [
+    { dateRanges: cur, dimensionFilter: web, metrics: [{ name: 'activeUsers' }, { name: 'screenPageViews' }] },
+    { dateRanges: cur, dimensionFilter: appF, metrics: [{ name: 'activeUsers' }, { name: 'screenPageViews' }] },
+    { dateRanges: cur, dimensionFilter: andF(f, { filter: { fieldName: 'sessionSource', stringFilter: { matchType: 'PARTIAL_REGEXP', value: AI_SRC, caseSensitive: false } } }), dimensions: [{ name: 'sessionSource' }], metrics: [{ name: 'sessions' }], orderBys: [{ metric: { metricName: 'sessions' }, desc: true }], limit: 10 },
+    { dateRanges: cur, dimensionFilter: web, dimensions: [{ name: 'pagePath' }, { name: 'pageTitle' }], metrics: [{ name: 'screenPageViews' }], orderBys: [{ metric: { metricName: 'screenPageViews' }, desc: true }], limit: 250 },
+  ]).catch(e => { console.error('[ga] website extras', e && e.message); return []; });
+  const one = r => { const m = r && r.rows && r.rows[0] ? r.rows[0].metricValues.map(x => Number(x.value) || 0) : [0, 0]; return { users: m[0], views: m[1] }; };
+  const webPages = rows(cRes[3], 250).map(r => ({ path: r.d[0], title: r.d[1], views: r.m[0] }));
+  const top = re => { const o = {}; webPages.filter(p => re.test(p.path)).forEach(p => { const k = p.path.replace(/[?#].*$/, '').replace(/\/$/, ''); o[k] = o[k] || { path: k, title: p.title, views: 0 }; o[k].views += p.views; }); return Object.values(o).sort((x, y) => y.views - x.views).slice(0, 8); };
   // totals: one row per date range (now / before)
   const tot = { now: [0, 0, 0, 0, 0, 0], before: [0, 0, 0, 0, 0, 0] };
   ((a[0] && a[0].rows) || []).forEach(r => { const nm = (r.dimensionValues || []).map(x => x.value).find(v => v === 'now' || v === 'before') || 'now'; tot[nm] = r.metricValues.map(x => Number(x.value) || 0); });
@@ -120,6 +140,11 @@ async function report(range, site) {
     countries: rows(b[2], 8).map(r => ({ name: r.d[0], users: r.m[0] })),
     devices: rows(b[3], 5).map(r => ({ name: r.d[0], users: r.m[0] })),
     hosts: rows(b[4], 10).map(r => ({ name: r.d[0], users: r.m[0], views: r.m[1] })),
+    split: { website: one(cRes[0]), app: one(cRes[1]) },
+    ai: rows(cRes[2], 10).map(r => ({ name: r.d[0], sessions: r.m[0] })),
+    topArticles: top(/^\/articles\/(?!category\/|page\/|\d{4}\/)[^/]+/),
+    topBiz: top(/^\/biz\/[^/]+/),
+    topEvents: top(/^\/events\/(?!city\/|month\/|past)[^/]+/),
   };
   await setJson(key, { at: Date.now(), data }).catch(() => {});
   return data;

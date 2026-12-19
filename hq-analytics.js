@@ -9,9 +9,9 @@
   var X = null, ST = null, D = null, RANGE = '7', SITE = 'all', busy = false;
   try { RANGE = localStorage.getItem('hq-ga-range') || '7'; SITE = localStorage.getItem('hq-ga-site') || 'all'; } catch (e) {}
   var RANGES = [['today', 'Today'], ['7', '7 days'], ['28', '28 days'], ['90', '90 days']];
-  var SITES = [['all', 'Everything'], ['app', 'App & website'], ['lifeuk', 'Life in the UK test site'], ['driving', 'Driving test site']];
+  var SITES = [['all', 'Everything'], ['website', '🌐 Website'], ['app', '📱 App'], ['lifeuk', 'Life in the UK test site'], ['driving', 'Driving test site']];
   // friendlier names for the app's own tracked actions
-  var EV = { message_sent: '💬 Questions asked to Auntie Tobi', business_search: '🔎 Business searches', pill_click: '👆 Quick-question taps', exam_question: '📝 Practice questions answered', sunday_card_click: '📰 Sunday Update card taps',
+  var EV = { open_app: '📱 Website → app clicks', contact_click: '📞 Business contact taps (website)', message_sent: '💬 Questions asked to Auntie Tobi', business_search: '🔎 Business searches', pill_click: '👆 Quick-question taps', exam_question: '📝 Practice questions answered', sunday_card_click: '📰 Sunday Update card taps',
     pwa_installed: '📲 App installed', pwa_install_prompt_shown: '📲 Install prompt shown', pwa_install_accepted: '📲 Install accepted', pwa_install_dismissed: '📲 Install dismissed', biz_book: '📅 Book taps on businesses',
     test_welcome: '🎓 Test welcome page opened', test_welcome_go: '🎓 Started practice from welcome', page_view: 'Page views', session_start: 'Visits started', first_visit: 'First visits', user_engagement: 'Engaged moments', scroll: 'Scrolled to the bottom', click: 'Outbound link clicks' };
   var CH = { 'Organic Social': '📸 Social media (free)', 'Paid Social': '📣 Social media (ads)', 'Direct': '🔗 Direct / apps', 'Organic Search': '🔎 Google & search', 'Referral': '🌐 Other websites', 'Unassigned': '❓ Not known', 'Email': '✉️ Email', 'Organic Shopping': '🛍️ Shopping' };
@@ -25,6 +25,7 @@
     var ch = pct ? (a - b) : (a - b) / b * 100, up = ch >= 0;
     return '<span class="ga-d ' + (up ? 'up' : 'down') + '">' + (up ? '▲ ' : '▼ ') + Math.abs(ch).toFixed(pct ? 1 : 0) + (pct ? ' pts' : '%') + '</span>';
   }
+  function aiName(s) { var m = { 'chatgpt.com': 'ChatGPT', 'chat.openai.com': 'ChatGPT', 'perplexity.ai': 'Perplexity', 'www.perplexity.ai': 'Perplexity', 'copilot.microsoft.com': 'Microsoft Copilot', 'gemini.google.com': 'Google Gemini', 'claude.ai': 'Claude' }; return m[s] || s; }
   function pageName(p) {
     var path = p.path || '/';
     var map = { '/': '🏠 Home', '/business-club': '💚 Business Club page', '/business-studio': '💻 Business Studio page', '/articles': '✍️ Blog', '/marketplace': '🛍️ Marketplace', '/sunday-update': '📰 Sunday Update sign-up', '/add-business': '➕ Add your business', '/instagram-check': '📸 Instagram check' };
@@ -36,7 +37,7 @@
   }
 
   async function view() {
-    $('#ttl').textContent = 'App analytics';
+    $('#ttl').textContent = 'Website & app analytics';
     $('#topRight').innerHTML = '';
     $('#view').innerHTML = '<div class="wrap"><p class="muted">Loading…</p></div>';
     try { ST = await X.api('ga-status', {}); } catch (e) { $('#view').innerHTML = '<div class="wrap"><div class="err">' + esc(e.message) + '</div></div>'; return; }
@@ -121,7 +122,7 @@
     box.innerHTML =
       '<div class="ga-tiles">' + tile('Visitors', t.users[0], t.users[1]) + tile('New visitors', t.newUsers[0], t.newUsers[1]) + tile('Page views', t.views[0], t.views[1]) + tile('Visits', t.sessions[0], t.sessions[1]) +
       tile('Avg. time per visit', t.avgTime[0], t.avgTime[1], mins) + tile('Engaged visits', t.engaged[0] * 100, t.engaged[1] * 100, function (v) { return Math.round(v) + '%'; }, true) + '</div>' +
-      '<p class="muted" style="font-size:12.5px;margin:6px 0 14px">▲▼ ' + rl + '. Google Analytics can take a few hours to show the latest visits.</p>' +
+      '<p class="muted" style="font-size:12.5px;margin:6px 0 14px">▲▼ ' + rl + '. Google Analytics can take a few hours to show the latest visits.' + (SITE === 'website' || SITE === 'all' ? ' Website visits are counted from 19 Dec 2026, only for visitors who tap OK on the cookie bar.' : '') + '</p>' +
       chart(D.daily) +
       '<div class="ga-grid">' +
       table('📄 Most-visited pages', D.pages.map(function (p) { return [esc(pageName(p)), p.views, p.path]; }), ' views') +
@@ -131,7 +132,11 @@
       table('📍 Cities', D.cities.map(function (c) { return [esc(c.name === '(not set)' ? 'Not known' : c.name), c.users]; })) +
       table('🌍 Countries', D.countries.map(function (c) { return [esc(c.name), c.users]; })) +
       table('📱 Devices', D.devices.map(function (c) { return [esc({ mobile: '📱 Phone', desktop: '💻 Computer', tablet: '📲 Tablet' }[c.name] || c.name), c.users]; })) +
-      (SITE === 'all' ? table('🌐 By website', D.hosts.map(function (h) { return [esc(h.name === 'www.auntietobi.co.uk' || h.name === 'auntietobi.co.uk' ? 'Auntie Tobi app & website' : /lifeinuktest/.test(h.name) ? 'Life in the UK test site' : /ukdrivingtheory/.test(h.name) ? 'Driving test site' : h.name), h.users, h.name]; }), ' visitors') : '') +
+      (SITE === 'all' ? table('🌐 Website vs app', [['🌐 Website', (D.split || {}).website ? D.split.website.users : 0], ['📱 App', (D.split || {}).app ? D.split.app.users : 0]].concat(D.hosts.filter(function (h) { return !/^(www\.)?auntietobi\.co\.uk$/.test(h.name); }).map(function (h) { return [esc(/lifeinuktest/.test(h.name) ? 'Life in the UK test site' : /ukdrivingtheory/.test(h.name) ? 'Driving test site' : h.name), h.users, h.name]; })), ' visitors') : '') +
+      (SITE === 'all' || SITE === 'website' ? table('🤖 From AI assistants', (D.ai || []).map(function (c) { return [esc(aiName(c.name)), c.sessions, c.name]; }), ' visits', 'No visits from ChatGPT, Copilot, Perplexity or Gemini yet.') +
+        table('✍️ Top articles & news', (D.topArticles || []).map(function (p) { return [esc(pageName(p)), p.views, p.path]; }), ' views', 'No article views yet.') +
+        table('🏢 Top business pages', (D.topBiz || []).map(function (p) { return [esc(pageName(p)), p.views, p.path]; }), ' views', 'No business page views yet.') +
+        table('🎟️ Top events', (D.topEvents || []).map(function (p) { return [esc((p.title || p.path).replace(/\s*[|·–-]\s*Auntie Tobi.*$/i, '')), p.views, p.path]; }), ' views', 'No event views yet.') : '') +
       '</div>' +
       (D.autoEvents.length ? '<details class="card" style="margin-top:12px"><summary style="cursor:pointer;font-weight:800">Google’s automatic counts</summary><table style="margin-top:8px;width:100%">' + D.autoEvents.map(function (e) { return '<tr><td>' + esc(evName(e.name)) + '</td><td class="ga-v">' + n(e.count) + '</td></tr>'; }).join('') + '</table></details>' : '');
   }

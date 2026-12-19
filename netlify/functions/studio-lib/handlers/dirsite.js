@@ -274,7 +274,7 @@ function footerHtml() {
 ${fcol('Directory', [['/directory', 'Directory home'], ['/directory/categories', 'Categories'], ['/directory/all', 'All businesses'], ['/add-business', 'Add your Business'], ['/business-club', 'Business Club']])}
 ${fcol('Explore', [['/marketplace', 'Marketplace'], ['/articles/category/news', 'News'], ['/articles', 'Articles'], ['/events', 'Events']])}
 ${fcol('Others', [['/cards', 'Celebration cards'], ['/driving-theory-test', 'Driving theory test'], ['/life-in-uk-test', 'Life in the UK test'], ['/', 'Auntie Tobi app']])}</div>
-<div class="fcopy">© ${new Date().getFullYear()} Auntie Tobi · Nigerian businesses across the UK</div></div></footer>`;
+<div class="fcopy">© ${new Date().getFullYear()} Auntie Tobi · Nigerian businesses across the UK · <a href="#" data-stats-settings style="color:inherit">Cookie settings</a></div></div></footer>`;
 }
 // 🧭 menu
 const MENU = [['/home', 'Home'], ['/directory/all', 'Businesses'], ['/marketplace', 'Marketplace'], ['/articles/category/news', 'News'], ['/articles', 'Articles'], ['/events', 'Events']].map(([h, t]) => `<a href="${h}">${t}</a>`).join('');
@@ -302,7 +302,7 @@ function themeCss() {
   R('pageBg', 'body,body.bp{background:$}'); R('headings', 'h1.pg,.shead h2,.wh h2,h2.sec,.box h1,.box h2{color:$}');
   return o.join('');
 }
-const CSP = "default-src 'none'; frame-src https://www.google.com https://maps.google.com; connect-src 'self'; media-src https://videos.pexels.com; img-src 'self' data: https:; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; script-src 'unsafe-inline'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'";
+const CSP = "default-src 'none'; frame-src https://www.google.com https://maps.google.com; connect-src 'self' https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com; media-src https://videos.pexels.com; img-src 'self' data: https:; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; script-src 'unsafe-inline' 'self' https://www.googletagmanager.com; base-uri 'none'; form-action 'self'; frame-ancestors 'none'";
 function page({ title, desc, canonical, image, jsonld, main, noindex, app, cls, head, noPrompt }) {
   const og = abs(image) || `${SITE}/icon-512.png`;
   return `<!doctype html><html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -318,6 +318,7 @@ ${app ? `<script>try{if(!/[?&](web=1|pv=)/.test(location.search)&&(matchMedia('(
 <div class="hacts"><a class="hbtn o" href="${esc(app || '/app')}">📱 Open the app</a><a class="hbtn w" href="/add-business">${ico('plus')} Add your Business</a></div></div></header>
 ${main}
 ${footerHtml()}
+<script src="/site-stats.js?v=20261219a" defer></script>
 </body></html>`;
 }
 // 🧭 the same menu + footer on every website page (articles, marketplace products and the static pages via /site-chrome.js).

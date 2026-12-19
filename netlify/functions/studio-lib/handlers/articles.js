@@ -20,7 +20,7 @@ const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&a
 // ⭐ the Featured businesses carousel's little script (mixes the order on every visit, slides on its own) — allowed by its hash only
 const FEAT_JS = "(function(){var t=document.getElementById('fbT');if(!t)return;var c=[].slice.call(t.children);for(var i=c.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var k=c[i];c[i]=c[j];c[j]=k;}c.forEach(function(x){t.appendChild(x)});var go=function(d){var w=t.children[0]?t.children[0].getBoundingClientRect().width+14:300;var end=t.scrollLeft+t.clientWidth>=t.scrollWidth-4;t.scrollTo({left:d>0&&end?0:t.scrollLeft+d*w,behavior:'smooth'})};var p=document.getElementById('fbP'),n=document.getElementById('fbN');if(p)p.onclick=function(){go(-1)};if(n)n.onclick=function(){go(1)};var hold=false;['mouseenter','touchstart','focusin'].forEach(function(e){t.addEventListener(e,function(){hold=true},{passive:true})});['mouseleave','touchend','focusout'].forEach(function(e){t.addEventListener(e,function(){setTimeout(function(){hold=false},3000)},{passive:true})});if(!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches))setInterval(function(){if(!hold&&!document.hidden)go(1)},4000)})();";
 const FEAT_HASH = require('crypto').createHash('sha256').update(FEAT_JS).digest('base64');
-const CSP = "default-src 'none'; script-src 'sha256-" + FEAT_HASH + "'; img-src 'self' data: https:; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; base-uri 'none'; form-action 'self'; frame-ancestors 'none'";
+const CSP = "default-src 'none'; script-src 'sha256-" + FEAT_HASH + "' 'self' https://www.googletagmanager.com; connect-src https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com; img-src 'self' data: https:; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; base-uri 'none'; form-action 'self'; frame-ancestors 'none'";
 const CAT_EMOJI = { News: '📰', Money: '💷', Housing: '🏠', Lifestyle: '✨', Business: '💼', 'Did You Know': '💡', Travel: '✈️', Family: '👨‍👩‍👧', Health: '🩺', Education: '🎓', Food: '🍲', Jobs: '🧑🏾‍💼' };
 const TINTS = ['#E8F5EE', '#FFF4D6', '#E6ECF5', '#FDE8E1'];
 
@@ -251,11 +251,13 @@ ${CH ? `<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;
 ${CH.header}
 ${main}
 ${CH.footer}
+<script src="/site-stats.js?v=20261219a" defer></script>
 </body></html>` : `<style>${CSS}</style></head><body>
 <header class="hdr"><div class="wrap"><a class="brand" href="/articles"><img src="/icon-192.png" alt="">Auntie Tobi</a>
 <nav class="nav"><a href="${DIR_PAGE}">Directory</a><a class="on" href="/articles">Articles</a><a href="/events">Events</a><a class="app" href="/app">Get the app</a></nav></div></header>
 ${main}
 <footer class="foot"><div class="wrap"><span>© ${new Date().getFullYear()} Auntie Tobi · Helping Nigerians in the UK live, work and thrive</span><nav><a href="${DIR_PAGE}">Directory</a><a href="/articles">Articles</a><a href="/business-club">Business Club</a><a href="/app">Auntie Tobi app</a></nav></div></footer>
+<script src="/site-stats.js?v=20261219a" defer></script>
 </body></html>`}`;
 }
 

@@ -13,14 +13,12 @@ try { if (!/(?:^|;\s*)at_app=/.test(document.cookie)) document.cookie = 'at_app=
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>Auntie Tobi — Your UK Guide for Nigerians 🇬🇧🇳🇬</title>
 <link rel="canonical" id="tobiCanon" href="https://auntietobi.co.uk/"><!-- 🔎 SEO: the website is the main copy; an open article/event points Google to its own website page -->
-<!-- Google tag (gtag.js) -->
-<script async src="https://www.googletagmanager.com/gtag/js?id=G-W04NZL044S"></script>
+<!-- Google Analytics: only loads after the visitor says OK on the cookie bar (/site-stats.js). Taps are queued until then. -->
 <script>
   window.dataLayer = window.dataLayer || [];
   function gtag(){dataLayer.push(arguments);}
-  gtag('js', new Date());
-  gtag('config', 'G-W04NZL044S');
 </script>
+<script src="/site-stats.js?v=20261219a" defer></script>
 <link rel="manifest" href="/manifest.json">
 <meta name="theme-color" content="#057A44">
 <meta name="apple-mobile-web-app-capable" content="yes">
