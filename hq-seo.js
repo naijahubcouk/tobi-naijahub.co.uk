@@ -126,6 +126,35 @@
   }
   // 📱 where a blog goes when it's published (website only unless you choose the app too)
   var WHERE = {};
+  // ✋ drag a queued topic by its ⠿ handle (mouse or finger) to change the order
+  function dragQueue() {
+    if (!$('#seoDragCss')) { var st = document.createElement('style'); st.id = 'seoDragCss'; st.textContent = '.seodrag{cursor:grab;touch-action:none;user-select:none;font-size:20px;color:#9CA3AF;padding:4px 6px;margin-right:2px;line-height:1}.seodrag:hover{color:#057A44}.seot.dragging{opacity:.92;box-shadow:0 10px 26px rgba(15,30,54,.18);position:relative;z-index:5;background:#fff;cursor:grabbing}.seot.dropgap{outline:2px dashed #057A44;outline-offset:2px}'; document.head.appendChild(st); }
+    $$('.seodrag').forEach(function (h) {
+      h.onpointerdown = function (e) {
+        e.preventDefault();
+        var row = h.closest('.seot'), list = row.parentNode, startY = e.clientY, moved = false;
+        h.setPointerCapture(e.pointerId); row.classList.add('dragging');
+        var rows = function () { return [].slice.call(list.querySelectorAll('.seot[data-qid]')); };
+        h.onpointermove = function (ev) {
+          var dy = ev.clientY - startY; row.style.transform = 'translateY(' + dy + 'px)';
+          var others = rows().filter(function (r) { return r !== row; }), mid = row.getBoundingClientRect().top + row.offsetHeight / 2;
+          for (var k = 0; k < others.length; k++) {
+            var r = others[k].getBoundingClientRect();
+            if (mid < r.top + r.height / 2) { if (others[k] !== row.nextElementSibling) { var before = row.getBoundingClientRect().top; list.insertBefore(row, others[k]); startY += row.getBoundingClientRect().top - before; row.style.transform = 'translateY(' + (ev.clientY - startY) + 'px)'; moved = true; } return; }
+          }
+          var lastQ = others[others.length - 1];
+          if (lastQ && row.previousElementSibling !== lastQ) { var b2 = row.getBoundingClientRect().top; list.insertBefore(row, lastQ.nextSibling); startY += row.getBoundingClientRect().top - b2; row.style.transform = 'translateY(' + (ev.clientY - startY) + 'px)'; moved = true; }
+        };
+        h.onpointerup = h.onpointercancel = function () {
+          h.onpointermove = h.onpointerup = h.onpointercancel = null; row.classList.remove('dragging'); row.style.transform = '';
+          if (!moved) return;
+          var nx = row.nextElementSibling; while (nx && !nx.dataset.qid) nx = nx.nextElementSibling;
+          rows().forEach(function (r, k) { var n = r.querySelector('.n'); if (n) n.textContent = k + 1; });
+          call('seo-topic', { id: row.dataset.qid, op: 'moveTo', topic: { before: nx ? nx.dataset.qid : '' } }, '✋ Order saved');
+        };
+      };
+    });
+  }
   function whereSel(id) { return '<select data-where="' + id + '" aria-label="Where it goes" style="width:auto"><option value="0"' + (WHERE[id] ? '' : ' selected') + '>🌐 Website only</option><option value="1"' + (WHERE[id] ? ' selected' : '') + '>🌐📱 Website + app</option></select>'; }
   function topicsCard() {
     var tabs = [['queue', '📋 Queue', count(['queued', 'writing', 'failed'])], ['ideas', '💡 Ideas', count(['idea'])], ['done', '✅ Published', D.live.length], ['skip', '🙈 Skipped', count(['skipped'])]];
@@ -134,7 +163,7 @@
       var q = D.topics.filter(function (t) { return t.status === 'queued' || t.status === 'writing' || t.status === 'failed'; });
       body = (q.length ? q.map(function (t, i) {
         var pill = t.status === 'writing' ? '<span class="seopill w">⏳ writing</span>' : t.status === 'failed' ? '<span class="seopill r">⚠️ didn’t work</span>' : '';
-        return '<div class="seot"><span class="n">' + (i + 1) + '</span><div class="nm"><b>' + esc(t.phrase) + pill + '</b><small>' + esc(t.title || '') + (t.title ? ' · ' : '') + esc(t.cat) + (t.dir ? ' · 🏪 ' + esc(catName(t.dir) || t.dir) : '') + '</small>' + (t.error ? '<small style="color:#B91C1C">' + esc(t.error) + '</small>' : '') + '</div>' +
+        return '<div class="seot"' + (t.status === 'queued' ? ' data-qid="' + t.id + '"' : '') + '>' + (t.status === 'queued' ? '<span class="seodrag" title="Drag to move" aria-label="Drag to move">⠿</span>' : '') + '<span class="n">' + (i + 1) + '</span><div class="nm"><b>' + esc(t.phrase) + pill + '</b><small>' + esc(t.title || '') + (t.title ? ' · ' : '') + esc(t.cat) + (t.dir ? ' · 🏪 ' + esc(catName(t.dir) || t.dir) : '') + '</small>' + (t.error ? '<small style="color:#B91C1C">' + esc(t.error) + '</small>' : '') + '</div>' +
           (t.status === 'failed' ? '<button class="seoic" type="button" data-t="queue" data-id="' + t.id + '">↻ Try again</button>' : t.status === 'queued' ? '<button class="seoic" type="button" data-t="up" data-id="' + t.id + '" title="Move up"' + (i ? '' : ' disabled') + '>↑</button><button class="seoic" type="button" data-t="down" data-id="' + t.id + '" title="Move down">↓</button><button class="seoic" type="button" data-act="write" data-id="' + t.id + '" title="Write this one now">✍️</button>' : '') +
           (t.status !== 'writing' ? '<button class="seoic" type="button" data-t="idea" data-id="' + t.id + '" title="Back to ideas">✕</button>' : '') + '</div>';
       }).join('') : '<p class="muted">The queue is empty. Tick topics in 💡 Ideas, or add your own below.</p>') +
@@ -164,7 +193,7 @@
   function draw() {
     var y = window.scrollY;
     $('#view').innerHTML = '<div class="seo">' + statusCard() + reviewCard() + topicsCard() + settingsCard() + '</div>';
-    counters(); window.scrollTo(0, y);
+    counters(); window.scrollTo(0, y); dragQueue();
     if (window.HQCover) window.HQCover.hydrate();
   }
   function counters() {

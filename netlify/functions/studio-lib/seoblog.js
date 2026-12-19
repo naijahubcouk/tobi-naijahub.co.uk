@@ -109,6 +109,12 @@ async function topicOp(id, op, raw) {
     else if (op === 'up' || op === 'down') {   // move among the queued ones
       const q = items.map((x, k) => (x.status === 'queued' ? k : -1)).filter(k => k >= 0), at = q.indexOf(i), j = q[at + (op === 'up' ? -1 : 1)];
       if (j != null) { items[i] = items[j]; items[j] = t; }
+    } else if (op === 'moveTo') {   // ✋ dragged in the queue: put it just before another queued topic (or at the end of the queue)
+      if (t.status !== 'queued') return true;
+      items.splice(i, 1);
+      const b = raw && raw.before ? items.findIndex(x => x.id === raw.before && x.status === 'queued') : -1;
+      if (b >= 0) items.splice(b, 0, t);
+      else { const last = items.map(x => x.status).lastIndexOf('queued'); items.splice(last + 1, 0, t); }
     } else if (op === 'edit') {
       if (raw.phrase) t.phrase = str(raw.phrase, 120).toLowerCase();
       if (raw.title != null) t.title = str(raw.title, 100);
