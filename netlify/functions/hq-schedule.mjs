@@ -9,6 +9,7 @@ import evfind from './studio-lib/evfind.js';
 import newsfind from './studio-lib/newsfind.js';
 import indexnow from './studio-lib/indexnow.js';
 import postsched from './studio-lib/postsched.js';
+import faith from './studio-lib/faith.js';
 
 v2.useBlobs(netlifyBlobs);
 
@@ -33,6 +34,9 @@ export default async () => {
   // 📖 one-off: unpublished business blogs rewritten in Auntie Tobi's voice, easy to read (runs once, then never again)
   try { const r = await seoblog.revoiceOnce(); if (r) console.log('[hq-schedule] business blog rewrite', JSON.stringify(r)); }
   catch (e) { console.error('[hq-schedule] owner voice failed', e && e.message); }
+  // 🙏🏾 prayer reminder on Seun's phone at her prayer time (if she turned it on)
+  try { const x = await faith.tick(); if (x) console.log('[hq-schedule] prayer reminder', JSON.stringify(x)); }
+  catch (e) { console.error('[hq-schedule] prayer reminder failed', e && e.message); }
   // 🗓️ scheduled blog posts: publish the ones whose time has come (before IndexNow, so they're sent to Bing straight away)
   try { const x = await postsched.tick(); if (x) console.log('[hq-schedule] scheduled posts', JSON.stringify(x)); }
   catch (e) { console.error('[hq-schedule] scheduled posts failed', e && e.message); }

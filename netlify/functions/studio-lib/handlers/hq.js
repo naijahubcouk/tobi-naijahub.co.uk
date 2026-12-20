@@ -1102,6 +1102,14 @@ exports.handler = handler(async (ctx) => {
       if (act === 'mn-wipe') return mm.wipe(who);
       return mm.load(who);
     }
+    case 'fa-get': case 'fa-save': case 'fa-today': {
+      // 🙏🏾 My faith 2027 — private to her own admin login
+      if (!who.isAdmin) throw new HttpError(403, 'forbidden', 'This page is private.');
+      const fa = require('../faith');
+      if (body.action === 'fa-save') return fa.save(who, body.doc || {});
+      if (body.action === 'fa-today') return fa.today(who);
+      return fa.load(who);
+    }
     case 'lf-get': case 'lf-save': case 'lf-item': case 'lf-reflect': case 'lf-today': {
       // 🔒 My 2027 plan — private to her own admin login; the team never gets it, whatever sections they have
       if (!who.isAdmin) throw new HttpError(403, 'forbidden', 'This page is private.');

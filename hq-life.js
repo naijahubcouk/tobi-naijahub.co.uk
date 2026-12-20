@@ -63,7 +63,7 @@
   function areaHtml(a) {
     var g = prog(a.items), shut = OPEN['A' + a.id] !== true;   // areas start folded — tap one to open it
     return '<div class="lfa"><div class="hd" data-lfa="' + a.id + '"><span style="font-size:18px">' + esc(a.emoji) + '</span><b>' + esc(a.name) + '</b><span class="muted" style="font-size:12.5px">' + g.d + '/' + g.n + '</span><span style="width:70px">' + bar(g.p) + '</span><span class="muted">' + (shut ? '▸' : '▾') + '</span></div>' +
-      (shut ? '' : a.items.map(function (i) { return itemHtml(a, i); }).join('') || '<div class="lfi"><span class="muted" style="font-size:13px">No items yet — add some in ✏️ Edit plan.</span></div>') + '</div>';
+      (shut ? '' : (/^faith$/i.test(a.name) ? '<div class="lfi"><span>🙏🏾</span><span style="flex:1;font-size:13.5px">Your daily chapter, prayer list, fasts, church and gratitude live on their own page.</span><button class="btn primary sm" type="button" data-fagoto="1">Open My faith 2027</button></div>' : '') + (a.items.map(function (i) { return itemHtml(a, i); }).join('') || '<div class="lfi"><span class="muted" style="font-size:13px">No items yet — add some in ✏️ Edit plan.</span></div>')) + '</div>';
   }
   function checkin(m, started) {
     if (!T) return '';
