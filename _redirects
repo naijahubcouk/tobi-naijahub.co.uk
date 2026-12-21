@@ -1,3 +1,6 @@
+# ── 🧪 HQ's automated checks (tests/) are for building only — never served ──
+/tests/*   /404.html   404!
+
 # ── 🏠 Old directory website (DirectoryEasy) → Auntie Tobi's own directory. Only matches once directory.auntietobi.co.uk is added as a domain in Netlify. ──
 https://directory.auntietobi.co.uk/*   /.netlify/functions/dir-site?old=:splat  200!
 
