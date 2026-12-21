@@ -61,7 +61,8 @@
       }).join('') || '<p class="muted">Choose a platform to see the preview.</p>';
     }
     function statusHtml() {
-      var st = S.status || {}, keys = Object.keys(st); if (!keys.length) return '';
+      var st = S.status || {}, keys = Object.keys(st), cl = S.claim && S.claim.until > Date.now() ? '<div class="pubst">🤖 Muse is working on this until ' + esc(new Date(S.claim.until).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })) + '</div>' : '';
+      if (!keys.length) return cl ? '<div class="pubsec"><b>Status from Muse</b>' + cl + '</div>' : '';
       return '<div class="pubsec"><b>Status from Muse</b>' + keys.map(function (k) { var x = st[k]; return '<div class="pubst">' + esc((P.filter(function (p) { return p[0] === k; })[0] || [k, k])[1]) + ': <b>' + (STATE[x.state] || esc(x.state)) + '</b>' + (x.url ? ' · <a href="' + esc(x.url) + '" target="_blank" rel="noopener">open ↗</a>' : '') + (x.note ? ' · ' + esc(x.note) : '') + '</div>'; }).join('') + '</div>';
     }
     function render(check) {
@@ -197,5 +198,26 @@
       im.onerror = function () { bad(new Error('A slide couldn’t be made into a picture')); }; im.src = u;
     });
   }
-  window.HQPub = { init: function (x) { X = x; }, open: open, badge: badge, refresh: refresh, sendToSchedule: sendToSchedule, keepPicture: keepPicture };
+  // 🤖 Muse connection — the token Muse uses, and what Muse has done (Auntie Tobi's admin login only)
+  var ACT = { queue: '👀 Checked the schedule', claim: '✋ Claimed a post', status: '📣 Reported', 'token-created': '🔑 New token made', 'token-revoked': '⛔ Token switched off' };
+  function museSheet() {
+    var scrim = X.sheet('<h2 style="margin:0">🤖 Muse connection</h2><p class="muted">Loading…</p>'), s = scrim.querySelector('.sheet') || scrim; s.classList.add('pubsheet');
+    var when = function (t) { return t ? new Date(t).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : 'never'; };
+    var paint = function (r, fresh) {
+      var base = r.base || location.origin;
+      s.innerHTML = '<div class="row" style="justify-content:space-between;align-items:center"><h2 style="margin:0">🤖 Muse connection</h2><button class="btn small ghost" id="mX">Close</button></div>' +
+        '<p class="muted" style="margin:6px 0 10px">Muse only sees <b>📅 Scheduled</b> cards with complete details and ✅ <i>Publish exactly like this</i> ticked. If nothing is scheduled, Muse does nothing. HQ never posts by itself.</p>' +
+        (fresh ? '<div class="pubready ok" style="margin-bottom:10px"><b>🔑 Your new Muse token — copy it now.</b> It is shown only once; HQ keeps only a scrambled fingerprint of it.<div class="row" style="gap:6px;margin-top:8px"><input id="mTok" readonly value="' + esc(fresh) + '" style="flex:1;font-family:monospace;font-size:12.5px"><button class="btn small primary" id="mCp">📋 Copy</button></div><div style="font-size:12.5px;margin-top:6px">Paste it into Muse’s custom connector as the API key / Bearer token. Don’t share it in chats or emails.</div></div>' : '') +
+        '<div class="pubsec"><b>Token</b><div style="margin-top:6px">' + (r.token ? '✅ Active · ends in <b>…' + esc(r.token.last4) + '</b> · made ' + esc(when(r.token.createdAt)) + ' · last used ' + esc(when(r.token.lastUsed)) : '⛔ No token — Muse can’t connect.') + '</div>' +
+        '<div class="row" style="gap:8px;margin-top:8px;flex-wrap:wrap"><button class="btn small ' + (r.token ? 'ghost' : 'primary') + '" id="mNew">' + (r.token ? '🔁 Make a new token (the old one stops working)' : '🔑 Make a token') + '</button>' + (r.token ? '<button class="btn small ghost danger" id="mOff">⛔ Switch Muse off</button>' : '') + '</div></div>' +
+        '<div class="pubsec"><b>Connector details for Muse</b><div style="font-size:13px;margin-top:6px;line-height:1.7">MCP server URL: <code>' + esc(base) + '/api/muse/mcp</code><br>Auth: header <code>Authorization: Bearer &lt;token&gt;</code><br>Or plain web links: <code>GET /api/muse/queue</code> · <code>POST /api/muse/claim</code> · <code>POST /api/muse/status</code> (every POST with an <code>Idempotency-Key</code>)</div></div>' +
+        '<div class="pubsec"><b>What Muse has done</b>' + (r.log && r.log.length ? r.log.map(function (l) { return '<div class="pubst">' + (l.ok ? '' : '⚠️ ') + esc(when(l.at)) + ' · ' + esc(ACT[l.act] || l.act) + (l.note ? ' — ' + esc(l.note) : '') + '</div>'; }).join('') : '<p class="muted" style="margin:6px 0 0">Nothing yet.</p>') + '</div>';
+      s.querySelector('#mX').onclick = function () { scrim.remove(); };
+      var cp = s.querySelector('#mCp'); if (cp) cp.onclick = function () { var t = s.querySelector('#mTok'); t.select(); try { navigator.clipboard.writeText(t.value); X.toast('📋 Token copied'); } catch (e) { document.execCommand('copy'); } };
+      s.querySelector('#mNew').onclick = function () { if (r.token && !confirm('Make a new token? Muse will stop working until you paste the new one into it.')) return; X.api('muse-token-new', {}).then(function (n) { n.base = base; paint(n, n.newToken); }).catch(function (e) { X.toast(e.message); }); };
+      var off = s.querySelector('#mOff'); if (off) off.onclick = function () { if (!confirm('Switch Muse off? It won’t be able to read the schedule until you make a new token.')) return; X.api('muse-token-revoke', {}).then(function (n) { paint(n); X.toast('⛔ Muse switched off'); }).catch(function (e) { X.toast(e.message); }); };
+    };
+    X.api('muse-info', {}).then(function (r) { paint(r); }).catch(function (e) { s.querySelector('p').textContent = e.message; });
+  }
+  window.HQPub = { init: function (x) { X = x; }, open: open, badge: badge, refresh: refresh, sendToSchedule: sendToSchedule, keepPicture: keepPicture, museSheet: museSheet };
 })();

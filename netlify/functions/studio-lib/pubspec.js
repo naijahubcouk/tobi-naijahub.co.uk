@@ -67,6 +67,7 @@ function clean(raw, prev) {
     cover: has('cover') ? (/^i[a-z0-9]{6,30}$/.test(String(r.cover || '')) ? r.cover : '') : (p.cover || ''),
     music: { title: txt(mu.title, 120), artist: txt(mu.artist, 120), link: /^https:\/\/\S{3,400}$/i.test(String(mu.link || '').trim()) ? String(mu.link).trim() : '', start: /^\d{1,2}:[0-5]\d$/.test(String(mu.start || '')) ? mu.start : '', mode: MODES.includes(mu.mode) ? mu.mode : (mu.title ? '' : 'none') },
     status: p.status || {},
+    claim: p.claim || null,   // 🤖 Muse's 30-minute claim — only the Muse bridge changes it
   };
   // approval belongs to these exact details: any change takes the tick off
   const same = prev && JSON.stringify(fingerprint(out)) === JSON.stringify(fingerprint(prev));
@@ -74,7 +75,7 @@ function clean(raw, prev) {
   else { out.approved = !!(p.approved && same); out.approvedAt = out.approved ? p.approvedAt : ''; out.approvedBy = out.approved ? p.approvedBy : ''; }
   return out;
 }
-function fingerprint(s) { const o = Object.assign({}, s); delete o.status; delete o.approved; delete o.approvedAt; delete o.approvedBy; return o; }
+function fingerprint(s) { const o = Object.assign({}, s); delete o.status; delete o.claim; delete o.approved; delete o.approvedAt; delete o.approvedBy; return o; }
 
 // the exact text each platform gets (caption + hashtags)
 function textFor(s, platform) {
@@ -147,4 +148,4 @@ function duplicates(s, others, now) {
   return out;
 }
 
-module.exports = { clean, check, textFor, toNotes, fromNotes, duplicates, londonMs, PLATFORMS, NAMES, LIMITS, STATES, MODES };
+module.exports = { fingerprint, clean, check, textFor, toNotes, fromNotes, duplicates, londonMs, PLATFORMS, NAMES, LIMITS, STATES, MODES };

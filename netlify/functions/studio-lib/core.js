@@ -554,7 +554,7 @@ module.exports = {
   COOKIE_MEMBER, COOKIE_ADMIN, COOKIE_HQ,
   env, adminEmails, HttpError, Abort, respond, handler, header,
   store, getJson, setJson, del, listKeys, cas, sleep, setBlobsModule,
-  normalizeEmail, requireEmail, enc, sha256, hmac, randomToken, nowIso, cleanText,
+  normalizeEmail, requireEmail, enc, sha256, hmac, safeEqualHex, randomToken, nowIso, cleanText,
   dayKey, monthKey, rateLimit, getSettings, modelFor, sendEmail, emailAdmins,
   getMember, access, endOfDayUk,
   parseCookies, cookie, clearCookie, createSession, requireMember, requireFresh, requireAdmin,

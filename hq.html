@@ -316,7 +316,7 @@ window.__hqBoot = fetch('/.netlify/functions/studio-hq', { method: 'POST', crede
 
 <script src="/hq-split.js?v=20261202b"></script>
 <script src="/hq-carousel.js?v=20261208b"></script>
-<script src="/hq-publish.js?v=20261221b"></script>
+<script src="/hq-publish.js?v=20261221d"></script>
 <script src="/hq-tplcarousel.js?v=20261221s"></script>
 <script src="/hq-stylecar.js?v=20261205h"></script>
 <script src="/hq-quizvid.js?v=20261203a"></script>
@@ -666,7 +666,8 @@ window.__hqBoot = fetch('/.netlify/functions/studio-hq', { method: 'POST', crede
     });
   }
   function vBoard() {
-    $('#ttl').textContent = 'Board'; $('#topRight').innerHTML = '<button class="btn small ghost" id="arch">' + (S.showArchived ? 'Hide archived' : '🗄️ Archived') + '</button>';
+    $('#ttl').textContent = 'Board'; $('#topRight').innerHTML = (S.isAdmin && window.HQPub ? '<button class="btn small ghost" id="museBtn">🤖 Muse</button> ' : '') + '<button class="btn small ghost" id="arch">' + (S.showArchived ? 'Hide archived' : '🗄️ Archived') + '</button>';
+    if ($('#museBtn')) $('#museBtn').onclick = function () { window.HQPub.museSheet(); };
     $('#arch').onclick = function () { S.showArchived = !S.showArchived; vBoard(); };
     var list = filtered(), cols = ['idea', 'drafting', 'ready', 'scheduled', 'posted'].concat(S.showArchived ? ['archived'] : []);
     var colItems = function (st) {
