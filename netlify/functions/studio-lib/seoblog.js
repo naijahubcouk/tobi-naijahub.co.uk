@@ -374,7 +374,7 @@ async function overview() {
   const contacts = {}; for (const p of bizAll) { const b = await bizInfo(p.seo.biz).catch(() => null); contacts[p.id] = { name: b ? b.name : p.seo.biz, email: !!(b && core.normalizeEmail(b.email)), wa: !!(b && b.wa) }; }
   const bizx = {}; for (const p of review.filter(x => x.seo && x.seo.biz)) { const x = await getJson(BX(p.id)).catch(() => null); if (x) bizx[p.id] = x; }
   return { bizx, sched: await require('./postsched').map('seo').catch(() => ({ by: {}, failed: [] })), revs, contacts, settings: s, topics: items, review, live: live.map(p => ({ id: p.id, title: p.title, slug: p.slug, publishedAt: p.publishedAt, checkedAt: p.seo.checkedAt, phrase: p.seo.phrase, app: p.app !== false, biz: p.seo.biz || '', edited: p.seo.bizEditedAt || '', rv: p.rv || '', imgId: p.imgId || '' })),
-    due: due.map(p => p.id), today: { n: rec.n || 0, running: !!rec.running }, themes: THEMES, cats: CATS, dirCats: await dirCats() };
+    due: due.map(p => p.id), today: { n: rec.n || 0, running: !!rec.running }, themes: THEMES, cats: CATS, allCats: apppub.CATEGORIES, dirCats: await dirCats() };
 }
 async function publish(id, edits, who) {
   const p = (await apppub.list()).find(x => x.id === id && x.seo); if (!p) throw new HttpError(404, 'not_found', 'That draft has gone.');
@@ -387,7 +387,7 @@ async function saveDraft(id, edits, who) {
   const p = (await apppub.list()).find(x => x.id === id && x.seo); if (!p) throw new HttpError(404, 'not_found', 'That draft has gone.');
   return apppub.save(Object.assign({ id, kind: 'article' }, pickEdits(edits || {}), { seo: Object.assign({}, p.seo, seoEdits(edits || {})) }), who);
 }
-function pickEdits(e) { const o = {}; ['title', 'summary', 'body'].forEach(k => { if (typeof e[k] === 'string' && e[k].trim()) o[k] = e[k]; }); return o; }
+function pickEdits(e) { const o = {}; ['title', 'summary', 'body'].forEach(k => { if (typeof e[k] === 'string' && e[k].trim()) o[k] = e[k]; }); if (typeof e.category === 'string' && apppub.CATEGORIES.includes(e.category)) o.category = e.category; return o; }
 function seoEdits(e) { const o = {}; if (typeof e.metaTitle === 'string') o.metaTitle = e.metaTitle; if (typeof e.metaDesc === 'string') o.metaDesc = e.metaDesc; if (typeof e.body === 'string' && e.body.trim()) o.faq = require('./appai').faqOf(e.body); return o; }
 async function discard(id) {
   const p = (await apppub.list()).find(x => x.id === id && x.seo); if (!p) throw new HttpError(404, 'not_found', 'That draft has gone.');

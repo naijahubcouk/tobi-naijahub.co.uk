@@ -98,6 +98,7 @@
             '<label class="seoup">🖼️ ' + (img ? 'Change picture' : 'Upload my own picture') + '<input type="file" accept="image/*" data-img="' + p.id + '"></label>' + (img ? '<button class="seoic" type="button" data-act="noimg" data-id="' + p.id + '">✕ Remove</button>' : '') + '</div>' +
           galBox(p) +
           '<label>Title on the page</label><input data-e="title" value="' + esc(p.title) + '" maxlength="160">' +
+          '<label>Category</label><select data-e="category">' + (D.allCats || D.cats || []).map(function (c) { return '<option' + (c === p.category ? ' selected' : '') + '>' + esc(c) + '</option>'; }).join('') + ((D.allCats || D.cats || []).indexOf(p.category) < 0 && p.category ? '<option selected>' + esc(p.category) + '</option>' : '') + '</select>' +
           '<label>Google title <span class="cnt" data-c="metaTitle"></span></label><input data-e="metaTitle" value="' + esc(mt) + '" maxlength="70">' +
           '<label>Google description <span class="cnt" data-c="metaDesc"></span></label><textarea data-e="metaDesc" rows="2" maxlength="170" style="min-height:0">' + esc(md) + '</textarea>' +
           '<div class="gsn"><i>www.auntietobi.co.uk › articles</i><b data-g="t">' + esc(mt) + ' — Auntie Tobi</b><span data-g="d">' + esc(md) + '</span></div>' +
