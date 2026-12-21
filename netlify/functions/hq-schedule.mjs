@@ -10,6 +10,7 @@ import newsfind from './studio-lib/newsfind.js';
 import indexnow from './studio-lib/indexnow.js';
 import postsched from './studio-lib/postsched.js';
 import faith from './studio-lib/faith.js';
+import hqBoard from './studio-lib/hq.js';
 
 v2.useBlobs(netlifyBlobs);
 
@@ -34,6 +35,9 @@ export default async () => {
   // 📖 one-off: unpublished business blogs rewritten in Auntie Tobi's voice, easy to read (runs once, then never again)
   try { const r = await seoblog.revoiceOnce(); if (r) console.log('[hq-schedule] business blog rewrite', JSON.stringify(r)); }
   catch (e) { console.error('[hq-schedule] owner voice failed', e && e.message); }
+  // 📋 one-off: Board cards in Scheduled → Ready (runs once)
+  try { const r = await hqBoard.scheduledToReadyOnce(); if (r) console.log('[hq-schedule] scheduled → ready', JSON.stringify(r)); }
+  catch (e) { console.error('[hq-schedule] scheduled → ready failed', e && e.message); }
   // 🙏🏾 prayer reminder on Seun's phone at her prayer time (if she turned it on)
   try { const x = await faith.tick(); if (x) console.log('[hq-schedule] prayer reminder', JSON.stringify(x)); }
   catch (e) { console.error('[hq-schedule] prayer reminder failed', e && e.message); }

@@ -192,6 +192,21 @@ async function carryOver(pre) {
   });
   return n;
 }
+// one-off (asked for on 21 Dec 2026): every Board card in 📅 Scheduled → ✅ Ready. The date comes off (a date would put it straight
+// back in Scheduled); each card's old date and time are kept in the flag record so the move can be undone.
+async function scheduledToReadyOnce() {
+  const FLAG = 'hq/content/sched-to-ready-v1';
+  if (await getJson(FLAG).catch(() => null)) return null;
+  const moved = [];
+  await cas(KEY, cur => {
+    if (!cur || !cur.items) return undefined;
+    const items = { ...cur.items };
+    for (const [id, c] of Object.entries(items)) if (!c.deletedAt && c.status === 'scheduled') { moved.push({ id, planDate: c.planDate || '', planTime: c.planTime || '', title: c.title || '' }); items[id] = { ...c, status: 'ready', planDate: '', planTime: '', updatedAt: core.nowIso() }; }
+    return moved.length ? { ...cur, items } : undefined;
+  });
+  await setJson(FLAG, { at: core.nowIso(), moved });
+  return { moved: moved.length };
+}
 async function plannedToday() {
   const day = core.dayKey();
   return live((await load()).items).filter(c => c.status === 'scheduled' && c.planDate === day).map(c => ({ id: c.id, title: c.title, time: c.planTime || '' }));
@@ -241,4 +256,4 @@ async function setTeam(emails, nameMap, accessMap) {
   return { emails: list, names: nm, access: ac };
 }
 
-module.exports = { load, carryOver, BASIC, SECTIONS, sectionsFor, team, teamFull, names, setTeam, bin, purge, TRASH_DAYS, list, save, saveMany, remove, saveImage, getImage, plannedToday, TYPES, TOPICS, STATUSES };
+module.exports = { scheduledToReadyOnce, load, carryOver, BASIC, SECTIONS, sectionsFor, team, teamFull, names, setTeam, bin, purge, TRASH_DAYS, list, save, saveMany, remove, saveImage, getImage, plannedToday, TYPES, TOPICS, STATUSES };
