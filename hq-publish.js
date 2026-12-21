@@ -159,5 +159,43 @@
     '.pubvids{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:6px;margin-top:8px}.pubvids button{border:1px solid var(--line);background:#fff;border-radius:8px;padding:4px;cursor:pointer;text-align:left;font-size:12px}.pubvids img{width:100%;aspect-ratio:9/16;object-fit:cover;border-radius:6px}' +
     '.pubok{display:block;background:#F3FAF6;border:2px solid #57C88C;border-radius:12px;padding:12px;margin:10px 0;font-size:15px}.pubst{font-size:13.5px;margin-top:4px}.pubok input{width:auto;margin:0 6px 0 0;vertical-align:-2px;transform:scale(1.25)}.pubsheet .chk input{width:auto}';
   document.head.appendChild(css);
-  window.HQPub = { init: function (x) { X = x; }, open: open, badge: badge, refresh: refresh };
+  // 📅 Send to Schedule — used by ✅ Finished videos and 🎠 Carousel Studio. Makes a new Board card in 📅 Scheduled; Muse only takes it
+  // after the publish details are checked and ✅ ticked. o: { title, caption, hashtags, format, source:{kind,id}, count, make: async (progress) → [{kind, ref}] }
+  function tomorrow() { var d = new Date(Date.now() + 864e5); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
+  function sendToSchedule(o) {
+    var scrim = X.sheet('<h2 style="margin:0">📅 Send to Schedule</h2><p class="muted" style="margin:6px 0 12px">“' + esc(o.title || 'Untitled') + '” becomes a card in <b>📅 Scheduled</b> on the Board. Muse won’t touch it until you’ve checked the 📤 publish details and ticked ✅ <i>Publish exactly like this</i>.</p>' +
+      (o.count > 20 ? '<div class="err" style="margin-bottom:8px">Instagram carousels hold 20 slides at most — only the first 20 will be sent.</div>' : '') +
+      '<div class="f2"><div><label for="ssD">Day</label><input type="date" id="ssD" value="' + tomorrow() + '"></div><div><label for="ssT">Time (UK)</label><input type="time" id="ssT" value="19:00"></div></div>' +
+      '<div class="muted" id="ssP" style="font-size:13px;margin-top:8px"></div>' +
+      '<div class="row" style="gap:8px;margin-top:12px"><button class="btn primary" id="ssGo">📅 Send to Schedule</button><button class="btn ghost" id="ssX">Cancel</button></div>');
+    var s = scrim.querySelector('.sheet') || scrim, busy = false;
+    s.querySelector('#ssX').onclick = function () { if (!busy) scrim.remove(); };
+    s.querySelector('#ssGo').onclick = async function () {
+      var b = this, day = s.querySelector('#ssD').value, tm = s.querySelector('#ssT').value || '19:00', p = s.querySelector('#ssP');
+      if (!day) return X.toast('Pick the day');
+      if (new Date(day + 'T' + tm) < new Date()) return X.toast('Pick a time in the future');
+      busy = true; b.disabled = true; b.textContent = 'Preparing…';
+      try {
+        var media = await o.make(function (t) { p.textContent = t; });
+        p.textContent = 'Putting it on the Board…';
+        var send = function (again) { return X.api('pub-new', { item: { title: o.title, caption: o.caption, hashtags: o.hashtags, format: o.format, date: day, time: tm, media: media.slice(0, 20), source: o.source, again: again } }); };
+        var r = await send(false);
+        if (r.already && confirm('This is already on the schedule for ' + r.spec.date + ' ' + r.spec.time + '.\n\nOK = schedule it again as a new post\nCancel = open the one that’s waiting')) r = await send(true);
+        scrim.remove(); busy = false;
+        X.toast(r.already ? 'Opened the post that’s already waiting' : '📅 On the Board in Scheduled — check the details and tick ✅');
+        refresh(); open(r.card.id, o.onSaved);
+      } catch (x) { busy = false; b.disabled = false; b.textContent = '📅 Send to Schedule'; p.textContent = ''; X.toast(x.message || 'Couldn’t send it — please try again'); }
+    };
+  }
+  // a slide (PNG blob or canvas) → a JPEG kept in HQ (under HQ's 2 MB picture limit) → its id
+  function keepPicture(src) {
+    return new Promise(function (ok, bad) {
+      var put = function (c) { var q = 0.92, out = c.toDataURL('image/jpeg', q); while (out.length > 2100000 && q > 0.5) { q -= 0.08; out = c.toDataURL('image/jpeg', q); } X.api('img', { dataUrl: out }).then(function (r) { ok(r.id); }, bad); };
+      if (src && src.getContext) return put(src);
+      var u = URL.createObjectURL(src), im = new Image();
+      im.onload = function () { var c = document.createElement('canvas'); c.width = im.naturalWidth; c.height = im.naturalHeight; var g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(im, 0, 0); URL.revokeObjectURL(u); put(c); };
+      im.onerror = function () { bad(new Error('A slide couldn’t be made into a picture')); }; im.src = u;
+    });
+  }
+  window.HQPub = { init: function (x) { X = x; }, open: open, badge: badge, refresh: refresh, sendToSchedule: sendToSchedule, keepPicture: keepPicture };
 })();

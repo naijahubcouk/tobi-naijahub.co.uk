@@ -1817,6 +1817,7 @@
       '<button class="btn primary" id="teAll" style="width:100%">⬇️ All slides as separate pictures</button><div class="muted" id="teAllMsg" style="font-size:12px;margin-top:4px"></div>' +
       '<button class="btn ghost" id="teOne" style="width:100%;margin-top:8px">⬇️ Just this slide (PNG)</button><button class="btn ghost" id="teDl" style="width:100%;margin-top:8px">🗜️ All slides as one .zip</button>' +
       '<p class="muted" style="font-size:12.5px;margin-top:8px">1080×1350 — Instagram’s portrait size. On Instagram: New post → pick the images in order (01, 02…) → paste the caption.</p>' +
+      (window.HQPub ? '<button class="btn primary" id="teSched" style="width:100%;margin-top:8px">📅 Send to Schedule</button>' : '') +
       '<button class="btn ghost" id="teAnim" style="width:100%;margin-top:8px">🎬 Send to Animated Carousels</button>' +
       '<button class="btn ghost sm" id="tePosted" style="margin-top:4px"></button></div></div></div>';
     document.body.appendChild(ov); document.body.style.overflow = 'hidden';
@@ -2745,6 +2746,13 @@
         else { await downloadEach(files); m.textContent = savedMsg(files.length, 'videos') + ' Post them together as one Instagram carousel.'; }
       } catch (x) { X.toast(x.message || 'Couldn’t make the videos'); }
       b.disabled = false; b.textContent = lab;
+    };
+    // 📅 Send to Schedule: every slide is saved as a picture on a new Board card in Scheduled (Muse only takes it after ✅ approval)
+    if ($('#teSched')) $('#teSched').onclick = async function () {
+      var bad = overList(); if (bad.length && !confirm('Slide ' + bad.join(', ') + (bad.length > 1 ? ' have' : ' has') + ' too much text to fit. Send anyway?')) return;
+      if (dirty && !(await save())) return;
+      window.HQPub.sendToSchedule({ title: String(car.title || '').replace(/\*\*/g, ''), caption: car.caption || '', hashtags: car.hashtags || '', format: car.slides.length > 1 ? 'carousel' : 'post', count: car.slides.length, source: car.id ? { kind: 'tcar', id: car.id } : null,
+        make: async function (say) { await fontsReady(); var out = [], n = Math.min(20, car.slides.length); for (var i = 0; i < n; i++) { say('Saving slide ' + (i + 1) + ' of ' + n + '…'); out.push({ kind: 'image', ref: await window.HQPub.keepPicture(await pngOf(car, i)), alt: '' }); } return out; } });
     };
     $('#teAll').onclick = async function () {
       var b = this, m = $('#teAllMsg'), lab = '⬇️ All slides as separate pictures';

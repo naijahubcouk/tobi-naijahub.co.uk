@@ -55,4 +55,29 @@ async function summary() {
   return out;
 }
 
-module.exports = { get, save, raw, put, ids, card, summary, fromCard, K };
+// 📅 "Send to Schedule" from ✅ Finished videos or 🎠 Carousel Studio: makes a new Board card in 📅 Scheduled (never sent to Muse directly —
+// Muse only sees it once Auntie Tobi has checked the details and ticked ✅ Publish exactly like this).
+const SRC = (kind, id) => `hq/pub/src/${kind}-${id}`;
+async function create(raw, who) {
+  raw = raw && typeof raw === 'object' ? raw : {};
+  const src = raw.source && typeof raw.source === 'object' ? { kind: String(raw.source.kind || ''), id: String(raw.source.id || '') } : null;
+  if (src && (!/^(fin|tcar|car)$/.test(src.kind) || !/^[a-z0-9_-]{4,40}$/i.test(src.id))) throw new HttpError(400, 'invalid', 'Unknown source.');
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(String(raw.date || ''))) throw new HttpError(400, 'invalid', 'Pick the day it should go out.');
+  const media = ps.clean({ media: raw.media }).media;
+  if (!media.length) throw new HttpError(400, 'invalid', 'Nothing to schedule — the pictures or video are missing.');
+  // the same video / carousel sent twice: open the card that's already waiting instead of making a second one
+  if (src && !raw.again) {
+    const was = await getJson(SRC(src.kind, src.id)).catch(() => null), c = was && await card(was.cardId);
+    if (c && ['scheduled', 'ready'].includes(c.status)) return Object.assign(await get(c.id), { already: true });
+  }
+  const hq = require('./hq'), type = { reel: 'reel', carousel: 'carousel', story: 'story' }[raw.format] || 'post';
+  const c = await hq.save({ title: String(raw.title || '').slice(0, 140) || 'Scheduled post', type, status: 'scheduled', planDate: raw.date, planTime: raw.time || '19:00',
+    caption: String(raw.caption || '').slice(0, 5000), hashtags: raw.hashtags || [], imgs: media.filter(m => m.kind === 'image').map(m => m.ref).slice(0, 6),
+    notes: src ? `Sent from ${{ fin: '✅ Finished videos', tcar: '🎠 Carousel Studio', car: '🎬 Animated Carousels' }[src.kind]} — check the 📤 publish details, then tick ✅ Publish exactly like this.` : '' }, who || 'hq');
+  const out = await save(c.id, { platforms: ['instagram', 'facebook'], date: raw.date, time: raw.time || '19:00', caption: c.caption, hashtags: c.hashtags, format: type === 'post' ? 'post' : type, media, approved: false }, who);
+  if (src) await setJson(SRC(src.kind, src.id), { cardId: c.id, at: core.nowIso() });
+  await core.audit(who || 'hq', 'pub_send_to_schedule', { id: c.id, src }).catch(() => {});
+  return out;
+}
+
+module.exports = { get, save, create, raw, put, ids, card, summary, fromCard, K };

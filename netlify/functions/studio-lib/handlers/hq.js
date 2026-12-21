@@ -214,6 +214,7 @@ exports.handler = handler(async (ctx) => {
     case 'pub-get': return require('../pubstore').get(String(body.id || ''));
     case 'pub-save': { const d = Object.assign({}, body.spec || {}, body.importNotes ? { importNotes: true } : {}); if (!who.isAdmin && d.approved) d.approved = false; return require('../pubstore').save(String(body.id || ''), d, who.email); }
     case 'pub-sum': return { sum: await require('../pubstore').summary() };
+    case 'pub-new': return require('../pubstore').create(body.item, who.email);
     case 'app-save': {
       if (!who.isAdmin && body.item) delete body.item.orgEmail;
       const item = appFor(who, [await apppub.save(body.item, who.email)])[0];
