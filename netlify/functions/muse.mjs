@@ -35,4 +35,4 @@ export default async (req, context) => {
   }
 };
 
-export const config = { path: ['/api/muse/*'] };
+export const config = { path: ['/api/muse', '/api/muse/*'] };

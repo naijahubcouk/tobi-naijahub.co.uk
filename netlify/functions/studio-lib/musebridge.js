@@ -208,7 +208,11 @@ async function mcp(msg, base) {
 
 // ── one entry for the HTTP function ──
 async function handle({ method, path, headers, query, body, ip, base }) {
-  const route = String(path || '').replace(/^.*\/(api\/muse|functions\/muse)\/?/, '').replace(/\/+$/, '');
+  let route = String(path || '').replace(/^.*\/(api\/muse|functions\/muse)\/?/, '').replace(/\/+$/, '').toLowerCase();
+  if (/^(scheduled|scheduled-posts|posts|due)$/.test(route)) route = 'queue';   // friendly aliases for the queue
+  if (route === '' && method === 'GET') return { json: { service: 'Auntie Tobi HQ — Muse bridge', auth: 'Authorization: Bearer <token>', endpoints: {
+    queue: 'GET ' + base + '/api/muse/queue?hours=24', claim: 'POST ' + base + '/api/muse/claim  {"cardId"}  + Idempotency-Key header',
+    status: 'POST ' + base + '/api/muse/status  {"cardId","claimId","platform","state","url","note"}  + Idempotency-Key header', mcp: 'POST ' + base + '/api/muse/mcp  (JSON-RPC, same token)' } } };
   if (route === 'media' && method === 'GET') return { media: await media(query || {}) };   // signed link instead of the token
   await auth(headers || {}, ip);
   let b = {};
