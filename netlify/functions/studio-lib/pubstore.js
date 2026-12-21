@@ -1,0 +1,58 @@
+'use strict';
+/*
+ * 📤 Publish details storage (next to the Board — the Board's own card list is only touched to keep the post date/time in step).
+ *   hq/pub/<cardId>  spec      hq/pub/index  { ids: [] }
+ * Used by HQ (pub-get / pub-save / pub-sum) and the Muse bridge (musebridge.js).
+ */
+const core = require('./core');
+const ps = require('./pubspec');
+const { HttpError, getJson, setJson, cas } = core;
+
+const K = id => `hq/pub/${id}`, IDX = 'hq/pub/index';
+const okId = id => /^[a-z][a-z0-9]{6,40}$/i.test(String(id || ''));
+const FORMAT = { post: 'post', carousel: 'carousel', reel: 'reel', story: 'story', blog: 'post' };
+
+async function card(id) { const hq = require('./hq'); const s = await hq.load(); const c = s.items[id]; return c && !c.deletedAt ? Object.assign({ id }, c) : null; }
+
+// a card's spec, or a first draft of one made from the card itself
+function fromCard(c) {
+  return ps.clean({ platforms: ['instagram', 'facebook'], date: c.planDate || '', time: c.planTime || '19:00', caption: c.caption || '', hashtags: c.hashtags || [], format: FORMAT[c.type] || 'post', media: (c.imgs || []).map(ref => ({ kind: 'image', ref })) });
+}
+async function get(id) {
+  if (!okId(id)) throw new HttpError(400, 'invalid', 'Unknown card.');
+  const c = await card(id); if (!c) throw new HttpError(404, 'not_found', 'That card has gone.');
+  const saved = await getJson(K(id)).catch(() => null), spec = saved || fromCard(c);
+  return { card: c, spec, saved: !!saved, check: ps.check(spec, c), notes: ps.toNotes(spec) };
+}
+async function save(id, raw, who) {
+  const c = await card(id); if (!c) throw new HttpError(404, 'not_found', 'That card has gone.');
+  const prev = await getJson(K(id)).catch(() => null) || fromCard(c);
+  raw = Object.assign({}, raw || {});
+  if (raw.importNotes) { Object.assign(raw, ps.fromNotes(c.notes || '')); delete raw.importNotes; }
+  const spec = ps.clean(Object.assign({}, raw, raw.approved ? { approvedBy: who || '' } : {}), prev);
+  await setJson(K(id), spec);
+  await cas(IDX, cur => { const ids = new Set((cur && cur.ids) || []); ids.add(id); return { ids: [...ids].slice(-2000) }; });
+  // keep the Board card's date/time the same as the publish time (so the Board, Calendar and Today agree)
+  if (spec.date && (spec.date !== c.planDate || spec.time !== c.planTime)) await require('./hq').save({ id, planDate: spec.date, planTime: spec.time }, who || 'hq');
+  const c2 = await card(id);
+  await core.audit(who || 'hq', 'pub_save', { id, approved: spec.approved }).catch(() => {});
+  return { card: c2, spec, saved: true, check: ps.check(spec, c2), notes: ps.toNotes(spec) };
+}
+async function raw(id) { return okId(id) ? getJson(K(id)).catch(() => null) : null; }
+async function put(id, spec) { await setJson(K(id), spec); }
+async function ids() { return ((await getJson(IDX).catch(() => null)) || {}).ids || []; }
+
+// 📅 for the Board: which Scheduled cards are ready for Muse
+async function summary() {
+  const hq = require('./hq'), s = await hq.load(), out = {};
+  const sched = Object.entries(s.items).filter(([, c]) => !c.deletedAt && c.status === 'scheduled');
+  const have = new Set(await ids());
+  for (const [id, c] of sched) {
+    const spec = have.has(id) ? await raw(id) : null;
+    if (!spec) { out[id] = { ready: false, missing: ['Add the publish details (📤)'], saved: false }; continue; }
+    const r = ps.check(spec, Object.assign({ id }, c)); out[id] = { ready: r.ready, missing: r.missing, warnings: r.warnings, saved: true, status: spec.status || {} };
+  }
+  return out;
+}
+
+module.exports = { get, save, raw, put, ids, card, summary, fromCard, K };

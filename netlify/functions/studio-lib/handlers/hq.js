@@ -74,6 +74,7 @@ function sectionsOf(action) {
   if (/^igdl-/.test(action)) return ['cars', 'vads'];   // 📥 Instagram download   // 💃 Dance video (fal.ai)
   if (/^(va|vm|md)-/.test(action)) return ['vads'];
   if (/^yo-/.test(action)) return ['yor'];
+  if (/^pub-/.test(action)) return ['board'];   // 📤 Publish details on Scheduled cards
   if (/^pl-/.test(action)) return ['plan'];   // ✅ Monthly plan   // 🗣️ Yoruba Lessons (reviewers can have only this)
   return null; // boot, purge (admin-only) etc. are checked where they run
 }
@@ -209,6 +210,10 @@ exports.handler = handler(async (ctx) => {
       return { n, bin: await hq.bin() };
     }
     case 'img': return { id: await hq.saveImage(body.dataUrl) };
+    // 📤 "Publish exactly like this" — details Muse reads for Scheduled cards (only Auntie Tobi's admin login can approve)
+    case 'pub-get': return require('../pubstore').get(String(body.id || ''));
+    case 'pub-save': { const d = Object.assign({}, body.spec || {}, body.importNotes ? { importNotes: true } : {}); if (!who.isAdmin && d.approved) d.approved = false; return require('../pubstore').save(String(body.id || ''), d, who.email); }
+    case 'pub-sum': return { sum: await require('../pubstore').summary() };
     case 'app-save': {
       if (!who.isAdmin && body.item) delete body.item.orgEmail;
       const item = appFor(who, [await apppub.save(body.item, who.email)])[0];

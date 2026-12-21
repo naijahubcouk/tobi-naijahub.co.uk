@@ -316,6 +316,7 @@ window.__hqBoot = fetch('/.netlify/functions/studio-hq', { method: 'POST', crede
 
 <script src="/hq-split.js?v=20261202b"></script>
 <script src="/hq-carousel.js?v=20261208b"></script>
+<script src="/hq-publish.js?v=20261221a"></script>
 <script src="/hq-tplcarousel.js?v=20261219x"></script>
 <script src="/hq-stylecar.js?v=20261205h"></script>
 <script src="/hq-quizvid.js?v=20261203a"></script>
@@ -461,6 +462,7 @@ window.__hqBoot = fetch('/.netlify/functions/studio-hq', { method: 'POST', crede
   if (window.HQClub) window.HQClub.init({ api: api, sheet: sheet, toast: toast, esc: esc });
   if (window.HQLuq) window.HQLuq.init({ api: api, sheet: sheet, toast: toast, esc: esc });
   if (window.HQPage) window.HQPage.init({ api: api, sheet: sheet, toast: toast, esc: esc });
+  if (window.HQPub) window.HQPub.init({ api: api, sheet: sheet, toast: toast, esc: esc });
   if (window.HQHome) window.HQHome.init({ api: api, sheet: sheet, toast: toast, esc: esc });
   if (window.HQMoney) window.HQMoney.init({ api: api, toast: toast, esc: esc });
   if (window.HQMemBlog) window.HQMemBlog.init({ api: api, sheet: sheet, toast: toast, esc: esc });
@@ -517,7 +519,7 @@ window.__hqBoot = fetch('/.netlify/functions/studio-hq', { method: 'POST', crede
     var qa = '';
     if (!opts.noQa) {
       if (NEXT[c.status]) qa += '<button data-next="' + c.id + '">' + (c.status === 'ready' ? '📅 Plan' : '→ ' + STATUS[NEXT[c.status]].replace(/^\S+\s/, '')) + '</button>';
-      if (c.status === 'scheduled') qa += '<button data-posted="' + c.id + '">✅ Posted</button>';
+      if (c.status === 'scheduled') qa += (window.HQPub ? '<button data-pub="' + c.id + '" title="Publish details for Muse">📤 Publish</button>' : '') + '<button data-posted="' + c.id + '">✅ Posted</button>';
       qa += '<button data-del="' + c.id + '" title="Delete">🗑</button>';
     }
     return '<div class="kc' + (late ? ' late' : '') + '" data-open="' + c.id + '">' +
@@ -525,9 +527,10 @@ window.__hqBoot = fetch('/.netlify/functions/studio-hq', { method: 'POST', crede
       '<button class="star' + (c.starred ? ' on' : '') + '" data-star="' + c.id + '" aria-label="Star">★</button>' +
       '<div class="meta"><span class="t ' + c.type + '">' + TYPE[c.type] + '</span><span class="tp">' + esc(TOPIC[c.topic] || '') + '</span>' + (window.HQPillars ? ' ' + window.HQPillars.chip(window.HQPillars.of(c), true) : '') + '</div>' +
       '<div class="tt">' + esc(c.title) + (c.script ? ' <span class="sctag" title="Has a script">🎬</span>' : '') + '</div>' + (c.caption || c.script ? '<div class="cp">' + esc(c.caption || c.script) + '</div>' : '') +
-      (when ? '<div>' + when + '</div>' : '') + (qa ? '<div class="qa">' + qa + '</div>' : '') + '</div>';
+      (when ? '<div>' + when + '</div>' : '') + (c.status === 'scheduled' && window.HQPub ? window.HQPub.badge(c.id) : '') + (qa ? '<div class="qa">' + qa + '</div>' : '') + '</div>';
   }
   function bindCards(root) {
+    $$('[data-pub]', root).forEach(function (b) { b.onclick = function () { window.HQPub.open(b.dataset.pub, function (r) { if (r && r.card) upsert(r.card); rerender(); }); }; });
     $$('[data-open]', root).forEach(function (el) { el.onclick = function (e) { if (e.target.closest('button')) return; editCard(byId(el.dataset.open)); }; });
     $$('[data-star]', root).forEach(function (b) { b.onclick = function () { var c = byId(b.dataset.star); quickSave({ id: c.id, starred: !c.starred }); }; });
     $$('[data-next]', root).forEach(function (b) { b.onclick = function () { var c = byId(b.dataset.next); if (c.status === 'ready') planSheet(c); else quickSave({ id: c.id, status: NEXT[c.status] }, 'Moved to ' + STATUS[NEXT[c.status]].replace(/^\S+\s/, '')); }; });
@@ -693,6 +696,9 @@ window.__hqBoot = fetch('/.netlify/functions/studio-hq', { method: 'POST', crede
     $$('[data-tab]').forEach(function (b) { b.onclick = function () { S.tab = b.dataset.tab; vBoard(); }; });
     $$('[data-review]').forEach(function (b) { b.onclick = function () { review(colItems('idea').map(function (c) { return c.id; }), 0); }; });
     bindCards($('#view'));
+    // 📤 which Scheduled cards are ready for Muse — fetched once per Board visit, then the cards are redrawn with their badge
+    if (vBoard._noref) vBoard._noref = 0;
+    else if (window.HQPub && !vBoard._pubT) { vBoard._pubT = 1; window.HQPub.refresh().then(function () { vBoard._pubT = 0; if (S.view === 'board') { var y = scrollY; vBoard._noref = 1; vBoard(); scrollTo(0, y); } }); }
   }
   // Review ideas one at a time: keep (→ drafting / ready), skip or delete.
   function review(ids, i) {
@@ -880,6 +886,7 @@ window.__hqBoot = fetch('/.netlify/functions/studio-hq', { method: 'POST', crede
     if (!isNew && !sc0 && cp0) { var sp = HQSplit.separate(cp0, c.type); if (sp.script) { sc0 = sp.script; cp0 = sp.caption; autoSplit = true; } }
     var s = sheet('<div class="row" style="justify-content:space-between"><h2>' + (isNew ? '＋ New idea' : 'Edit card') + '</h2>' + (isNew ? '' : '<button class="btn small ghost" id="eStar">' + (c.starred ? '★ Starred' : '☆ Star') + '</button>') + '</div>' +
       (!isNew && ['ready', 'scheduled'].indexOf(c.status) >= 0 ? '<div class="posttools" style="margin-top:10px">' + postTools(c) + '</div>' : '') +
+      (!isNew && c.status === 'scheduled' && window.HQPub ? '<div class="row" style="margin-top:8px;gap:8px;align-items:center"><button class="btn small primary" id="ePub">📤 Publish details for Muse</button>' + window.HQPub.badge(c.id) + '</div>' : '') +
       '<div class="stack" style="margin-top:12px">' +
       '<div><label for="eT">Title</label><input id="eT" value="' + esc(c.title) + '" maxlength="140"></div>' +
       '<div class="f3"><div><label for="eTy">Type</label><select id="eTy">' + Object.keys(TYPE).map(function (k) { return '<option value="' + k + '"' + (c.type === k ? ' selected' : '') + '>' + TYPE[k] + '</option>'; }).join('') + '</select></div>' +
@@ -899,6 +906,7 @@ window.__hqBoot = fetch('/.netlify/functions/studio-hq', { method: 'POST', crede
     var drawImgs = function () { $('#eImgs', s).innerHTML = imgs.map(function (id, i) { return '<div><img src="/.netlify/functions/studio-hq?img=' + esc(id) + '" alt=""><button data-ri="' + i + '" aria-label="Remove image">×</button></div>'; }).join(''); $$('[data-ri]', s).forEach(function (b) { b.onclick = function () { imgs.splice(Number(b.dataset.ri), 1); drawImgs(); }; }); };
     drawImgs();
     if (!isNew) bindPostTools(s);
+    var ep = $('#ePub', s); if (ep) ep.onclick = function () { s.remove(); window.HQPub.open(c.id, function (r) { if (r && r.card) upsert(r.card); rerender(); }); };
     $('#eSt', s).onchange = function () { $('#eLinkBox', s).classList.toggle('hidden', this.value !== 'posted'); };
     $('#eAddImg', s).onclick = function () { $('#eFile', s).click(); };
     $('#eFile', s).onchange = async function () {
