@@ -1117,7 +1117,7 @@ exports.handler = handler(async (ctx) => {
       if (act === 'mn-wipe') return mm.wipe(who);
       return mm.load(who);
     }
-    case 'jb-get': case 'jb-save': case 'jb-cv': case 'jb-profile': case 'jb-run': case 'jb-job': case 'jb-tailor': case 'jb-tl-save': case 'jb-tl-seen': case 'jb-docx': {
+    case 'jb-get': case 'jb-save': case 'jb-cv': case 'jb-profile': case 'jb-run': case 'jb-job': case 'jb-tailor': case 'jb-tl-save': case 'jb-tl-seen': case 'jb-docx': case 'jb-ideas': {
       // 🎯 Job Hunter — private to her own admin login
       if (!who.isAdmin) throw new HttpError(403, 'forbidden', 'This page is private.');
       const jb = require('../jobs');
@@ -1129,6 +1129,7 @@ exports.handler = handler(async (ctx) => {
       if (body.action === 'jb-tailor') return jb.startTailor(who, String(body.id || ''), body.note);
       if (body.action === 'jb-tl-save') return jb.saveTailored(who, String(body.id || ''), body);
       if (body.action === 'jb-tl-seen') return jb.seenTailor(who);
+      if (body.action === 'jb-ideas') return jb.ideas(who, String(body.what || ''));
       if (body.action === 'jb-docx') return jb.docx(who, String(body.id || ''), body.which === 'letter' ? 'letter' : 'cv');
       return jb.load(who);
     }

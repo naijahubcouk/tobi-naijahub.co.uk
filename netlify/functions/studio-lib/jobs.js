@@ -18,7 +18,26 @@ const txt = (s, n) => String(s == null ? '' : s).replace(/\u0000/g, '').trim().s
 const list = (a, n, m) => (Array.isArray(a) ? a : String(a || '').split(/[,\n]/)).map(x => txt(x, m || 60)).filter(Boolean).filter((x, i, l) => l.findIndex(y => y.toLowerCase() === x.toLowerCase()) === i).slice(0, n);
 const ukDay = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Europe/London' });
 
-function blank() { return { cv: null, seen: [], examples: [], search: { keywords: [], where: '', miles: 20, mode: 'both', minSalary: 0, exclude: [], daily: true }, jobs: [], lastRun: '', runs: [] }; }
+// 💡 starting ideas (added 22 Dec 2026 for Abiodun's CV — editable, and "New ideas from my CV" replaces them for any CV)
+const STARTER_IDEAS = {
+  title: 'Ideas for Abiodun’s CV — moving outside care',
+  intro: 'Abiodun has more to offer outside care than the CV shows: 2026 supervision experience (one-to-ones, performance reviews, shift planning), an earlier non-care supervisor job (Scanning Supervisor at AQA), health and safety checks, careful record-keeping, and a Mechanical Engineering degree. Search for roles that use those skills, not care tasks.',
+  groups: [
+    { name: '1. Supervisor and team leader roles (on-site or hybrid)', note: 'His strongest options — he has done them inside and outside care.', titles: ['Team Leader', 'Shift Supervisor', 'Operations Supervisor', 'Document Processing Supervisor', 'Scanning Supervisor', 'Customer Service Team Leader', 'Production Supervisor'], tips: ['Warehouses and logistics: lots around Basingstoke, Reading and Thatcham', 'Document Processing / Scanning matches his AQA job', 'Production Supervisor: his engineering degree helps'] },
+    { name: '2. Hybrid office roles (planning and admin)', note: 'Use his shift planning, training and records experience.', titles: ['Rota Coordinator', 'Scheduling Coordinator', 'Workforce Planning Coordinator', 'Resourcing Coordinator', 'Administrator', 'Records Officer', 'Compliance Administrator', 'Training Coordinator'], tips: ['He already plans staff shifts', 'He has overseen staff training'] },
+    { name: '3. Remote roles', note: 'Remote supervisor jobs are rare, so these are mostly starting-level remote roles.', titles: ['Customer Service Advisor', 'Booking Coordinator', 'Scheduling Coordinator', 'Data Entry Clerk', 'Records Administrator'], tips: ['Customer Service Advisor can lead on to Team Leader'] },
+    { name: '4. Health and safety, and facilities', note: 'His fire and safety checks count here.', titles: ['Facilities Coordinator', 'Facilities Assistant', 'Health & Safety Assistant'], tips: ['A short IOSH Managing Safely course (about 3 days) would make him much more competitive'] },
+  ],
+  advice: [
+    'Before applying: the CV summary is all about care, so employers outside care see "support worker" first. Lead with "team supervisor: staff supervision, rota planning, performance reviews, health & safety checks, accurate records" — ✍️ Tailor my CV does this for each job.',
+    'Describe care jobs in workplace terms, e.g. "supervised a team of support staff" rather than "personal care".',
+    'The engineering degree (2007, no engineering jobs since) helps for production or maintenance-planning roles but won’t count as engineering experience.',
+    'Jobs I’d love: paste 3 real adverts he likes (a warehouse team leader, a rota coordinator, a remote customer service role) — they help the scoring most.',
+  ],
+  preset: { keywords: ['Team Leader', 'Shift Supervisor', 'Operations Supervisor', 'Rota Coordinator', 'Scheduling Coordinator', 'Facilities Coordinator'], mode: 'both', where: 'Basingstoke', miles: 20, minSalary: 25000,
+    exclude: ['care', 'carer', 'support worker', 'healthcare', 'nursing', 'domiciliary', 'residential', 'rehabilitation'], note: 'Basingstoke + 20 miles covers Tadley, Reading, Newbury and Thatcham. Supervisor roles there are usually £25k–£32k.' },
+};
+function blank() { return { cv: null, seen: [], ideas: JSON.parse(JSON.stringify(STARTER_IDEAS)), examples: [], search: { keywords: [], where: '', miles: 20, mode: 'both', minSalary: 0, exclude: [], daily: true }, jobs: [], lastRun: '', runs: [] }; }
 function cleanSearch(s, prev) {
   s = Object.assign({}, prev || blank().search, s || {});
   return { keywords: list(s.keywords, 6, 60), where: txt(s.where, 60), miles: Math.min(100, Math.max(1, parseInt(s.miles, 10) || 20)), mode: MODES.includes(s.mode) ? s.mode : 'both',
@@ -26,6 +45,7 @@ function cleanSearch(s, prev) {
 }
 async function load(who) {
   const d = Object.assign(blank(), await getJson(KEY(who.email)).catch(() => null) || {});
+  if (d.ideas === undefined) d.ideas = JSON.parse(JSON.stringify(STARTER_IDEAS));
   const r = await getJson(RUNK(who.email)).catch(() => null);
   d.running = r && (r.status === 'waiting' || r.status === 'working') && Date.now() - Date.parse(r.at) < 15 * 60000 ? { status: r.status, at: r.at } : null;
   if (r && r.status === 'error' && Date.now() - Date.parse(r.at) < 30 * 60000) d.lastError = r.error;
@@ -113,6 +133,22 @@ async function save(who, b) {
   if (b.search) d.search = cleanSearch(b.search, d.search);
   if (Array.isArray(b.examples)) d.examples = b.examples.slice(0, MAX_EX).map(e => ({ id: txt(e.id, 20) || core.randomToken(5), title: txt(e.title, 120) || 'Example job', text: txt(e.text, 8000) })).filter(e => e.text.length > 40);
   if (b.cvText != null && d.cv) d.cv.text = txt(b.cvText, 30000);
+  await put(who, d); return withInfo(d);
+}
+// 💡 ideas: use the preset, clear them, or ask for fresh ideas from the CV (+ the jobs she loves)
+async function ideas(who, what) {
+  const d = await load(who); delete d.info;
+  if (what === 'use') { if (!d.ideas || !d.ideas.preset) throw new HttpError(400, 'none', 'No suggested settings here.'); d.search = cleanSearch(d.ideas.preset, d.search); }
+  else if (what === 'clear') d.ideas = null;
+  else if (what === 'fresh') {
+    if (!d.cv) throw new HttpError(400, 'no_cv', 'Add your CV first.');
+    const j = await ai('You are an experienced UK careers adviser. Suggest realistic job directions for this person, including moving into a different field, based ONLY on their real CV. Be honest about what counts and what doesn’t. Reply with JSON only.',
+      `CV:\n${txt(d.cv.text, 12000)}\n\n${d.examples.length ? 'Jobs they like: ' + d.examples.map(e => e.title).join('; ') + '\n' : ''}Current search: ${d.search.keywords.join(', ')} · ${d.search.mode} ${d.search.where || ''}
+JSON: {"title":"Ideas for <first name>’s CV","intro":"2–3 sentences: their transferable strengths","groups":[{"name":"1. …","note":"one line why","titles":["4–8 UK job titles to search"],"tips":["0–3 short tips"]}],"advice":["3–5 honest tips before applying (CV wording, short courses, what won’t count)"],"preset":{"keywords":["6 best titles"],"mode":"remote|local|both","where":"${txt(d.search.where, 60)}","miles":${d.search.miles},"minSalary":0,"exclude":["words that would flood results with the wrong jobs"],"note":"one line"}}`, 2500);
+    if (!j || !Array.isArray(j.groups)) throw new HttpError(502, 'ai', 'Couldn’t think of ideas this time — please try again.');
+    d.ideas = { title: txt(j.title, 120), intro: txt(j.intro, 700), groups: j.groups.slice(0, 6).map(g => ({ name: txt(g.name, 120), note: txt(g.note, 200), titles: list(g.titles, 10, 60), tips: list(g.tips, 4, 220) })), advice: list(j.advice, 6, 400),
+      preset: j.preset ? Object.assign(cleanSearch(j.preset, d.search), { note: txt(j.preset.note, 240) }) : null };
+  } else throw new HttpError(400, 'invalid', 'Unknown.');
   await put(who, d); return withInfo(d);
 }
 async function setJob(who, id, state, note) {
@@ -354,4 +390,4 @@ async function docx(who, jobId, which) {
   return { name: base + '.docx', dataUrl: 'data:application/vnd.openxmlformats-officedocument.wordprocessingml.document;base64,' + buf.toString('base64') };
 }
 
-module.exports = { load, save, setCv, refreshProfile, setJob, run, start, runJob, tick, startTailor, runTailor, saveTailored, seenTailor, docx, tailor, verify, cvParas, _t: { docxText, unzipEntry, cleanSearch, quickScore, tag, reed, adzuna, blank } };
+module.exports = { STARTER_IDEAS, ideas, load, save, setCv, refreshProfile, setJob, run, start, runJob, tick, startTailor, runTailor, saveTailored, seenTailor, docx, tailor, verify, cvParas, _t: { docxText, unzipEntry, cleanSearch, quickScore, tag, reed, adzuna, blank } };

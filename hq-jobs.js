@@ -49,8 +49,8 @@
       (D.running ? '<div class="run"><div class="spin"></div>Searching Reed and Adzuna and scoring each job against your CV — about a minute. You can leave this page.</div>' : '') +
       (D.lastError && !D.running ? '<div class="err" style="margin-bottom:10px">' + esc(D.lastError) + '</div>' : '') +
       (D.tailoring && (D.tailoring.status === 'waiting' || D.tailoring.status === 'working') ? '<div class="run"><div class="spin"></div>Writing your CV and cover letter for “' + esc((D.jobs.filter(function (j) { return j.id === D.tailoring.jobId; })[0] || {}).title || 'this job') + '” — about a minute.</div>' : '') +
-      '<div class="jbtabs"><button data-jt="match" class="' + (TAB === 'match' ? 'on' : '') + '">🎯 Matches · ' + live + '</button><button data-jt="saved" class="' + (TAB === 'saved' ? 'on' : '') + '">⭐ Saved · ' + c.saved + '</button><button data-jt="tailored" class="' + (TAB === 'tailored' ? 'on' : '') + '">✍️ Tailored · ' + c.tailored + '</button><button data-jt="cv" class="' + (TAB === 'cv' ? 'on' : '') + '">📄 My CV & search</button>' + (c.dismissed ? '<button data-jt="hidden" class="' + (TAB === 'hidden' ? 'on' : '') + '">🙈 Not for me · ' + c.dismissed + '</button>' : '') + '</div>' +
-      '<div id="jbBody">' + (TAB === 'cv' ? cvTab() : jobsTab()) + '</div></div>';
+      '<div class="jbtabs"><button data-jt="match" class="' + (TAB === 'match' ? 'on' : '') + '">🎯 Matches · ' + live + '</button><button data-jt="saved" class="' + (TAB === 'saved' ? 'on' : '') + '">⭐ Saved · ' + c.saved + '</button><button data-jt="tailored" class="' + (TAB === 'tailored' ? 'on' : '') + '">✍️ Tailored · ' + c.tailored + '</button><button data-jt="ideas" class="' + (TAB === 'ideas' ? 'on' : '') + '">💡 Job ideas</button><button data-jt="cv" class="' + (TAB === 'cv' ? 'on' : '') + '">📄 My CV & search</button>' + (c.dismissed ? '<button data-jt="hidden" class="' + (TAB === 'hidden' ? 'on' : '') + '">🙈 Not for me · ' + c.dismissed + '</button>' : '') + '</div>' +
+      '<div id="jbBody">' + (TAB === 'cv' ? cvTab() : TAB === 'ideas' ? ideasTab() : jobsTab()) + '</div></div>';
     $('#view').innerHTML = h; bind(); poll();
   }
   function modeText() { var s = D.search; return s.mode === 'remote' || !s.where ? 'remote jobs' : s.mode === 'local' ? 'within ' + s.miles + ' miles of ' + s.where : 'remote + within ' + s.miles + ' miles of ' + s.where; }
@@ -89,6 +89,19 @@
       '<li>Netlify → your Auntie Tobi site → <b>Site configuration → Environment variables → Add a variable</b>: <code>REED_API_KEY</code>, <code>ADZUNA_APP_ID</code>, <code>ADZUNA_APP_KEY</code>.</li><li>Netlify → Deploys → <b>Trigger deploy</b>. Then come back here — one board is enough to start.</li></ol></div>';
   }
 
+  // 💡 job ideas — tap a title to add it to the search, or use the suggested settings
+  function ideasTab() {
+    var I = D.ideas, kw = D.search.keywords.map(function (k) { return k.toLowerCase(); });
+    if (!I) return '<div class="jbc"><h3>💡 Job ideas</h3><p class="sub">Ideas for which jobs to search for — including moving into a different field.</p><button class="btn primary" id="idFresh"' + (D.cv ? '' : ' disabled') + '>💡 New ideas from my CV</button>' + (D.cv ? '' : '<p class="sub">Add your CV first.</p>') + '</div>';
+    var chip = function (t) { var on = kw.indexOf(t.toLowerCase()) >= 0; return '<button class="chip ' + (on ? 'on' : 'add') + '" data-ida="' + esc(t) + '"' + (on ? ' disabled' : '') + '>' + (on ? '✓ ' : '＋ ') + esc(t) + '</button>'; };
+    var P = I.preset;
+    return '<div class="jbc"><h3>' + esc(I.title || '💡 Job ideas') + '</h3><p style="margin:6px 0 0;font-size:14.5px">' + esc(I.intro) + '</p><p class="sub" style="margin-top:6px">Tap a title to add it to your search (up to 6). ✓ = already in your search.</p></div>' +
+      I.groups.map(function (g) { return '<div class="jbc"><h3>' + esc(g.name) + '</h3>' + (g.note ? '<div class="sub">' + esc(g.note) + '</div>' : '') + '<div class="chips">' + g.titles.map(chip).join('') + '</div>' + (g.tips && g.tips.length ? '<ul style="margin:8px 0 0 18px;padding:0;font-size:13.5px;color:#374151">' + g.tips.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul>' : '') + '</div>'; }).join('') +
+      (P ? '<div class="jbc" style="border-color:#CFE3D8;background:#F6FBF8"><h3>🔎 Suggested search settings</h3><ul style="margin:6px 0 0 18px;padding:0;font-size:14px;line-height:1.6"><li><b>Job titles:</b> ' + esc(P.keywords.join(', ')) + '</li><li><b>Where:</b> ' + esc(P.mode === 'remote' ? 'Remote only' : (P.mode === 'both' ? 'Remote + ' : '') + 'within ' + P.miles + ' miles of ' + (P.where || '—')) + '</li>' + (P.minSalary ? '<li><b>Minimum salary:</b> £' + Number(P.minSalary).toLocaleString('en-GB') + '</li>' : '') + (P.exclude && P.exclude.length ? '<li><b>Leave out:</b> ' + esc(P.exclude.join(', ')) + '</li>' : '') + '</ul>' + (P.note ? '<p class="sub" style="margin-top:6px">' + esc(P.note) + '</p>' : '') +
+        '<div class="row" style="gap:8px;margin-top:10px;flex-wrap:wrap"><button class="btn primary" id="idUse">✅ Use these settings</button><button class="btn ghost" id="idUseRun"' + (D.running ? ' disabled' : '') + '>✅ Use & 🔎 search now</button></div></div>' : '') +
+      (I.advice && I.advice.length ? '<div class="jbc"><h3>📝 Before applying</h3><ul style="margin:6px 0 0 18px;padding:0;font-size:14px;line-height:1.55">' + I.advice.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul></div>' : '') +
+      '<div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn ghost small" id="idFresh"' + (D.cv ? '' : ' disabled title="Add your CV first"') + '>💡 New ideas from my CV</button><button class="btn ghost small" id="idClear">🗑 Remove these ideas</button></div>';
+  }
   // 📄 CV, example jobs, search settings
   function cvTab() {
     var cv = D.cv, s = D.search, p = cv && cv.profile;
@@ -123,6 +136,12 @@
   function bind() {
     $$('[data-jt]').forEach(function (b) { b.onclick = function () { TAB = b.dataset.jt; try { localStorage.setItem('hq-jobs-tab', TAB); } catch (e) {} draw(); }; });
     $$('[data-jf]').forEach(function (b) { b.onclick = function () { F = b.dataset.jf; draw(); }; });
+    $$('[data-ida]').forEach(function (b) { b.onclick = function () { if (D.search.keywords.length >= 6) return X.toast('Your search already has 6 titles — remove one in 📄 My CV & search'); var k = D.search.keywords.concat([b.dataset.ida]); X.api('jb-save', { search: Object.assign({}, D.search, { keywords: k }) }).then(function (d) { D = d; X.toast('＋ Added to your search'); draw(); }).catch(function (e) { X.toast(e.message); }); }; });
+    var idq = function (what, b, then) { busy(b, what === 'fresh' ? 'Thinking… (about 20 s)' : '…'); return X.api('jb-ideas', { what: what }).then(function (d) { D = d; if (then) return then(); draw(); }).catch(function (e) { unbusy(b); X.toast(e.message); }); };
+    if ($('#idUse')) $('#idUse').onclick = function () { idq('use', this).then(function () { X.toast('✅ Search settings updated'); }); };
+    if ($('#idUseRun')) $('#idUseRun').onclick = function () { var b = this; idq('use', b, function () { return X.api('jb-run', {}).then(function (d) { D = d; TAB = 'match'; draw(); }); }); };
+    if ($('#idFresh')) $('#idFresh').onclick = function () { if (D.ideas && !confirm('Replace these ideas with fresh ones from the CV?')) return; idq('fresh', this); };
+    if ($('#idClear')) $('#idClear').onclick = function () { if (confirm('Remove these ideas?')) idq('clear', this); };
     $$('[data-jtl]').forEach(function (b) { b.onclick = function () { askTailor(b.dataset.jtl); }; });
     $$('[data-jed]').forEach(function (b) { b.onclick = function () { editor(b.dataset.jed); }; });
     $$('[data-jmore]').forEach(function (b) { b.onclick = function () { var d = document.getElementById('jd' + b.dataset.jmore); if (d) d.classList.toggle('open'); }; });
