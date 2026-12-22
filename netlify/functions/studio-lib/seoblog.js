@@ -433,8 +433,8 @@ const wwwBase = () => core.siteBase();
 const TPL_KEY = 'hq/seo/revtpl';
 const DEF_TPL = { subject: 'Please check your Auntie Tobi blog post 💚', text: 'Hi {name} 💚 Auntie Tobi has written a blog post about your business for our website. Please have a look — you can edit it, add your own photos, or approve it, and it goes live as soon as you do:\n\n{link}\n\nThe link works for 14 days.\n\nThank you,\nAuntie Tobi\nwww.auntietobi.co.uk' };
 // 📣 once it's LIVE: tell the owner, and point them to Business Studio where they can change it any time
-const LIVE_TPL_KEY = 'hq/seo/livetpl';
-const LIVE_TPL = { subject: 'Auntie Tobi has written about your business 💚', text: 'Hi {name} 💚 Auntie Tobi has written an article about your business — it’s live on our website now:\n\n{link}\n\nYou can change the words or the pictures any time in your Auntie Tobi Business Studio (📝 Articles about my business) — sign in with the email on your listing:\n{studio}\n\nPlease share it with your customers!\n\nThank you,\nAuntie Tobi\nwww.auntietobi.co.uk' };
+const LIVE_TPL_KEY = 'hq/seo/livetpl-v2';   // v2 (22 Dec 2026): the Abbystore wording is the standard for every business; older saved wording no longer applies
+const LIVE_TPL = { subject: 'Auntie Tobi has written about your business 💚', text: 'Hi {name}, Auntie Tobi has written an article about your business — it’s live on our website now:\n\n{link}\n\nYou can change the words or the pictures any time in your Auntie Tobi Business Studio (Articles about my business) — sign in with the email on your listing:\n{studio}\n\nThank you,\nAuntie Tobi\nwww.auntietobi.co.uk' };
 async function liveTpl() { return Object.assign({}, LIVE_TPL, (await getJson(LIVE_TPL_KEY).catch(() => null)) || {}); }
 const studioUrl = () => `${wwwBase()}/studio#articles`;
 const fillL = (s, name, link) => fill(s, name, link).split('{studio}').join(studioUrl());
