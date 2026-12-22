@@ -1117,6 +1117,17 @@ exports.handler = handler(async (ctx) => {
       if (act === 'mn-wipe') return mm.wipe(who);
       return mm.load(who);
     }
+    case 'jb-get': case 'jb-save': case 'jb-cv': case 'jb-profile': case 'jb-run': case 'jb-job': {
+      // 🎯 Job Hunter — private to her own admin login
+      if (!who.isAdmin) throw new HttpError(403, 'forbidden', 'This page is private.');
+      const jb = require('../jobs');
+      if (body.action === 'jb-save') return jb.save(who, body);
+      if (body.action === 'jb-cv') return jb.setCv(who, body);
+      if (body.action === 'jb-profile') return jb.refreshProfile(who);
+      if (body.action === 'jb-run') return jb.start(who, false);
+      if (body.action === 'jb-job') return jb.setJob(who, String(body.id || ''), body.state, body.note);
+      return jb.load(who);
+    }
     case 'fa-get': case 'fa-save': case 'fa-today': {
       // 🙏🏾 My faith 2027 — private to her own admin login
       if (!who.isAdmin) throw new HttpError(403, 'forbidden', 'This page is private.');

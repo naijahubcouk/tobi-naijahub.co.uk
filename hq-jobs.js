@@ -1,0 +1,149 @@
+/*
+ * Auntie Tobi HQ — 🎯 Job Hunter (Personal, private to her own admin login).
+ * Stage 1: 📄 master CV → profile · ✍️ example jobs she likes · 🔎 search (remote and/or a town + miles) built from both ·
+ *          🎯 matches scored against the CV (why + gaps) · ⭐ save / 🙈 not for me · ☀️ a fresh search every morning.
+ * Never applies for anything by itself.
+ *   HQJobs.init({ api, toast, esc, sheet })   HQJobs.view()
+ */
+(function () {
+  'use strict';
+  var X = null, D = null, TAB = 'match', F = 'all', POLL = null;
+  try { TAB = localStorage.getItem('hq-jobs-tab') || 'match'; } catch (e) {}
+  function $(s, r) { return (r || document).querySelector(s); }
+  function $$(s, r) { return [].slice.call((r || document).querySelectorAll(s)); }
+  function esc(s) { return X.esc(s == null ? '' : String(s)); }
+  function ago(t) { if (!t) return ''; var d = Math.round((Date.now() - Date.parse(t)) / 864e5); return d <= 0 ? 'today' : d === 1 ? 'yesterday' : d + ' days ago'; }
+  function when(t) { return t ? new Date(t).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : ''; }
+  function css() {
+    return '<style>.jbw{max-width:920px}.jbh{background:linear-gradient(135deg,#0F1E36,#173B5F);color:#fff;border-radius:18px;padding:18px 20px;margin-bottom:12px}.jbh h2{margin:0;color:#FFB81C;font-size:22px}.jbh p{margin:6px 0 0;color:#D6E0EE;font-size:14px}' +
+      '.jbtabs{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 12px}.jbtabs button{border:1px solid var(--line,#E5E0D4);background:#fff;border-radius:999px;padding:8px 14px;font-weight:800;cursor:pointer;font-size:14px}.jbtabs button.on{background:#0F1E36;color:#fff;border-color:#0F1E36}' +
+      '.jbc{background:#fff;border:1px solid var(--line,#EEE9DD);border-radius:14px;padding:14px 16px;margin-bottom:10px}.jbc h3{margin:0 0 4px;font-size:16px}.jbc .sub{color:#6B7280;font-size:13px}' +
+      '.chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.chip{background:#F1F5F9;border-radius:999px;padding:4px 10px;font-size:12.5px;font-weight:700}.chip.add{background:#E8F5EE;color:#05603A;cursor:pointer;border:0}.chip.on{background:#0F1E36;color:#fff}.chip.x{cursor:pointer}' +
+      '.jbjob{display:grid;grid-template-columns:62px 1fr;gap:12px;align-items:flex-start}.sc{width:58px;height:58px;border-radius:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:900;font-size:20px;line-height:1}.sc small{font-size:10px;font-weight:700;margin-top:3px}' +
+      '.sc.hi{background:#E8F5EE;color:#05603A}.sc.mid{background:#FFF7E0;color:#8A5A00}.sc.lo{background:#F3F4F6;color:#4B5563}.jbmeta{display:flex;gap:6px;flex-wrap:wrap;margin:4px 0}.jbmeta span{font-size:12.5px;background:#FAF8F3;border-radius:8px;padding:2px 8px}.jbmeta .rm{background:#E8EFFE;color:#1D4ED8;font-weight:700}' +
+      '.why{font-size:14px;margin:6px 0 0}.gaps{font-size:13px;color:#9A3412;margin:4px 0 0}.jbbtns{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}.desc{font-size:13px;color:#374151;margin-top:6px;max-height:0;overflow:hidden}.desc.open{max-height:none}' +
+      '.mode{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:6px}.mode label{border:2px solid var(--line,#E5E0D4);border-radius:12px;padding:10px;cursor:pointer;font-weight:800;font-size:14px;text-align:center}.mode label.on{border-color:#0F1E36;background:#F5F7FB}.mode input{display:none}' +
+      '.run{display:flex;gap:10px;align-items:center;background:#FFF8EB;border:1px solid #F5D9A8;border-radius:12px;padding:10px 12px;margin-bottom:10px;font-weight:700}.spin{width:16px;height:16px;border:3px solid #F5D9A8;border-top-color:#9A5B00;border-radius:50%;animation:jbs 1s linear infinite}@keyframes jbs{to{transform:rotate(360deg)}}' +
+      '@media(max-width:640px){.mode{grid-template-columns:1fr}.jbjob{grid-template-columns:48px 1fr}.sc{width:46px;height:46px;font-size:16px}}</style>';
+  }
+  function poll() {
+    clearTimeout(POLL);
+    if (!D || !D.running) return;
+    POLL = setTimeout(function () { if (!document.querySelector('.jbw')) return; X.api('jb-get', {}).then(function (d) { var was = D.running; D = d; if (was && !d.running) { var r = (d.runs || [])[0]; X.toast(d.lastError ? '⚠️ ' + d.lastError : r ? '🎯 Search done — ' + r.added + ' new job' + (r.added === 1 ? '' : 's') + (r.good ? ', ' + r.good + ' good match' + (r.good === 1 ? '' : 'es') : '') : 'Search done'); TAB = 'match'; } draw(); }).catch(function () { poll(); }); }, 5000);
+  }
+  async function view() {
+    $('#ttl').textContent = 'Job Hunter'; $('#topRight').innerHTML = '';
+    $('#view').innerHTML = '<div class="wrap"><p class="muted">Loading…</p></div>';
+    try { D = await X.api('jb-get', {}); } catch (e) { $('#view').innerHTML = '<div class="wrap"><div class="err">' + esc(e.message) + '</div></div>'; return; }
+    if (!D.cv) TAB = 'cv';
+    draw();
+  }
+  function draw() {
+    var c = D.info.counts, live = D.jobs.filter(function (j) { return j.state === 'new'; }).length;
+    var h = '<div class="wrap jbw">' + css() +
+      '<div class="jbh"><h2>🎯 Job Hunter</h2><p>' + (D.cv ? esc(D.cv.profile.headline) + ' · searching ' + esc(modeText()) + (D.lastRun ? ' · last search ' + esc(ago(D.lastRun)) : '') : 'Add your CV and HQ finds jobs that fit it — remote, near you, or both. Nothing is ever applied for without you.') + '</p></div>' +
+      (D.running ? '<div class="run"><div class="spin"></div>Searching Reed and Adzuna and scoring each job against your CV — about a minute. You can leave this page.</div>' : '') +
+      (D.lastError && !D.running ? '<div class="err" style="margin-bottom:10px">' + esc(D.lastError) + '</div>' : '') +
+      '<div class="jbtabs"><button data-jt="match" class="' + (TAB === 'match' ? 'on' : '') + '">🎯 Matches · ' + live + '</button><button data-jt="saved" class="' + (TAB === 'saved' ? 'on' : '') + '">⭐ Saved · ' + c.saved + '</button><button data-jt="cv" class="' + (TAB === 'cv' ? 'on' : '') + '">📄 My CV & search</button>' + (c.dismissed ? '<button data-jt="hidden" class="' + (TAB === 'hidden' ? 'on' : '') + '">🙈 Not for me · ' + c.dismissed + '</button>' : '') + '</div>' +
+      '<div id="jbBody">' + (TAB === 'cv' ? cvTab() : jobsTab()) + '</div></div>';
+    $('#view').innerHTML = h; bind(); poll();
+  }
+  function modeText() { var s = D.search; return s.mode === 'remote' || !s.where ? 'remote jobs' : s.mode === 'local' ? 'within ' + s.miles + ' miles of ' + s.where : 'remote + within ' + s.miles + ' miles of ' + s.where; }
+
+  // 🎯 the jobs
+  function jobsTab() {
+    var st = { match: 'new', saved: 'saved', hidden: 'dismissed' }[TAB];
+    var all = D.jobs.filter(function (j) { return j.state === st; });
+    var l = all.filter(function (j) { return F === 'all' || (F === 'remote' ? j.remote === 'remote' : F === 'hybrid' ? j.remote === 'hybrid' : !j.remote); }).sort(function (a, b) { return (b.score || 0) - (a.score || 0); });
+    var keys = D.info.keys, top = '';
+    if (!D.cv) return '<div class="jbc"><h3>Start with your CV</h3><p class="sub">The search is built from it.</p><button class="btn primary" data-jt="cv">📄 Add my CV</button></div>';
+    if (!keys.reed && !keys.adzuna) top += connectCard();
+    top += '<div class="row" style="justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:10px"><div class="chips" style="margin:0">' + [['all', 'All'], ['remote', '🏠 Remote'], ['hybrid', '🔀 Hybrid'], ['onsite', '📍 On-site']].map(function (f) { return '<button class="chip ' + (F === f[0] ? 'on' : '') + '" data-jf="' + f[0] + '" style="border:0;cursor:pointer">' + f[1] + '</button>'; }).join('') + '</div>' +
+      (TAB === 'match' ? '<button class="btn primary" id="jbRun"' + (D.running || (!keys.reed && !keys.adzuna) ? ' disabled' : '') + '>🔎 Search now</button>' : '') + '</div>';
+    if (!l.length) return top + '<div class="jbc"><p class="sub" style="margin:0">' + (TAB === 'match' ? (D.lastRun ? 'No new matches right now. HQ searches again every morning, or press 🔎 Search now.' : 'No search yet — press 🔎 Search now.') : TAB === 'saved' ? 'Nothing saved yet — tap ⭐ Save on a match.' : 'Nothing here.') + '</p></div>';
+    return top + l.map(job).join('') + (TAB === 'match' && D.runs && D.runs[0] ? '<p class="muted" style="font-size:12.5px">Last search ' + esc(when(D.runs[0].at)) + ': looked at ' + D.runs[0].searched + ' jobs, kept ' + D.runs[0].added + ' that fit.' + (D.runs[0].errors && D.runs[0].errors.length ? ' ⚠️ ' + esc(D.runs[0].errors.join(' · ')) : '') + '</p>' : '');
+  }
+  function job(j) {
+    var cls = j.score >= 70 ? 'hi' : j.score >= 50 ? 'mid' : 'lo';
+    return '<div class="jbc"><div class="jbjob"><div class="sc ' + cls + '">' + j.score + '<small>' + (j.guess ? 'rough' : 'match') + '</small></div><div>' +
+      '<h3>' + esc(j.title) + '</h3><div class="sub">' + esc(j.company || 'Company not named') + '</div>' +
+      '<div class="jbmeta">' + (j.remote ? '<span class="rm">' + (j.remote === 'remote' ? '🏠 Remote' : '🔀 Hybrid') + '</span>' : '') + (j.location ? '<span>📍 ' + esc(j.location) + '</span>' : '') + (j.salary ? '<span>💷 ' + esc(j.salary) + '</span>' : '') + (j.posted ? '<span>🗓️ Posted ' + esc(/^\d{4}-\d{2}-\d{2}$/.test(j.posted) ? new Date(j.posted + 'T12:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) : j.posted) + '</span>' : '') + '<span>' + esc(j.src) + '</span></div>' +
+      (j.why ? '<p class="why">✅ ' + esc(j.why) + '</p>' : '') + (j.gaps && j.gaps.length ? '<p class="gaps">⚠️ Not on your CV: ' + esc(j.gaps.join(' · ')) + '</p>' : '') +
+      '<div class="desc" id="jd' + esc(j.id) + '">' + esc(j.desc) + '</div>' +
+      '<div class="jbbtns"><a class="btn small primary" href="' + esc(j.url) + '" target="_blank" rel="noopener">Open job ↗</a>' +
+      (j.state !== 'saved' ? '<button class="btn small ghost" data-js="saved" data-jid="' + esc(j.id) + '">⭐ Save</button>' : '<button class="btn small ghost" data-js="new" data-jid="' + esc(j.id) + '">☆ Unsave</button>') +
+      (j.state !== 'dismissed' ? '<button class="btn small ghost" data-js="dismissed" data-jid="' + esc(j.id) + '">🙈 Not for me</button>' : '<button class="btn small ghost" data-js="new" data-jid="' + esc(j.id) + '">↩︎ Bring back</button>') +
+      '<button class="btn small ghost" data-jmore="' + esc(j.id) + '">📄 Description</button></div></div></div></div>';
+  }
+  function connectCard() {
+    return '<div class="jbc" style="border-color:#F5D9A8;background:#FFFCF5"><h3>🔌 Connect job boards (one time, free)</h3><p class="sub">HQ searches Reed and Adzuna — the two big UK job boards that let other sites search their jobs. Each gives a free key; it goes in Netlify, never in HQ or chat.</p>' +
+      '<ol style="font-size:14px;margin:8px 0 0 18px;padding:0;line-height:1.6"><li><b>Reed:</b> sign up at <a href="https://www.reed.co.uk/developers/jobseeker" target="_blank" rel="noopener">reed.co.uk/developers</a> → you get an API key by email.</li>' +
+      '<li><b>Adzuna:</b> sign up at <a href="https://developer.adzuna.com/signup" target="_blank" rel="noopener">developer.adzuna.com</a> → Dashboard → copy the <i>Application ID</i> and <i>Application Key</i>.</li>' +
+      '<li>Netlify → your Auntie Tobi site → <b>Site configuration → Environment variables → Add a variable</b>: <code>REED_API_KEY</code>, <code>ADZUNA_APP_ID</code>, <code>ADZUNA_APP_KEY</code>.</li><li>Netlify → Deploys → <b>Trigger deploy</b>. Then come back here — one board is enough to start.</li></ol></div>';
+  }
+
+  // 📄 CV, example jobs, search settings
+  function cvTab() {
+    var cv = D.cv, s = D.search, p = cv && cv.profile;
+    var h = '<div class="jbc"><h3>📄 My master CV</h3>' + (cv ? '<div class="sub">' + esc(cv.fileName) + ' · updated ' + esc(ago(cv.at)) + '</div>' +
+      '<p style="margin:8px 0 0"><b>' + esc(p.headline) + '</b>' + (p.years ? ' · ' + p.years + ' years' : '') + '</p><p class="sub" style="margin:4px 0 0">' + esc(p.summary) + '</p>' +
+      '<div class="chips">' + p.skills.map(function (k) { return '<span class="chip">' + esc(k) + '</span>'; }).join('') + '</div>' : '<p class="sub">Upload your CV (PDF or Word) or paste it. It stays private in HQ and is the only source for matching — nothing is made up.</p>') +
+      '<div class="row" style="gap:8px;margin-top:10px;flex-wrap:wrap"><label class="btn ' + (cv ? 'ghost' : 'primary') + ' small" style="cursor:pointer">⬆️ ' + (cv ? 'Replace CV' : 'Upload CV') + '<input type="file" id="jbFile" accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,.txt" hidden></label><button class="btn ghost small" id="jbPaste">📋 Paste CV text</button></div><div id="jbCvMsg" class="muted" style="font-size:13px;margin-top:6px"></div></div>';
+    h += '<div class="jbc"><h3>✍️ Jobs I’d love</h3><p class="sub">Paste a few job adverts that feel right — HQ uses them with your CV to choose what to search for and to score matches.</p>' +
+      (D.examples.length ? D.examples.map(function (e) { return '<div class="row" style="justify-content:space-between;gap:8px;padding:8px 0;border-top:1px solid #F3F1EC"><div><b>' + esc(e.title) + '</b><div class="sub">' + esc(e.text.slice(0, 120)) + '…</div></div><button class="btn small ghost" data-exdel="' + esc(e.id) + '" aria-label="Remove">✕</button></div>'; }).join('') : '') +
+      '<div class="row" style="gap:8px;margin-top:8px;flex-wrap:wrap"><button class="btn ghost small" id="jbEx">＋ Add a job advert</button>' + (cv ? '<button class="btn ghost small" id="jbProf">↻ Suggest search titles again</button>' : '') + '</div></div>';
+    if (cv) {
+      var sug = p.titles.filter(function (t) { return s.keywords.map(function (k) { return k.toLowerCase(); }).indexOf(t.toLowerCase()) < 0; });
+      h += '<div class="jbc"><h3>🔎 What to search for</h3>' +
+        '<label>Job titles (up to 6)</label><div class="chips" id="jbKw">' + s.keywords.map(function (k, i) { return '<span class="chip x" data-kwx="' + i + '" title="Remove">' + esc(k) + ' ✕</span>'; }).join('') + '</div>' +
+        (sug.length ? '<div class="sub" style="margin-top:8px">Suggested from your CV' + (D.examples.length ? ' and the jobs you love' : '') + ':</div><div class="chips">' + sug.map(function (t) { return '<button class="chip add" data-kwa="' + esc(t) + '">＋ ' + esc(t) + '</button>'; }).join('') + '</div>' : '') +
+        '<div class="row" style="gap:6px;margin-top:8px"><input id="jbKwIn" placeholder="Add your own title, e.g. Programme Manager" style="flex:1"><button class="btn small ghost" id="jbKwAdd">Add</button></div>' +
+        '<label style="margin-top:12px;display:block">Where</label><div class="mode">' + [['remote', '🏠 Remote only'], ['local', '📍 Near a town'], ['both', '🏠 + 📍 Both']].map(function (m) { return '<label class="' + (s.mode === m[0] ? 'on' : '') + '"><input type="radio" name="jbMode" value="' + m[0] + '"' + (s.mode === m[0] ? ' checked' : '') + '>' + m[1] + '</label>'; }).join('') + '</div>' +
+        '<div class="f2" style="margin-top:8px' + (s.mode === 'remote' ? ';display:none' : '') + '" id="jbLoc"><div><label>Town or postcode</label><input id="jbWhere" value="' + esc(s.where) + '" placeholder="e.g. Birmingham or B15"></div><div><label>Within</label><select id="jbMiles">' + [5, 10, 15, 20, 30, 50].map(function (m) { return '<option value="' + m + '"' + (s.miles === m ? ' selected' : '') + '>' + m + ' miles</option>'; }).join('') + '</select></div></div>' +
+        '<div class="f2" style="margin-top:8px"><div><label>Minimum salary (£ a year)</label><input id="jbSal" inputmode="numeric" value="' + (s.minSalary || '') + '" placeholder="e.g. 45000"></div><div><label>Leave out jobs with these words</label><input id="jbEx2" value="' + esc(s.exclude.join(', ')) + '" placeholder="e.g. trainee, sales"></div></div>' +
+        '<label class="chk" style="margin-top:10px;display:block"><input type="checkbox" id="jbDaily"' + (s.daily ? ' checked' : '') + '> ☀️ Search again every morning and tell me about good new matches</label>' +
+        '<div class="row" style="gap:8px;margin-top:12px;flex-wrap:wrap"><button class="btn primary" id="jbSave">💾 Save</button><button class="btn ghost" id="jbSaveRun"' + (D.running ? ' disabled' : '') + '>💾 Save & 🔎 search now</button></div></div>';
+      if (!D.info.keys.reed && !D.info.keys.adzuna) h += connectCard();
+    }
+    return h;
+  }
+  function readSearch() {
+    var s = D.search, m = $('input[name="jbMode"]:checked');
+    return { keywords: s.keywords, mode: m ? m.value : s.mode, where: ($('#jbWhere') || {}).value || '', miles: +(($('#jbMiles') || {}).value || 20), minSalary: (($('#jbSal') || {}).value || '').replace(/[^\d]/g, ''), exclude: (($('#jbEx2') || {}).value || ''), daily: !!($('#jbDaily') || {}).checked };
+  }
+  function busy(b, t) { if (b) { b.disabled = true; b.dataset.t = b.textContent; b.textContent = t; } }
+  function unbusy(b) { if (b) { b.disabled = false; b.textContent = b.dataset.t || b.textContent; } }
+  function bind() {
+    $$('[data-jt]').forEach(function (b) { b.onclick = function () { TAB = b.dataset.jt; try { localStorage.setItem('hq-jobs-tab', TAB); } catch (e) {} draw(); }; });
+    $$('[data-jf]').forEach(function (b) { b.onclick = function () { F = b.dataset.jf; draw(); }; });
+    $$('[data-jmore]').forEach(function (b) { b.onclick = function () { var d = document.getElementById('jd' + b.dataset.jmore); if (d) d.classList.toggle('open'); }; });
+    $$('[data-js]').forEach(function (b) { b.onclick = function () { busy(b, '…'); X.api('jb-job', { id: b.dataset.jid, state: b.dataset.js }).then(function (d) { D = d; X.toast({ saved: '⭐ Saved', dismissed: '🙈 Hidden — HQ won’t show it again', new: '↩︎ Back in matches' }[b.dataset.js]); draw(); }).catch(function (e) { unbusy(b); X.toast(e.message); }); }; });
+    var run = function (b) { busy(b, 'Starting…'); X.api('jb-run', {}).then(function (d) { D = d; TAB = 'match'; draw(); }).catch(function (e) { unbusy(b); X.toast(e.message); }); };
+    if ($('#jbRun')) $('#jbRun').onclick = function () { run(this); };
+    var f = $('#jbFile'); if (f) f.onchange = function () {
+      var file = this.files[0]; this.value = ''; if (!file) return; if (file.size > 6e6) return X.toast('That file is too big — under 6 MB please');
+      var msg = $('#jbCvMsg'); msg.textContent = 'Reading your CV… (about 20 seconds)';
+      var rd = new FileReader(); rd.onload = function () { X.api('jb-cv', { dataUrl: rd.result, name: file.name }).then(function (d) { D = d; X.toast('📄 CV read — check the search titles'); draw(); }).catch(function (e) { msg.textContent = ''; X.toast(e.message); }); }; rd.readAsDataURL(file);
+    };
+    if ($('#jbPaste')) $('#jbPaste').onclick = function () { textSheet('📋 Paste your CV', 'Paste the whole CV text', D.cv ? D.cv.text : '', false, function (t, b) { return X.api('jb-cv', { text: t, name: 'Pasted CV' }).then(function (d) { D = d; X.toast('📄 CV read'); draw(); }); }); };
+    if ($('#jbEx')) $('#jbEx').onclick = function () { textSheet('✍️ A job I’d love', 'Paste the whole job advert', '', true, function (t, b, title) { var ex = D.examples.concat([{ id: '', title: title || 'Job I’d love', text: t }]); return X.api('jb-save', { examples: ex }).then(function (d) { D = d; draw(); X.toast(D.cv ? '✍️ Added — tap ↻ Suggest search titles again to use it' : '✍️ Added'); }); }); };
+    $$('[data-exdel]').forEach(function (b) { b.onclick = function () { X.api('jb-save', { examples: D.examples.filter(function (e) { return e.id !== b.dataset.exdel; }) }).then(function (d) { D = d; draw(); }).catch(function (e) { X.toast(e.message); }); }; });
+    if ($('#jbProf')) $('#jbProf').onclick = function () { var b = this; busy(b, 'Thinking…'); X.api('jb-profile', {}).then(function (d) { D = d; X.toast('↻ New suggestions below'); draw(); }).catch(function (e) { unbusy(b); X.toast(e.message); }); };
+    $$('[data-kwx]').forEach(function (b) { b.onclick = function () { D.search.keywords.splice(+b.dataset.kwx, 1); keepFields(); }; });
+    $$('[data-kwa]').forEach(function (b) { b.onclick = function () { if (D.search.keywords.length >= 6) return X.toast('Up to 6 titles'); D.search.keywords.push(b.dataset.kwa); keepFields(); }; });
+    if ($('#jbKwAdd')) $('#jbKwAdd').onclick = function () { var v = $('#jbKwIn').value.trim(); if (!v) return; if (D.search.keywords.length >= 6) return X.toast('Up to 6 titles'); D.search.keywords.push(v); keepFields(); };
+    $$('input[name="jbMode"]').forEach(function (r) { r.onchange = function () { $$('.mode label').forEach(function (l) { l.classList.toggle('on', l.contains(r) ); }); $('#jbLoc').style.display = r.value === 'remote' ? 'none' : ''; }; });
+    var save = function (b, thenRun) { var s = readSearch(); if (s.mode !== 'remote' && !s.where.trim()) return X.toast('Add a town or postcode — or choose 🏠 Remote only'); if (!s.keywords.length) return X.toast('Add at least one job title'); busy(b, 'Saving…');
+      X.api('jb-save', { search: s }).then(function (d) { D = d; if (thenRun) return X.api('jb-run', {}).then(function (d2) { D = d2; TAB = 'match'; draw(); }); X.toast('💾 Saved'); draw(); }).catch(function (e) { unbusy(b); X.toast(e.message); }); };
+    if ($('#jbSave')) $('#jbSave').onclick = function () { save(this, false); };
+    if ($('#jbSaveRun')) $('#jbSaveRun').onclick = function () { save(this, true); };
+  }
+  function keepFields() { var s = readSearch(); s.keywords = D.search.keywords; D.search = Object.assign(D.search, s, { minSalary: +s.minSalary || 0, exclude: String(s.exclude).split(',').map(function (x) { return x.trim(); }).filter(Boolean) }); draw(); }
+  function textSheet(title, ph, val, withTitle, go) {
+    var scrim = X.sheet('<h2 style="margin:0">' + title + '</h2>' + (withTitle ? '<label style="margin-top:10px;display:block">Job title</label><input id="tsT" placeholder="e.g. Senior Project Manager — NHS">' : '') + '<label style="margin-top:10px;display:block">' + ph + '</label><textarea id="tsX" rows="12" style="width:100%">' + esc(val) + '</textarea><div class="row" style="gap:8px;margin-top:10px"><button class="btn primary" id="tsGo">Save</button><button class="btn ghost" id="tsN">Cancel</button></div>'),
+      s = scrim.querySelector('.sheet') || scrim;
+    s.querySelector('#tsN').onclick = function () { scrim.remove(); };
+    s.querySelector('#tsGo').onclick = function () { var b = this, t = s.querySelector('#tsX').value.trim(); if (t.length < 60) return X.toast('That looks too short'); busy(b, 'Working…'); go(t, b, withTitle ? s.querySelector('#tsT').value.trim() : '').then(function () { scrim.remove(); }).catch(function (e) { unbusy(b); X.toast(e.message); }); };
+  }
+  window.HQJobs = { init: function (x) { X = x; }, view: view };
+})();
