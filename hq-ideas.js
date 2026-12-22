@@ -48,7 +48,7 @@
       (cap ? '<div class="idcap">' + esc(cap) + '</div>' : '') +
       (it.why ? '<div class="idwhy">💡 ' + esc(it.why) + '</div>' : '') +
       (it.uses ? '<div class="idwhy">📌 Built on: ' + esc(it.uses) + '</div>' : '') +
-      '<div class="idbtns">' + (kept ? '<span class="idok">' + keptLabel(it) + '</span>' + (it.cardId ? '<button class="btn ghost sm" data-iopen="' + it.cardId + '">✏️ Edit</button>' : '') + pinBtn('data-pin', it) + '<button class="btn ghost sm" data-copy="' + it.id + '">📋 Copy caption</button><button class="btn ghost sm" data-posted="' + it.id + '">📲 Posted</button>' + (it.mine ? moveSel(it.id, dk || day) + '<button class="btn ghost sm" data-delmine="' + it.id + '">🗑 Delete</button>' : '')
+      '<div class="idbtns">' + (kept ? '<span class="idok">' + keptLabel(it) + '</span>' + (it.cardId ? (window.HQPub ? '<button class="btn ghost sm" data-isched="' + it.cardId + '" data-idate="' + esc((it.board && it.board.planDate) || (W.dates && W.dates[dk || day]) || '') + '">' + ((it.board && it.board.status) === 'scheduled' ? '📤 Publish details' : '📅 Send to Schedule') + '</button>' : '') + '<button class="btn ghost sm" data-iopen="' + it.cardId + '">✏️ Edit</button>' : '') + pinBtn('data-pin', it) + '<button class="btn ghost sm" data-copy="' + it.id + '">📋 Copy caption</button><button class="btn ghost sm" data-posted="' + it.id + '">📲 Posted</button>' + (it.mine ? moveSel(it.id, dk || day) + '<button class="btn ghost sm" data-delmine="' + it.id + '">🗑 Delete</button>' : '')
         : '<button class="btn primary sm" data-keep="' + it.id + '">✅ Keep</button><button class="btn ghost sm" data-iedit="' + it.id + '">✏️ Edit</button>' + pinBtn('data-pin', it) + moveSel(it.id, dk || day) + '<button class="btn ghost sm" data-swap="' + it.id + '">🔄 Swap</button><button class="btn ghost sm" data-copy="' + it.id + '">📋 Copy caption</button><button class="btn ghost sm" data-posted="' + it.id + '">📲 Posted</button><button class="btn ghost sm" data-skip="' + it.id + '" title="Not for me — remove it">🗑 Delete</button>') + '</div></div>';
   }
 
@@ -131,6 +131,7 @@
     $('#idAll').onclick = function () { make(DAYS.filter(function (k) { return !(W.days[k] || []).length; }), this); };
     $$('[data-keep]').forEach(function (b) { b.onclick = function () { act(b, 'ideas-act', { id: b.dataset.keep, what: 'keep' }, '✅ On your Board and Calendar for ' + (day === todayKey() ? 'today' : DN[day])); }; });
     $$('[data-iopen]').forEach(function (b) { b.onclick = function () { if (X.open) X.open(b.dataset.iopen); }; });
+    bindSched();
     $$('[data-pin]').forEach(function (b) { b.onclick = function () { var on = !!b.dataset.on; act(b, 'ideas-pin', { id: b.dataset.pin, on: on }, on ? '📌 Pinned to the top of ' + DN[day] : 'Unpinned'); }; });
     $$('[data-iedit]').forEach(function (b) { b.onclick = function () { editIdea(b.dataset.iedit); }; });
     $$('[data-posted]').forEach(function (b) { b.onclick = function () { act(b, 'ideas-posted', { id: b.dataset.posted }, '📲 Marked as posted — it’s in Posted and off this list'); }; });
@@ -214,12 +215,19 @@
     $$('[data-day]').forEach(function (b) { b.onclick = function () { day = b.dataset.day; draw(); }; });
     $$('[data-mode]').forEach(function (b) { b.onclick = async function () { MODE = b.dataset.mode; try { localStorage.setItem('hq-ideas-mode', MODE); } catch (e) {} if (MODE === 'board' && !B) { try { B = await X.api('ideas-board', { week: week }); } catch (e) { X.toast(e.message); } } draw(); }; });
   }
+  // 📅 Send to Schedule → the card goes to 📅 Scheduled and the 📤 publish details open (pictures/video + ✅ for Muse)
+  function bindSched() {
+    $$('[data-isched]').forEach(function (b) { b.onclick = function () {
+      var id = b.dataset.isched, done = async function () { try { if (MODE === 'board') B = await X.api('ideas-board', { week: week }); else await load(); } catch (e) {} draw(); };
+      if (/Publish details/.test(b.textContent)) window.HQPub.open(id, done); else window.HQPub.scheduleCard(id, b.dataset.idate, done);
+    }; });
+  }
   function bcard(k, dayKey) {
     var lines = String(k.script || k.caption || '').split('\n').filter(function (l) { return l.trim(); });
     var hook = (lines[0] || '').replace(/^HOOK:\s*/i, ''), rest = k.script ? k.caption : lines.slice(1).join('\n');
     return '<div class="idc bc' + (k.pin ? ' pinned' : '') + '" data-d="' + dayKey + '"><div class="idtop">' + (k.mine ? '<span class="idfmt" style="background:#FFF4D6;color:#8A5A00">✍️ Mine</span>' : '') + (k.series ? '<span class="idser">' + esc(k.series) + '</span>' : '') + '<span class="idfmt">' + (FMT[k.type] || esc(k.type)) + '</span>' + (window.HQPillars ? window.HQPillars.chip(window.HQPillars.of(k), true) : '') + '<span class="idfmt">' + (STAT[k.status] || '') + (k.planDate ? ' · ' + wd(k.planDate) : '') + '</span></div>' +
       '<h3>' + esc(k.title) + '</h3>' + (hook ? '<div class="idhook">' + esc(hook) + '</div>' : '') + (rest ? '<div class="idcap">' + esc(rest) + '</div>' : '') +
-      '<div class="idbtns"><button class="btn ghost sm" data-bcopy="' + k.id + '">📋 Copy caption</button><button class="btn primary sm" data-bopen="' + k.id + '">✏️ Edit</button>' + pinBtn('data-bpin', k) + '<button class="btn ghost sm" data-bposted="' + k.id + '">📲 Posted</button>' +
+      '<div class="idbtns">' + (window.HQPub ? '<button class="btn ghost sm" data-isched="' + k.id + '" data-idate="' + esc(k.planDate || (W.dates && W.dates[dayKey]) || '') + '">' + (k.status === 'scheduled' ? '📤 Publish details' : '📅 Send to Schedule') + '</button>' : '') + '<button class="btn ghost sm" data-bcopy="' + k.id + '">📋 Copy caption</button><button class="btn primary sm" data-bopen="' + k.id + '">✏️ Edit</button>' + pinBtn('data-bpin', k) + '<button class="btn ghost sm" data-bposted="' + k.id + '">📲 Posted</button>' +
       '<select data-bmove="' + k.id + '" style="width:auto;font-size:13px;padding:5px 8px"><option value="">📅 Move to…</option>' + DAYS.filter(function (d) { return d !== dayKey; }).map(function (d) { return '<option value="' + d + '">' + DN[d] + '</option>'; }).join('') + (dayKey !== 'none' ? '<option value="none">Didn’t fit a topic</option>' : '') + '</select><button class="btn ghost sm" data-bdel="' + k.id + '" title="Delete this card">🗑 Delete</button></div></div>';
   }
   function drawBoard() {
@@ -260,6 +268,7 @@
     $$('[data-bdel]').forEach(function (x) { x.onclick = async function () { if (busy) return; busy = true; x.disabled = true; try { await X.api('delete', { id: x.dataset.bdel }); B = await X.api('ideas-board', { week: week }); X.toast('🗑 Deleted — it’s in the Bin if you change your mind'); drawBoard(); } catch (e) { X.toast(e.message); x.disabled = false; } busy = false; }; });
     $$('[data-bpin]').forEach(function (x) { x.onclick = async function () { if (busy) return; busy = true; x.disabled = true; var on = !!x.dataset.on; try { B = await X.api('ideas-bpin', { week: week, id: x.dataset.bpin, on: on }); X.toast(on ? '📌 Pinned to the top' : 'Unpinned'); } catch (e) { X.toast(e.message); } busy = false; drawBoard(); }; });
     $$('[data-bopen]').forEach(function (x) { x.onclick = function () { if (X.open) X.open(x.dataset.bopen); }; });
+    bindSched();
     $$('[data-bmove]').forEach(function (x) { x.onchange = async function () { if (!x.value || busy) return; busy = true; var to = x.value; try { B = await X.api('ideas-bmove', { week: week, id: x.dataset.bmove, day: to }); X.toast(to === 'none' ? 'Moved to “Didn’t fit a topic”' : '📅 Now showing on ' + DN[to] + ' (your Board isn’t changed)'); } catch (e) { X.toast(e.message); } busy = false; drawBoard(); }; });
   }
   async function arrange(fresh, btn) {

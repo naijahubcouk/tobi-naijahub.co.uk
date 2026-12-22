@@ -219,5 +219,20 @@
     };
     X.api('muse-info', {}).then(function (r) { paint(r); }).catch(function (e) { s.querySelector('p').textContent = e.message; });
   }
-  window.HQPub = { init: function (x) { X = x; }, open: open, badge: badge, refresh: refresh, sendToSchedule: sendToSchedule, keepPicture: keepPicture, museSheet: museSheet };
+  // 📅 an existing Board card (✨ Weekly ideas) → 📅 Scheduled; then the 📤 panel opens to add the pictures/video and tick ✅
+  function scheduleCard(id, defDate, onDone) {
+    var scrim = X.sheet('<h2 style="margin:0">📅 Send to Schedule</h2><p class="muted" style="margin:6px 0 12px">This card moves to <b>📅 Scheduled</b> on the Board. Next you add the final pictures or video and tick ✅ <i>Publish exactly like this</i> — Muse won’t touch it before that.</p>' +
+      '<div class="f2"><div><label for="scD">Day</label><input type="date" id="scD" value="' + esc(defDate && defDate >= new Date().toISOString().slice(0, 10) ? defDate : tomorrow()) + '"></div><div><label for="scT">Time (UK)</label><input type="time" id="scT" value="19:00"></div></div>' +
+      '<div class="row" style="gap:8px;margin-top:12px"><button class="btn primary" id="scGo">📅 Send to Schedule</button><button class="btn ghost" id="scX">Cancel</button></div>');
+    var s = scrim.querySelector('.sheet') || scrim;
+    s.querySelector('#scX').onclick = function () { scrim.remove(); };
+    s.querySelector('#scGo').onclick = async function () {
+      var b = this, d = s.querySelector('#scD').value, t = s.querySelector('#scT').value || '19:00';
+      if (!d) return X.toast('Pick the day'); if (new Date(d + 'T' + t) < new Date()) return X.toast('Pick a time in the future');
+      b.disabled = true; b.textContent = 'Scheduling…';
+      try { var r = await X.api('pub-sched', { id: id, date: d, time: t }); scrim.remove(); X.toast('📅 In Scheduled — now add the pictures or video and tick ✅'); refresh(); if (onDone) onDone(r); open(id, onDone); }
+      catch (x) { b.disabled = false; b.textContent = '📅 Send to Schedule'; X.toast(x.message); }
+    };
+  }
+  window.HQPub = { scheduleCard: scheduleCard, init: function (x) { X = x; }, open: open, badge: badge, refresh: refresh, sendToSchedule: sendToSchedule, keepPicture: keepPicture, museSheet: museSheet };
 })();

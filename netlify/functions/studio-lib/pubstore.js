@@ -80,4 +80,15 @@ async function create(raw, who) {
   return out;
 }
 
-module.exports = { get, save, create, raw, put, ids, card, summary, fromCard, K };
+// 📅 an existing Board card (e.g. from ✨ Weekly ideas) → 📅 Scheduled at a day/time, with its publish details started (not approved)
+async function schedule(id, date, time, who) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(String(date || ''))) throw new HttpError(400, 'invalid', 'Pick the day it should go out.');
+  if (time && !/^\d{2}:\d{2}$/.test(String(time))) throw new HttpError(400, 'invalid', 'Pick a time.');
+  const c = await card(id); if (!c) throw new HttpError(404, 'not_found', 'That card has gone.');
+  if (c.status === 'posted') throw new HttpError(409, 'posted', 'That one is already posted.');
+  await require('./hq').save({ id, status: 'scheduled', planDate: date, planTime: time || '19:00' }, who || 'hq');
+  await core.audit(who || 'hq', 'pub_schedule_card', { id }).catch(() => {});
+  return save(id, { date, time: time || '19:00' }, who);
+}
+
+module.exports = { get, save, create, schedule, raw, put, ids, card, summary, fromCard, K };

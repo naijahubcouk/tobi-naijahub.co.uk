@@ -215,6 +215,7 @@ exports.handler = handler(async (ctx) => {
     case 'pub-save': { const d = Object.assign({}, body.spec || {}, body.importNotes ? { importNotes: true } : {}); if (!who.isAdmin && d.approved) d.approved = false; return require('../pubstore').save(String(body.id || ''), d, who.email); }
     case 'pub-sum': return { sum: await require('../pubstore').summary() };
     case 'pub-new': return require('../pubstore').create(body.item, who.email);
+    case 'pub-sched': return require('../pubstore').schedule(String(body.id || ''), body.date, body.time, who.email);
     // 🤖 Muse connection (Auntie Tobi's admin login only): the token is shown once, only its SHA-256 is kept
     case 'muse-info': case 'muse-token-new': case 'muse-token-revoke': {
       if (!who.isAdmin) throw new HttpError(403, 'forbidden', 'Only Auntie Tobi can manage the Muse connection.');
