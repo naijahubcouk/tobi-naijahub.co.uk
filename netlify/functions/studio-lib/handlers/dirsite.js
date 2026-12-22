@@ -1059,7 +1059,7 @@ async function sitemap(D) {
   }
   for (const t of D.towns.values()) if (t.list.length >= SEO_MIN) urls.push([`${SITE}/directory/${t.slug}`, '', 'weekly', '0.7']);
   for (const b of D.items) urls.push([`${SITE}/biz/${b.slug}`, day(b.updatedAt), 'weekly', b.featured ? '0.8' : '0.7']);
-  urls.push([`${SITE}/articles`, '', 'daily', '0.8']);
+  urls.push([`${SITE}/articles`, '', 'daily', '0.8'], [`${SITE}/articles/moving-to`, '', 'weekly', '0.7']);
   try { const feed = await require('../apppub').publicFeed(); for (const a of feed.articles || []) urls.push([`${SITE}/articles/${encodeURIComponent(a.slug)}`, day(a.updatedAt || a.publishedAt), 'monthly', '0.7']); } catch (_) { /* articles optional */ }
   try { const ob = require('../oldblog'), c = await ob.copied(); for (const k of Object.keys(c.done)) urls.push([`${SITE}/articles/old-${encodeURIComponent(k)}`, day(c.done[k]), 'yearly', '0.5']); } catch (_) { /* optional */ }
   const body = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map(([u, m, f, p]) => `<url><loc>${esc(u)}</loc>${m ? `<lastmod>${m}</lastmod>` : ''}<changefreq>${f}</changefreq><priority>${p}</priority></url>`).join('\n')}\n</urlset>`;

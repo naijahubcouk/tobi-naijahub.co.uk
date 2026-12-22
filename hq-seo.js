@@ -58,11 +58,11 @@
   function bizExtras(p) {
     var x = (D.bizx || {})[p.id]; if (!x) return '';
     var li = function (a) { return a && a.length ? '<ul style="margin:4px 0 8px;padding-left:20px">' + a.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul>' : '<p class="muted" style="margin:4px 0 8px">—</p>'; };
-    return '<details class="seox" style="margin:6px 10px 10px;border:1px solid var(--line);border-radius:12px;padding:8px 12px;background:#FCFCFD"><summary style="cursor:pointer;font-weight:800">📋 Keywords, Instagram caption &amp; missing details' + (x.missing && x.missing.length ? ' <span class="seopill" style="background:#FEF3C7;color:#92400E">⚠️ ' + x.missing.length + ' missing</span>' : '') + '</summary>' +
+    return '<details class="seox" style="margin:6px 10px 10px;border:1px solid var(--line);border-radius:12px;padding:8px 12px;background:#FCFCFD"><summary style="cursor:pointer;font-weight:800">📋 Keywords, Instagram caption &amp; ' + (x.kind === 'moving' ? 'fact-check' : 'missing details') + (x.kind !== 'moving' && x.missing && x.missing.length ? ' <span class="seopill" style="background:#FEF3C7;color:#92400E">⚠️ ' + x.missing.length + ' missing</span>' : '') + '</summary>' +
       '<div style="font-size:14px;margin-top:8px"><b>🔑 Main keyword:</b> ' + esc(x.keyword || '—') + '<br><b>Other keywords:</b> ' + esc((x.keywords || []).join(' · ') || '—') +
       '<br><b>🖼️ Picture text (alt):</b> ' + esc(x.alt || '—') +
       '<div style="margin-top:8px"><b>🔗 Internal link ideas</b>' + li(x.links) + '</div>' +
-      '<div><b>⚠️ Missing details to ask the owner for</b>' + li(x.missing) + '</div>' +
+      (x.kind === 'moving' ? '<div><b>🔍 Left out — couldn’t be checked online</b><div class="muted" style="font-size:13px">If you know one is real, add it yourself before approving.</div>' + li(x.missing) + '</div>' : '<div><b>⚠️ Missing details to ask the owner for</b>' + li(x.missing) + '</div>') +
       '<div><b>📸 Instagram caption</b><textarea readonly rows="5" style="width:100%;margin:4px 0;font-size:13.5px">' + esc(x.caption || '') + '</textarea><button class="btn ghost sm" type="button" data-copytxt="' + esc(x.caption || '') + '">📋 Copy caption</button></div></div></details>';
   }
   document.addEventListener('click', function (e) {
@@ -92,7 +92,7 @@
       var sv = p.seo || {}, img = imgOf(p), open = OPEN[p.id], mt = sv.metaTitle || p.title, md = sv.metaDesc || p.summary;
       return '<div class="seod"><div class="seodh">' + (img ? '<img src="' + esc(img) + '" alt="">' : '<span class="ph">📝</span>') + '<div class="nm"><b>' + esc(p.title) + '</b><small>🔎 ' + esc(sv.phrase || '') + (sv.dirCat ? ' · 🏪 ' + esc(catName(sv.dirCat) || sv.dirCat) : '') + ' · ' + esc(p.category) + '</small><small>' + esc(p.summary) + '</small></div>' +
         '<button class="btn ghost" type="button" data-act="cvopen" data-id="' + p.id + '">' + (OPEN['cv' + p.id] ? 'Close picture' : '🖼️ Cover picture') + '</button><button class="btn ghost" type="button" data-act="preview" data-id="' + p.id + '">👁 Preview</button>' + (window.HQOpen ? window.HQOpen.btn(p.id) : '') + '<button class="btn ghost" type="button" data-act="open" data-id="' + p.id + '">' + (open ? 'Close' : '✏️ Edit') + '</button>' + whereSel(p.id) + '<button class="btn primary" type="button" data-act="publish" data-id="' + p.id + '">✅ Publish</button>' + (window.HQSched ? window.HQSched.btns(p.id, 'seo', null, !!WHERE[p.id]) : '') + '<button class="btn ghost" type="button" data-act="discard" data-id="' + p.id + '" style="color:#B91C1C" title="Delete this draft">🗑️ Delete</button></div>' +
-        (sv.biz ? sendRow(p) + bizExtras(p) : '') + (OPEN['cv' + p.id] && !open && window.HQCover ? '<div style="padding:0 10px">' + window.HQCover.box(p, function () { load(); }) + '</div>' : '') +
+        (sv.biz ? sendRow(p) + bizExtras(p) : sv.series ? bizExtras(p) : '') + (OPEN['cv' + p.id] && !open && window.HQCover ? '<div style="padding:0 10px">' + window.HQCover.box(p, function () { load(); }) + '</div>' : '') +
         (open ? '<div class="seoed" data-ed="' + p.id + '">' +
           '<label>Cover picture</label><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">' + (img ? '<img src="' + esc(img) + '" alt="" style="width:120px;height:90px;object-fit:cover;border-radius:10px;border:1px solid var(--line)">' : '<span class="muted">No picture — the article shows a coloured header.</span>') +
             '<label class="seoup">🖼️ ' + (img ? 'Change picture' : 'Upload my own picture') + '<input type="file" accept="image/*" data-img="' + p.id + '"></label>' + (img ? '<button class="seoic" type="button" data-act="noimg" data-id="' + p.id + '">✕ Remove</button>' : '') + '</div>' +
@@ -189,6 +189,14 @@
     });
   }
   function whereSel(id) { return '<select data-where="' + id + '" aria-label="Where it goes" style="width:auto"><option value="0"' + (WHERE[id] ? '' : ' selected') + '>🌐 Website only</option><option value="1"' + (WHERE[id] ? ' selected' : '') + '>🌐📱 Website + app</option></select>'; }
+  // 📍 "Moving to <town> as a Nigerian" series — one checked guide per UK city/town
+  function seriesCard() {
+    var m = D.series && D.series.moving; if (!m) return '';
+    var made = m.review + m.published, started = m.queued + made + m.failed;
+    return '<div class="card" style="margin-bottom:12px"><div class="row" style="justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center"><div><b style="font-size:16px">📍 “Moving to… as a Nigerian” series</b><div class="muted" style="font-size:13.5px;margin-top:2px">One guide per UK city/town (' + m.total + ' places), same 8 sections as Southport. Every group, church and shop is checked online before it goes in — anything that can’t be checked is left out and listed for you.</div>' +
+      (started ? '<div style="font-size:13.5px;margin-top:6px">📋 ' + m.queued + ' in the queue · ✅ ' + m.published + ' published · 👀 ' + m.review + ' waiting for you' + (m.failed ? ' · ⚠️ ' + m.failed + ' didn’t work' : '') + '</div>' : '') + '</div>' +
+      '<div class="row" style="gap:8px">' + '<a class="btn ghost small" href="/articles/moving-to" target="_blank" rel="noopener">Series page ↗</a>' + (m.left ? '<button class="btn primary small" data-act="series">' + (started ? '➕ Add the other ' + m.left + ' towns' : '📍 Add the series to the queue') + '</button>' : '') + '</div></div></div>';
+  }
   function topicsCard() {
     var tabs = [['queue', '📋 Queue', count(['queued', 'writing', 'failed'])], ['ideas', '💡 Ideas', count(['idea'])], ['done', '✅ Published', D.live.length], ['skip', '🙈 Skipped', count(['skipped'])]];
     var body = '';
@@ -225,7 +233,7 @@
   }
   function draw() {
     var y = window.scrollY;
-    $('#view').innerHTML = '<div class="seo">' + statusCard() + reviewCard() + topicsCard() + settingsCard() + '</div>';
+    $('#view').innerHTML = '<div class="seo">' + statusCard() + reviewCard() + seriesCard() + topicsCard() + settingsCard() + '</div>';
     counters(); window.scrollTo(0, y); dragQueue();
     if (window.HQCover) window.HQCover.hydrate();
   }
@@ -274,6 +282,7 @@
     if (a === 'preview') { var pe = edits(id); window.HQCover.preview(id, pe ? async function () { D = Object.assign(D, await X.api('seo-save', { id: id, edits: pe })); } : null); return; }
     if (a === 'cvopen') { OPEN['cv' + id] = !OPEN['cv' + id]; draw(); return; }
     if (a === 'write') { b.disabled = true; try { var r = await X.api('seo-write', { id: id || '' }); X.toast('✍️ Writing “' + r.topic + '” — about 2 minutes. You can leave this page.'); await load(); poll(r.job); } catch (er) { X.toast(er.message); b.disabled = false; } return; }
+    if (a === 'series') { if (!confirm('Add one “Moving to…” guide for every town not done yet? They take turns with the topics already waiting, and each one waits for your approval.')) return; b.disabled = true; X.api('seo-series', { series: 'moving' }).then(function (r) { D = r; var ad = r.series_added || {}; X.toast('📍 ' + (ad.added || 0) + ' town guides added to the queue'); draw(); }, function (e) { b.disabled = false; X.toast(e.message); }); return; }
     if (a === 'mix') { b.disabled = true; X.api('seo-mix', {}).then(function (r) { D = r; X.toast(r.mixed ? '🔀 Queue mixed — old and new take turns' : 'Not enough old and new topics to mix yet'); draw(); }, function (e) { b.disabled = false; X.toast(e.message); }); return; }
     if (a === 'manyopen') { OPEN.many = !OPEN.many; draw(); var mt = $('#seoMany'); if (mt) mt.focus(); return; }
     if (a === 'addmany') { var lines = ($('#seoMany').value || '').split(/\n+/).map(function (x) { return x.trim(); }).filter(Boolean); if (!lines.length) return X.toast('Type one topic per line first.'); b.disabled = true;

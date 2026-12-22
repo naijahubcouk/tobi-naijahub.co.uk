@@ -62,6 +62,7 @@ function respond(status, body) {
 }
 
 const CSS = `
+.mvbox{background:#F3FAF6;border:1px solid #CFE3D8;border-radius:16px;padding:18px 20px;margin:26px 0}.mvbox h2{margin:0 0 10px;font-size:19px;color:#0F1E36}.mvlist{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px;margin:0 0 12px}.mvlist a{display:block;background:#fff;border:1px solid #DDEBE2;border-radius:12px;padding:10px 12px;font-weight:800;color:#0F1E36;text-decoration:none}.mvlist a:hover{border-color:#057A44;color:#057A44}.mvhub h1{margin:6px 0 8px}.mvhub h2{margin:24px 0 10px;font-size:19px}.mvsub{color:#4B5563;max-width:720px}
 :root{--green:#057A44;--green-l:#E8F5EE;--gold:#FFB81C;--gold-l:#FFF4D6;--navy:#0F1E36;--ink:#0F1E36;--muted:#5B6474;--line:#E6E2D8;--bg:#F7F5EF}
 *{box-sizing:border-box;margin:0;padding:0}
 body{font-family:'Plus Jakarta Sans',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;background:var(--bg);color:var(--ink);font-size:17px;line-height:1.6;-webkit-font-smoothing:antialiased}
@@ -350,6 +351,31 @@ async function dirBox(slug) {
 }
 
 // ⭐ Featured businesses carousel under every article — a fresh order on every visit
+// 📍 "Moving to…" series: the series page, and a box of nearby guides under each guide
+function movingGuides(articles) {
+  const mv = require('../movingto'), by = new Map();
+  for (const a of articles) { const pl = mv.placeOfPost(a); if (pl && !by.has(pl)) by.set(pl, a); }
+  return { mv, by };
+}
+function seriesBox(a, articles) {
+  const { mv, by } = movingGuides(articles), pl = mv.placeOfPost(a); if (!pl) return '';
+  const me = mv.byslug(pl), near = ((me && me.near) || []).map(s => by.get(s)).filter(Boolean);
+  const same = me ? [...by.entries()].filter(([s, x]) => s !== pl && !near.includes(x) && (mv.byslug(s) || {}).region === me.region).map(([, x]) => x) : [];
+  const list = near.concat(same).slice(0, 4);
+  return `<section class="mvbox"><h2>📍 More “Moving to…” guides</h2>${list.length ? `<div class="mvlist">${list.map(x => `<a href="${href(x)}">${esc(String(x.title).replace(/ as a Nigerian.*$/i, ''))} →</a>`).join('')}</div>` : ''}<p><a class="btn" href="/articles/moving-to">See every town and city →</a></p></section>`;
+}
+function movingHub(articles) {
+  const { mv, by } = movingGuides(articles), all = mv.PLACES.concat(mv.EXTRA);
+  const groups = mv.REGIONS.map(r => ({ r, list: all.filter(p => p.region === r && by.has(p.slug)).sort((x, y) => x.name.localeCompare(y.name)) })).filter(g => g.list.length);
+  const n = groups.reduce((k, g) => k + g.list.length, 0), canonical = `${SITE}/articles/moving-to`;
+  const jsonld = { '@context': 'https://schema.org', '@type': 'CollectionPage', name: 'Moving to a UK town as a Nigerian', url: canonical,
+    mainEntity: { '@type': 'ItemList', itemListElement: groups.flatMap(g => g.list).map((p, i) => ({ '@type': 'ListItem', position: i + 1, url: `${SITE}${href(by.get(p.slug))}`, name: by.get(p.slug).title })) } };
+  const main = `<main class="wrap mvhub"><div class="crumb" style="margin-top:22px"><a href="/articles">Articles</a> › <span>Moving to…</span></div>
+<h1>📍 Moving to a UK town as a Nigerian</h1><p class="mvsub">Town-by-town guides from Auntie Tobi: where to meet other Nigerians, which areas to rent in, what rent costs, where to buy Nigerian food and how to settle in. Every group, church and shop is checked before it goes in.</p>
+${n ? groups.map(g => `<section><h2>${esc(g.r)}</h2><div class="mvlist">${g.list.map(p => `<a href="${href(by.get(p.slug))}">${esc(p.name)} →</a>`).join('')}</div></section>`).join('') : '<p>The first guides are on their way.</p>'}
+<p class="mvsub" style="margin-top:22px">Can’t see your town yet? New guides are added every week. Looking for Nigerian businesses near you? <a href="/directory">Search the Auntie Tobi directory</a>.</p>${CTA}</main>`;
+  return page({ title: 'Moving to a UK town as a Nigerian — town-by-town guides | Auntie Tobi', desc: 'Guides for Nigerians moving to UK towns and cities: community, churches, areas to rent, rent costs, Nigerian food shops and settling in.', canonical, jsonld, main, noindex: n < 2 });
+}
 async function featBox() {
   try {
     const D = await require('./dirsite')._t.data(), list = D.items.filter(b => b.featured);
@@ -397,7 +423,7 @@ async function sitemap(articles) {
   const cats = [...new Set(articles.map(catOf))], yms = [...new Set(articles.map(ymOf).filter(y => /^\d{4}-\d{2}$/.test(y)))];
   let evUrls = []; try { const evs = await allEvents(), towns = [...new Set(evs.filter(e => e.date >= core.dayKey()).map(e => e.town).filter(Boolean))]; evUrls = [`<url><loc>${SITE}/events</loc><changefreq>daily</changefreq></url>`, `<url><loc>${SITE}/events/past</loc></url>`].concat(towns.map(t => `<url><loc>${SITE}/events/city/${townSlug(t)}</loc><changefreq>daily</changefreq></url>`), evs.map(e => `<url><loc>${SITE}/events/${encodeURIComponent(e.slug)}</loc></url>`)); } catch (_) { evUrls = []; }
   const urls = evUrls.concat([`<url><loc>${SITE}/articles</loc><changefreq>daily</changefreq></url>`])
-    .concat(cats.map(c => `<url><loc>${SITE}${catUrl(c)}</loc><changefreq>daily</changefreq></url>`), yms.map(y => `<url><loc>${SITE}/articles/${y.slice(0, 4)}/${y.slice(5, 7)}</loc></url>`)).concat(articles.filter(a => a.slug && !a.href || (a.href && a.href.startsWith('/articles/')))
+    .concat([`<url><loc>${SITE}/articles/moving-to</loc><changefreq>weekly</changefreq></url>`], cats.map(c => `<url><loc>${SITE}${catUrl(c)}</loc><changefreq>daily</changefreq></url>`), yms.map(y => `<url><loc>${SITE}/articles/${y.slice(0, 4)}/${y.slice(5, 7)}</loc></url>`)).concat(articles.filter(a => a.slug && !a.href || (a.href && a.href.startsWith('/articles/')))
     .map(a => `<url><loc>${x(SITE + href(a))}</loc>${a.updatedAt || a.publishedAt ? `<lastmod>${x(String(a.updatedAt || a.publishedAt).slice(0, 10))}</lastmod>` : ''}</url>`));
   return { statusCode: 200, headers: { 'Content-Type': 'application/xml; charset=utf-8', 'Cache-Control': 'public, max-age=0, must-revalidate', 'Netlify-CDN-Cache-Control': 'public, max-age=600' },
     body: `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.join('\n')}\n</urlset>` };
@@ -634,6 +660,7 @@ exports.handler = core.handler(async (ctx) => {
     const pg = +((mC && mC[2]) || (mY && mY[3]) || (mP && mP[1]) || q.p || 1);
     return respond(200, await withAds(home(all0, cat, { ym: mY ? `${mY[1]}-${mY[2]}` : '', q: q.q || '', p: pg }), false));
   }
+  if (path === '/articles/moving-to') { const f = await apppub.publicFeed(); return respond(200, await withAds(movingHub(f.articles || []), false)); }
   if (path === '/articles/saved' || q.s === 'saved') return respond(200, page({ title: 'Saved articles — Auntie Tobi', desc: 'Articles you saved to read later.', canonical: `${SITE}/articles/saved`, noindex: true,
     main: `<main class="wrap svpage"><div class="crumb" style="margin-top:22px"><a href="/articles">Articles</a> › <span>Saved</span></div><h1>🔖 Saved articles</h1><p class="svsub">Kept on this phone or computer — no account needed. On your phone, these are the same as 🔖 Saved in the Auntie Tobi app.</p><div id="atSavedList"><p class="svnone">Loading…</p></div><p style="margin-top:18px"><a href="/articles">← All articles</a></p></main>` }));
   const fromPath = (path.match(/^\/articles\/([^/?#]+)/) || [])[1] || '';
@@ -652,7 +679,7 @@ exports.handler = core.handler(async (ctx) => {
     if (!a) return notFound();
     const all = [...articles, ...olds].sort((x, y) => String(y.publishedAt).localeCompare(String(x.publishedAt)));
     const biz = await bizBox(a.seo && a.seo.biz), a2 = biz ? Object.assign({}, a, { html: withBizBox(apppub.closing(a.html), biz) }) : a;
-    return respond(200, await withAds(article(a2, all, galleryHtml(a) + (await featBox())), true));
+    return respond(200, await withAds(article(a2, all, galleryHtml(a) + seriesBox(a, articles) + (await featBox())), true));
   }
   const all = [...articles, ...olds].sort((x, y) => String(y.publishedAt).localeCompare(String(x.publishedAt)));
   return respond(200, await withAds(home(all, '', { p: +q.p || 1 }), false));

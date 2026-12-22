@@ -1015,7 +1015,7 @@ exports.handler = handler(async (ctx) => {
       await core.rateLimit('hq-opening', who.email, 60, 60 * 60 * 1000);
       return op.suggest(p.body, p.src === 'uk-news' ? 'news' : 'article');
     }
-    case 'seo-get': case 'seo-settings': case 'seo-suggest': case 'seo-add': case 'seo-add-many': case 'seo-mix': case 'seo-topic': case 'seo-write': case 'seo-job':
+    case 'seo-get': case 'seo-settings': case 'seo-suggest': case 'seo-add': case 'seo-add-many': case 'seo-series': case 'seo-mix': case 'seo-topic': case 'seo-write': case 'seo-job':
     case 'seo-publish': case 'seo-save': case 'seo-discard': case 'seo-recheck': case 'seo-biz': case 'seo-bizstate': case 'seo-app': case 'seo-send': case 'seo-img': case 'seo-cover': case 'seo-disc': case 'seo-discstate': case 'seo-sendprep': case 'seo-gal': case 'seo-coverplan': case 'seo-coverplan-save': case 'seo-preview': {   // 📝 SEO Blog — daily evergreen articles
       if (!has(['app'])) throw new HttpError(403, 'forbidden', 'Only Auntie Tobi can run the SEO blog.');
       const sb = require('../seoblog'), act = body.action;
@@ -1023,6 +1023,7 @@ exports.handler = handler(async (ctx) => {
       else if (act === 'seo-suggest') { await core.rateLimit('hq-ai', who.email, 60, 60 * 60 * 1000, 'That\u2019s a lot of AI drafts this hour — please wait a little.'); const r = await sb.suggest(body.n, who.email); return Object.assign(await sb.overview(), r); }
       else if (act === 'seo-add') await sb.addTopic(body.topic || {}, who.email);
       else if (act === 'seo-mix') { const ok = await sb.mixQueue(); return Object.assign(await sb.overview(), { mixed: ok }); }
+      else if (act === 'seo-series') { const r = await sb.addSeries(String(body.series || ''), who.email); return Object.assign(await sb.overview(), { series_added: r }); }
       else if (act === 'seo-add-many') { const r = await sb.addTopics(body.lines, body.topic || {}, who.email); return Object.assign(await sb.overview(), { added: r }); }
       else if (act === 'seo-topic') await sb.topicOp(String(body.id || ''), String(body.op || ''), body.topic || {});
       else if (act === 'seo-write') { await core.rateLimit('hq-ai', who.email, 60, 60 * 60 * 1000, 'That\u2019s a lot of AI drafts this hour — please wait a little.'); return sb.writeNow(who.email, body.id); }

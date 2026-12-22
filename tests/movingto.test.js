@@ -1,0 +1,68 @@
+// 📍 Moving to… series — the queue, the fact-check (pages must open and mention the place), the series page. Web + AI are faked.
+'use strict';
+process.env.STUDIO_SECRET = process.env.STUDIO_SECRET || 'test-secret-'.padEnd(48, 'x');
+const test = require('node:test'), assert = require('node:assert/strict');
+const core = require('../netlify/functions/studio-lib/core');
+let ST = {}; const cl = v => (v == null ? null : JSON.parse(JSON.stringify(v)));
+core.getJson = async k => cl(ST[k]); core.setJson = async (k, v) => { ST[k] = cl(v); }; core.cas = async (k, fn) => { ST[k] = cl(fn(cl(ST[k]))); return ST[k]; }; core.getSettings = async () => ({});
+const apppub = require('../netlify/functions/studio-lib/apppub');
+let FEED = [{ slug: 'at-moving-to-southport', title: 'Moving to Southport as a Nigerian: community, where to live, rent and food', seo: {} }];
+apppub.publicFeed = async () => ({ articles: FEED }); apppub.list = async () => FEED.map(a => Object.assign({ kind: 'article', status: 'live' }, a));
+const mv = require('../netlify/functions/studio-lib/movingto'), sb = require('../netlify/functions/studio-lib/seoblog');
+const PAGES = { 'https://rccg-leeds.example/': '<h1>RCCG Jesus House Leeds</h1>', 'https://shop.example/': '<p>Afro Foods Leeds Kirkgate</p>', 'https://wrong.example/': '<p>Something else entirely</p>', 'https://www.leeds.gov.uk/': '<title>Leeds City Council</title>' };
+global.fetch = async (url) => { if (PAGES[url] == null) throw new Error('down'); return { status: 200, text: async () => PAGES[url] }; };
+
+test('a place list of real UK towns, no duplicates, nearby places exist', () => {
+  const slugs = mv.PLACES.map(p => p.slug);
+  assert.ok(mv.PLACES.length >= 60); assert.equal(new Set(slugs).size, slugs.length);
+  mv.PLACES.forEach(p => { assert.ok(mv.REGIONS.includes(p.region), p.name); p.near.forEach(n => assert.ok(mv.byslug(n), p.name + ' → ' + n)); });
+  assert.equal(mv.titleFor(mv.byslug('leeds')), 'Moving to Leeds as a Nigerian: community, where to live, rent and food');
+});
+test('adding the series skips towns already written (Southport) and never adds a town twice', async () => {
+  ST['hq/seo/topics'] = { items: [{ id: 'told', phrase: 'old topic one', status: 'queued', at: '2026-01-01' }, { id: 'told2', phrase: 'old topic two', status: 'queued', at: '2026-01-02' }] };
+  const r = await sb.addSeries('moving', 'me@x');
+  assert.equal(r.added, mv.PLACES.length);
+  const items = ST['hq/seo/topics'].items;
+  assert.ok(!items.some(t => t.place === 'southport'));
+  assert.equal(items[0].id, 'told'); assert.equal(items[1].series, 'moving', 'takes turns with what was waiting');
+  assert.equal((await sb.addSeries('moving')).added, 0);
+});
+test('fact-check: keeps a place only if its page opens and mentions it; social pages and broken links are left out and listed', async () => {
+  const R = { community: [{ name: 'RCCG Jesus House Leeds', url: 'https://rccg-leeds.example/' }, { name: 'Made Up Nigerian Union', url: 'https://wrong.example/' }, { name: 'Leeds Naija Mums', url: 'https://www.facebook.com/groups/x' }],
+    food: [{ name: 'Afro Foods', url: 'https://shop.example/', address: 'Kirkgate' }, { name: 'Ghost Mart', url: 'https://gone.example/' }], help: [{ name: 'No Link Charity' }], council: { name: 'Leeds City Council', url: 'https://www.leeds.gov.uk/' } };
+  const C = await mv._t.checkAll(R, mv.byslug('leeds'));
+  assert.deepEqual(C.kept.community.map(x => x.name), ['RCCG Jesus House Leeds']);
+  assert.deepEqual(C.kept.food.map(x => x.name), ['Afro Foods']);
+  assert.equal(C.kept.help.length, 0);
+  assert.equal(C.council.url, 'https://www.leeds.gov.uk/');
+  assert.ok(C.dropped.some(d => /Made Up Nigerian Union.*doesn’t mention/.test(d)));
+  assert.ok(C.dropped.some(d => /Leeds Naija Mums.*social media/.test(d)));
+  assert.ok(C.dropped.some(d => /Ghost Mart.*didn’t open/.test(d)));
+  assert.ok(C.dropped.some(d => /No Link Charity.*no web page/.test(d)));
+});
+test('series page lists published guides by region; guides show nearby ones', () => {
+  const ar = require('../netlify/functions/studio-lib/handlers/articles');
+  FEED = [{ slug: 'leeds-guide', title: 'Moving to Leeds as a Nigerian: community, where to live, rent and food', seo: { series: 'moving', place: 'leeds' }, publishedAt: '2026-12-20' },
+    { slug: 'bradford-guide', title: 'Moving to Bradford as a Nigerian: community…', seo: { series: 'moving', place: 'bradford' }, publishedAt: '2026-12-21' },
+    { slug: 'at-moving-to-southport', title: 'Moving to Southport as a Nigerian: community, where to live, rent and food', seo: {}, publishedAt: '2026-12-18' }];
+  assert.equal(mv.placeOfPost(FEED[2]), 'southport', 'older guides are found by their title');
+  return ar.handler({ httpMethod: 'GET', path: '/articles/moving-to', headers: { host: 'auntietobi.co.uk' }, queryStringParameters: {} }).then(r => {
+    assert.equal(r.statusCode, 200);
+    assert.match(r.body, /<h2>North West<\/h2>[\s\S]*Southport/); assert.match(r.body, /<h2>Yorkshire and the Humber<\/h2>[\s\S]*Bradford[\s\S]*Leeds/);
+    assert.match(r.body, /"@type":"ItemList"/);
+  });
+});
+test('writing a guide: only checked places reach the writer; title, series tag and fact-check list are set', async () => {
+  const gen = require('../netlify/functions/studio-lib/generate'); gen.addGlobal = async () => {};
+  gen.callModel = async (msgs, max, s, opts) => { assert.ok(opts.plugins && opts.plugins[0].id === 'web', 'research uses a live web search');
+    return { text: JSON.stringify({ community: [{ name: 'RCCG Jesus House Leeds', type: 'church', url: 'https://rccg-leeds.example/' }, { name: 'Made Up Nigerian Union', url: 'https://wrong.example/' }], areas: [{ name: 'Headingley', why: 'buses' }], rent: { oneBed: '£650–£850', when: 'December 2026' }, food: [], help: [], council: { name: 'Leeds City Council', url: 'https://www.leeds.gov.uk/' }, nearestBigCity: 'Manchester' }) }; };
+  const appai = require('../netlify/functions/studio-lib/appai'); let NOTES = '';
+  appai.write = async (notes, kind, cat, o) => { NOTES = notes; return { title: 'x', summary: 's', body: 'b', category: cat, seo: { phrase: o.seo.phrase } }; };
+  require('../netlify/functions/studio-lib/handlers/dirsite')._t.data = async () => ({ towns: new Map() });
+  const { draft } = await mv.write({ place: 'leeds' });
+  assert.match(NOTES, /RCCG Jesus House Leeds/); assert.ok(!/Made Up Nigerian Union/.test(NOTES), 'unchecked group never reaches the writer');
+  assert.match(NOTES, /couldn't find one in Leeds yet/); assert.match(NOTES, /Fact-checked/);
+  assert.equal(draft.title, 'Moving to Leeds as a Nigerian: community, where to live, rent and food');
+  assert.deepEqual([draft.seo.series, draft.seo.place, draft.category], ['moving', 'leeds', 'Housing']);
+  assert.ok(draft.extras.missing.some(m => /Made Up Nigerian Union/.test(m)));
+});

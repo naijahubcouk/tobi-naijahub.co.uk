@@ -108,6 +108,31 @@ function mixQueued(items, newIds) {
   pos.forEach((k, n) => { items[k] = mixed[n]; });
   return true;
 }
+// 📍 add the "Moving to <town> as a Nigerian" series: one topic per town not written or queued yet, taking turns with the queue
+async function addSeries(name, who) {
+  if (name !== 'moving') throw new HttpError(400, 'invalid', 'Unknown series.');
+  const mv = require('./movingto'), posts = await apppub.list().catch(() => []);
+  const done = new Set(posts.filter(x => x.kind === 'article' && x.status !== 'deleted').map(mv.placeOfPost).filter(Boolean));   // written already (live or waiting)
+  const out = { added: 0, already: 0 }, ids = new Set();
+  await editTopics(items => {
+    for (const p of mv.PLACES) {
+      if (done.has(p.slug) || items.some(t => t.series === 'moving' && t.place === p.slug && t.status !== 'skipped')) { out.already++; continue; }
+      const t = { id: newId('t'), phrase: mv.phraseFor(p), title: mv.titleFor(p), theme: 'Settling in the UK', cat: 'Housing', dir: '', series: 'moving', place: p.slug, status: 'queued', at: core.nowIso(), by: who || '' };
+      items.push(t); ids.add(t.id); out.added++;
+    }
+    if (ids.size) mixQueued(items, ids);
+    return true;
+  });
+  return out;
+}
+function seriesState(items, posts) {
+  const mv = require('./movingto'), q = items.filter(t => t.series === 'moving');
+  const art = (posts || []).filter(x => x.kind === 'article'), place = x => mv.placeOfPost(x);
+  const live = new Set(art.filter(x => x.status === 'live').map(place).filter(Boolean)), wait = new Set(art.filter(x => x.status === 'hidden').map(place).filter(Boolean));
+  const queued = new Set(q.filter(t => t.status === 'queued' || t.status === 'writing').map(t => t.place));
+  const left = mv.PLACES.filter(p => !live.has(p.slug) && !wait.has(p.slug) && !queued.has(p.slug)).length;
+  return { total: mv.PLACES.length, queued: queued.size, review: wait.size, published: live.size, failed: q.filter(t => t.status === 'failed').length, left };
+}
 async function mixQueue() { let ok = false; await editTopics(items => { ok = mixQueued(items); return true; }); return ok; }
 async function addTopics(lines, raw, who) {
   const out = { added: 0, dup: 0, short: 0 }, ids = new Set();
@@ -251,6 +276,7 @@ Return ONLY JSON:
 
 async function writeTopic(topic) {
   if (topic.biz) return writeBizArticle(topic);
+  if (topic.series === 'moving') return require('./movingto').write(topic);   // 📍 Moving to… series
   const cats = await dirCats(), dc = cats.find(c => c.slug === topic.dir);
   const notes = `SEO BRIEF for an evergreen Auntie Tobi guide.
 Topic: ${topic.title || topic.phrase}
@@ -372,8 +398,8 @@ async function overview() {
   const bizAll = review.concat(live).filter(p => p.seo.biz);
   const revs = await reviews(bizAll.map(p => p.id));
   const contacts = {}; for (const p of bizAll) { const b = await bizInfo(p.seo.biz).catch(() => null); contacts[p.id] = { name: b ? b.name : p.seo.biz, email: !!(b && core.normalizeEmail(b.email)), wa: !!(b && b.wa) }; }
-  const bizx = {}; for (const p of review.filter(x => x.seo && x.seo.biz)) { const x = await getJson(BX(p.id)).catch(() => null); if (x) bizx[p.id] = x; }
-  return { bizx, sched: await require('./postsched').map('seo').catch(() => ({ by: {}, failed: [] })), revs, contacts, settings: s, topics: items, review, live: live.map(p => ({ id: p.id, title: p.title, slug: p.slug, publishedAt: p.publishedAt, checkedAt: p.seo.checkedAt, phrase: p.seo.phrase, app: p.app !== false, biz: p.seo.biz || '', edited: p.seo.bizEditedAt || '', rv: p.rv || '', imgId: p.imgId || '' })),
+  const bizx = {}; for (const p of review.filter(x => x.seo && (x.seo.biz || x.seo.series))) { const x = await getJson(BX(p.id)).catch(() => null); if (x) bizx[p.id] = x; }
+  return { series: { moving: seriesState(items, posts) }, bizx, sched: await require('./postsched').map('seo').catch(() => ({ by: {}, failed: [] })), revs, contacts, settings: s, topics: items, review, live: live.map(p => ({ id: p.id, title: p.title, slug: p.slug, publishedAt: p.publishedAt, checkedAt: p.seo.checkedAt, phrase: p.seo.phrase, app: p.app !== false, biz: p.seo.biz || '', edited: p.seo.bizEditedAt || '', rv: p.rv || '', imgId: p.imgId || '' })),
     due: due.map(p => p.id), today: { n: rec.n || 0, running: !!rec.running }, themes: THEMES, cats: CATS, allCats: apppub.CATEGORIES, dirCats: await dirCats() };
 }
 async function publish(id, edits, who) {
@@ -690,4 +716,4 @@ async function importDrafts() {
   return done.length ? done : null;
 }
 
-module.exports = { revoiceOnce, mixQueue, addTopics, planCover, coverPlan, coverPrompt, saveCoverPlan, ownerList, ownerSave, ownerImg, ownerGal, ownerUndo, startDisc, startCover, newCover, headingsOf, importDrafts, reviewPreview, galleryOp, reviewGallery, setImage, reviewImg, sendReview, reviews, reviewLoad, reviewAct, settings, writeBiz, bizState, setApp, saveSettings, topics, suggest, addTopic, topicOp, writeNow, jobRun, jobCheck, tick, overview, publish, saveDraft, discard, recheck, THEMES, CATS };
+module.exports = { addSeries, revoiceOnce, mixQueue, addTopics, planCover, coverPlan, coverPrompt, saveCoverPlan, ownerList, ownerSave, ownerImg, ownerGal, ownerUndo, startDisc, startCover, newCover, headingsOf, importDrafts, reviewPreview, galleryOp, reviewGallery, setImage, reviewImg, sendReview, reviews, reviewLoad, reviewAct, settings, writeBiz, bizState, setApp, saveSettings, topics, suggest, addTopic, topicOp, writeNow, jobRun, jobCheck, tick, overview, publish, saveDraft, discard, recheck, THEMES, CATS };
