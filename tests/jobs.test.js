@@ -133,3 +133,26 @@ test('✍️ tailoring keeps only real jobs/courses, flags invented numbers, sav
   }
   assert.equal((await jobs.seenTailor(who)).tailoring, null);
 });
+
+test('🔎 one search per idea group: each group runs with its own titles + where, jobs say which search found them', async () => {
+  const w = { email: 'ideas@x', isAdmin: true };
+  await jobs.setCv(w, { text: CV + '\nTeam leader of 6 staff, shift planning.', name: 'cv.txt' });
+  let d = await jobs.load(w);
+  assert.ok(d.ideas && d.ideas.groups.length === 4, 'starter ideas are there');
+  d = await jobs.ideas(w, 'searches');
+  assert.equal(d.searches.length, 4);
+  const remote = d.searches.find(x => /Remote roles/.test(x.name));
+  assert.equal(remote.mode, 'remote'); assert.equal(d.searches[0].where, 'Basingstoke'); assert.equal(d.searches[0].minSalary, 25000);
+  assert.ok(d.searches[0].exclude.includes('support worker'));
+  d = await jobs.ideas(w, 'searches'); assert.equal(d.searches.length, 4, 'making them again updates, never duplicates');
+  d = await jobs.save(w, { searches: d.searches.map((x, i) => Object.assign({}, x, { on: i !== 3 })) });
+  assert.equal(jobs.allSearches(d).length, 1 + 3, 'switched-off searches are skipped');
+  CALLS.length = 0; d = await jobs.run(w);
+  assert.ok(CALLS.some(u => /Team Leader/.test(u.searchParams.get('keywords') || u.searchParams.get('what') || '')));
+  assert.ok(CALLS.some(u => /Rota Coordinator/.test(u.searchParams.get('keywords') || u.searchParams.get('what') || '')));
+  assert.ok(!CALLS.some(u => /Facilities Assistant/.test(u.searchParams.get('keywords') || u.searchParams.get('what') || '')), 'the switched-off group isn’t searched');
+  const remoteCalls = CALLS.filter(u => /Booking Coordinator/.test(u.searchParams.get('keywords') || u.searchParams.get('what') || ''));
+  assert.ok(remoteCalls.length && remoteCalls.every(u => !u.searchParams.get('locationName') && !u.searchParams.get('where')), 'remote group never searches the town');
+  assert.ok(d.jobs.every(j => Array.isArray(j.searches) && j.searches.length));
+  assert.ok(d.runs[0].searches.length === 4);
+});

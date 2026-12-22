@@ -37,7 +37,7 @@ const STARTER_IDEAS = {
   preset: { keywords: ['Team Leader', 'Shift Supervisor', 'Operations Supervisor', 'Rota Coordinator', 'Scheduling Coordinator', 'Facilities Coordinator'], mode: 'both', where: 'Basingstoke', miles: 20, minSalary: 25000,
     exclude: ['care', 'carer', 'support worker', 'healthcare', 'nursing', 'domiciliary', 'residential', 'rehabilitation'], note: 'Basingstoke + 20 miles covers Tadley, Reading, Newbury and Thatcham. Supervisor roles there are usually £25k–£32k.' },
 };
-function blank() { return { cv: null, seen: [], ideas: JSON.parse(JSON.stringify(STARTER_IDEAS)), examples: [], search: { keywords: [], where: '', miles: 20, mode: 'both', minSalary: 0, exclude: [], daily: true }, jobs: [], lastRun: '', runs: [] }; }
+function blank() { return { cv: null, seen: [], searches: [], ideas: JSON.parse(JSON.stringify(STARTER_IDEAS)), examples: [], search: { keywords: [], where: '', miles: 20, mode: 'both', minSalary: 0, exclude: [], daily: true }, jobs: [], lastRun: '', runs: [] }; }
 function cleanSearch(s, prev) {
   s = Object.assign({}, prev || blank().search, s || {});
   return { keywords: list(s.keywords, 6, 60), where: txt(s.where, 60), miles: Math.min(100, Math.max(1, parseInt(s.miles, 10) || 20)), mode: MODES.includes(s.mode) ? s.mode : 'both',
@@ -131,6 +131,7 @@ async function refreshProfile(who) {   // after adding example jobs: suggest tit
 async function save(who, b) {
   const d = await load(who); delete d.info;
   if (b.search) d.search = cleanSearch(b.search, d.search);
+  if (Array.isArray(b.searches)) d.searches = b.searches.slice(0, 8).map(x => { const prev = (d.searches || []).find(o => o.id === x.id) || {}; return Object.assign(cleanSearch(x, prev), { id: txt(x.id, 12) || 's' + core.randomToken(5), name: txt(x.name, 60) || 'Search', on: x.on !== false, fromIdeas: !!prev.fromIdeas }); });
   if (Array.isArray(b.examples)) d.examples = b.examples.slice(0, MAX_EX).map(e => ({ id: txt(e.id, 20) || core.randomToken(5), title: txt(e.title, 120) || 'Example job', text: txt(e.text, 8000) })).filter(e => e.text.length > 40);
   if (b.cvText != null && d.cv) d.cv.text = txt(b.cvText, 30000);
   await put(who, d); return withInfo(d);
@@ -140,6 +141,19 @@ async function ideas(who, what) {
   const d = await load(who); delete d.info;
   if (what === 'use') { if (!d.ideas || !d.ideas.preset) throw new HttpError(400, 'none', 'No suggested settings here.'); d.search = cleanSearch(d.ideas.preset, d.search); }
   else if (what === 'clear') d.ideas = null;
+  else if (what === 'searches' || /^search:\d+$/.test(what)) {   // 🔎 one saved search per idea group (or just one group)
+    if (!d.ideas || !d.ideas.groups.length) throw new HttpError(400, 'none', 'No ideas to make searches from.');
+    const P = d.ideas.preset || d.search, pick = what === 'searches' ? d.ideas.groups : [d.ideas.groups[+what.split(':')[1]]].filter(Boolean);
+    d.searches = d.searches || [];
+    pick.forEach(g => {
+      const name = txt(g.name.replace(/^\s*\d+[.)]\s*/, '').replace(/\s*\(.*\)\s*$/, ''), 60) || 'Job ideas';
+      const mode = /remote/i.test(g.name) ? 'remote' : 'both';
+      const sp = Object.assign(cleanSearch({ keywords: g.titles.slice(0, 6), mode, where: P.where || d.search.where, miles: P.miles || d.search.miles, minSalary: P.minSalary || 0, exclude: P.exclude || d.search.exclude, daily: true }), { id: 's' + core.randomToken(5), name, on: true, fromIdeas: true });
+      const at = d.searches.findIndex(x => x.name.toLowerCase() === name.toLowerCase());
+      if (at >= 0) d.searches[at] = Object.assign(sp, { id: d.searches[at].id }); else d.searches.push(sp);
+    });
+    d.searches = d.searches.slice(0, 8);
+  }
   else if (what === 'fresh') {
     if (!d.cv) throw new HttpError(400, 'no_cv', 'Add your CV first.');
     const j = await ai('You are an experienced UK careers adviser. Suggest realistic job directions for this person, including moving into a different field, based ONLY on their real CV. Be honest about what counts and what doesn’t. Reply with JSON only.',
@@ -209,38 +223,57 @@ JSON: {"scores":[{"i":0,"score":0,"why":"","gaps":[]}]}`, 3500);
   const by = {}; ((j && j.scores) || []).forEach(s => { by[parseInt(s.i, 10)] = s; });
   jobs.forEach((x, i) => { const s = by[i]; if (s) { x.score = Math.max(0, Math.min(100, parseInt(s.score, 10) || 0)); x.why = txt(s.why, 200); x.gaps = list(s.gaps, 3, 120); } });
 }
+// every search that's switched on: "My main search" + one per job-idea group (each with its own titles / where / leave-out words)
+function allSearches(d) {
+  const main = Object.assign({ id: 'main', name: 'My main search', on: true }, d.search);
+  if (!main.keywords.length && d.cv) main.keywords = d.cv.profile.titles.slice(0, 4);
+  return [main].concat((d.searches || []).filter(x => x.on !== false));
+}
 async function run(who, opts) {
   const d = await load(who); delete d.info;
   if (!d.cv) throw new HttpError(400, 'no_cv', 'Add your CV first — the search is built from it.');
-  const S = d.search, keys = withInfo(d).info.keys;
+  const keys = withInfo(d).info.keys;
   if (!keys.reed && !keys.adzuna) throw new HttpError(400, 'no_keys', 'Job boards aren’t connected yet — add the Reed or Adzuna key in Netlify (see “Connect job boards”).');
-  const qs = (S.keywords.length ? S.keywords : d.cv.profile.titles).slice(0, 4), found = new Map(), errors = [];
-  const wantLocal = S.mode !== 'remote' && S.where, wantRemote = S.mode !== 'local' || !S.where;
-  const calls = [];
-  for (const q of qs) {
-    if (wantLocal) { calls.push(['local', () => reed(q, S.where, S.miles, S.minSalary)], ['local', () => adzuna(q, S.where, S.miles, S.minSalary)]); }
-    if (wantRemote) { calls.push(['remote', () => reed(q + ' remote', '', 0, S.minSalary)], ['remote', () => adzuna(q + ' remote', '', 0, S.minSalary)]); }
+  const found = new Map(), errors = [], calls = [];
+  let budget = 30;   // title searches per run (each = up to 4 job-board calls)
+  for (const S of allSearches(d)) {
+    const wantLocal = S.mode !== 'remote' && S.where, wantRemote = S.mode !== 'local' || !S.where;
+    for (const q of S.keywords.slice(0, 6)) {
+      if (budget-- <= 0) break;
+      if (wantLocal) calls.push([S, 'local', () => reed(q, S.where, S.miles, S.minSalary)], [S, 'local', () => adzuna(q, S.where, S.miles, S.minSalary)]);
+      if (wantRemote) calls.push([S, 'remote', () => reed(q + ' remote', '', 0, S.minSalary)], [S, 'remote', () => adzuna(q + ' remote', '', 0, S.minSalary)]);
+    }
   }
-  for (const [kind, fn] of calls) {
-    try { (await fn()).forEach(j => { tag(j); if (kind === 'remote' && j.remote !== 'remote' && !(S.mode === 'both' && j.remote === 'hybrid')) return; if (!found.has(j.id)) found.set(j.id, j); }); }
-    catch (e) { errors.push(e && e.message); }
+  for (let i = 0; i < calls.length; i += 6) {   // 6 at a time
+    await Promise.all(calls.slice(i, i + 6).map(async ([S, kind, fn]) => {
+      try {
+        const ex = (S.exclude || []).map(x => x.toLowerCase());
+        (await fn()).forEach(j => {
+          tag(j);
+          if (kind === 'remote' && j.remote !== 'remote' && !(S.mode === 'both' && j.remote === 'hybrid')) return;
+          if (ex.some(w => (j.title + ' ' + j.company).toLowerCase().includes(w))) return;
+          const had = found.get(j.id); if (had) { if (!had.searches.includes(S.name)) had.searches.push(S.name); } else found.set(j.id, Object.assign(j, { searches: [S.name] }));
+        });
+      } catch (e) { errors.push(e && e.message); }
+    }));
   }
-  const ex = S.exclude.map(x => x.toLowerCase());
   const seen = new Set(d.jobs.map(j => j.id).concat(d.seen || [])), seenKey = new Set(d.jobs.map(j => (j.title + '|' + j.company).toLowerCase()));
   let fresh = [...found.values()].filter(j => !seen.has(j.id) && !seenKey.has((j.title + '|' + j.company).toLowerCase()))
-    .filter(j => !ex.some(w => (j.title + ' ' + j.company).toLowerCase().includes(w)))
     .filter((j, i, l) => l.findIndex(o => (o.title + '|' + o.company).toLowerCase() === (j.title + '|' + j.company).toLowerCase()) === i);
   fresh.forEach(j => { j.quick = quickScore(j, d.cv.profile); });
   fresh.sort((a, b) => b.quick - a.quick);
-  const top = fresh.slice(0, 30);
-  try { await aiScore(top, d); } catch (e) { errors.push('scoring: ' + (e && e.message)); }
+  // fair share: the best few from every search, then the best of the rest
+  const names = [...new Set(fresh.flatMap(j => j.searches))], top = [];
+  names.forEach(n => fresh.filter(j => j.searches.includes(n) && !top.includes(j)).slice(0, 8).forEach(j => top.push(j)));
+  fresh.forEach(j => { if (top.length < 45 && !top.includes(j)) top.push(j); });
+  for (let i = 0; i < top.length; i += 20) { try { await aiScore(top.slice(i, i + 20), d); } catch (e) { errors.push('scoring: ' + (e && e.message)); } }
   const now = core.nowIso();
   const keep = top.filter(j => j.score == null || j.score >= 35).map(j => Object.assign(j, { state: 'new', found: now, score: j.score == null ? Math.min(60, j.quick) : j.score, guess: j.score == null }));
   keep.forEach(j => { delete j.quick; });
   d.jobs = keep.concat(d.jobs);
   d.seen = top.filter(j => !keep.includes(j)).map(j => j.id).concat(d.seen || []).slice(0, 1500);   // weak matches aren't shown or scored again
   const good = keep.filter(j => j.score >= 70).length;
-  d.lastRun = now; d.runs = [{ at: now, searched: found.size, added: keep.length, good, errors: errors.slice(0, 3), auto: !!(opts && opts.auto) }].concat(d.runs || []).slice(0, 20);
+  d.lastRun = now; d.runs = [{ at: now, searches: allSearches(d).map(x => x.name), searched: found.size, added: keep.length, good, errors: errors.slice(0, 3), auto: !!(opts && opts.auto) }].concat(d.runs || []).slice(0, 20);
   await put(who, d);
   return Object.assign(withInfo(d), { result: d.runs[0] });
 }
@@ -390,4 +423,4 @@ async function docx(who, jobId, which) {
   return { name: base + '.docx', dataUrl: 'data:application/vnd.openxmlformats-officedocument.wordprocessingml.document;base64,' + buf.toString('base64') };
 }
 
-module.exports = { STARTER_IDEAS, ideas, load, save, setCv, refreshProfile, setJob, run, start, runJob, tick, startTailor, runTailor, saveTailored, seenTailor, docx, tailor, verify, cvParas, _t: { docxText, unzipEntry, cleanSearch, quickScore, tag, reed, adzuna, blank } };
+module.exports = { STARTER_IDEAS, ideas, allSearches, load, save, setCv, refreshProfile, setJob, run, start, runJob, tick, startTailor, runTailor, saveTailored, seenTailor, docx, tailor, verify, cvParas, _t: { docxText, unzipEntry, cleanSearch, quickScore, tag, reed, adzuna, blank } };
