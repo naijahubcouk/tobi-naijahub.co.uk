@@ -9,6 +9,10 @@ core.getSettings = async () => ({}); const ALERTS = []; core.alert = async (k, m
 const gen = require('../netlify/functions/studio-lib/generate');
 let AI = []; gen.addGlobal = async () => {};
 gen.callModel = async (msgs) => { const u = msgs[1].content; AI.push(u);
+  if (/^THE JOB:/.test(u)) return { text: JSON.stringify({ cv: { headline: 'Programme Manager', summary: 'Delivered housing programmes for 12 years and cut costs by 35%.', skills: ['PRINCE2', 'Budgets'], experience: [
+      { title: 'Senior Project Manager', org: 'Test Person', place: '', dates: '2014 – now', bullets: ['Delivered housing programmes & regeneration', 'Managed budgets up to £20m'] },
+      { title: 'Head of Strategy', org: 'Google', dates: '2010 – 2014', bullets: ['Invented'] }], training: ['PRINCE2 Practitioner', 'NEBOSH Diploma'], education: [] },
+    letter: 'Dear Hiring Manager,\n\nI have 12 years of housing programme experience.\n\nKind regards,\nTest Person', changes: ['Led with programme delivery'], gaps: ['NEC4 — consider a short course'] }) };
   if (/JOBS SHE LIKES|No example jobs/.test(u)) return { text: JSON.stringify({ name: 'Test Person', headline: 'Senior Project Manager — housing', years: 12, titles: ['Senior Project Manager', 'Programme Manager', 'PMO Lead'], skills: ['PRINCE2', 'Stakeholder management', 'Budgets', 'Agile'], sectors: ['Housing'], quals: ['PRINCE2 Practitioner'], summary: 'x' }) };
   const lines = u.match(/^\d+\. .*/gm) || []; return { text: JSON.stringify({ scores: lines.map((l, i) => { const sc = /Senior Project Manager/.test(l) ? 88 : /Programme Manager/.test(l) ? 62 : 20; return { i, score: sc, why: 'Fits your housing projects', gaps: sc > 80 ? [] : ['NEC contracts'] }; }) }) }; };
 const jobs = require('../netlify/functions/studio-lib/jobs');
@@ -101,4 +105,31 @@ test('morning run: starts once a day in the background, alert only for good matc
     await jobs.runJob(runKey.split('/').pop(), r.t); assert.equal(ST[runKey].status, 'done');
     await jobs.runJob(runKey.split('/').pop(), 'wrong-token-123'); // ignored
   } finally { Date.now = realNow; }
+});
+
+test('✍️ tailoring keeps only real jobs/courses, flags invented numbers, saves edits and makes a real Word file', async () => {
+  const d = await jobs.load(who), job = d.jobs.find(j => j.state !== 'dismissed') || d.jobs[0];
+  const r = await jobs.startTailor(who, job.id, 'lead with programmes');
+  assert.equal(r.tailoring.status, 'waiting');
+  await assert.rejects(jobs.startTailor(who, job.id), e => e.status === 409, 'one at a time');
+  const key = Object.keys(ST).find(k => k.startsWith('hq/jobs/tl/'));
+  await jobs.runTailor(key.split('/').pop(), ST[key].t);
+  const after = await jobs.load(who), t = after.jobs.find(j => j.id === job.id).tailored;
+  assert.ok(t, 'saved on the job');
+  assert.ok(!t.cv.experience.some(e => e.org === 'Google'), 'invented employer removed');
+  assert.ok(!t.cv.training.includes('NEBOSH Diploma'), 'invented qualification removed');
+  assert.ok(t.warnings.some(w => /Google/.test(w)) && t.warnings.some(w => /35%/.test(w)), 'told what was removed / to check');
+  assert.ok(!t.warnings.some(w => /£20m|12 years/.test(w)), 'real numbers are fine');
+  assert.equal(t.cv.email, '');   // the test CV has no email
+  assert.equal(after.tailoring.status, 'done');
+  const saved = await jobs.saveTailored(who, job.id, { cv: { summary: 'My own words', experience: [{ bullets: ['One', 'Two'] }] }, letter: 'New letter' });
+  const t2 = saved.jobs.find(j => j.id === job.id).tailored;
+  assert.equal(t2.cv.summary, 'My own words'); assert.deepEqual(t2.cv.experience[0].bullets, ['One', 'Two']); assert.equal(t2.cv.experience[0].dates, '2014 – now', 'dates stay');
+  for (const which of ['cv', 'letter']) {
+    const f = await jobs.docx(who, job.id, which);
+    assert.match(f.name, which === 'cv' ? /_CV_.*\.docx$/ : /_Cover_Letter_.*\.docx$/);
+    const xml = jobs._t.unzipEntry(Buffer.from(f.dataUrl.split(',')[1], 'base64'), 'word/document.xml').toString();
+    assert.match(xml, which === 'cv' ? /My own words/ : /New letter/);
+  }
+  assert.equal((await jobs.seenTailor(who)).tailoring, null);
 });

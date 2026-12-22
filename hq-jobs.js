@@ -28,8 +28,12 @@
   }
   function poll() {
     clearTimeout(POLL);
-    if (!D || !D.running) return;
-    POLL = setTimeout(function () { if (!document.querySelector('.jbw')) return; X.api('jb-get', {}).then(function (d) { var was = D.running; D = d; if (was && !d.running) { var r = (d.runs || [])[0]; X.toast(d.lastError ? '⚠️ ' + d.lastError : r ? '🎯 Search done — ' + r.added + ' new job' + (r.added === 1 ? '' : 's') + (r.good ? ', ' + r.good + ' good match' + (r.good === 1 ? '' : 'es') : '') : 'Search done'); TAB = 'match'; } draw(); }).catch(function () { poll(); }); }, 5000);
+    var tw = D && D.tailoring && (D.tailoring.status === 'waiting' || D.tailoring.status === 'working');
+    if (!D || (!D.running && !tw)) return;
+    POLL = setTimeout(function () { if (!document.querySelector('.jbw')) return; X.api('jb-get', {}).then(function (d) {
+      var tl = d.tailoring;
+      if (tw && tl && (tl.status === 'done' || tl.status === 'error')) { D = d; X.api('jb-tl-seen', {}).catch(function () {}); if (tl.status === 'error') { X.toast('⚠️ ' + tl.error); draw(); } else { X.toast('✍️ Your tailored CV and cover letter are ready'); TAB = 'tailored'; draw(); editor(tl.jobId); } return; }
+      var was = D.running; D = d; if (was && !d.running) { var r = (d.runs || [])[0]; X.toast(d.lastError ? '⚠️ ' + d.lastError : r ? '🎯 Search done — ' + r.added + ' new job' + (r.added === 1 ? '' : 's') + (r.good ? ', ' + r.good + ' good match' + (r.good === 1 ? '' : 'es') : '') : 'Search done'); TAB = 'match'; } draw(); }).catch(function () { poll(); }); }, 5000);
   }
   async function view() {
     $('#ttl').textContent = 'Job Hunter'; $('#topRight').innerHTML = '';
@@ -44,7 +48,8 @@
       '<div class="jbh"><h2>🎯 Job Hunter</h2><p>' + (D.cv ? esc(D.cv.profile.headline) + ' · searching ' + esc(modeText()) + (D.lastRun ? ' · last search ' + esc(ago(D.lastRun)) : '') : 'Add your CV and HQ finds jobs that fit it — remote, near you, or both. Nothing is ever applied for without you.') + '</p></div>' +
       (D.running ? '<div class="run"><div class="spin"></div>Searching Reed and Adzuna and scoring each job against your CV — about a minute. You can leave this page.</div>' : '') +
       (D.lastError && !D.running ? '<div class="err" style="margin-bottom:10px">' + esc(D.lastError) + '</div>' : '') +
-      '<div class="jbtabs"><button data-jt="match" class="' + (TAB === 'match' ? 'on' : '') + '">🎯 Matches · ' + live + '</button><button data-jt="saved" class="' + (TAB === 'saved' ? 'on' : '') + '">⭐ Saved · ' + c.saved + '</button><button data-jt="cv" class="' + (TAB === 'cv' ? 'on' : '') + '">📄 My CV & search</button>' + (c.dismissed ? '<button data-jt="hidden" class="' + (TAB === 'hidden' ? 'on' : '') + '">🙈 Not for me · ' + c.dismissed + '</button>' : '') + '</div>' +
+      (D.tailoring && (D.tailoring.status === 'waiting' || D.tailoring.status === 'working') ? '<div class="run"><div class="spin"></div>Writing your CV and cover letter for “' + esc((D.jobs.filter(function (j) { return j.id === D.tailoring.jobId; })[0] || {}).title || 'this job') + '” — about a minute.</div>' : '') +
+      '<div class="jbtabs"><button data-jt="match" class="' + (TAB === 'match' ? 'on' : '') + '">🎯 Matches · ' + live + '</button><button data-jt="saved" class="' + (TAB === 'saved' ? 'on' : '') + '">⭐ Saved · ' + c.saved + '</button><button data-jt="tailored" class="' + (TAB === 'tailored' ? 'on' : '') + '">✍️ Tailored · ' + c.tailored + '</button><button data-jt="cv" class="' + (TAB === 'cv' ? 'on' : '') + '">📄 My CV & search</button>' + (c.dismissed ? '<button data-jt="hidden" class="' + (TAB === 'hidden' ? 'on' : '') + '">🙈 Not for me · ' + c.dismissed + '</button>' : '') + '</div>' +
       '<div id="jbBody">' + (TAB === 'cv' ? cvTab() : jobsTab()) + '</div></div>';
     $('#view').innerHTML = h; bind(); poll();
   }
@@ -52,7 +57,7 @@
 
   // 🎯 the jobs
   function jobsTab() {
-    var st = { match: 'new', saved: 'saved', hidden: 'dismissed' }[TAB];
+    var st = { match: 'new', saved: 'saved', hidden: 'dismissed', tailored: 'tailored' }[TAB];
     var all = D.jobs.filter(function (j) { return j.state === st; });
     var l = all.filter(function (j) { return F === 'all' || (F === 'remote' ? j.remote === 'remote' : F === 'hybrid' ? j.remote === 'hybrid' : !j.remote); }).sort(function (a, b) { return (b.score || 0) - (a.score || 0); });
     var keys = D.info.keys, top = '';
@@ -60,7 +65,7 @@
     if (!keys.reed && !keys.adzuna) top += connectCard();
     top += '<div class="row" style="justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:10px"><div class="chips" style="margin:0">' + [['all', 'All'], ['remote', '🏠 Remote'], ['hybrid', '🔀 Hybrid'], ['onsite', '📍 On-site']].map(function (f) { return '<button class="chip ' + (F === f[0] ? 'on' : '') + '" data-jf="' + f[0] + '" style="border:0;cursor:pointer">' + f[1] + '</button>'; }).join('') + '</div>' +
       (TAB === 'match' ? '<button class="btn primary" id="jbRun"' + (D.running || (!keys.reed && !keys.adzuna) ? ' disabled' : '') + '>🔎 Search now</button>' : '') + '</div>';
-    if (!l.length) return top + '<div class="jbc"><p class="sub" style="margin:0">' + (TAB === 'match' ? (D.lastRun ? 'No new matches right now. HQ searches again every morning, or press 🔎 Search now.' : 'No search yet — press 🔎 Search now.') : TAB === 'saved' ? 'Nothing saved yet — tap ⭐ Save on a match.' : 'Nothing here.') + '</p></div>';
+    if (!l.length) return top + '<div class="jbc"><p class="sub" style="margin:0">' + (TAB === 'match' ? (D.lastRun ? 'No new matches right now. HQ searches again every morning, or press 🔎 Search now.' : 'No search yet — press 🔎 Search now.') : TAB === 'saved' ? 'Nothing saved yet — tap ⭐ Save on a match.' : TAB === 'tailored' ? 'Nothing tailored yet — tap ✍️ Tailor my CV on a match.' : 'Nothing here.') + '</p></div>';
     return top + l.map(job).join('') + (TAB === 'match' && D.runs && D.runs[0] ? '<p class="muted" style="font-size:12.5px">Last search ' + esc(when(D.runs[0].at)) + ': looked at ' + D.runs[0].searched + ' jobs, kept ' + D.runs[0].added + ' that fit.' + (D.runs[0].errors && D.runs[0].errors.length ? ' ⚠️ ' + esc(D.runs[0].errors.join(' · ')) : '') + '</p>' : '');
   }
   function job(j) {
@@ -70,7 +75,9 @@
       '<div class="jbmeta">' + (j.remote ? '<span class="rm">' + (j.remote === 'remote' ? '🏠 Remote' : '🔀 Hybrid') + '</span>' : '') + (j.location ? '<span>📍 ' + esc(j.location) + '</span>' : '') + (j.salary ? '<span>💷 ' + esc(j.salary) + '</span>' : '') + (j.posted ? '<span>🗓️ Posted ' + esc(/^\d{4}-\d{2}-\d{2}$/.test(j.posted) ? new Date(j.posted + 'T12:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) : j.posted) + '</span>' : '') + '<span>' + esc(j.src) + '</span></div>' +
       (j.why ? '<p class="why">✅ ' + esc(j.why) + '</p>' : '') + (j.gaps && j.gaps.length ? '<p class="gaps">⚠️ Not on your CV: ' + esc(j.gaps.join(' · ')) + '</p>' : '') +
       '<div class="desc" id="jd' + esc(j.id) + '">' + esc(j.desc) + '</div>' +
-      '<div class="jbbtns"><a class="btn small primary" href="' + esc(j.url) + '" target="_blank" rel="noopener">Open job ↗</a>' +
+      (j.tailored ? '<p class="why" style="color:#05603A">✍️ CV and cover letter tailored ' + esc(ago(j.tailored.edited || j.tailored.at)) + '</p>' : '') +
+      '<div class="jbbtns"><a class="btn small ' + (j.tailored ? 'ghost' : 'primary') + '" href="' + esc(j.url) + '" target="_blank" rel="noopener">Open job ↗</a>' +
+      (j.state !== 'dismissed' ? (j.tailored ? '<button class="btn small primary" data-jed="' + esc(j.id) + '">📄 My tailored CV</button>' : '<button class="btn small ghost" data-jtl="' + esc(j.id) + '">✍️ Tailor my CV</button>') : '') +
       (j.state !== 'saved' ? '<button class="btn small ghost" data-js="saved" data-jid="' + esc(j.id) + '">⭐ Save</button>' : '<button class="btn small ghost" data-js="new" data-jid="' + esc(j.id) + '">☆ Unsave</button>') +
       (j.state !== 'dismissed' ? '<button class="btn small ghost" data-js="dismissed" data-jid="' + esc(j.id) + '">🙈 Not for me</button>' : '<button class="btn small ghost" data-js="new" data-jid="' + esc(j.id) + '">↩︎ Bring back</button>') +
       '<button class="btn small ghost" data-jmore="' + esc(j.id) + '">📄 Description</button></div></div></div></div>';
@@ -116,6 +123,8 @@
   function bind() {
     $$('[data-jt]').forEach(function (b) { b.onclick = function () { TAB = b.dataset.jt; try { localStorage.setItem('hq-jobs-tab', TAB); } catch (e) {} draw(); }; });
     $$('[data-jf]').forEach(function (b) { b.onclick = function () { F = b.dataset.jf; draw(); }; });
+    $$('[data-jtl]').forEach(function (b) { b.onclick = function () { askTailor(b.dataset.jtl); }; });
+    $$('[data-jed]').forEach(function (b) { b.onclick = function () { editor(b.dataset.jed); }; });
     $$('[data-jmore]').forEach(function (b) { b.onclick = function () { var d = document.getElementById('jd' + b.dataset.jmore); if (d) d.classList.toggle('open'); }; });
     $$('[data-js]').forEach(function (b) { b.onclick = function () { busy(b, '…'); X.api('jb-job', { id: b.dataset.jid, state: b.dataset.js }).then(function (d) { D = d; X.toast({ saved: '⭐ Saved', dismissed: '🙈 Hidden — HQ won’t show it again', new: '↩︎ Back in matches' }[b.dataset.js]); draw(); }).catch(function (e) { unbusy(b); X.toast(e.message); }); }; });
     var run = function (b) { busy(b, 'Starting…'); X.api('jb-run', {}).then(function (d) { D = d; TAB = 'match'; draw(); }).catch(function (e) { unbusy(b); X.toast(e.message); }); };
@@ -144,6 +153,71 @@
       s = scrim.querySelector('.sheet') || scrim;
     s.querySelector('#tsN').onclick = function () { scrim.remove(); };
     s.querySelector('#tsGo').onclick = function () { var b = this, t = s.querySelector('#tsX').value.trim(); if (t.length < 60) return X.toast('That looks too short'); busy(b, 'Working…'); go(t, b, withTitle ? s.querySelector('#tsT').value.trim() : '').then(function () { scrim.remove(); }).catch(function (e) { unbusy(b); X.toast(e.message); }); };
+  }
+  // ✍️ Stage 2 — tailor one job
+  function jobOf(id) { return D.jobs.filter(function (j) { return j.id === id; })[0]; }
+  function askTailor(id, again) {
+    var j = jobOf(id); if (!j) return;
+    var scrim = X.sheet('<h2 style="margin:0">✍️ Tailor my CV</h2><p class="muted" style="margin:6px 0 10px">For <b>' + esc(j.title) + '</b>' + (j.company ? ' at ' + esc(j.company) : '') + '. HQ rewrites your CV and writes a cover letter for this job using <b>only what’s in your CV</b> — it reorders and rewords, and never adds jobs, dates, numbers or qualifications you don’t have.</p>' +
+      '<label>Anything to stress? <span class="muted" style="font-weight:400">(optional)</span></label><textarea id="tlN" rows="3" style="width:100%" placeholder="e.g. I want to move out of care — lead with my supervising and rota planning">' + esc(j.tailored && j.tailored.note || '') + '</textarea>' +
+      (again ? '<div class="err" style="margin-top:8px">Tailoring again replaces your edited version for this job.</div>' : '') +
+      '<div class="row" style="gap:8px;margin-top:10px"><button class="btn primary" id="tlGo">✍️ ' + (again ? 'Tailor again' : 'Tailor my CV') + '</button><button class="btn ghost" id="tlX">Cancel</button></div>'), s = scrim.querySelector('.sheet') || scrim;
+    s.querySelector('#tlX').onclick = function () { scrim.remove(); };
+    s.querySelector('#tlGo').onclick = function () { var b = this; busy(b, 'Starting…'); X.api('jb-tailor', { id: id, note: s.querySelector('#tlN').value }).then(function (d) { D = d; scrim.remove(); draw(); }).catch(function (e) { unbusy(b); X.toast(e.message); }); };
+  }
+  function editor(id) {
+    var j = jobOf(id); if (!j || !j.tailored) return;
+    var T = JSON.parse(JSON.stringify(j.tailored)), cv = T.cv, tab = 'cv';
+    var scrim = X.sheet('<p class="muted">Loading…</p>'), s = scrim.querySelector('.sheet') || scrim; s.style.maxWidth = '820px';
+    function paint() {
+      s.innerHTML = '<div class="row" style="justify-content:space-between;align-items:center;gap:8px"><h2 style="margin:0">📄 ' + esc(j.title) + '</h2><button class="btn small ghost" id="edX">Close</button></div><p class="muted" style="margin:4px 0 10px">' + esc(j.company || '') + (j.location ? ' · ' + esc(j.location) : '') + ' · tailored ' + esc(ago(T.edited || T.at)) + '</p>' +
+        (T.warnings && T.warnings.length ? '<div class="err" style="margin-bottom:8px"><b>🔍 Please check:</b><br>' + T.warnings.map(esc).join('<br>') + '</div>' : '') +
+        '<div class="jbtabs">' + [['cv', '📄 CV'], ['letter', '✉️ Cover letter'], ['why', '🔍 What changed']].map(function (t) { return '<button data-et="' + t[0] + '" class="' + (tab === t[0] ? 'on' : '') + '">' + t[1] + '</button>'; }).join('') + '</div>' +
+        '<div id="edBody">' + (tab === 'cv' ? cvForm() : tab === 'letter' ? '<textarea id="edL" rows="18" style="width:100%">' + esc(T.letter) + '</textarea>' : whyBox()) + '</div>' +
+        '<div class="row" style="position:sticky;bottom:-18px;background:var(--cream,#FBF8F2);padding:12px 0 4px;gap:8px;flex-wrap:wrap"><button class="btn primary" id="edS">💾 Save</button><button class="btn ghost" id="edW">⬇️ Word CV</button><button class="btn ghost" id="edWL">⬇️ Word letter</button><button class="btn ghost" id="edP">🖨️ PDF</button><a class="btn ghost" href="' + esc(j.url) + '" target="_blank" rel="noopener">Open job ↗</a><button class="btn ghost" id="edA">↻ Tailor again</button></div>';
+      bindEd();
+    }
+    function cvForm() {
+      return '<div class="f2"><div><label>Name</label><input id="edNm" value="' + esc(cv.name) + '"></div><div><label>Headline</label><input id="edH" value="' + esc(cv.headline) + '"></div></div>' +
+        '<div class="f2"><div><label>Email</label><input id="edE" value="' + esc(cv.email) + '"></div><div><label>Phone</label><input id="edPh" value="' + esc(cv.phone) + '"></div></div>' +
+        '<label>Profile</label><textarea id="edSu" rows="4" style="width:100%">' + esc(cv.summary) + '</textarea>' +
+        '<label>Key skills <span class="muted" style="font-weight:400">(comma between each)</span></label><textarea id="edSk" rows="2" style="width:100%">' + esc(cv.skills.join(', ')) + '</textarea>' +
+        cv.experience.map(function (e, i) { return '<div class="jbc" style="margin-top:10px"><b>' + esc(e.title) + '</b> — ' + esc(e.org) + (e.place ? ', ' + esc(e.place) : '') + '<div class="sub">' + esc(e.dates) + ' · title, employer and dates stay exactly as on your CV</div><label style="margin-top:6px;display:block">Bullet points <span class="muted" style="font-weight:400">(one per line, most important first)</span></label><textarea data-eb="' + i + '" rows="' + Math.max(3, e.bullets.length + 1) + '" style="width:100%">' + esc(e.bullets.join('\n')) + '</textarea></div>'; }).join('') +
+        '<p class="muted" style="font-size:13px">Training: ' + esc(cv.training.join(' · ') || '—') + '<br>Education: ' + esc(cv.education.join(' · ') || '—') + '</p>';
+    }
+    function whyBox() {
+      return '<div class="jbc"><h3>What HQ changed for this job</h3>' + (T.changes.length ? '<ul style="margin:6px 0 0 18px;padding:0">' + T.changes.map(function (c) { return '<li>' + esc(c) + '</li>'; }).join('') + '</ul>' : '<p class="sub">—</p>') + '</div>' +
+        '<div class="jbc"><h3>⚠️ The job asks for things your CV doesn’t show</h3>' + (T.gaps.length ? '<ul style="margin:6px 0 0 18px;padding:0">' + T.gaps.map(function (c) { return '<li>' + esc(c) + '</li>'; }).join('') + '</ul><p class="sub" style="margin-top:6px">These are NOT added to your CV. If you do have them, add them to your master CV first.</p>' : '<p class="sub">Nothing major.</p>') + '</div>';
+    }
+    function read() {
+      if ($('#edNm', s)) { cv.name = $('#edNm', s).value; cv.headline = $('#edH', s).value; cv.email = $('#edE', s).value; cv.phone = $('#edPh', s).value; cv.summary = $('#edSu', s).value; cv.skills = $('#edSk', s).value.split(',').map(function (x) { return x.trim(); }).filter(Boolean);
+        $$('[data-eb]', s).forEach(function (t) { cv.experience[+t.dataset.eb].bullets = t.value.split('\n').map(function (x) { return x.replace(/^[•\-\s]+/, '').trim(); }).filter(Boolean); }); }
+      if ($('#edL', s)) T.letter = $('#edL', s).value;
+    }
+    function persist() { read(); return X.api('jb-tl-save', { id: id, cv: cv, letter: T.letter }).then(function (d) { D = d; j = jobOf(id); T.edited = j.tailored.edited; }); }
+    function dl(which, b) { busy(b, 'Making…'); persist().then(function () { return X.api('jb-docx', { id: id, which: which }); }).then(function (r) { var a = document.createElement('a'); a.href = r.dataUrl; a.download = r.name; document.body.appendChild(a); a.click(); a.remove(); unbusy(b); X.toast('⬇️ ' + r.name); }).catch(function (e) { unbusy(b); X.toast(e.message); }); }
+    function printView() {
+      read(); var w = window.open('', '_blank'); if (!w) return X.toast('Allow pop-ups to make the PDF');
+      var e = esc, li = function (a) { return '<ul>' + a.map(function (b) { return '<li>' + e(b) + '</li>'; }).join('') + '</ul>'; };
+      var h = '<!doctype html><html><head><meta charset="utf-8"><title>' + e(cv.name + ' — CV') + '</title><style>@page{size:A4;margin:16mm}body{font-family:Calibri,Carlito,Arial,sans-serif;color:#111;font-size:10.5pt;line-height:1.35;max-width:780px;margin:24px auto;padding:0 16px}h1{color:#1F3A5F;font-size:20pt;margin:0}.hl{color:#444;font-size:12pt}.ct{color:#444;font-size:10pt;margin:2px 0 10px}h2{color:#1F3A5F;font-size:11pt;letter-spacing:.04em;border-bottom:1.5px solid #1F3A5F;padding-bottom:2px;margin:14px 0 6px}ul{margin:2px 0 6px 18px;padding:0}li{margin:1px 0}.dt{color:#666;font-style:italic;font-size:9.5pt}@media print{body{margin:0}}</style></head><body>' +
+        '<h1>' + e(cv.name) + '</h1><div class="hl">' + e(cv.headline) + '</div><div class="ct">' + e([cv.email, cv.phone, cv.link].filter(Boolean).join('  |  ')) + '</div>' +
+        (cv.summary ? '<h2>PROFILE</h2><div>' + e(cv.summary) + '</div>' : '') + (cv.skills.length ? '<h2>KEY SKILLS</h2><div>' + e(cv.skills.join('  •  ')) + '</div>' : '') +
+        '<h2>EXPERIENCE</h2>' + cv.experience.map(function (x) { return '<div style="margin-top:6px"><b>' + e(x.title) + '</b> — ' + e(x.org) + (x.place ? ', ' + e(x.place) : '') + '<div class="dt">' + e(x.dates) + '</div>' + li(x.bullets) + '</div>'; }).join('') +
+        (cv.training.length ? '<h2>TRAINING &amp; CERTIFICATES</h2>' + li(cv.training) : '') + (cv.education.length ? '<h2>EDUCATION</h2>' + li(cv.education) : '') + '<h2>REFERENCES</h2><div>Available on request.</div>' +
+        '<div style="page-break-before:always"></div><p><b style="color:#1F3A5F;font-size:14pt">' + e(cv.name) + '</b><br><span class="ct">' + e([cv.email, cv.phone].filter(Boolean).join('  |  ')) + '</span></p><p>' + e(new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })) + '</p><p><b>Re:</b> ' + e(j.title + (j.company ? ' — ' + j.company : '')) + '</p>' +
+        String(T.letter || '').split(/\n+/).filter(function (x) { return x.trim(); }).map(function (p) { return '<p>' + e(p) + '</p>'; }).join('') + '</body></html>';
+      w.document.open(); w.document.write(h); w.document.close(); setTimeout(function () { try { w.focus(); w.print(); } catch (x) {} }, 500);
+    }
+    function bindEd() {
+      $('#edX', s).onclick = function () { scrim.remove(); draw(); };
+      $$('[data-et]', s).forEach(function (b) { b.onclick = function () { read(); tab = b.dataset.et; paint(); }; });
+      $('#edS', s).onclick = function () { var b = this; busy(b, 'Saving…'); persist().then(function () { unbusy(b); X.toast('💾 Saved'); }).catch(function (e) { unbusy(b); X.toast(e.message); }); };
+      $('#edW', s).onclick = function () { dl('cv', this); };
+      $('#edWL', s).onclick = function () { dl('letter', this); };
+      $('#edP', s).onclick = printView;
+      $('#edA', s).onclick = function () { scrim.remove(); askTailor(id, true); };
+    }
+    paint();
   }
   window.HQJobs = { init: function (x) { X = x; }, view: view };
 })();

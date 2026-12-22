@@ -10,7 +10,7 @@
 const core = require('./core');
 const { HttpError, getJson, setJson, cas } = core;
 
-const KEY = e => `hq/jobs/${encodeURIComponent(e)}`, IDX = 'hq/jobs/index', RUNK = e => `hq/jobs/run/${core.sha256(String(e)).slice(0, 24)}`;
+const KEY = e => `hq/jobs/${encodeURIComponent(e)}`, IDX = 'hq/jobs/index', RUNK = e => `hq/jobs/run/${core.sha256(String(e)).slice(0, 24)}`, TLK = e => `hq/jobs/tl/${core.sha256(String(e)).slice(0, 24)}`;
 const MAX_JOBS = 400, MAX_EX = 10;
 const MODES = ['remote', 'local', 'both'];
 const STATES = ['new', 'saved', 'dismissed', 'tailored', 'applied', 'interview', 'offer', 'rejected'];
@@ -29,6 +29,8 @@ async function load(who) {
   const r = await getJson(RUNK(who.email)).catch(() => null);
   d.running = r && (r.status === 'waiting' || r.status === 'working') && Date.now() - Date.parse(r.at) < 15 * 60000 ? { status: r.status, at: r.at } : null;
   if (r && r.status === 'error' && Date.now() - Date.parse(r.at) < 30 * 60000) d.lastError = r.error;
+  const tl = await getJson(TLK(who.email)).catch(() => null);
+  d.tailoring = tl && Date.now() - Date.parse(tl.at) < 15 * 60000 && tl.status !== 'seen' ? { jobId: tl.jobId, status: tl.status, error: tl.error || '' } : null;
   return withInfo(d);
 }
 function withInfo(d) {
@@ -37,7 +39,7 @@ function withInfo(d) {
   return Object.assign({}, d, { info: { keys, counts, today: ukDay() } });
 }
 async function put(who, d) {
-  delete d.info; delete d.running; delete d.lastError;
+  delete d.info; delete d.running; delete d.lastError; delete d.tailoring;
   d.jobs = (d.jobs || []).slice(0, MAX_JOBS);
   await setJson(KEY(who.email), d);
   await cas(IDX, cur => { const e = new Set((cur && cur.emails) || []); e.add(who.email); return { emails: [...e] }; }).catch(() => {});
@@ -244,4 +246,112 @@ async function tick() {
   return out.length ? { started: out.length } : null;
 }
 
-module.exports = { load, save, setCv, refreshProfile, setJob, run, start, runJob, tick, _t: { docxText, unzipEntry, cleanSearch, quickScore, tag, reed, adzuna, blank } };
+// ── ✍️ Stage 2: a CV + cover letter tailored to one job — only from her real CV ──
+function contacts(text) {
+  const email = (String(text).match(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/) || [''])[0];
+  const phone = (String(text).match(/(\+44\s?\d[\d\s]{8,12}\d|0\d{3,4}\s?\d{3}\s?\d{3,4})/) || [''])[0].replace(/\s+/g, ' ').trim();
+  const link = (String(text).match(/(https?:\/\/)?(www\.)?linkedin\.com\/in\/[A-Za-z0-9_-]+/i) || [''])[0];
+  return { email, phone, link };
+}
+const norm = s => String(s || '').toLowerCase().replace(/[^a-z0-9£%]+/g, ' ').trim();
+// honesty checks: drop any job/employer that isn't in her CV, and flag numbers or qualifications that aren't there
+function verify(cv, letter, src) {
+  const S = norm(src), warn = [];
+  const has = t => { const w = norm(t).split(' ').filter(x => x.length > 2); return !w.length || w.filter(x => S.includes(x)).length >= Math.ceil(w.length * 0.6); };
+  cv.experience = (cv.experience || []).filter(e => { const ok = has(e.org) && has(e.title); if (!ok) warn.push(`Removed “${e.title} — ${e.org}”: it isn’t in your CV.`); return ok; });
+  cv.education = (cv.education || []).filter(e => { const ok = has(e); if (!ok) warn.push(`Removed “${e}”: it isn’t in your CV.`); return ok; });
+  cv.training = (cv.training || []).filter(e => { const ok = has(e); if (!ok) warn.push(`Removed “${e}”: it isn’t in your CV.`); return ok; });
+  const nums = new Set();
+  const all = [cv.headline, cv.summary].concat(...(cv.experience || []).map(e => e.bullets || []), letter || '').join(' ');
+  (all.match(/£?\d[\d,.]*\s?(%|k|m|million|years?|staff|people|residents)?/gi) || []).forEach(n => { const d = n.replace(/[^\d.]/g, ''); if (d.length && !String(src).replace(/,/g, '').includes(d.replace(/\.$/, '')) && !/^(19|20)\d\d$/.test(d)) nums.add(n.trim()); });
+  nums.forEach(n => warn.push(`Check “${n}” — that number isn’t in your CV.`));
+  return warn.slice(0, 12);
+}
+async function tailor(d, job, note) {
+  const c = contacts(d.cv.text), p = d.cv.profile;
+  const j = await ai(`You are an expert UK CV writer helping someone move into a new kind of job. You tailor a CV and write a cover letter for ONE job.
+STRICT RULES: use ONLY facts in the CV. Never invent employers, job titles, dates, qualifications, numbers, tools or achievements. You may reorder, reword and choose which real duties to highlight, describe care/other-sector work in workplace terms that fit the new job (e.g. "supervised a team of support staff" not "personal care"), and leave out duties that don't help. Keep every real job with its real title, employer and dates. UK English, plain and confident, no clichés ("passionate", "go-getter"). Reply with JSON only.`,
+`THE JOB:\nTitle: ${job.title}\nEmployer: ${job.company || 'not named'}\nLocation: ${job.location}${job.remote ? ' (' + job.remote + ')' : ''}\nSalary: ${job.salary || 'not given'}\nAdvert:\n${txt(job.desc, 3500)}\n
+HER CV (the only source of facts):\n${txt(d.cv.text, 14000)}\n
+${note ? 'HER NOTE FOR THIS JOB: ' + txt(note, 400) + '\n' : ''}
+Write:
+1. "cv": {"headline":"a short professional title that is TRUE to her CV and close to this job (e.g. Team Supervisor)","summary":"3–4 lines aimed at this job","skills":["8–12 skills from her CV, most relevant to this job first"],"experience":[{"title":"exact title from CV","org":"exact employer from CV","place":"","dates":"exact dates from CV","bullets":["3–6 bullets, most relevant first, real duties only"]}],"training":["relevant courses from the CV"],"education":["from the CV"]}
+2. "letter": a cover letter (about 250 words, 4 short paragraphs, "Dear Hiring Manager,", why this job, 2–3 real examples from the CV that match the advert, close; sign off with "Kind regards," and her name ${p.name || ''}). No address block.
+3. "changes": 3–6 short lines saying what you changed for this job.
+4. "gaps": things the advert asks for that her CV doesn't show (max 4), each with an honest tip (e.g. a short course), never pretend she has them.
+JSON: {"cv":{},"letter":"","changes":[],"gaps":[]}`, 5500);
+  if (!j || !j.cv) throw new HttpError(502, 'ai', 'The writer didn’t finish — please try again.');
+  const cv = { name: p.name || '', email: c.email, phone: c.phone, link: c.link, headline: txt(j.cv.headline, 120), summary: txt(j.cv.summary, 900), skills: list(j.cv.skills, 14, 70),
+    experience: (Array.isArray(j.cv.experience) ? j.cv.experience : []).slice(0, 10).map(e => ({ title: txt(e.title, 100), org: txt(e.org, 100), place: txt(e.place, 60), dates: txt(e.dates, 60), bullets: list(e.bullets, 8, 260) })),
+    training: list(j.cv.training, 12, 120), education: list(j.cv.education, 6, 160) };
+  const letter = txt(j.letter, 3500);
+  const warnings = verify(cv, letter, d.cv.text);
+  return { cv, letter, changes: list(j.changes, 6, 200), gaps: list(j.gaps, 4, 240), warnings, at: core.nowIso(), note: txt(note, 400) };
+}
+async function startTailor(who, jobId, note) {
+  const d = await load(who), job = d.jobs.find(x => x.id === jobId);
+  if (!d.cv) throw new HttpError(400, 'no_cv', 'Add your CV first.');
+  if (!job) throw new HttpError(404, 'not_found', 'That job has gone.');
+  const cur = await getJson(TLK(who.email)).catch(() => null);
+  if (cur && (cur.status === 'waiting' || cur.status === 'working') && Date.now() - Date.parse(cur.at) < 10 * 60000) throw new HttpError(409, 'busy', 'Still writing the last one — give it a minute.');
+  const t = core.randomToken(16);
+  await setJson(TLK(who.email), { email: who.email, t, status: 'waiting', at: core.nowIso(), jobId, note: txt(note, 400) });
+  try { await fetch(`${core.siteBase()}/.netlify/functions/jobs-background`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ e: core.sha256(who.email).slice(0, 24), t, k: 'tl' }) }); }
+  catch (e) { console.error('[jobs] could not start tailoring', e && e.message); }
+  return load(who);
+}
+async function runTailor(e, t) {
+  if (!/^[a-f0-9]{24}$/.test(String(e || '')) || !/^[A-Za-z0-9_-]{10,64}$/.test(String(t || ''))) return;
+  const k = `hq/jobs/tl/${e}`, r = await getJson(k).catch(() => null);
+  if (!r || r.t !== t || r.status !== 'waiting') return;
+  r.status = 'working'; r.at = core.nowIso(); await setJson(k, r);
+  try {
+    const who = { email: r.email }, d = await load(who), job = d.jobs.find(x => x.id === r.jobId);
+    if (!job) throw new Error('That job has gone.');
+    const out = await tailor(d, job, r.note);
+    await cas(KEY(r.email), cur => { const jj = (cur.jobs || []).find(x => x.id === r.jobId); if (jj) { jj.tailored = out; if (['new', 'saved'].includes(jj.state)) { jj.state = 'tailored'; jj.tailoredAt = out.at; } } return cur; });
+    r.status = 'done';
+  } catch (x) { r.status = 'error'; r.error = (x && x.message) || 'The writer didn’t finish — please try again.'; }
+  r.at = core.nowIso(); await setJson(k, r);
+}
+async function saveTailored(who, jobId, b) {
+  const d = await load(who); delete d.info; const j = d.jobs.find(x => x.id === jobId);
+  if (!j || !j.tailored) throw new HttpError(404, 'not_found', 'Nothing to save.');
+  const c = b.cv || {}, t = j.tailored;
+  t.cv = Object.assign({}, t.cv, { name: txt(c.name != null ? c.name : t.cv.name, 80), email: txt(c.email != null ? c.email : t.cv.email, 120), phone: txt(c.phone != null ? c.phone : t.cv.phone, 40), headline: txt(c.headline != null ? c.headline : t.cv.headline, 120), summary: txt(c.summary != null ? c.summary : t.cv.summary, 1200), skills: c.skills ? list(c.skills, 16, 70) : t.cv.skills,
+    experience: Array.isArray(c.experience) ? t.cv.experience.map((e, i) => Object.assign({}, e, { bullets: c.experience[i] ? list(c.experience[i].bullets, 10, 300) : e.bullets })) : t.cv.experience });
+  if (b.letter != null) t.letter = txt(b.letter, 5000);
+  t.edited = core.nowIso();
+  await put(who, d); return withInfo(d);
+}
+async function seenTailor(who) { await cas(TLK(who.email), cur => (cur && (cur.status === 'done' || cur.status === 'error') ? Object.assign({}, cur, { status: 'seen' }) : cur)).catch(() => {}); return load(who); }
+// ⬇️ Word files
+function cvParas(cv) {
+  const P = [{ text: cv.name || 'Your name', bold: true, size: 20, color: '1F3A5F', after: 2 }];
+  if (cv.headline) P.push({ text: cv.headline, size: 12, color: '444444', after: 2 });
+  P.push({ text: [cv.email, cv.phone, cv.link].filter(Boolean).join('  |  '), size: 10, color: '444444', after: 8 });
+  const head = t => P.push({ text: t.toUpperCase(), bold: true, size: 11, color: '1F3A5F', before: 8, after: 4, rule: true });
+  if (cv.summary) { head('Profile'); P.push({ text: cv.summary, after: 4 }); }
+  if (cv.skills && cv.skills.length) { head('Key skills'); P.push({ text: cv.skills.join('  •  '), after: 4 }); }
+  if (cv.experience && cv.experience.length) { head('Experience'); cv.experience.forEach(e => { P.push({ runs: [{ text: e.title, bold: true }, { text: '  —  ' + e.org + (e.place ? ', ' + e.place : '') }], before: 4, after: 0 }); if (e.dates) P.push({ text: e.dates, italic: true, size: 9.5, color: '666666', after: 2 }); (e.bullets || []).forEach(b => P.push({ text: b, bullet: true, after: 1 })); }); }
+  if (cv.training && cv.training.length) { head('Training & certificates'); cv.training.forEach(t => P.push({ text: t, bullet: true, after: 1 })); }
+  if (cv.education && cv.education.length) { head('Education'); cv.education.forEach(t => P.push({ text: t, bullet: true, after: 1 })); }
+  head('References'); P.push({ text: 'Available on request.' });
+  return P;
+}
+function letterParas(cv, letter, job) {
+  const P = [{ text: cv.name || '', bold: true, size: 14, color: '1F3A5F', after: 0 }, { text: [cv.email, cv.phone].filter(Boolean).join('  |  '), size: 10, color: '444444', after: 10 },
+    { text: new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Europe/London' }), after: 10 },
+    { runs: [{ text: 'Re: ', bold: true }, { text: job.title + (job.company ? ' — ' + job.company : '') }], after: 10 }];
+  String(letter || '').split(/\n\s*\n|\n/).map(s => s.trim()).filter(Boolean).forEach(s => P.push({ text: s, after: 8 }));
+  return P;
+}
+async function docx(who, jobId, which) {
+  const d = await load(who), j = d.jobs.find(x => x.id === jobId);
+  if (!j || !j.tailored) throw new HttpError(404, 'not_found', 'Tailor this job first.');
+  const buf = require('./docxmake').make(which === 'letter' ? letterParas(j.tailored.cv, j.tailored.letter, j) : cvParas(j.tailored.cv));
+  const base = (j.tailored.cv.name || 'CV').replace(/[^A-Za-z0-9]+/g, '_').replace(/^_|_$/g, '') + '_' + (which === 'letter' ? 'Cover_Letter' : 'CV') + '_' + (j.company || j.title).replace(/[^A-Za-z0-9]+/g, '_').slice(0, 30);
+  return { name: base + '.docx', dataUrl: 'data:application/vnd.openxmlformats-officedocument.wordprocessingml.document;base64,' + buf.toString('base64') };
+}
+
+module.exports = { load, save, setCv, refreshProfile, setJob, run, start, runJob, tick, startTailor, runTailor, saveTailored, seenTailor, docx, tailor, verify, cvParas, _t: { docxText, unzipEntry, cleanSearch, quickScore, tag, reed, adzuna, blank } };
