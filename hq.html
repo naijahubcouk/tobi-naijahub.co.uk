@@ -344,6 +344,7 @@ window.__hqBoot = fetch('/.netlify/functions/studio-hq', { method: 'POST', crede
 <script src="/hq-news.js?v=20261219ps"></script>
 <script src="/hq-cover.js?v=20261219d"></script>
 <script src="/hq-share.js?v=20261212l"></script>
+<script src="/hq-pubshare.js?v=20261223b"></script>
 <script src="/hq-luq.js?v=20261130b"></script>
 <script src="/hq-pageedit.js?v=20261217b"></script>
 <script src="/hq-homeedit.js?v=20261217a"></script>
@@ -477,7 +478,8 @@ window.__hqBoot = fetch('/.netlify/functions/studio-hq', { method: 'POST', crede
   if (window.HQFinished) window.HQFinished.init({ api: api, sheet: sheet, toast: toast, esc: esc, go: go });
   if (window.HQVoice) window.HQVoice.init({ api: api, sheet: sheet, toast: toast, esc: esc });
   if (window.HQDance) window.HQDance.init({ api: api, sheet: sheet, toast: toast, esc: esc }); if (window.HQWeb) window.HQWeb.init({ api: api, toast: toast, esc: esc }); if (window.HQOpen) window.HQOpen.init({ api: api, toast: toast, esc: esc, sheet: sheet }); if (window.HQSched) window.HQSched.init({ api: api, toast: toast, esc: esc }); if (window.HQCm) window.HQCm.init({ api: api, toast: toast, esc: esc }); if (window.HQFaith) window.HQFaith.init({ api: api, toast: toast, esc: esc });
-  if (window.HQJobs) window.HQJobs.init({ api: api, toast: toast, esc: esc, sheet: sheet }); if (window.HQSeo) window.HQSeo.init({ api: api, toast: toast, esc: esc }); if (window.HQCover) window.HQCover.init({ api: api, toast: toast, esc: esc }); if (window.HQNews) window.HQNews.init({ api: api, toast: toast, esc: esc, S: S, rerender: function () { rerender(); } }); if (window.HQEvf) window.HQEvf.init({ api: api, toast: toast, esc: esc, sheet: sheet, S: S, rerender: function () { rerender(); }, go: function (v) { go(v); }, subsNew: function () { return subsNew(); }, appEditor: function (p) { appEditor(p); } }); if (window.HQIgdl) window.HQIgdl.init({ api: api, toast: toast, esc: esc }); if (window.HQGoals) window.HQGoals.init({ api: api, toast: toast, esc: esc }); if (window.HQLife) window.HQLife.init({ api: api, toast: toast, esc: esc }); if (window.HQIlr) window.HQIlr.init({ api: api, toast: toast, esc: esc }); if (window.HQBrand) window.HQBrand.init({ api: api, toast: toast, esc: esc, isAdmin: function () { return !!S.isAdmin; } });
+  if (window.HQJobs) window.HQJobs.init({ api: api, toast: toast, esc: esc, sheet: sheet });
+  if (window.HQPubShare) window.HQPubShare.init({ api: api, toast: toast, esc: esc, sheet: sheet }); if (window.HQSeo) window.HQSeo.init({ api: api, toast: toast, esc: esc }); if (window.HQCover) window.HQCover.init({ api: api, toast: toast, esc: esc }); if (window.HQNews) window.HQNews.init({ api: api, toast: toast, esc: esc, S: S, rerender: function () { rerender(); } }); if (window.HQEvf) window.HQEvf.init({ api: api, toast: toast, esc: esc, sheet: sheet, S: S, rerender: function () { rerender(); }, go: function (v) { go(v); }, subsNew: function () { return subsNew(); }, appEditor: function (p) { appEditor(p); } }); if (window.HQIgdl) window.HQIgdl.init({ api: api, toast: toast, esc: esc }); if (window.HQGoals) window.HQGoals.init({ api: api, toast: toast, esc: esc }); if (window.HQLife) window.HQLife.init({ api: api, toast: toast, esc: esc }); if (window.HQIlr) window.HQIlr.init({ api: api, toast: toast, esc: esc }); if (window.HQBrand) window.HQBrand.init({ api: api, toast: toast, esc: esc, isAdmin: function () { return !!S.isAdmin; } });
   // 🔒 Personal folder: open/close (remembered), and open by itself when one of its pages is showing
   (function () { var b = $('#persBtn'), box = $('#persBox'); if (!b) return; var set = function (on) { box.classList.toggle('hidden', !on); b.setAttribute('aria-expanded', on); b.querySelector('.tar').textContent = on ? '▾' : '▸'; };
     try { set(localStorage.getItem('hq-pers') === '1'); } catch (e) {} b.onclick = function () { var on = box.classList.contains('hidden'); set(on); try { localStorage.setItem('hq-pers', on ? '1' : '0'); } catch (e) {} };
@@ -2408,6 +2410,7 @@ window.__hqBoot = fetch('/.netlify/functions/studio-hq', { method: 'POST', crede
         '<div class="apact"><button class="btn ghost sm" data-aedit="' + p.id + '">✏️ Edit</button>' +
         (p.kind === 'article' ? '<button class="btn ghost sm" data-arew="' + p.id + '" title="Rewrite in Auntie Tobi style">✨ Rewrite</button>' : '') +
         (p.kind === 'article' && p.status === 'live' ? '<button class="btn ghost sm" data-tomake="carousel" data-id="' + p.id + '">🎠 Carousel</button><button class="btn ghost sm" data-tomake="post" data-id="' + p.id + '">📸 Post</button>' : '') +
+(st === 'live' && window.HQPubShare ? '<button class="btn ghost sm" data-apshare="' + p.id + '">📤 Share</button>' : '') +
         '<button class="btn ghost sm" data-acopy="' + p.id + '">🔗 Link</button>' +
         '<button class="btn ghost sm" data-ahide="' + p.id + '">' + (p.status === 'hidden' ? '👁 Show' : '🙈 Hide') + '</button>' +
         '<button class="btn ghost sm" data-adel="' + p.id + '" title="Delete">🗑</button></div></div>';
@@ -2437,6 +2440,7 @@ window.__hqBoot = fetch('/.netlify/functions/studio-hq', { method: 'POST', crede
       } catch (x) { toast(x.message); }
       b.disabled = false; b.textContent = '✨ Rewrite';
     }; });
+    $$('[data-apshare]').forEach(function (b) { b.onclick = function () { window.HQPubShare.open(appById(b.dataset.apshare)); }; });
     $$('[data-acopy]').forEach(function (b) { b.onclick = function () { var u = appLink(appById(b.dataset.acopy)); (navigator.clipboard ? navigator.clipboard.writeText(u) : Promise.reject()).then(function () { toast('Link copied — paste it anywhere'); }, function () { prompt('Copy this link:', u); }); }; });
     $$('[data-ahide]').forEach(function (b) { b.onclick = async function () { var p = appById(b.dataset.ahide); try { var r = await api('app-save', { item: { id: p.id, status: p.status === 'hidden' ? 'live' : 'hidden' } }); upsertApp(r.item); toast(r.item.status === 'hidden' ? 'Hidden from the app' : 'Showing in the app again'); rerender(); } catch (x) { toast(x.message); } }; });
     $$('[data-adel]').forEach(function (b) { b.onclick = async function () { var p = appById(b.dataset.adel); if (!confirm('Delete “' + p.title + '” for good? It will disappear from the app.')) return; try { var r = await api('app-delete', { id: p.id }); S.app = r.app; toast('Deleted'); rerender(); } catch (x) { toast(x.message); } }; });
@@ -2842,6 +2846,7 @@ window.__hqBoot = fetch('/.netlify/functions/studio-hq', { method: 'POST', crede
         '<div class="muted" style="font-size:12px;margin-top:2px">' + (sb ? '📥 Sent by ' + esc(sb.contactName || 'someone') : p.by === 'event-finder' ? '🔎 Found and posted by the daily finder' : '🎉 Added by ' + esc((S.names && S.names[p.by]) || 'HQ')) + '</div></div>' +
         '<div class="apact">' + (window.HQEvf && st === 'live' ? window.HQEvf.rvBtn(p) : '') + (st !== 'live' && window.HQCover ? '<button class="btn ghost sm" data-evprev="' + p.id + '">👁 Preview</button>' : '') + '<button class="btn ghost sm" data-aedit="' + p.id + '">✏️ Edit</button>' +
         (st === 'live' ? '<button class="btn ghost sm" data-efeat="' + p.id + '">' + (p.featured ? '☆ Unfeature' : '⭐ Feature') + '</button>' : '') +
+(st === 'live' && window.HQPubShare ? '<button class="btn ghost sm" data-apshare="' + p.id + '">📤 Share</button>' : '') +
         '<button class="btn ghost sm" data-acopy="' + p.id + '">🔗 Link</button>' +
         '<button class="btn ghost sm" data-ahide="' + p.id + '">' + (p.status === 'hidden' ? '👁 Show' : '🙈 Hide') + '</button>' +
         (st !== 'live' ? '<button class="btn ghost sm" data-ereuse="' + p.id + '" title="Make a new event from this one">♻️ Reuse</button>' : '') +
@@ -2866,6 +2871,7 @@ window.__hqBoot = fetch('/.netlify/functions/studio-hq', { method: 'POST', crede
     if ($('#evAdd')) $('#evAdd').onclick = function () { addEventSheet(); };
     if ($('#evOrgs')) $('#evOrgs').onclick = orgsSheet;
     $$('[data-aedit]').forEach(function (b) { b.onclick = function () { appEditor(appById(b.dataset.aedit)); }; });
+    $$('[data-apshare]').forEach(function (b) { b.onclick = function () { window.HQPubShare.open(appById(b.dataset.apshare)); }; });
     $$('[data-acopy]').forEach(function (b) { b.onclick = function () { var u = appLink(appById(b.dataset.acopy)); (navigator.clipboard ? navigator.clipboard.writeText(u) : Promise.reject()).then(function () { toast('Link copied — paste it anywhere'); }, function () { prompt('Copy this link:', u); }); }; });
     $$('[data-ahide]').forEach(function (b) { b.onclick = async function () { var p = appById(b.dataset.ahide); try { var r = await api('app-save', { item: { id: p.id, status: p.status === 'hidden' ? 'live' : 'hidden' } }); upsertApp(r.item); toast(r.item.status === 'hidden' ? 'Hidden from the app' : 'Showing in the app again'); rerender(); } catch (x) { toast(x.message); } }; });
     $$('[data-efeat]').forEach(function (b) { b.onclick = async function () { var p = appById(b.dataset.efeat); try { var r = await api('app-save', { item: { id: p.id, featured: !p.featured } }); upsertApp(r.item); toast(r.item.featured ? '⭐ Featured — shows on Home, Links and business pages' : 'No longer featured'); rerender(); } catch (x) { toast(x.message); } }; });
