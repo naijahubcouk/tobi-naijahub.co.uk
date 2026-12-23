@@ -1702,7 +1702,7 @@
 
   function newSheet() {
     var s = X.sheet('<h2>📝 New template carousel</h2>' +
-      '<div class="chipbar" id="tnTab" style="margin:8px 0 12px"><button class="chip" data-v="ai" aria-pressed="true">✨ Write with AI</button><button class="chip" data-v="paste" aria-pressed="false">📋 Quick paste</button><button class="chip" data-v="x" aria-pressed="false">🐦 From an X post</button></div>' +
+      '<div class="chipbar" id="tnTab" style="margin:8px 0 12px"><button class="chip" data-v="ai" aria-pressed="true">✨ Write with AI</button><button class="chip" data-v="paste" aria-pressed="false">📋 Quick paste</button><button class="chip" data-v="x" aria-pressed="false">🐦 From an X post</button><button class="chip" data-v="dm" aria-pressed="false">💬 From an Instagram DM</button></div>' +
       '<div id="tnXp" class="hidden"><p class="muted" style="margin:0 0 10px">Paste the link to a post on X (Twitter). We bring in the words, the name, @handle, profile picture and photos, and lay it out like the post — one part per slide.</p>' +
         '<label for="twU">🔗 X post link</label><input id="twU" placeholder="https://x.com/name/status/…" inputmode="url">' +
         '<label class="chk" style="margin-top:8px"><input type="checkbox" id="twPics" checked> Bring in the post’s photos</label>' +
@@ -1711,6 +1711,11 @@
           '<div class="f2" style="margin-top:6px"><div><label for="twN">Name</label><input id="twN" maxlength="80" placeholder="e.g. Nigerian Immigration"></div><div><label for="twH">@handle</label><input id="twH" maxlength="40" placeholder="e.g. nigimmigration"></div></div>' +
           '<label for="twT">The post’s words</label><textarea id="twT" rows="6" placeholder="Copy the words from the post on X and paste them here"></textarea>' +
           '<button class="btn primary" id="twPasteGo" style="margin-top:8px">➡️ Make the carousel</button></div></div>' +
+      '<div id="tnDm" class="hidden"><p class="muted" style="margin:0 0 10px">Someone asked you something in your DMs? Add a screenshot of the chat (or paste the message) and Auntie Tobi answers it as a ❓ FAQ carousel. <b>The sender stays anonymous</b> — names, @handles, numbers, emails, addresses and workplaces are taken out. Screenshots are read once and not kept.</p>' +
+        '<label for="dmF">📸 Screenshots of the DM <span class="muted" style="font-weight:400">(up to 4)</span></label><input type="file" id="dmF" accept="image/*" multiple><div id="dmThumbs" class="row" style="gap:6px;flex-wrap:wrap;margin-top:6px"></div>' +
+        '<label for="dmT" style="margin-top:10px">…or paste the message</label><textarea id="dmT" rows="4" placeholder="e.g. Hi Auntie, I’m on a Skilled Worker visa — can I change jobs without losing my visa?"></textarea>' +
+        '<label class="chk" style="margin-top:8px"><input type="checkbox" id="dmC"> They said I can credit them</label><div id="dmHw" class="hidden"><label for="dmH">Their @handle</label><input id="dmH" maxlength="40" placeholder="@their_handle"></div>' +
+        '<button class="btn primary" id="dmGo" style="margin-top:10px">💬 Make the carousel</button><div class="muted" id="dmMsg" style="font-size:13px;margin-top:6px"></div></div>' +
       '<div id="tnAi"><p class="muted" style="margin:0 0 10px">Paste notes, a rough idea or a link — AI writes the cover, every tip and the last slide in Auntie Tobi’s voice.</p>' +
         '<label for="tnU">🔗 Link <span class="muted" style="font-weight:400">(optional)</span></label><input id="tnU" placeholder="https://">' +
         '<label for="tnN" style="margin-top:10px">Your notes or idea</label><textarea id="tnN" rows="7" placeholder="e.g. 5 small ways to make life in the UK feel less stressful"></textarea>' +
@@ -1725,7 +1730,7 @@
       b.onclick = function () {
         mode = b.dataset.v;
         Array.prototype.forEach.call(s.querySelectorAll('#tnTab [data-v]'), function (x) { x.setAttribute('aria-pressed', x === b); });
-        $('#tnAi').classList.toggle('hidden', mode !== 'ai'); $('#tnPaste').classList.toggle('hidden', mode !== 'paste'); $('#tnXp').classList.toggle('hidden', mode !== 'x'); $('#tnGo').classList.toggle('hidden', mode === 'x');
+        $('#tnAi').classList.toggle('hidden', mode !== 'ai'); $('#tnPaste').classList.toggle('hidden', mode !== 'paste'); $('#tnXp').classList.toggle('hidden', mode !== 'x'); $('#tnDm').classList.toggle('hidden', mode !== 'dm'); $('#tnGo').classList.toggle('hidden', mode === 'x' || mode === 'dm');
         $('#tnGo').textContent = mode === 'ai' ? '✨ Write the slides' : '➡️ Make the slides';
       };
     });
@@ -1756,6 +1761,31 @@
       }
     };
     var twGot = null;
+    // 💬 Instagram DM → ❓ FAQ carousel
+    var dmPics = [];
+    var dmShrink = function (file, max) { return new Promise(function (ok, bad) { var u = URL.createObjectURL(file), im = new Image(); im.onload = function () { var r = Math.min(1, max / Math.max(im.naturalWidth, im.naturalHeight)), c = document.createElement('canvas'); c.width = Math.round(im.naturalWidth * r); c.height = Math.round(im.naturalHeight * r); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); URL.revokeObjectURL(u); var q = 0.85, out = c.toDataURL('image/jpeg', q); while (out.length > 2.4e6 && q > 0.45) { q -= 0.1; out = c.toDataURL('image/jpeg', q); } ok(out); }; im.onerror = bad; im.src = u; }); };
+    $('#dmC').onchange = function () { $('#dmHw').classList.toggle('hidden', !this.checked); };
+    $('#dmF').onchange = async function () {
+      var fs = [].slice.call(this.files || [], 0, 4 - dmPics.length); this.value = '';
+      for (var k = 0; k < fs.length; k++) { try { dmPics.push(await dmShrink(fs[k], 1600)); } catch (e) { X.toast('That picture couldn’t be opened'); } }
+      $('#dmThumbs').innerHTML = dmPics.map(function (u, k) { return '<span style="position:relative"><img src="' + u + '" alt="" style="width:64px;height:96px;object-fit:cover;border-radius:8px;border:1px solid #EEE9DD"><button type="button" data-dmx="' + k + '" aria-label="Remove" style="position:absolute;top:-6px;right:-6px;border:0;border-radius:50%;width:22px;height:22px;background:#111;color:#fff;cursor:pointer">✕</button></span>'; }).join('');
+      Array.prototype.forEach.call(s.querySelectorAll('[data-dmx]'), function (b) { b.onclick = function () { dmPics.splice(+b.dataset.dmx, 1); $('#dmF').onchange.call({ files: [] }); }; });
+    };
+    $('#dmGo').onclick = async function () {
+      var b = this, t = $('#dmT').value.trim(); twErr('');
+      if (!dmPics.length && t.length < 8) return twErr('Add a screenshot of the DM or paste the message.');
+      b.disabled = true; b.textContent = '💬 Reading the DM and writing the answer… (about 30 s)';
+      try {
+        var d = await X.api('tc-dm', { images: dmPics, text: t, credit: $('#dmC').checked, handle: $('#dmH').value.trim() });
+        var car = faqStarter(d.slides.map(function (x) { return 'Q: ' + x.q + '\nA: ' + x.a; }).join('\n'), $('#tnE').checked);
+        car.slides[0].heading = d.cover.heading; car.slides[0].body = d.cover.body;
+        car.title = d.title; car.hashtags = d.hashtags;
+        car.caption = d.caption + (d.sources && d.sources.length ? '\n\nℹ️ Checked on ' + d.sources.map(function (u) { return u.replace(/^https:\/\/(www\.)?/, '').split('/')[0]; }).filter(function (v, i, a) { return a.indexOf(v) === i; }).join(', ') : '');
+        car.fromDm = { topic: d.topic, sensitive: d.sensitive, removed: d.removed, sources: d.sources, credit: d.credit };
+        s.remove(); editor(car, true);
+        X.toast('💬 Ready — ' + (d.removed && d.removed.length ? '🔒 taken out: ' + d.removed.join(', ') : '🔒 nothing personal found') + (d.sensitive ? ' · ✅ checked on official UK sites — read it before posting' : ''));
+      } catch (x) { b.disabled = false; b.textContent = '💬 Make the carousel'; twErr('⚠️ ' + (x.message || 'Couldn’t make it — try again.')); }
+    };
     $('#twPasteGo').onclick = function () {
       var t = $('#twT').value.trim(); if (t.length < 2) return twErr('Paste the post’s words first.');
       var u = $('#twU').value.trim(), id = (u.match(/status(?:es)?\/(\d+)/) || [])[1], h = $('#twH').value.trim().replace(/^@/, '');

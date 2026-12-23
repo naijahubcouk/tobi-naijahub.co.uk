@@ -539,6 +539,10 @@ exports.handler = handler(async (ctx) => {
     }
     case 'sc-style-save': return require('../stylecar').saveStyle(body, who.email);
     case 'sc-style-del': return { styles: await require('../stylecar').delStyle(String(body.id || '')) };
+    case 'tc-dm': {   // 💬 an Instagram DM → ❓ FAQ carousel (screenshots read once, never kept; sender anonymous)
+      await core.rateLimit('hq-ai', who.email, 60, 60 * 60 * 1000, 'That\u2019s a lot of AI drafts this hour — please wait a little.');
+      return require('../dmpost').make(body);
+    }
     case 'tc-tweet': {   // 🐦 read an X post for Tweet → Carousel
       await core.rateLimit('hq-tweet', who.email, 120, 60 * 60 * 1000, 'That\u2019s a lot of X posts this hour — please wait a little.');
       return require('../tweet').get(body);
