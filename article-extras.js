@@ -3,6 +3,7 @@
  *  • <div class="atcm" data-slug="at-…"> → comments: name + comment, live straight away (links / phone numbers / rude words wait for Auntie Tobi)
  *  • <button data-atsave data-slug data-title data-summary> → save to read later (same list as the app's 🔖 Saved — kept on this device)
  *  • <div id="atSavedList"> → the website's 🔖 Saved page
+ *  • <a data-atshare data-url data-title href="(WhatsApp link)"> → 📤 Share: the phone's share sheet, or a menu (WhatsApp, Facebook, X, Telegram, LinkedIn, email, copy link)
  *  • window.atComments.mount(el) — the app calls this after drawing an article
  */
 (function () {
@@ -86,6 +87,31 @@
     box.querySelectorAll('[data-svdel]').forEach(function (b) { b.onclick = function () { var l2 = list(); l2.splice(+b.getAttribute('data-svdel'), 1); put(l2); savedPage(box); counts(); }; });
   }
   document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('[data-atsave]'); if (b) { e.preventDefault(); toggle(b); } });
+  // 📤 Share: the phone's own share sheet (every app) — or, on computers, a small menu of WhatsApp, Facebook, X, Telegram, LinkedIn, email and copy link
+  function shareMenu(b, url, title) {
+    var old = document.getElementById('atShareMenu'); if (old) { old.remove(); if (old._for === b) return; }
+    var t = encodeURIComponent(title), u = encodeURIComponent(url), tu = encodeURIComponent(title + ' ' + url);
+    var opts = [['🟢', 'WhatsApp', 'https://wa.me/?text=' + tu], ['📘', 'Facebook', 'https://www.facebook.com/sharer/sharer.php?u=' + u], ['✖️', 'X (Twitter)', 'https://twitter.com/intent/tweet?text=' + t + '&url=' + u],
+      ['✈️', 'Telegram', 'https://t.me/share/url?url=' + u + '&text=' + t], ['💼', 'LinkedIn', 'https://www.linkedin.com/sharing/share-offsite/?url=' + u], ['✉️', 'Email', 'mailto:?subject=' + t + '&body=' + tu]];
+    var m = document.createElement('div'); m.id = 'atShareMenu'; m._for = b; m.setAttribute('role', 'menu');
+    m.style.cssText = 'position:absolute;z-index:9999;background:#fff;border:1px solid #E5E7EB;border-radius:14px;box-shadow:0 12px 32px rgba(15,30,54,.18);padding:6px;min-width:210px;font:inherit';
+    m.innerHTML = opts.map(function (o) { return '<a role="menuitem" href="' + o[2] + '" target="_blank" rel="noopener" style="display:flex;gap:10px;align-items:center;padding:9px 12px;border-radius:10px;color:#0F1E36;text-decoration:none;font-weight:700;font-size:15px">' + o[0] + ' ' + o[1] + '</a>'; }).join('') +
+      '<button type="button" data-atcopy style="display:flex;gap:10px;align-items:center;width:100%;padding:9px 12px;border:0;background:none;border-radius:10px;color:#0F1E36;font:inherit;font-weight:700;font-size:15px;cursor:pointer;text-align:left">🔗 Copy link</button>';
+    document.body.appendChild(m);
+    var r = b.getBoundingClientRect(), left = Math.min(window.scrollX + r.left, window.scrollX + document.documentElement.clientWidth - m.offsetWidth - 10);
+    m.style.left = Math.max(10, left) + 'px'; m.style.top = (window.scrollY + r.bottom + 6) + 'px';
+    Array.prototype.forEach.call(m.querySelectorAll('a'), function (a) { a.onmouseenter = function () { a.style.background = '#F3F4F6'; }; a.onmouseleave = function () { a.style.background = ''; }; a.onclick = function () { setTimeout(function () { m.remove(); }, 50); }; });
+    m.querySelector('[data-atcopy]').onclick = function () { var btn = this, ok = function () { btn.textContent = '✅ Link copied'; setTimeout(function () { m.remove(); }, 900); };
+      try { navigator.clipboard.writeText(url).then(ok, function () { window.prompt('Copy this link:', url); m.remove(); }); } catch (x) { window.prompt('Copy this link:', url); m.remove(); } };
+    setTimeout(function () { document.addEventListener('click', function off(e) { if (!m.contains(e.target)) { m.remove(); document.removeEventListener('click', off); } }); }, 0);
+  }
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('[data-atshare]'); if (!b) return;
+    e.preventDefault();
+    var url = b.getAttribute('data-url') || location.href, title = b.getAttribute('data-title') || document.title;
+    if (navigator.share && /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)) { navigator.share({ title: title, text: title, url: url }).catch(function () {}); return; }
+    shareMenu(b, url, title);
+  });
   function start() {
     document.querySelectorAll('.atcm[data-slug]').forEach(mount);
     document.querySelectorAll('[data-atsave]').forEach(paint); counts();

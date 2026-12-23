@@ -255,13 +255,13 @@ ${CH ? `<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;
 ${CH.header}
 ${main}
 ${CH.footer}
-<script src="/site-stats.js?v=20261219b" defer></script><script src="/article-extras.js?v=20261219a" defer></script>
+<script src="/site-stats.js?v=20261219b" defer></script><script src="/article-extras.js?v=20261223sh" defer></script>
 </body></html>` : `<style>${CSS}</style></head><body>
 <header class="hdr"><div class="wrap"><a class="brand" href="/articles"><img src="/icon-192.png" alt="">Auntie Tobi</a>
 <nav class="nav"><a href="${DIR_PAGE}">Directory</a><a class="on" href="/articles">Articles</a><a href="/events">Events</a><a class="app" href="/app">Get the app</a></nav></div></header>
 ${main}
 <footer class="foot"><div class="wrap"><span>© ${new Date().getFullYear()} Auntie Tobi · Helping Nigerians in the UK live, work and thrive</span><nav><a href="${DIR_PAGE}">Directory</a><a href="/articles">Articles</a><a href="/business-club">Business Club</a><a href="/app">Auntie Tobi app</a></nav></div></footer>
-<script src="/site-stats.js?v=20261219b" defer></script><script src="/article-extras.js?v=20261219a" defer></script>
+<script src="/site-stats.js?v=20261219b" defer></script><script src="/article-extras.js?v=20261223sh" defer></script>
 </body></html>`}`;
 }
 
@@ -461,7 +461,7 @@ ${img ? `<div class="sheet-img"><img src="${esc(img)}" alt="${esc(a.imgAlt || ''
 <div class="sheet-meta">${esc(a.category || 'News')} · ${day(a.publishedAt)} · ${readMins(a.html)} min read</div>
 <div class="body">${apppub.closing(a.html)}</div>
 
-<div class="sheet-btns"><a class="b-share" href="${esc(wa)}" target="_blank" rel="noopener">📤 Share</a><button type="button" class="b-save" data-atsave data-slug="${esc(a.slug)}" data-title="${esc(a.title)}" data-summary="${esc(String(a.summary || '').slice(0, 200))}">🔖 Save</button><a class="b-app" href="${a.old ? '/app' : '/blog/' + encodeURIComponent(a.slug)}">📱 Open in app</a></div>
+<div class="sheet-btns"><a class="b-share" href="${esc(wa)}" data-atshare data-url="${esc(url)}" data-title="${esc(a.title)}" target="_blank" rel="noopener">📤 Share</a><button type="button" class="b-save" data-atsave data-slug="${esc(a.slug)}" data-title="${esc(a.title)}" data-summary="${esc(String(a.summary || '').slice(0, 200))}">🔖 Save</button><a class="b-app" href="${a.old ? '/app' : '/blog/' + encodeURIComponent(a.slug)}">📱 Open in app</a></div>
 <section class="atcm" id="comments" data-slug="${esc(a.slug)}"><h2>💬 Comments</h2><p class="sub">Loading comments…</p></section>
 </div></div>
 </article>
@@ -602,7 +602,7 @@ ${ended ? `<div class="evend">✓ <b>This event has ended</b> — it took place 
 <div class="evrow"><span>📅</span><div><b>${esc(evLong(e.date))}</b>${e.time ? `<br>${esc(e.time)}` : ''}</div></div>
 ${e.loc ? `<div class="evrow"><span>📍</span><div><b>${esc(e.loc)}</b><br><a href="https://www.google.com/maps/search/?api=1&query=${q}" target="_blank" rel="noopener">Open in Google Maps</a>${ended ? '' : ` · <a href="https://www.google.com/maps/dir/?api=1&destination=${q}" target="_blank" rel="noopener">🧭 Get directions</a>`}</div></div>` : ''}
 <div class="evbtns">${e.link && !ended ? `<a class="btn" href="${esc(e.link)}" target="_blank" rel="noopener">${esc(e.linkText || '🎟️ Tickets & details')}</a>` : ''}${ended ? '' : `<a class="btn ghost" href="/events/${encodeURIComponent(e.slug)}.ics">🗓️ Add to calendar</a><a class="btn ghost" href="${gcal}" target="_blank" rel="noopener">Google Calendar</a>`}
-<a class="btn ghost" href="https://wa.me/?text=${encodeURIComponent(e.title + ' — ' + url)}" target="_blank" rel="noopener">📤 Share on WhatsApp</a><a class="btn ghost" href="/app/blog/${encodeURIComponent(e.slug)}">📱 Open in the app</a></div></div></div>
+<a class="btn ghost" href="https://wa.me/?text=${encodeURIComponent(e.title + ' — ' + url)}" data-atshare data-url="${esc(url)}" data-title="${esc(e.title)}" target="_blank" rel="noopener">📤 Share</a><a class="btn ghost" href="/app/blog/${encodeURIComponent(e.slug)}">📱 Open in the app</a></div></div></div>
 ${e.html ? `<article class="sheet"><div class="sheet-in"><div class="body">${e.html}</div></div></article>` : e.summary ? `<article class="sheet"><div class="sheet-in"><div class="body"><p>${esc(e.summary)}</p></div></div></article>` : ''}
 <section class="more">${more.length ? `<div class="mhd"><h2>${more.some(x => x.town === e.town) && e.town ? `More events in ${esc(e.town)} and nearby` : 'More upcoming events'}</h2><a href="/events">See all →</a></div><div class="evg">${more.map(x => evCard(x, today)).join('')}</div>` : ''}${extra || ''}${EV_CTA}</section></div>` });
 }
