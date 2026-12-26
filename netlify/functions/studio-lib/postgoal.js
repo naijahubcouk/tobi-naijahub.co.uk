@@ -1,13 +1,14 @@
 'use strict';
 /*
- * 🎯 Daily posting goal: at least 1 🎉 event, 1 📰 news and 1 ✍️ blog go live on the app + website every day.
+ * 🎯 Daily posting goal: at least 1 🎉 event, 1 📰 news and 1 ✍️ blog go live on the app + website every day, and 1 📸 Instagram post
+ *   (a Board card marked ✅ Posted that day — by you or by Muse).
  * Counts what actually went LIVE each UK day (by publishedAt). News = News + Important Deadlines; blog = every other article.
  * HQ → Today shows today's score and the last 14 days; at 6pm an HQ alert says what's still missing.
  *   hq/postgoal   { goals: { event, news, blog }, alerted: 'YYYY-MM-DD' }
  */
 const core = require('./core');
 const { getJson, setJson, cas } = core;
-const KEY = 'hq/postgoal', KINDS = ['event', 'news', 'blog'];
+const KEY = 'hq/postgoal', KINDS = ['event', 'news', 'blog', 'insta'];
 const ukDay = t => new Date(t).toLocaleDateString('en-CA', { timeZone: 'Europe/London' });
 const addDays = (d, n) => { const x = new Date(d + 'T12:00:00Z'); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); };
 function kindOf(p) {
@@ -21,8 +22,11 @@ async function stats(days, now) {
   days = Math.min(60, Math.max(7, parseInt(days, 10) || 14));
   const G = await goals(), today = ukDay(now || Date.now()), from = addDays(today, -(days - 1));
   const posts = await require('./apppub').list(), by = {};
-  for (let i = 0; i < days; i++) by[addDays(from, i)] = { event: [], news: [], blog: [] };
+  for (let i = 0; i < days; i++) by[addDays(from, i)] = { event: [], news: [], blog: [], insta: [] };
   posts.forEach(p => { const k = kindOf(p); if (!k) return; const d = ukDay(p.publishedAt); if (by[d]) by[d][k].push({ id: p.id, title: p.title }); });
+  // 📸 Instagram: Board cards marked ✅ Posted (by you or by Muse)
+  const board = await require('./hq').load().catch(() => ({ items: {} }));
+  Object.entries(board.items || {}).forEach(([id, c]) => { if (c.deletedAt || c.status !== 'posted' || !c.postedAt) return; const d = ukDay(c.postedAt); if (by[d]) by[d].insta.push({ id, title: c.title }); });
   const list = Object.keys(by).sort().map(d => {
     const c = {}; KINDS.forEach(k => { c[k] = by[d][k].length; });
     const missing = KINDS.filter(k => c[k] < G[k]);
@@ -45,7 +49,7 @@ async function tick() {
   const s = await stats(7, now), t = s.days[s.days.length - 1];
   await setJson(KEY, Object.assign({}, cur, { alerted: today }));
   if (t.met) return null;
-  const words = { event: 'event', news: 'news', blog: 'blog' };
+  const words = { event: 'event', news: 'news', blog: 'blog', insta: 'Instagram post' };
   const left = t.missing.map(k => `${s.goals[k] - t.counts[k]} ${words[k]}`).join(', ');
   await core.alert('posts', `⚠️ Still to post today: ${left} — open Today in HQ`, {}).catch(() => {});
   return { left };
