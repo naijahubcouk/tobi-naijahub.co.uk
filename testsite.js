@@ -192,6 +192,7 @@
     bindGo(document); demo();
     var mb = $('#tsMenu'); if (mb) mb.onclick = function () { $('#tsNav').classList.toggle('open'); };
     if (BASE) $$('a[href="/privacy"]').forEach(function (a) { a.setAttribute('href', '/test-sites/privacy'); });
+    if (BASE) $$('a[href="/terms"]').forEach(function (a) { a.setAttribute('href', '/test-sites/terms'); });
     $$('a[href="/"]').forEach(function (a) { a.setAttribute('href', BASE + '/'); a.onclick = function (e) { e.preventDefault(); go(''); }; });
     show(route());
     if (!BASE && 'serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(function () {});

@@ -26,6 +26,7 @@ https://lifeinuktest.auntietobi.co.uk/videos             /lifeinuk.html  200!
 https://lifeinuktest.auntietobi.co.uk/resume             /lifeinuk.html  200!
 https://lifeinuktest.auntietobi.co.uk/index.html         /lifeinuk.html  200!
 https://lifeinuktest.auntietobi.co.uk/privacy            /testsite-privacy.html  200!
+https://lifeinuktest.auntietobi.co.uk/terms              /testsite-terms.html    200!
 https://lifeinuktest.auntietobi.co.uk/manifest.json      /lifeinuk-manifest.json  200!
 https://lifeinuktest.auntietobi.co.uk/sw.js              /testsite-sw.js  200!
 https://lifeinuktest.auntietobi.co.uk/sitemap.xml        /lifeinuk-sitemap.xml  200!
@@ -40,6 +41,7 @@ https://ukdrivingtheorytest.auntietobi.co.uk/resume            /ukdriving.html  
 https://ukdrivingtheorytest.auntietobi.co.uk/signs             /ukdriving.html  200!
 https://ukdrivingtheorytest.auntietobi.co.uk/index.html        /ukdriving.html  200!
 https://ukdrivingtheorytest.auntietobi.co.uk/privacy           /testsite-privacy.html  200!
+https://ukdrivingtheorytest.auntietobi.co.uk/terms             /testsite-terms.html    200!
 https://ukdrivingtheorytest.auntietobi.co.uk/manifest.json     /ukdriving-manifest.json  200!
 https://ukdrivingtheorytest.auntietobi.co.uk/sw.js             /testsite-sw.js  200!
 https://ukdrivingtheorytest.auntietobi.co.uk/sitemap.xml       /ukdriving-sitemap.xml  200!
@@ -50,6 +52,7 @@ https://ukdrivingtheorytest.auntietobi.co.uk/robots.txt        /ukdriving-robots
 /test-sites/ukdriving    /ukdriving.html  200
 /test-sites/ukdriving/*  /ukdriving.html  200
 /test-sites/privacy      /testsite-privacy.html  200
+/test-sites/terms        /testsite-terms.html  200
 
 # Auntie Tobi — Clean URL redirects
 
