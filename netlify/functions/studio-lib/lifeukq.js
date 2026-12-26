@@ -27,10 +27,10 @@ function clean(p, bank) {
   if (p.c != null) { out.c = parseInt(p.c, 10); if (!(out.c >= 1 && out.c <= maxC)) throw new HttpError(400, 'invalid', 'Topic must be 1 to ' + maxC + '.'); }
   if (p.a != null) out.a = !!p.a;
   if (p.o != null) {
-    if (!Array.isArray(p.o) || p.o.length !== 4) throw new HttpError(400, 'invalid', 'A question needs four answers.');
+    if (!Array.isArray(p.o) || ![2, 4].includes(p.o.length)) throw new HttpError(400, 'invalid', 'A question needs four answers (or two statements).');   // 2 = "Which of these statements is correct?"
     out.o = p.o.map(x => str(x, 140));
-    if (out.o.some(x => !x)) throw new HttpError(400, 'invalid', 'Fill in all four answers.');
-    if (new Set(out.o.map(x => x.toLowerCase())).size !== 4) throw new HttpError(400, 'invalid', 'The four answers must all be different.');
+    if (out.o.some(x => !x)) throw new HttpError(400, 'invalid', 'Fill in all the answers.');
+    if (new Set(out.o.map(x => x.toLowerCase())).size !== out.o.length) throw new HttpError(400, 'invalid', 'The answers must all be different.');
   }
   return out;
 }
