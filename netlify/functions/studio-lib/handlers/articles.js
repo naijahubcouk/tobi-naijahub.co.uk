@@ -686,7 +686,7 @@ exports.handler = core.handler(async (ctx) => {
     if (!a) return notFound();
     const all = [...articles, ...olds].sort((x, y) => String(y.publishedAt).localeCompare(String(x.publishedAt)));
     const biz = await bizBox(a.seo && a.seo.biz), a2 = biz ? Object.assign({}, a, { html: withBizBox(apppub.closing(a.html), biz) }) : a;
-    return respond(200, await withAds(article(a2, all, galleryHtml(a) + seriesBox(a, articles) + (a.seo && a.seo.dir ? await dirBox(a.seo.dir) : '') + bizCta(a) + (await featBox())), true));
+    return respond(200, await withAds(article(a2, all, galleryHtml(a) + seriesBox(a, articles) + (a.seo && (a.seo.dirCat || a.seo.dir) ? await dirBox(a.seo.dirCat || a.seo.dir) : '') + bizCta(a) + (await featBox())), true));
   }
   const all = [...articles, ...olds].sort((x, y) => String(y.publishedAt).localeCompare(String(x.publishedAt)));
   return respond(200, await withAds(home(all, '', { p: +q.p || 1 }), false));
