@@ -274,6 +274,9 @@ Return ONLY JSON:
   return { draft, imgId };
 }
 
+// 🏪 business-y topics always point readers to the Auntie Tobi directory (find a business / list yours free)
+const BIZ_RE = /\b(business(es)?|side hustle|self[- ]employ|sole trader|limited company|ltd\b|start(ing)? up|startup|entrepreneur|customers?|sell(ing)?|shop|market(ing)?|brand|freelanc|catering|caterer|hair|makeup|tailor|photograph|bakery|cakes?|small business|invoice|vat\b|hmrc)/i;
+function isBizTopic(t) { return (t.cat === 'Business' || t.cat === 'Jobs' || !!t.dir || BIZ_RE.test(String(t.title || '') + ' ' + String(t.phrase || ''))) && !t.biz && t.series !== 'moving'; }
 async function writeTopic(topic) {
   if (topic.biz) return writeBizArticle(topic);
   if (topic.series === 'moving') return require('./movingto').write(topic);   // 📍 Moving to… series
@@ -283,8 +286,12 @@ Topic: ${topic.title || topic.phrase}
 Main search phrase: "${topic.phrase}"
 Readers: Nigerians living in the UK (and Nigerians planning to move), searching Google for help.
 Cover what they really need: the direct answer, step-by-step how-to, costs or what to expect (only figures confirmed by official sources), common mistakes, tips that are specific to Nigerians in the UK, and where to get help.
-${dc ? `Where it fits naturally, mention that readers can find trusted Nigerian ${dc.name.toLowerCase()} across the UK in the Auntie Tobi directory (no link needed — the page adds one).` : ''}`;
-  const draft = await require('./appai').write(notes, 'article', topic.cat, { seo: { phrase: topic.phrase } });
+${dc ? `Where it fits naturally, mention that readers can find trusted Nigerian ${dc.name.toLowerCase()} across the UK in the Auntie Tobi directory: ${core.siteBase()}/directory/${dc.slug}` : ''}
+${isBizTopic(topic) ? `THIS IS A BUSINESS TOPIC — include a short section (with its own heading, e.g. "Get found by Nigerians across the UK") saying that Auntie Tobi has a free directory of Nigerian businesses in the UK:
+- if the reader runs (or is starting) a business: list it free at ${core.siteBase()}/add-business so Nigerians near them can find them, and the Auntie Tobi Business Club helps them get seen (blog spotlights, featured listings);
+- if the reader is looking for a business or service: search ${core.siteBase()}/directory by town and category.
+Use these exact links. Keep it helpful, not salesy — 3–5 sentences.` : ''}`;
+  const draft = await require('./appai').write(notes, 'article', topic.cat, { seo: Object.assign({ phrase: topic.phrase }, topic.dir ? { dir: topic.dir } : {}) });
   return { draft, imgId: '' };   // no picture — Seun uploads her own in HQ
 }
 

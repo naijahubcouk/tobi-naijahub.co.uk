@@ -341,6 +341,13 @@ function home(articles, cat, opts) {
 }
 
 // 🏪 under SEO Blog articles: trusted Nigerian businesses from the matching directory category
+// 🏪 business posts: point readers to the directory (find a business / list yours free) — not on Business Spotlights or Moving to… guides
+const BIZ_POST = /\b(business(es)?|side hustle|self[- ]employ|sole trader|limited company|start(ing)? up|startup|entrepreneur|freelanc|small business)\b/i;
+function bizCta(a) {
+  if (!a || (a.seo && (a.seo.biz || a.seo.series)) || a.category === 'News') return '';
+  if (!(a.category === 'Business' || a.category === 'Jobs' || BIZ_POST.test(String(a.title || '')))) return '';
+  return `<section class="dbox"><h2>🏪 Nigerian businesses on Auntie Tobi</h2><p style="margin:0 0 12px">Auntie Tobi has a free directory of Nigerian businesses across the UK — caterers, hair and makeup, tailors, food shops, photographers, accountants and more.</p><div class="dgrid"><a class="dcard" href="/add-business" style="padding:6px 4px"><b>➕ List your business free</b><small>Get found by Nigerians near you</small></a><a class="dcard" href="/directory" style="padding:6px 4px"><b>🔎 Find a Nigerian business</b><small>Search by town and category</small></a><a class="dcard" href="/directory/featured" style="padding:6px 4px"><b>⭐ Featured businesses</b><small>Trusted Business Club members</small></a></div></section>`;
+}
 async function dirBox(slug) {
   if (!slug) return '';
   try {
@@ -679,7 +686,7 @@ exports.handler = core.handler(async (ctx) => {
     if (!a) return notFound();
     const all = [...articles, ...olds].sort((x, y) => String(y.publishedAt).localeCompare(String(x.publishedAt)));
     const biz = await bizBox(a.seo && a.seo.biz), a2 = biz ? Object.assign({}, a, { html: withBizBox(apppub.closing(a.html), biz) }) : a;
-    return respond(200, await withAds(article(a2, all, galleryHtml(a) + seriesBox(a, articles) + (await featBox())), true));
+    return respond(200, await withAds(article(a2, all, galleryHtml(a) + seriesBox(a, articles) + (a.seo && a.seo.dir ? await dirBox(a.seo.dir) : '') + bizCta(a) + (await featBox())), true));
   }
   const all = [...articles, ...olds].sort((x, y) => String(y.publishedAt).localeCompare(String(x.publishedAt)));
   return respond(200, await withAds(home(all, '', { p: +q.p || 1 }), false));
