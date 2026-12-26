@@ -289,7 +289,7 @@ ${fcol('Others', [['/cards', 'Celebration cards'], ['/driving-theory-test', 'Dri
 }
 // 🧭 menu
 const MENU = [['/home', 'Home'], ['/directory/all', 'Businesses'], ['/marketplace', 'Marketplace'], ['/articles/category/news', 'News'], ['/articles', 'Articles'], ['/events', 'Events']].map(([h, t]) => `<a href="${h}">${t}</a>`).join('');
-const OTHERS = [['/directory/categories', '🗂️ Categories'], ['/cards', '🎉 Cards'], ['/driving-theory-test', '🚗 Driving theory test'], ['/life-in-uk-test', '🇬🇧 Life in the UK test']].map(([h, t]) => `<a href="${h}">${t}</a>`).join('');
+const OTHERS = [['/directory/categories', '🗂️ Categories'], ['/cards', '🎉 Cards'], ['https://ukdrivingtheorytest.auntietobi.co.uk/', '🚗 Driving theory test'], ['https://lifeinuktest.auntietobi.co.uk/', '🇬🇧 Life in the UK test']].map(([h, t]) => `<a href="${h}">${t}</a>`).join('');
 // 🎥 a London video behind the banner — a different one each time the page opens (free Pexels videos)
 // 🎬 a London clip behind the banner, picked in the browser — only from the clips switched on in HQ (none = no video)
 function heroVideo() {

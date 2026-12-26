@@ -69,16 +69,15 @@ https://ukdrivingtheorytest.auntietobi.co.uk/robots.txt        /ukdriving-robots
 # 💚 My Plan
 /my-plan        /?plan=1                302
 
-# 🇬🇧 Life in the UK Test practice
-/life-in-uk-test        /?lifeuk=1        302
-/life-in-uk-test/mock   /?lifeuk=mock     302
-/life-in-uk-test/before /?lifeuk=before   302
-
-# 🚗 Driving Theory Test practice
-/driving-theory-test         /?drive=1        302
-/driving-theory-test/mock    /?drive=mock     302
-/driving-theory-test/signs   /?drive=signs    302
-/driving-theory-test/before  /?drive=before   302
+# 🇬🇧🚗 Test practice (Dec 2026): website links open the test websites first. The app version is /app?lifeuk=1 and /app?drive=1
+# (links inside the app open the tests in the app and never reach these rules)
+/life-in-uk-test        https://lifeinuktest.auntietobi.co.uk/          302
+/life-in-uk-test/mock   https://lifeinuktest.auntietobi.co.uk/mock      302
+/life-in-uk-test/before https://lifeinuktest.auntietobi.co.uk/before    302
+/driving-theory-test         https://ukdrivingtheorytest.auntietobi.co.uk/        302
+/driving-theory-test/mock    https://ukdrivingtheorytest.auntietobi.co.uk/mock    302
+/driving-theory-test/signs   https://ukdrivingtheorytest.auntietobi.co.uk/signs   302
+/driving-theory-test/before  https://ukdrivingtheorytest.auntietobi.co.uk/before  302
 
 # Public "Add your event" page
 /add-event      /add-event.html         200
