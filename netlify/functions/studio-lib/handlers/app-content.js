@@ -20,6 +20,7 @@ exports.handler = core.handler(async (ctx) => {
     if (Object.keys(bm).length) items = items.map(b => bm[b.slug] ? Object.assign({}, b, { book: bm[b.slug] }) : b);
     return { statusCode: 200, headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'public, max-age=60, s-maxage=60', 'X-Content-Type-Options': 'nosniff' }, body: JSON.stringify({ items, n: items.length }) };
   }
+  if (q.pass) return require('../passpack').publicCfg();   // ⭐ Pass Pack: are the free limits switched on?
   if (q.luq) return require('../lifeukq').publicFix('lifeuk');   // 🇬🇧 HQ fixes to Life in the UK questions
   if (q.drq) return require('../lifeukq').publicFix('drive');   // 🚗 HQ fixes to Driving Theory questions
   if (q.vq) { const qa = require('../quizapp'); return q.vq === 'list' ? qa.publicList(q.bank === 'drive' ? 'drive' : q.bank === 'lifeuk' ? 'lifeuk' : '') : qa.publicPack(q.vq); }   // 📺 video quizzes

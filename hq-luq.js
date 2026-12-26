@@ -49,7 +49,7 @@
     $('#view').innerHTML = '<div style="max-width:1020px"><style>#luqR .card{margin-bottom:12px}#luqR .lq{border-top:1px solid #EEE9DD;padding:12px 0}#luqR .lq:first-child{border-top:0}</style><div id="luqR">' +
       '<div class="row" style="gap:8px;margin-bottom:12px">' + Object.keys(SRC).map(function (k) { return '<button class="btn ' + (k === BK ? 'primary' : 'ghost') + '" data-bk="' + k + '">' + SRC[k].name + '</button>'; }).join('') + '</div>' +
       '<div class="card"><div class="row" style="gap:8px">' + ['v', 'r', 'o', 'd'].map(function (s) { return '<button class="btn ghost sm" data-fs="' + s + '">' + ST[s][0] + ' ' + ST[s][1] + ' <b>' + cnt[s] + '</b></button>'; }).join('') + '</div>' +
-      '<div class="muted" style="font-size:13px;margin-top:8px">Only ✅ Verified questions are used in the app (practice, mock exams and quiz videos). The others are kept here until someone checks them against ' + (BK === 'drive' ? 'The Highway Code, Know your traffic signs or GOV.UK' : 'the handbook or GOV.UK') + '. ' + Object.keys(FIX).length + ' question' + (Object.keys(FIX).length === 1 ? ' has' : 's have') + ' HQ changes.</div>' + moreBar(all) + '<div id="lqLa"></div></div>' +
+      '<div class="muted" style="font-size:13px;margin-top:8px">Only ✅ Verified questions are used in the app (practice, mock exams and quiz videos). The others are kept here until someone checks them against ' + (BK === 'drive' ? 'The Highway Code, Know your traffic signs or GOV.UK' : 'the handbook or GOV.UK') + '. ' + Object.keys(FIX).length + ' question' + (Object.keys(FIX).length === 1 ? ' has' : 's have') + ' HQ changes.</div>' + moreBar(all) + '<div id="lqLa"></div><div id="lqPass"></div></div>' +
       '<div class="card"><div class="row" style="gap:8px">' +
       '<select id="lqS" style="width:auto"><option value="flag"' + (F.s === 'flag' ? ' selected' : '') + '>Flagged (not verified)</option><option value="all"' + (F.s === 'all' ? ' selected' : '') + '>All questions</option><option value="changed"' + (F.s === 'changed' ? ' selected' : '') + '>Changed in HQ</option>' + (BK === 'lifeuk' ? '<option value="more"' + (F.s === 'more' ? ' selected' : '') + '>📖 Read more to check</option><option value="moreok"' + (F.s === 'moreok' ? ' selected' : '') + '>📖 Read more checked</option>' : '') + '' + ['v', 'r', 'o', 'd'].map(function (s) { return '<option value="' + s + '"' + (F.s === s ? ' selected' : '') + '>' + ST[s][1] + '</option>'; }).join('') + '</select>' +
       '<select id="lqC" style="width:auto"><option value="0">All ' + SRC[BK].cName.toLowerCase() + 's</option>' + chN().slice(1).map(function (n, i) { var c = i + 1; return '<option value="' + c + '"' + (F.c === c ? ' selected' : '') + '>' + c + '. ' + n + '</option>'; }).join('') + '</select>' +
@@ -62,7 +62,7 @@
     $('#lqC').onchange = function () { F.c = +this.value; SHOW = 40; draw(); };
     $('#lqQ').oninput = function () { F.q = this.value; clearTimeout(window.__lqT); window.__lqT = setTimeout(function () { var p = $('#lqQ').selectionStart; draw(); var i = $('#lqQ'); i.focus(); i.setSelectionRange(p, p); }, 250); };
     if ($('#lqCopy')) $('#lqCopy').onclick = copyCheck;
-    laCard();
+    laCard(); passCard();
     if ($('#lqToCheck')) $('#lqToCheck').onclick = function () { F.s = 'more'; SHOW = 40; draw(); };
     $$('[data-mok]').forEach(function (b) { b.onclick = function () { set(+b.dataset.mok, { ms: 'v' }, '📖 Read more checked — it now shows in the app'); }; });
     if ($('#lqMore')) $('#lqMore').onclick = function () { SHOW += 40; draw(); };
@@ -137,6 +137,28 @@
   }
   function laFp(sc) { var s = sc.q + '|' + sc.a + '|' + sc.m, h = 5381; for (var i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) >>> 0; return h.toString(36) + s.length.toString(36); }
   // a question that needs its road sign picture can't be listened to
+  // ⭐ Pass Pack switch (both tests): off = everything free; on = 20 free practice questions a day + 1 free mock, the rest with the Pass Pack
+  var PASS = null;
+  function passCard() {
+    var box = $('#lqPass'); if (!box) return;
+    var site = BK === 'drive' ? 'https://ukdrivingtheorytest.auntietobi.co.uk/' : 'https://lifeinuktest.auntietobi.co.uk/';
+    var paint = function () {
+      if (!PASS) { box.innerHTML = '<div class="muted" style="font-size:13px;margin-top:10px">⭐ Checking the Pass Pack…</div>'; return; }
+      box.innerHTML = '<div style="margin-top:10px;border-top:1px solid #EEE9DD;padding-top:10px"><div class="row" style="gap:8px;align-items:center;flex-wrap:wrap"><b>⭐ Pass Pack limits</b>' +
+        '<span style="border-radius:999px;padding:3px 10px;font-size:13px;font-weight:700;background:' + (PASS.on ? '#E3F2EA;color:#05502E' : '#EEF0F3;color:#3E4C59') + '">' + (PASS.on ? 'On' : 'Off — everything free') + '</span>' +
+        '<button class="btn ' + (PASS.on ? 'ghost' : 'primary') + ' sm" id="lqPassT">' + (PASS.on ? 'Switch off' : 'Switch on') + '</button>' +
+        '<a class="btn ghost sm" href="' + site + '?passpreview=1" target="_blank" rel="noopener">👀 Preview the limits</a></div>' +
+        '<div class="muted" style="font-size:13px;margin-top:6px">When on, both tests (websites and app) give 20 free practice questions a day and 1 free mock test. The Pass Pack (£4.99, 6 months) unlocks unlimited practice and mocks, retaking all wrong answers, weakest-' + (BK === 'drive' ? 'topic' : 'chapter') + ' practice and the Pass check. Saved progress, the study plan, Listen mode and video quizzes stay free. ' +
+        '<b>Keep it off until payments are ready</b> (Stage 3), so nobody hits a limit they can’t unlock. Preview shows the limits in that browser tab only.' + (PASS.at ? ' Last changed ' + esc(new Date(PASS.at).toLocaleString('en-GB')) + '.' : '') + '</div></div>';
+      $('#lqPassT', box).onclick = function () {
+        var on = !PASS.on;
+        if (on && !confirm('Switch the Pass Pack limits on for everyone? Only do this once payments are working.')) return;
+        X.api('lq-pass-save', { on: on }).then(function (c) { PASS = c; X.toast(on ? '⭐ Pass Pack limits are on' : 'Pass Pack limits are off — everything is free'); paint(); }).catch(function (e) { X.toast(e.message || 'Couldn’t save'); });
+      };
+    };
+    paint();
+    if (!PASS) X.api('lq-pass-get', {}).then(function (c) { PASS = c; paint(); }).catch(function (e) { box.innerHTML = '<div class="err">' + esc(e.message) + '</div>'; });
+  }
   function laOk(x) { return !(x.g && /this sign|this road marking|this marking|this picture|shown|these signs/i.test(x.q)); }
   function laTodo() {
     var all = BANK.map(merged).filter(function (x) { return stOf(x) === 'v' && laOk(x); }), todo = [];

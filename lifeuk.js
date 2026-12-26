@@ -9,6 +9,7 @@
  */
 (function () {
   'use strict';
+  var TP = window.TestPass || null, BANKID = 'lifeuk', WT = [];   // ⭐ Pass Pack (testpass.js): free limits + paid extras, only when switched on in HQ
   var KEY = 'tobi_lituk', LIVE = 'tobi_lituk_live', CHECKED = '21 November 2026', MOCK_N = 24, MOCK_MIN = 45, PASS = 18;
   var DISCLAIMER = 'Practise for the Life in the UK Test with exam-style questions based on the official study handbook. This is an independent preparation tool and is not affiliated with the UK government.';
   var CH = [
@@ -54,13 +55,13 @@
     dayDone: function () { if (!SITE && window.MyPlan && window.MyPlan.testDone) window.MyPlan.testDone('lituk'); },
     myPlan: !window.TEST_SITE && window.MyPlan && window.MyPlan.testPlan ? function (info) { window.MyPlan.testPlan('lituk', info, true); window.MyPlan.open(); } : null,
     startMock: function () { if (liveMock()) resumeMock(); else startMock(); },
-    startSet: function (ids, label) { var qs = ids.map(byId).filter(Boolean); if (!qs.length) return; go('pq', { kind: 'prac', mode: 'plan', label: label, n: qs.length, fb: 'now', qs: qs.map(function (q) { return { q: q, opts: optsOf(q) }; }), ans: {}, done: {}, at: 0, t0: Date.now() }); },
+    startSet: function (ids, label) { var lf = TP ? TP.left(BANKID) : Infinity; if (lf <= 0) return TP.offer(BANKID, 'day'); var qs = ids.map(byId).filter(Boolean).slice(0, lf); if (!qs.length) return; go('pq', { kind: 'prac', mode: 'plan', label: label, n: qs.length, fb: 'now', qs: qs.map(function (q) { return { q: q, opts: optsOf(q) }; }), ans: {}, done: {}, at: 0, t0: Date.now() }); },
     other: window.TEST_SITE ? { text: 'Learning to drive too? Try our free driving theory practice.', button: 'UK driving theory practice →', url: 'https://ukdrivingtheorytest.auntietobi.co.uk/' } : { text: 'Learning to drive too? Practise the Driving Theory Test here.', button: '🚗 Driving Theory Test →', url: '/?drive=1' } }) : null;
   function getQ() {
     if (Q) return Promise.resolve(Q);
     if (!loading) {
       var fix = fetch('/.netlify/functions/app-content?luq=1').then(function (r) { return r.ok ? r.json() : {}; }).catch(function () { return {}; });
-      loading = Promise.all([fetch('/lifeuk-q.json?v=20261226a').then(function (r) { if (!r.ok) throw new Error('load'); return r.json(); }), fix]).then(function (x) {
+      loading = Promise.all([fetch('/lifeuk-q.json?v=20261226a').then(function (r) { if (!r.ok) throw new Error('load'); return r.json(); }), fix, TP ? TP.load() : null]).then(function (x) {
         var over = (x[1] && x[1].fix) || {};
         ALL = x[0].map(function (q) { var o = over[q.id]; return o ? Object.assign({}, q, o) : q; });
         Q = ALL.filter(function (q) { return !q.s || q.s === 'v'; });   // ✅ only verified questions are used
@@ -167,6 +168,7 @@
     stopTimer(); var r = root(); if (!r) return;
     document.body.classList.toggle('lu-examon', /^(mock|review|result|pq|pend)$/.test(S.v));
     ({ welcome: welcome, hist: hist, home: home, setup: setup, mock: mockQ, review: review, result: result, pq: pracQ, before: before })[S.v](r);
+    if (TP && S.v === 'result' && S.kind === 'mock') TP.afterMock(r, BANKID);
   }
 
 
@@ -255,6 +257,7 @@
       '<div class="lu-top"><b>🇬🇧 Life in the UK Test</b><span>' + Q.length + ' exam-style practice questions based on the official handbook. Marked straight away — free.</span></div>' +
       (!SITE && window.TestWelcome ? '<button class="lu-about" id="luAbout" style="display:block;border:0;background:none;color:#057A44;font:inherit;font-weight:700;font-size:14px;padding:2px 0 8px;cursor:pointer">ℹ️ About this test — how it works</button>' : '') +
       '<div class="lu-disc">ℹ️ ' + esc(DISCLAIMER) + '</div>' +
+      (TP ? TP.homeHtml(BANKID, tpOpts(d)) : '') +
       (PLAN ? '<div id="tpBox">' + PLAN.card() + '</div>' : '') +
       (d.date && dl >= 0 ? '<div class="lu-card" style="border-color:#F2D58A;background:#FFFBEF"><b style="font-size:16px">📅 Your test: ' + esc(niceDate(d.date)) + '</b><div style="font-size:14px;color:#7A5300;margin-top:3px">' + (dl === 0 ? 'It’s today — good luck! Bring your original ID.' : dl === 1 ? 'Tomorrow! Bring the same original ID you booked with.' : dl + ' days to go') + '</div></div>' : '') +
       (live ? '<button class="lu-big y" id="luResume"><i>⏱</i><span><b>Resume your mock exam</b><small>' + mmss(Math.max(0, Math.round((live.end - Date.now()) / 1000))) + ' left · ' + Object.keys(live.ans).length + ' of ' + MOCK_N + ' answered</small></span></button>' : '') +
@@ -271,7 +274,7 @@
     if ($('#luAbout', r)) $('#luAbout', r).onclick = function () { go('welcome'); };
     $('#luMock', r).onclick = function () { if (live && !confirm('Start a new mock exam? Your unfinished one will be lost.')) return; startMock(); };
     if ($('#luResume', r)) $('#luResume', r).onclick = resumeMock;
-    bindSync(r); if (PLAN) PLAN.bind($('#tpBox', r), draw);
+    bindSync(r); if (PLAN) PLAN.bind($('#tpBox', r), draw); if (TP) TP.bindHome(r, BANKID, tpOpts(d));
     $('#luPrac', r).onclick = function () { go('setup', { mode: 0, n: 10, fb: 'now' }); };
     if ($('#luListen', r)) $('#luListen', r).onclick = function () { top(); window.TestListen.open(r, { bank: 'lifeuk', qs: Q, chapters: CH.map(function (c) { return [c[0], c[1]]; }), wrong: Object.keys(d.wrong).map(Number), back: function () { go('home'); }, brand: SITE ? 'Life in the UK practice' : 'Auntie Tobi · Life in the UK' }); };
     vqCard(r, 'lifeuk', 'Life in the UK Test');
@@ -319,8 +322,11 @@
     $$('[data-f]', r).forEach(function (b) { b.onclick = function () { S.fb = b.dataset.f; draw(); }; });
     $('#luGo', r).onclick = function () { startPrac(S.mode, S.n, S.fb); };
   }
-  function pracPool(mode) { var d = load(); if (mode === 'weak') return Q.filter(function (q) { return d.wrong[q.id]; }); return Q.filter(function (q) { return !mode || q.c === mode; }); }
+  function tpOpts(d) { return { mocks: d.mocks, pass: PASS, unit: 'chapter', areas: PLAN ? PLAN.state().areas : [], weak: function (ids) { WT = ids; startPrac('wt', 10, 'now'); } }; }
+  function pracPool(mode) { var d = load(); if (mode === 'wt') return Q.filter(function (q) { return WT.indexOf(q.c) >= 0; }); if (mode === 'weak') return Q.filter(function (q) { return d.wrong[q.id]; }); return Q.filter(function (q) { return !mode || q.c === mode; }); }
   function startPrac(mode, n, fb) {
+    if (TP && TP.free(BANKID) && (mode === 'weak' || mode === 'wt')) return TP.offer(BANKID, mode === 'wt' ? 'topic' : 'weak');   // ⭐ Pass Pack extras
+    var lf = TP ? TP.left(BANKID) : Infinity; if (lf <= 0) return TP.offer(BANKID, 'day'); n = Math.min(n, lf);   // ⭐ 20 free questions a day
     var d = load(), p = pracPool(mode);
     if (!p.length) return alert('No questions to practise here yet.');
     // questions you haven't seen first, then the rest — never the same question twice in one set
@@ -335,7 +341,7 @@
   // one question in practice
   function pracQ(r) {
     var it = S.qs[S.at], q = it.q, pick = S.ans[S.at] || [], shown = S.fb === 'now' && S.done[S.at], last = S.at === S.qs.length - 1;
-    var title = S.mode === 'plan' ? (S.label || 'Today’s practice') : S.mode === 'weak' ? 'My wrong answers' : S.mode ? 'Chapter ' + S.mode + ': ' + chName(S.mode) : 'All chapters';
+    var title = S.mode === 'plan' ? (S.label || 'Today’s practice') : S.mode === 'wt' ? 'My weakest chapters' : S.mode === 'weak' ? 'My wrong answers' : S.mode ? 'Chapter ' + S.mode + ': ' + chName(S.mode) : 'All chapters';
     var okN = Object.keys(S.done).filter(function (k) { return isRight(S.qs[k].q, S.ans[k], S.qs[k].opts); }).length;
     r.innerHTML = '<div class="lx"><div class="lx-bar"><b>Practice · ' + esc(title) + '</b>' + (S.fb === 'now' ? '<span class="lx-time">' + okN + ' / ' + Object.keys(S.done).length + ' right</span>' : '') + '</div>' +
       '<div class="lx-panel"><div class="lx-num"><span>Question ' + (S.at + 1) + ' of ' + S.qs.length + '</span></div>' + optsHtml(it, pick, shown) +
@@ -361,6 +367,7 @@
   function vqAnswer(id, ok) { if (!byId(id)) return; if (PLAN) PLAN.log(byId(id), ok, 'v'); var d = load(); d.n++; if (ok) d.ok++; d.seen[id] = 1; if (ok) { if (d.wrong[id]) { d.wrong[id]--; if (d.wrong[id] <= 0) delete d.wrong[id]; } } else d.wrong[id] = (d.wrong[id] || 0) + 1; save(d); }
   function vqDone(n, ok) { var d = load(); d.prac.push({ at: today(), n: n, ok: ok, m: 'video' }); if (d.prac.length > 100) d.prac = d.prac.slice(-100); save(d); var r = root(); if (r && S.v === 'home') draw(); }
   function record(it, pick) {
+    if (TP) TP.use(BANKID, 1);
     var d = load(), ok = isRight(it.q, pick, it.opts), id = it.q.id;
     if (PLAN) PLAN.log(it.q, ok, S.mode === 'plan' ? 'p' : '');   // 'p' = an answer in today's plan sessions
     d.n++; if (ok) d.ok++; d.seen[id] = 1;
@@ -425,6 +432,7 @@
     return shuffle(out);
   }
   function startMock() {
+    if (TP && !TP.mockOk(BANKID, load().mocks.length)) return TP.offer(BANKID, 'mock');   // ⭐ 1 free mock test
     var qs = pickMock();
     S = { v: 'mock', qs: qs.map(function (q) { return { q: q, opts: optsOf(q) }; }), ans: {}, flag: {}, at: 0, end: Date.now() + MOCK_MIN * 60 * 1000, t0: Date.now() };
     saveLive(); gt('lifeuk_mock_start'); draw(); top();

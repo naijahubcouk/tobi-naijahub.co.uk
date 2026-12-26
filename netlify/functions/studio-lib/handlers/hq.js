@@ -372,6 +372,8 @@ exports.handler = handler(async (ctx) => {
       return { draft: await tplcar.write(notes, { count: body.count, end: body.end !== false }) };
     }
     case 'lq-fixes': return { fix: await require('../lifeukq').fixes(body.bank) };
+    case 'lq-pass-get': return require('../passpack').get();   // ⭐ Pass Pack switch
+    case 'lq-pass-save': if (!who.isAdmin) throw new core.HttpError(403, 'forbidden', 'Only an admin can change the Pass Pack.'); return require('../passpack').save(!!body.on, who.email);
     case 'mb-list': mustAllow(who, ['mblog']); return { items: await require('../memblog').hqList(), cats: require('../memblog').CATS };
     case 'mb-count': return { n: can(who, ['mblog']) ? await require('../memblog').waiting() : 0 };
     case 'mb-edit': mustAllow(who, ['mblog']); return { item: await require('../memblog').hqEdit(String(body.id || ''), body.post, who.email) };
