@@ -287,10 +287,7 @@ Main search phrase: "${topic.phrase}"
 Readers: Nigerians living in the UK (and Nigerians planning to move), searching Google for help.
 Cover what they really need: the direct answer, step-by-step how-to, costs or what to expect (only figures confirmed by official sources), common mistakes, tips that are specific to Nigerians in the UK, and where to get help.
 ${dc ? `Where it fits naturally, mention that readers can find trusted Nigerian ${dc.name.toLowerCase()} across the UK in the Auntie Tobi directory: ${core.siteBase()}/directory/${dc.slug}` : ''}
-${isBizTopic(topic) ? `THIS IS A BUSINESS TOPIC — include a short section (with its own heading, e.g. "Get found by Nigerians across the UK") saying that Auntie Tobi has a free directory of Nigerian businesses in the UK:
-- if the reader runs (or is starting) a business: list it free at ${core.siteBase()}/add-business so Nigerians near them can find them, and to be featured they can join the Auntie Tobi Business Club at ${core.siteBase()}/business-club (blog spotlights, featured listings);
-- if the reader is looking for a business or service: search ${core.siteBase()}/directory by town and category.
-Use these exact links. Keep it helpful, not salesy — 3–5 sentences.` : ''}`;
+${isBizTopic(topic) ? `Don’t write a section about listing a business, the Auntie Tobi directory or the Business Club — the article page already shows a box for that.` : ''}`;
   const draft = await require('./appai').write(notes, 'article', topic.cat, { seo: Object.assign({ phrase: topic.phrase }, topic.dir ? { dir: topic.dir } : {}) });
   return { draft, imgId: '' };   // no picture — Seun uploads her own in HQ
 }
@@ -385,16 +382,23 @@ function needsBizSection(p) {
   if (!(p.category === 'Business' || p.category === 'Jobs' || BIZ_POST.test(String(p.title || '')))) return false;
   return !/\/add-business\b/.test(String(p.body || ''));
 }
+// The text section repeated the directory box on the page, so it comes back out (the box stays)
+function withoutBizSection(body) {
+  return String(body || '').replace(/\n*🏪 Get found by Nigerians across the UK:\n\nLooking for a Nigerian business near you\?[^\n]*\/directory\n\nRunning a business, or about to start one\?[^\n]*\/add-business\n\nWant more people to see it\?[^\n]*\/business-club/u, '\n\n').replace(/^\n+/, '').replace(/\n{3,}/g, '\n\n').replace(/\s+$/, '');
+}
 async function bizLinksOnce() {
-  const FLAG = 'hq/seo/bizlinks-v1';
+  if (!(await getJson('hq/seo/bizlinks-v1').catch(() => null))) await setJson('hq/seo/bizlinks-v1', { at: core.nowIso(), skipped: true, ids: [] });   // never add it
+  const FLAG = 'hq/seo/bizlinks-off-v1';
   if (await getJson(FLAG).catch(() => null)) return null;
-  const posts = (await apppub.list()).filter(needsBizSection), ids = [];
-  for (const p of posts) {
-    try { await apppub.save({ id: p.id, body: withBizSection(p.body), reviewed: !!p.rv }, 'auntie-tobi'); ids.push(p.id); }
-    catch (e) { console.error('[seoblog] business links', p.id, e && e.message); }
+  const ids = [];
+  for (const p of await apppub.list()) {
+    if (p.kind !== 'article' || !/Get found by Nigerians across the UK:/.test(String(p.body || ''))) continue;
+    const body = withoutBizSection(p.body); if (body === p.body) continue;
+    try { await apppub.save({ id: p.id, body, reviewed: !!p.rv }, 'auntie-tobi'); ids.push(p.id); }
+    catch (e) { console.error('[seoblog] business links off', p.id, e && e.message); }
   }
-  await setJson(FLAG, { at: core.nowIso(), ids, titles: posts.map(p => p.title) });
-  return { bizLinks: ids.length };
+  await setJson(FLAG, { at: core.nowIso(), ids });
+  return { bizLinksRemoved: ids.length };
 }
 async function jobCheck(id) {
   const j = await getJson(JK(String(id || ''))).catch(() => null); if (!j) throw new HttpError(404, 'not_found', 'That job has gone.');
@@ -756,4 +760,4 @@ async function importDrafts() {
   return done.length ? done : null;
 }
 
-module.exports = { bizLinksOnce, withBizSection, needsBizSection, addSeries, revoiceOnce, mixQueue, addTopics, planCover, coverPlan, coverPrompt, saveCoverPlan, ownerList, ownerSave, ownerImg, ownerGal, ownerUndo, startDisc, startCover, newCover, headingsOf, importDrafts, reviewPreview, galleryOp, reviewGallery, setImage, reviewImg, sendReview, reviews, reviewLoad, reviewAct, settings, writeBiz, bizState, setApp, saveSettings, topics, suggest, addTopic, topicOp, writeNow, jobRun, jobCheck, tick, overview, publish, saveDraft, discard, recheck, THEMES, CATS };
+module.exports = { bizLinksOnce, withBizSection, withoutBizSection, addSeries, revoiceOnce, mixQueue, addTopics, planCover, coverPlan, coverPrompt, saveCoverPlan, ownerList, ownerSave, ownerImg, ownerGal, ownerUndo, startDisc, startCover, newCover, headingsOf, importDrafts, reviewPreview, galleryOp, reviewGallery, setImage, reviewImg, sendReview, reviews, reviewLoad, reviewAct, settings, writeBiz, bizState, setApp, saveSettings, topics, suggest, addTopic, topicOp, writeNow, jobRun, jobCheck, tick, overview, publish, saveDraft, discard, recheck, THEMES, CATS };
