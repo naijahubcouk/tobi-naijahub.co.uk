@@ -34,23 +34,23 @@
   // 📅 Your plan: free trial (2) · Bookings 100 (£10/yr, 100 a month) · Unlimited (£20/yr)
   function planCard() {
     var u = O.usage, P = {}; (O.plans || []).forEach(function (p) { P[p.id] = p; });
-    var name = u.plan === 'unl' ? 'Bookings Unlimited' : u.plan === '100' ? 'Bookings 100' : 'Free trial';
+    var name = u.plan === 'unl' ? 'Business Studio-Booking Unlimited' : u.plan === '100' ? 'Business Studio-Booking 100' : 'Free trial';
     var buy = function (id, primary) { var p = P[id]; return p ? '<button class="btn small ' + (primary ? 'primary' : 'ghost') + '" data-buy="' + id + '">' + esc(p.name) + ' · ' + esc(p.price) + '</button>' : ''; };
     var acts = '';
     if (u.plan === 'free') acts = buy('100', true) + buy('unl', false);
-    else if (u.source === 'stripe') acts = (u.plan === '100' ? '<button class="btn small primary" data-chg="unl">Switch to Unlimited · £20 a year</button>' : '<button class="btn small ghost" data-chg="100">Switch to Bookings 100 · £10 a year</button>') +
+    else if (u.source === 'stripe') acts = (u.plan === '100' ? '<button class="btn small primary" data-chg="unl">Switch to Unlimited · £20 a year</button>' : '<button class="btn small ghost" data-chg="100">Switch to Business Studio-Booking 100 · £10 a year</button>') +
       (u.cancelAtPeriodEnd ? '<button class="btn small ghost" data-renew="1">Turn renewal back on</button>' : '<button class="btn small ghost" data-renew="0">Cancel renewal</button>');
     var info = u.source === 'grant' ? 'Given to you by Auntie Tobi until ' + day(u.grantUntil) : u.source === 'stripe' ? (u.cancelAtPeriodEnd ? 'Ends on ' + day(u.renews) + ' — it won’t renew' : 'Renews on ' + day(u.renews) + ' · we’ll remind you before') : '2 bookings to try it, then choose a plan.';
     return '<div class="card stack" id="bkPlan" style="margin-top:12px"><div class="row" style="justify-content:space-between;gap:8px;align-items:center"><b>📅 Your plan: ' + esc(name) + '</b>' + (u.plan !== 'free' ? '<span class="bk-st booked">Active</span>' : '') + '</div>' +
       '<div class="hint" style="margin:0">' + esc(usageLine(u)) + ' · ' + esc(info) + '</div>' +
-      (u.plan === 'free' ? '<div class="hint" style="margin:0"><b>Bookings 100</b> — £10 a year, 100 bookings a month · <b>Unlimited</b> — £20 a year, no limit. Renews yearly, cancel any time.</div>' : '') +
+      (u.plan === 'free' ? '<div class="hint" style="margin:0"><b>Business Studio-Booking 100</b> — £10 a year, 100 bookings a month · <b>Unlimited</b> — £20 a year, no limit. Renews yearly, cancel any time.</div>' : '') +
       (acts && O.billing !== false ? '<div class="row" style="gap:6px;flex-wrap:wrap">' + acts + '</div>' : '') + '</div>';
   }
   function bindPlan() {
     $$('[data-buy]').forEach(function (b) { b.onclick = async function () { b.disabled = true; try { var r = await api('bk-plan-buy', { plan: b.dataset.buy }); location.href = r.url; } catch (x) { b.disabled = false; C.toast(x.message); } }; });
     $$('[data-chg]').forEach(function (b) { b.onclick = async function () {
       var up = b.dataset.chg === 'unl';
-      if (!confirm(up ? 'Switch to Unlimited (£20 a year)? You’ll pay the difference for the rest of this year now.' : 'Switch to Bookings 100 (£10 a year)? It takes effect now; the unused difference comes off your next renewal.')) return;
+      if (!confirm(up ? 'Switch to Unlimited (£20 a year)? You’ll pay the difference for the rest of this year now.' : 'Switch to Business Studio-Booking 100 (£10 a year)? It takes effect now; the unused difference comes off your next renewal.')) return;
       b.disabled = true; try { O = await api('bk-plan-change', { plan: b.dataset.chg }); C.toast('Plan changed'); home(); } catch (x) { b.disabled = false; C.toast(x.message); } }; });
     $$('[data-renew]').forEach(function (b) { b.onclick = async function () {
       var on = b.dataset.renew === '1';
@@ -60,10 +60,10 @@
 
   async function home() {
     C.setChrome({ tabs: true, tab: 'customers', back: C.back });
-    C.app.innerHTML = '<main>' + CSS + '<h1>📅 Bookings</h1><div class="empty"><div class="typing"><i></i><i></i><i></i></div></div></main>';
+    C.app.innerHTML = '<main>' + CSS + '<h1>📅 Business Studio-Booking</h1><div class="empty"><div class="typing"><i></i><i></i><i></i></div></div></main>';
     var back = /[?&]bk=paid/.test(location.search);
     if (back) history.replaceState(null, '', location.pathname);
-    try { O = await api(back ? 'bk-plan-refresh' : 'bk-get'); if (back) C.toast(O.usage.plan !== 'free' ? '🎉 Your Bookings plan is active' : 'Payment received — your plan will show in a minute'); } catch (x) { C.app.innerHTML = '<main><h1>📅 Bookings</h1><div class="err">' + esc(x.message) + '</div></main>'; return; }
+    try { O = await api(back ? 'bk-plan-refresh' : 'bk-get'); if (back) C.toast(O.usage.plan !== 'free' ? '🎉 Your Business Studio-Booking plan is active' : 'Payment received — your plan will show in a minute'); } catch (x) { C.app.innerHTML = '<main><h1>📅 Business Studio-Booking</h1><div class="err">' + esc(x.message) + '</div></main>'; return; }
     var c = O.cfg;
     if (c.isNew || !c.services.length) return intro();
     var range = VIEW === 'past' ? { from: addDays(O.today, -60), to: addDays(O.today, -1) } : { from: O.today, to: addDays(O.today, 120) };
@@ -72,7 +72,7 @@
     var items = LIST.items.filter(function (a) { return VIEW === 'past' ? true : a.status !== 'pending'; });
     if (VIEW === 'past') items.reverse();
     var byDay = {}; items.forEach(function (a) { (byDay[a.date] = byDay[a.date] || []).push(a); });
-    C.app.innerHTML = '<main>' + CSS + '<div class="row" style="justify-content:space-between;align-items:center;gap:8px"><h1 style="margin:0">📅 Bookings</h1><span class="pill" style="background:' + (c.on ? '#E3F4EA;color:#05663A' : '#F3F4F6;color:#52606D') + '">' + (c.on ? '● Taking bookings' : 'Bookings off') + '</span></div>' +
+    C.app.innerHTML = '<main>' + CSS + '<div class="row" style="justify-content:space-between;align-items:center;gap:8px"><h1 style="margin:0">📅 Business Studio-Booking</h1><span class="pill" style="background:' + (c.on ? '#E3F4EA;color:#05663A' : '#F3F4F6;color:#52606D') + '">' + (c.on ? '● Taking bookings' : 'Bookings off') + '</span></div>' +
       '<div class="card stack" style="margin-top:12px"><div class="hint" style="margin:0">Your booking link</div><div class="bk-link">' + esc(O.link) + '</div>' +
       '<div class="row" style="gap:6px;flex-wrap:wrap"><button class="btn small ghost" id="bkCopy">Copy link</button><a class="btn small ghost" target="_blank" rel="noopener" href="https://wa.me/?text=' + encodeURIComponent('Book with ' + c.name + ' here 👉 ' + O.link) + '">Share on WhatsApp</a><button class="btn small ghost" id="bkQr">QR code</button><a class="btn small ghost" href="' + esc(O.link) + '" target="_blank" rel="noopener">View page</a></div>' +
       (full ? '<div class="note" style="margin:0"><b>' + (u.paid ? 'You’ve used this month’s ' + u.limit + ' bookings.' : 'You’ve used your 2 free bookings.') + '</b> Your booking page asks customers to contact you directly until you ' + (u.paid ? 'switch to Unlimited or the month ends.' : 'choose a plan below.') + '</div>' : '') + '</div>' + planCard() +
@@ -134,10 +134,10 @@
 
   // ── first time ──
   function intro() {
-    C.app.innerHTML = '<main>' + CSS + '<h1>📅 Bookings</h1><p class="sub">Let customers book you online — no more back-and-forth on WhatsApp.</p>' +
+    C.app.innerHTML = '<main>' + CSS + '<h1>📅 Business Studio-Booking</h1><p class="sub">Let customers book you online — no more back-and-forth on WhatsApp.</p>' +
       '<div class="card stack"><b>How it works</b><div class="hint" style="margin:0">1. Add your services and opening hours.<br>2. Share your booking link — customers pick a free time (or ask for a date, for events).<br>3. They get a confirmation email and a reminder the day before. You see everything in your diary.</div>' +
       '<div class="hint" style="margin:0">No payments are taken — just bookings. Emails go out in your business name and replies come to you.</div>' +
-      '</div>' + '<h2>Plans</h2><div class="card stack"><div><b>Free trial</b> — 2 bookings to try it</div><div><b>Bookings 100</b> — £10 a year · 100 bookings a month</div><div><b>Bookings Unlimited</b> — £20 a year · no limit</div><div class="hint" style="margin:0">Plans renew yearly and you can cancel any time. Set up first — you can choose a plan later.</div></div>' +
+      '</div>' + '<h2>Plans</h2><div class="card stack"><div><b>Free trial</b> — 2 bookings to try it</div><div><b>Business Studio-Booking 100</b> — £10 a year · 100 bookings a month</div><div><b>Business Studio-Booking Unlimited</b> — £20 a year · no limit</div><div class="hint" style="margin:0">Plans renew yearly and you can cancel any time. Set up first — you can choose a plan later.</div></div>' +
       '<button class="btn primary block" id="bkStart" style="margin-top:14px">Set up my bookings</button></main>';
     $('#bkStart').onclick = settings;
   }

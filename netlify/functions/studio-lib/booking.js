@@ -136,7 +136,7 @@ function slotsFor(cfg, appts, svc, date, exceptId) {
 async function mailClient(cfg, ownerEmail, to, subject, text) {
   const key = process.env.RESEND_API_KEY;
   if (!to) return false;
-  const body = text + '\n\n—\nBooked with Auntie Tobi · auntietobi.co.uk';
+  const body = text + '\n\n—\nBooked with Business Studio by Auntie Tobi · auntietobi.co.uk';
   if (!key) { console.log('[booking] email (no key) to', to, subject); return true; }
   const from = (cfg.name || 'Your booking').replace(/[<>"\n\r]/g, '').slice(0, 60) + ' via Auntie Tobi <bookings@mail.auntietobi.co.uk>';
   try {
@@ -150,7 +150,7 @@ function whenText(a) { return a.kind === 'request' ? niceDate(a.date) : niceDate
 function detailsText(cfg, a) {
   return [a.service.name + (a.service.price ? ' (' + a.service.price + ')' : ''), whenText(a), cfg.area ? 'Where: ' + cfg.area : '', a.service.note ? 'Note: ' + a.service.note : ''].filter(Boolean).join('\n');
 }
-const mailOwner = (to, subject, text) => core.sendEmail([to], subject, text + '\n\nSee your diary in Business Studio → Bookings: ' + core.appUrl() + '#bookings').catch(() => false);
+const mailOwner = (to, subject, text) => core.sendEmail([to], subject, text + '\n\nSee your diary in Business Studio-Booking: ' + core.appUrl() + '#bookings').catch(() => false);
 
 // ── public (clients) ──
 async function bySlug(slug) {
@@ -225,7 +225,7 @@ async function publicBook(slug, raw, ip) {
     await mailClient(cfg, b.email, client.email, `📨 Request sent: ${svc.name}, ${niceDate(appt.date)}`,
       `Hi ${client.name},\n\nThank you — ${cfg.name} has your request and will let you know if they can do ${niceDate(appt.date)}.\n\n${detailsText(cfg, appt)}${appt.event.guests ? '\nGuests: ' + appt.event.guests : ''}${appt.event.place ? '\nPlace: ' + appt.event.place : ''}\n\nTo cancel your request: ${ml}`);
     await mailOwner(b.email, `📨 New date request: ${client.name}, ${niceDate(appt.date)}`,
-      `${client.name} asked for ${svc.name} on ${niceDate(appt.date)}.${appt.event.time ? '\nTime: ' + appt.event.time : ''}${appt.event.guests ? '\nGuests: ' + appt.event.guests : ''}${appt.event.place ? '\nPlace: ' + appt.event.place : ''}\nPhone: ${client.phone || '—'}\nEmail: ${client.email}${appt.note ? '\nNote: ' + appt.note : ''}\n\nAccept or decline it in Business Studio → Bookings.`);
+      `${client.name} asked for ${svc.name} on ${niceDate(appt.date)}.${appt.event.time ? '\nTime: ' + appt.event.time : ''}${appt.event.guests ? '\nGuests: ' + appt.event.guests : ''}${appt.event.place ? '\nPlace: ' + appt.event.place : ''}\nPhone: ${client.phone || '—'}\nEmail: ${client.email}${appt.note ? '\nNote: ' + appt.note : ''}\n\nAccept or decline it in Business Studio-Booking.`);
   }
   return { ok: true, kind: appt.kind, when: whenText(appt), service: svc.name, manage: ml };
 }
@@ -331,7 +331,7 @@ async function addByBusiness(email, _acc, raw, sendMail) {
   if (sendMail && client.email && cfg.slug) mailed = await mailClient(cfg, email, client.email, `✅ Booked: ${svc.name}, ${whenText(appt)}`, `Hi ${client.name},\n\nYou're booked with ${cfg.name}.\n\n${detailsText(cfg, appt)}\n\nNeed to cancel or change? ${manageLink(cfg.slug, tok)}\n\nIf you have any questions, just reply to this email.`);
   return { item: listView({ items: { [appt.id]: appt } })[0], mailed };
 }
-function limitMsg(u) { return u.paid ? `You’ve used all ${u.limit} bookings for this month. Switch to Unlimited (£20 a year) in Bookings → Your plan, or more open on the 1st.` : `The free trial includes ${u.limit} bookings. Get Bookings 100 (£10 a year) or Unlimited (£20 a year) in Bookings → Your plan.`; }
+function limitMsg(u) { return u.paid ? `You’ve used all ${u.limit} bookings for this month. Switch to Unlimited (£20 a year) in Business Studio-Booking → Your plan, or more open on the 1st.` : `The free trial includes ${u.limit} bookings. Get Business Studio-Booking 100 (£10 a year) or Unlimited (£20 a year) in Business Studio-Booking → Your plan.`; }
 // status: done | noshow | cancelled | booked (accept a request / undo) | declined ;  move: { date, time }
 async function update(email, id, change, sendMail) {
   change = change || {};

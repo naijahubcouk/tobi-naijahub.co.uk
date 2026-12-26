@@ -14,7 +14,7 @@ const core = require('./core');
 const { HttpError, cas, getJson, setJson } = core;
 const stripe = require('./stripe');
 
-const PLANS = { '100': { name: 'Bookings 100', pence: 1000, limit: 100, label: '£10 a year', blurb: '100 bookings a month' }, unl: { name: 'Bookings Unlimited', pence: 2000, limit: Infinity, label: '£20 a year', blurb: 'Unlimited bookings' } };
+const PLANS = { '100': { name: 'Business Studio-Booking 100', pence: 1000, limit: 100, label: '£10 a year', blurb: '100 bookings a month' }, unl: { name: 'Business Studio-Booking Unlimited', pence: 2000, limit: Infinity, label: '£20 a year', blurb: 'Unlimited bookings' } };
 const FREE_TOTAL = 2;
 const LIVE = ['active', 'trialing', 'past_due'];
 const enc = core.enc;
@@ -43,19 +43,19 @@ async function productId(plan) {
 const priceData = async plan => ({ currency: 'gbp', product: await productId(plan), unit_amount: PLANS[plan].pence, recurring: { interval: 'year' } });
 
 async function startCheckout(email, plan) {
-  if (!PLANS[plan]) throw new HttpError(400, 'invalid_plan', 'Choose a Bookings plan.');
+  if (!PLANS[plan]) throw new HttpError(400, 'invalid_plan', 'Choose a Business Studio-Booking plan.');
   const m = await core.getMember(email);
   if (!m) throw new HttpError(403, 'no_account', 'Sign in to Business Studio first.');
   if (m.blocked) throw new HttpError(403, 'account_blocked', 'This account has been suspended.');
   const customerId = await stripe.ensureCustomer(email);
   const live = await sync(customerId);
-  if (live && live.plan && LIVE.includes(live.status)) throw new HttpError(409, 'already', 'You already have a Bookings plan — use “Change plan” instead.');
+  if (live && live.plan && LIVE.includes(live.status)) throw new HttpError(409, 'already', 'You already have a Business Studio-Booking plan — use “Change plan” instead.');
   const nonce = core.randomToken(6);
   const s = await stripe.api('POST', '/checkout/sessions', {
     mode: 'subscription', customer: customerId,
     line_items: { 0: { quantity: 1, price_data: await priceData(plan) } },
     metadata: { studio_member: email, bk_plan: plan }, subscription_data: { metadata: { studio_member: email, bk_plan: plan } },
-    custom_text: { submit: { message: 'Renews automatically every year until you cancel. We’ll remind you before each payment, and you can cancel any time in Business Studio → Bookings.' } },
+    custom_text: { submit: { message: 'Renews automatically every year until you cancel. We’ll remind you before each payment, and you can cancel any time in Business Studio-Booking.' } },
     success_url: `${core.appUrl()}?bk=paid#bookings`, cancel_url: `${core.appUrl()}?bk=cancelled#bookings`,
     expires_at: Math.floor(Date.now() / 1000) + 31 * 60,
   }, `bk-checkout-${core.sha256(email).slice(0, 20)}-${plan}-${nonce}`);
@@ -88,7 +88,7 @@ async function sync(customerId) {
 async function mySub(email) {
   const m = await core.getMember(email);
   const p = m && m.bkPlan;
-  if (!p || !p.subscriptionId || !LIVE.includes(p.status)) throw new HttpError(404, 'none', 'You don’t have a Bookings plan to change.');
+  if (!p || !p.subscriptionId || !LIVE.includes(p.status)) throw new HttpError(404, 'none', 'You don’t have a Business Studio-Booking plan to change.');
   return { m, p };
 }
 async function setRenew(email, renew) {
@@ -97,7 +97,7 @@ async function setRenew(email, renew) {
   return sync(m.stripeCustomerId);
 }
 async function change(email, plan) {
-  if (!PLANS[plan]) throw new HttpError(400, 'invalid_plan', 'Choose a Bookings plan.');
+  if (!PLANS[plan]) throw new HttpError(400, 'invalid_plan', 'Choose a Business Studio-Booking plan.');
   const { m, p } = await mySub(email);
   if (p.plan === plan) return p;
   // upgrade: charge the difference now; downgrade: credit carries to the next renewal
@@ -124,7 +124,7 @@ async function remind() {
       if (p.reminded === tag) continue;
       const when = new Date(end).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Europe/London' });
       await core.sendEmail([email], `Your ${PLANS[p.plan].name} plan renews on ${when}`,
-        `Hi,\n\nJust a reminder: your Auntie Tobi ${PLANS[p.plan].name} plan (${PLANS[p.plan].blurb}) renews on ${when} for ${PLANS[p.plan].label.replace(' a year', '')}.\n\nNothing to do if you’d like to keep taking bookings.\nTo change or cancel, open Business Studio → Bookings → Your plan: ${core.appUrl()}#bookings\n\nAuntie Tobi Business Studio`);
+        `Hi,\n\nJust a reminder: your Auntie Tobi ${PLANS[p.plan].name} plan (${PLANS[p.plan].blurb}) renews on ${when} for ${PLANS[p.plan].label.replace(' a year', '')}.\n\nNothing to do if you’d like to keep taking bookings.\nTo change or cancel, open Business Studio-Booking → Your plan: ${core.appUrl()}#bookings\n\nAuntie Tobi Business Studio`);
       await cas(`members/${k}`, mm => { if (!mm || !mm.bkPlan) return undefined; return Object.assign({}, mm, { bkPlan: Object.assign({}, mm.bkPlan, { reminded: tag }) }); });
       sent++;
     } catch (e) { console.error('[bookplan] reminder failed', e && e.message); }
