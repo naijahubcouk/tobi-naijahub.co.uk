@@ -392,17 +392,16 @@ if(d.body)go();else d.addEventListener('DOMContentLoaded',go)})();`;
 
 // 🏠 www.auntietobi.co.uk/ — the website home page. App users go straight to the app (/app):
 //   • any app link (/?action=…, /?biz=…, notifications, emails) → /app with the same link
-//   • the at_app=1 cookie (set when the app opens, or when someone taps "Use the app") → /app   (/home always shows this page)
+//   (Dec 2026: having used the app before no longer skips this page — auntietobi.co.uk always shows the website home
+//    with the "Use the app" / "Browse the website" choice)
 //   • the installed app (home-screen icon) → /app, from a tiny script at the top of the page
 // ↩️ To switch this off, delete the "/  /.netlify/functions/dir-site  200!" line in _redirects (the app then opens at / again).
 const NOT_APP = /^(utm_.*|gclid|fbclid|msclkid|ref|web|site)$/;
 async function siteHome(D, q, ev) {
   const keys = Object.keys(q).filter(k => !NOT_APP.test(k));
-  const cookie = String(((ev && ev.headers) || {}).cookie || '');
   const toApp = loc => ({ statusCode: 302, headers: { Location: loc, 'Cache-Control': 'no-store' }, body: '' });
   if (q.site === 'root') {
     if (keys.length) return toApp(`/app?${Object.keys(q).filter(k => k !== 'site').map(k => `${encodeURIComponent(k)}=${encodeURIComponent(q[k])}`).join('&')}`);
-    if (q.web == null && /(?:^|;\s*)at_app=1(?:;|$)/.test(cookie)) return toApp('/app');
   }
   const feed = EXTRA.feed || await require('../apppub').publicFeed().catch(() => ({}));
   // "/" depends on the cookie, so the CDN doesn't keep a copy of it; /home can be cached
