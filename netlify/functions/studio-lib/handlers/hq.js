@@ -57,6 +57,7 @@ const ACTION_SECTIONS = {
 function sectionsOf(action) {
   if (ACTION_SECTIONS[action]) return ACTION_SECTIONS[action];
   if (/^app-/.test(action)) return ['app'];
+  if (/^pg-/.test(action)) return ['app'];   // 🎯 daily posting goal
   if (/^sub-/.test(action)) return ['subs'];
   if (/^igc-/.test(action)) return ['igc'];
   if (/^chat-/.test(action)) return ['chat'];
@@ -1138,6 +1139,8 @@ exports.handler = handler(async (ctx) => {
       if (body.action === 'jb-docx') return jb.docx(who, String(body.id || ''), body.which === 'letter' ? 'letter' : 'cv');
       return jb.load(who);
     }
+    case 'pg-get': return require('../postgoal').stats(body.days);
+    case 'pg-save': { if (!who.isAdmin) throw new HttpError(403, 'forbidden', 'Only Auntie Tobi can change the goal.'); return require('../postgoal').setGoals(body.goals); }
     case 'fa-get': case 'fa-save': case 'fa-today': {
       // 🙏🏾 My faith 2027 — private to her own admin login
       if (!who.isAdmin) throw new HttpError(403, 'forbidden', 'This page is private.');

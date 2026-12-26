@@ -345,6 +345,7 @@ window.__hqBoot = fetch('/.netlify/functions/studio-hq', { method: 'POST', crede
 <script src="/hq-cover.js?v=20261219d"></script>
 <script src="/hq-share.js?v=20261212l"></script>
 <script src="/hq-pubshare.js?v=20261223b"></script>
+<script src="/hq-postgoal.js?v=20261226a"></script>
 <script src="/hq-luq.js?v=20261130b"></script>
 <script src="/hq-pageedit.js?v=20261217b"></script>
 <script src="/hq-homeedit.js?v=20261217a"></script>
@@ -479,7 +480,8 @@ window.__hqBoot = fetch('/.netlify/functions/studio-hq', { method: 'POST', crede
   if (window.HQVoice) window.HQVoice.init({ api: api, sheet: sheet, toast: toast, esc: esc });
   if (window.HQDance) window.HQDance.init({ api: api, sheet: sheet, toast: toast, esc: esc }); if (window.HQWeb) window.HQWeb.init({ api: api, toast: toast, esc: esc }); if (window.HQOpen) window.HQOpen.init({ api: api, toast: toast, esc: esc, sheet: sheet }); if (window.HQSched) window.HQSched.init({ api: api, toast: toast, esc: esc }); if (window.HQCm) window.HQCm.init({ api: api, toast: toast, esc: esc }); if (window.HQFaith) window.HQFaith.init({ api: api, toast: toast, esc: esc });
   if (window.HQJobs) window.HQJobs.init({ api: api, toast: toast, esc: esc, sheet: sheet });
-  if (window.HQPubShare) window.HQPubShare.init({ api: api, toast: toast, esc: esc, sheet: sheet }); if (window.HQSeo) window.HQSeo.init({ api: api, toast: toast, esc: esc }); if (window.HQCover) window.HQCover.init({ api: api, toast: toast, esc: esc }); if (window.HQNews) window.HQNews.init({ api: api, toast: toast, esc: esc, S: S, rerender: function () { rerender(); } }); if (window.HQEvf) window.HQEvf.init({ api: api, toast: toast, esc: esc, sheet: sheet, S: S, rerender: function () { rerender(); }, go: function (v) { go(v); }, subsNew: function () { return subsNew(); }, appEditor: function (p) { appEditor(p); } }); if (window.HQIgdl) window.HQIgdl.init({ api: api, toast: toast, esc: esc }); if (window.HQGoals) window.HQGoals.init({ api: api, toast: toast, esc: esc }); if (window.HQLife) window.HQLife.init({ api: api, toast: toast, esc: esc }); if (window.HQIlr) window.HQIlr.init({ api: api, toast: toast, esc: esc }); if (window.HQBrand) window.HQBrand.init({ api: api, toast: toast, esc: esc, isAdmin: function () { return !!S.isAdmin; } });
+  if (window.HQPubShare) window.HQPubShare.init({ api: api, toast: toast, esc: esc, sheet: sheet });
+  if (window.HQPostGoal) window.HQPostGoal.init({ api: api, toast: toast, esc: esc, go: function (v) { go(v); }, get isAdmin() { return S.isAdmin; } }); if (window.HQSeo) window.HQSeo.init({ api: api, toast: toast, esc: esc }); if (window.HQCover) window.HQCover.init({ api: api, toast: toast, esc: esc }); if (window.HQNews) window.HQNews.init({ api: api, toast: toast, esc: esc, S: S, rerender: function () { rerender(); } }); if (window.HQEvf) window.HQEvf.init({ api: api, toast: toast, esc: esc, sheet: sheet, S: S, rerender: function () { rerender(); }, go: function (v) { go(v); }, subsNew: function () { return subsNew(); }, appEditor: function (p) { appEditor(p); } }); if (window.HQIgdl) window.HQIgdl.init({ api: api, toast: toast, esc: esc }); if (window.HQGoals) window.HQGoals.init({ api: api, toast: toast, esc: esc }); if (window.HQLife) window.HQLife.init({ api: api, toast: toast, esc: esc }); if (window.HQIlr) window.HQIlr.init({ api: api, toast: toast, esc: esc }); if (window.HQBrand) window.HQBrand.init({ api: api, toast: toast, esc: esc, isAdmin: function () { return !!S.isAdmin; } });
   // 🔒 Personal folder: open/close (remembered), and open by itself when one of its pages is showing
   (function () { var b = $('#persBtn'), box = $('#persBox'); if (!b) return; var set = function (on) { box.classList.toggle('hidden', !on); b.setAttribute('aria-expanded', on); b.querySelector('.tar').textContent = on ? '▾' : '▸'; };
     try { set(localStorage.getItem('hq-pers') === '1'); } catch (e) {} b.onclick = function () { var on = box.classList.contains('hidden'); set(on); try { localStorage.setItem('hq-pers', on ? '1' : '0'); } catch (e) {} };
@@ -580,7 +582,7 @@ window.__hqBoot = fetch('/.netlify/functions/studio-hq', { method: 'POST', crede
     var cnt = function (st) { return S.items.filter(function (c) { return c.status === st; }).length; };
     var h = new Date().toLocaleString('en-GB', { hour: 'numeric', hour12: false, timeZone: 'Europe/London' });
     var hi = Number(h) < 12 ? 'Good morning' : Number(h) < 18 ? 'Good afternoon' : 'Good evening';
-    $('#view').innerHTML = '<div class="wrap"><p class="muted">' + hi + (S.names[S.me] ? ', ' + esc(S.names[S.me]) : '') + ' 👋🏾</p>' +
+    $('#view').innerHTML = '<div class="wrap"><p class="muted">' + hi + (S.names[S.me] ? ', ' + esc(S.names[S.me]) : '') + ' 👋🏾</p>' + (window.HQPostGoal && allowed('app') ? '<div id="todayPosts"></div>' : '') +
       (window.HQEvf && allowed('app') ? window.HQEvf.todayNote() : '') + '<div id="todayCm"></div><div id="todayReview">' + (window.HQEvf && allowed('app') ? window.HQEvf.reviewCard(true) : '') + '</div><div id="todayBooks"></div><div id="todayFaith"></div><div id="todayLife"></div><div id="todayGoals"></div><div id="todayStories"></div><div id="todayPlan"></div><div id="todayTodo"></div><div id="todayRevamp"></div><div class="stats">' +
         '<div class="card"><b>' + todays.length + '</b><span>📅 to post today</span></div>' +
         '<div class="card"><b>' + soon.length + '</b><span>planned next 7 days</span></div>' +
@@ -593,6 +595,7 @@ window.__hqBoot = fetch('/.netlify/functions/studio-hq', { method: 'POST', crede
       (soon.length ? '<div class="h2">Coming up</div><div class="card" style="padding:4px 14px">' + soon.map(function (c) { return '<div class="row" style="padding:8px 0;border-bottom:1px solid var(--line)"><span class="date" style="min-width:110px">' + esc(fmtDay(c.planDate)) + (c.planTime ? ' ' + esc(c.planTime) : '') + '</span><span class="t ' + c.type + '">' + TYPE[c.type] + '</span><a href="#" data-op="' + c.id + '" style="color:var(--navy);font-weight:600;flex:1;min-width:150px">' + esc(c.title) + '</a></div>'; }).join('') + '</div>' : '') +
       (!S.items.length ? '<div class="card" style="margin-top:18px;background:var(--gold-l);border-color:#F2D58A"><b>Start here</b><p class="muted" style="margin:4px 0 10px">Copy a reply from ChatGPT with your content ideas and paste it in — HQ splits it into cards you can keep, plan and track.</p><button class="btn gold" id="startPaste">📋 Paste from ChatGPT</button></div>' : '') + '</div>';
     bindToday();
+    if (window.HQPostGoal && allowed('app')) window.HQPostGoal.into($('#todayPosts'));   // 🎯 1 event · 1 news · 1 blog a day
     if (window.HQMonthPlan && allowed('plan') && $('#todayPlan')) window.HQMonthPlan.todayInto($('#todayPlan'));
     if (window.HQBooks && S.isAdmin && $('#todayBooks')) window.HQBooks.dueBox($('#todayBooks'));
     if (window.HQCm && allowed('cm')) window.HQCm.today();   // 💬 new comments to review

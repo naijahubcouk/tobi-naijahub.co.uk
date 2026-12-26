@@ -11,6 +11,7 @@ import indexnow from './studio-lib/indexnow.js';
 import postsched from './studio-lib/postsched.js';
 import faith from './studio-lib/faith.js';
 import jobs from './studio-lib/jobs.js';
+import postgoal from './studio-lib/postgoal.js';
 import hqBoard from './studio-lib/hq.js';
 
 v2.useBlobs(netlifyBlobs);
@@ -40,6 +41,7 @@ export default async () => {
   try { const r = await hqBoard.scheduledToReadyOnce(); if (r) console.log('[hq-schedule] scheduled → ready', JSON.stringify(r)); }
   catch (e) { console.error('[hq-schedule] scheduled → ready failed', e && e.message); }
   // 🙏🏾 prayer reminder on Seun's phone at her prayer time (if she turned it on)
+  try { const x = await postgoal.tick(); if (x) console.log('[hq-schedule] posting goal alert', JSON.stringify(x)); } catch (e) { console.error('[hq-schedule] postgoal', e && e.message); }
   try { const x = await jobs.tick(); if (x) console.log('[hq-schedule] job search', JSON.stringify(x)); } catch (e) { console.error('[hq-schedule] jobs', e && e.message); }
   try { const x = await faith.tick(); if (x) console.log('[hq-schedule] prayer reminder', JSON.stringify(x)); }
   catch (e) { console.error('[hq-schedule] prayer reminder failed', e && e.message); }
