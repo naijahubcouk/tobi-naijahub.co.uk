@@ -363,6 +363,39 @@ async function revoiceOnce() {
   catch (e) { console.error('[seoblog] could not start the easy-read rewrite', e && e.message); }
   return { revoice: ids.length, job: id };
 }
+// 🏪 One-off: business articles already posted get a short "find / list / feature" directory section in their text
+const BIZ_POST = /\b(business(es)?|side hustle|self[- ]employ|sole trader|limited company|start(ing)? up|startup|entrepreneur|freelanc|small business)\b/i;
+function bizSection() {
+  const S = core.siteBase();
+  return ['🏪 Get found by Nigerians across the UK:', '',
+    `Looking for a Nigerian business near you? Search the free Auntie Tobi directory by town and category: ${S}/directory`, '',
+    `Running a business, or about to start one? List it free on Auntie Tobi so Nigerians near you can find you: ${S}/add-business`, '',
+    `Want more people to see it? Feature your business by joining the Auntie Tobi Business Club: ${S}/business-club`].join('\n');
+}
+function withBizSection(body) {
+  body = String(body || '').replace(/\s+$/, '');
+  const lines = body.split('\n');
+  const at = lines.findIndex(l => /^\s*(\*\*)?\s*💚\s*Auntie Tobi (Says|Recommends)/iu.test(l));   // keep the closing box last
+  if (at < 0) return body + '\n\n' + bizSection();
+  return [...lines.slice(0, at), bizSection(), '', ...lines.slice(at)].join('\n');
+}
+function needsBizSection(p) {
+  if (!p || p.kind !== 'article' || (p.seo && (p.seo.biz || p.seo.series))) return false;
+  if (p.category === 'News' || p.category === 'Important Deadlines' || /^moving to\b/i.test(String(p.title || ''))) return false;
+  if (!(p.category === 'Business' || p.category === 'Jobs' || BIZ_POST.test(String(p.title || '')))) return false;
+  return !/\/add-business\b/.test(String(p.body || ''));
+}
+async function bizLinksOnce() {
+  const FLAG = 'hq/seo/bizlinks-v1';
+  if (await getJson(FLAG).catch(() => null)) return null;
+  const posts = (await apppub.list()).filter(needsBizSection), ids = [];
+  for (const p of posts) {
+    try { await apppub.save({ id: p.id, body: withBizSection(p.body), reviewed: !!p.rv }, 'auntie-tobi'); ids.push(p.id); }
+    catch (e) { console.error('[seoblog] business links', p.id, e && e.message); }
+  }
+  await setJson(FLAG, { at: core.nowIso(), ids, titles: posts.map(p => p.title) });
+  return { bizLinks: ids.length };
+}
 async function jobCheck(id) {
   const j = await getJson(JK(String(id || ''))).catch(() => null); if (!j) throw new HttpError(404, 'not_found', 'That job has gone.');
   const age = (Date.now() - Date.parse(j.at)) / 1000;
@@ -723,4 +756,4 @@ async function importDrafts() {
   return done.length ? done : null;
 }
 
-module.exports = { addSeries, revoiceOnce, mixQueue, addTopics, planCover, coverPlan, coverPrompt, saveCoverPlan, ownerList, ownerSave, ownerImg, ownerGal, ownerUndo, startDisc, startCover, newCover, headingsOf, importDrafts, reviewPreview, galleryOp, reviewGallery, setImage, reviewImg, sendReview, reviews, reviewLoad, reviewAct, settings, writeBiz, bizState, setApp, saveSettings, topics, suggest, addTopic, topicOp, writeNow, jobRun, jobCheck, tick, overview, publish, saveDraft, discard, recheck, THEMES, CATS };
+module.exports = { bizLinksOnce, withBizSection, needsBizSection, addSeries, revoiceOnce, mixQueue, addTopics, planCover, coverPlan, coverPrompt, saveCoverPlan, ownerList, ownerSave, ownerImg, ownerGal, ownerUndo, startDisc, startCover, newCover, headingsOf, importDrafts, reviewPreview, galleryOp, reviewGallery, setImage, reviewImg, sendReview, reviews, reviewLoad, reviewAct, settings, writeBiz, bizState, setApp, saveSettings, topics, suggest, addTopic, topicOp, writeNow, jobRun, jobCheck, tick, overview, publish, saveDraft, discard, recheck, THEMES, CATS };

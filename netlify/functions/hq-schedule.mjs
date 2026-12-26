@@ -35,6 +35,8 @@ export default async () => {
   try { const n = await newsfind.tick(); if (n) console.log('[hq-schedule] news', JSON.stringify(n)); }
   catch (e) { console.error('[hq-schedule] news failed', e && e.message); }
   // 📖 one-off: unpublished business blogs rewritten in Auntie Tobi's voice, easy to read (runs once, then never again)
+  try { const r = await seoblog.bizLinksOnce(); if (r) console.log('[hq-schedule] business article links', JSON.stringify(r)); }
+  catch (e) { console.error('[hq-schedule] business article links failed', e && e.message); }
   try { const r = await seoblog.revoiceOnce(); if (r) console.log('[hq-schedule] business blog rewrite', JSON.stringify(r)); }
   catch (e) { console.error('[hq-schedule] owner voice failed', e && e.message); }
   // 📋 one-off: Board cards in Scheduled → Ready (runs once)
