@@ -304,7 +304,7 @@ async function runJob(e, t) {
 }
 // ☀️ once a day (after 7am UK) each saved search starts by itself; one HQ alert if there are good new matches
 async function tick() {
-  const hm = new Date().toLocaleTimeString('en-GB', { timeZone: 'Europe/London', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+  const hm = new Date(Date.now()).toLocaleTimeString('en-GB', { timeZone: 'Europe/London', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
   if (hm < '07:00' || hm > '21:00') return null;
   const idx = await getJson(IDX).catch(() => null), out = [];
   for (const email of (idx && idx.emails) || []) {
