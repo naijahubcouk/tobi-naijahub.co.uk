@@ -237,4 +237,6 @@ async function stats() {
   };
 }
 
-module.exports = { start, verify, link, me, signout, tips, deleteAll, testsGet, testsSave, stats, mergeTest, mergePlan, COOKIE };
+// ⭐ Pass Packs owned by the signed-in email (signed out → none)
+async function passGet(ctx) { const w = await who(ctx, true); if (!w) return { passes: {} }; return { ...(await require('./passpack').forEmail(w.email)), email: w.email }; }
+module.exports = { start, verify, link, me, signout, tips, deleteAll, testsGet, testsSave, stats, mergeTest, mergePlan, passGet, send, COOKIE };

@@ -350,4 +350,6 @@ async function inboxDone(ctx) {
   return { inbox: u.inbox };
 }
 
-module.exports = { testsGet, testsSave, mergeTest, celAi, bdayLink, bdayWho, bdayAdd, inboxDone, newsCode, newsVerify, morning, remindOff, requestCode, verify, me, save, prefs, signout, deleteAll, stats, merge, cleanItem, COOKIE };
+// ⭐ Pass Packs owned by the signed-in email (signed out → none)
+async function passGet(ctx) { const w = await who(ctx, true); if (!w) return { passes: {} }; return { ...(await require('./passpack').forEmail(w.email)), email: w.email }; }
+module.exports = { passGet, testsGet, testsSave, mergeTest, celAi, bdayLink, bdayWho, bdayAdd, inboxDone, newsCode, newsVerify, morning, remindOff, requestCode, verify, me, save, prefs, signout, deleteAll, stats, merge, cleanItem, COOKIE };

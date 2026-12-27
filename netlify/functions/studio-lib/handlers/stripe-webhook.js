@@ -32,6 +32,16 @@ exports.handler = handler(async (ctx) => {
   const obj = (event.data && event.data.object) || {};
   const done = async (out) => { await core.setJson(`stripe-events/${event.id}`, { type: event.type, at: Date.now() }); return out; };
 
+  // ⭐ Pass Pack (Life in the UK / Driving Theory practice) — its own Payment Links
+  const passpack = require('../passpack');
+  if (event.type === 'checkout.session.completed' && await passpack.isPassSession(obj)) {
+    const r = await passpack.fulfil(obj);
+    return done({ received: true, pass: r.ok ? (r.duplicate ? 'duplicate' : 'unlocked') : r.reason });
+  }
+  if (event.type === 'charge.refunded' || event.type === 'charge.dispute.created') {
+    const r = await passpack.onRefund(obj, event.type).catch(e => { console.error('[studio] pass refund handling failed', e && e.message); return null; });
+    if (r) return done({ received: true, pass: r });
+  }
   // AI credit top-up (one-off payment) → add the credits once.
   if (event.type === 'checkout.session.completed' && credits.isCreditSession(obj)) {
     const r = await credits.fromSession(obj);

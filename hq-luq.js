@@ -137,27 +137,44 @@
   }
   function laFp(sc) { var s = sc.q + '|' + sc.a + '|' + sc.m, h = 5381; for (var i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) >>> 0; return h.toString(36) + s.length.toString(36); }
   // a question that needs its road sign picture can't be listened to
-  // ⭐ Pass Pack switch (both tests): off = everything free; on = 20 free practice questions a day + 1 free mock, the rest with the Pass Pack
-  var PASS = null;
+  // ⭐ Pass Pack (both tests): the limits switch, the two Stripe Payment Links, and sales
+  var PASS = null, PSALES = null;
   function passCard() {
     var box = $('#lqPass'); if (!box) return;
     var site = BK === 'drive' ? 'https://ukdrivingtheorytest.auntietobi.co.uk/' : 'https://lifeinuktest.auntietobi.co.uk/';
+    var money = function (p) { return '£' + (p / 100).toFixed(2); };
     var paint = function () {
       if (!PASS) { box.innerHTML = '<div class="muted" style="font-size:13px;margin-top:10px">⭐ Checking the Pass Pack…</div>'; return; }
-      box.innerHTML = '<div style="margin-top:10px;border-top:1px solid #EEE9DD;padding-top:10px"><div class="row" style="gap:8px;align-items:center;flex-wrap:wrap"><b>⭐ Pass Pack limits</b>' +
-        '<span style="border-radius:999px;padding:3px 10px;font-size:13px;font-weight:700;background:' + (PASS.on ? '#E3F2EA;color:#05502E' : '#EEF0F3;color:#3E4C59') + '">' + (PASS.on ? 'On' : 'Off — everything free') + '</span>' +
-        '<button class="btn ' + (PASS.on ? 'ghost' : 'primary') + ' sm" id="lqPassT">' + (PASS.on ? 'Switch off' : 'Switch on') + '</button>' +
+      var L = PASS.links || {}, ready = !!(L.lifeuk && L.lifeuk.url && L.drive && L.drive.url);
+      var row = function (b, label) { var l = L[b] || {}; return '<label style="display:block;font-size:13px;font-weight:700;margin:8px 0 3px">' + label + '</label><div class="row" style="gap:6px"><input id="lqPL_' + b + '" value="' + esc(l.url || '') + '" placeholder="https://buy.stripe.com/…" style="flex:1;min-width:0">' + (l.url ? (l.id ? '<span title="Found in your Stripe account" style="align-self:center;font-size:13px;color:#05502E">✓ linked</span>' : '<span title="Payments from this link are recognised by the tag the site adds" style="align-self:center;font-size:13px;color:#7A5A00">✓ saved</span>') : '') + '</div>'; };
+      var S = PSALES;
+      box.innerHTML = '<div style="margin-top:10px;border-top:1px solid #EEE9DD;padding-top:10px">' +
+        '<div class="row" style="gap:8px;align-items:center;flex-wrap:wrap"><b>⭐ Pass Pack</b>' +
+        '<span style="border-radius:999px;padding:3px 10px;font-size:13px;font-weight:700;background:' + (PASS.on ? '#E3F2EA;color:#05502E' : '#EEF0F3;color:#3E4C59') + '">' + (PASS.on ? 'Limits on' : 'Limits off — everything free') + '</span>' +
+        '<button class="btn ' + (PASS.on ? 'ghost' : 'primary') + ' sm" id="lqPassT"' + (!PASS.on && !ready ? ' disabled title="Paste both Payment Links first"' : '') + '>' + (PASS.on ? 'Switch limits off' : 'Switch limits on') + '</button>' +
         '<a class="btn ghost sm" href="' + site + '?passpreview=1" target="_blank" rel="noopener">👀 Preview the limits</a></div>' +
-        '<div class="muted" style="font-size:13px;margin-top:6px">When on, both tests (websites and app) give 20 free practice questions a day and 1 free mock test. The Pass Pack (£4.99, 6 months) unlocks unlimited practice and mocks, retaking all wrong answers, weakest-' + (BK === 'drive' ? 'topic' : 'chapter') + ' practice and the Pass check. Saved progress, the study plan, Listen mode and video quizzes stay free. ' +
-        '<b>Keep it off until payments are ready</b> (Stage 3), so nobody hits a limit they can’t unlock. Preview shows the limits in that browser tab only.' + (PASS.at ? ' Last changed ' + esc(new Date(PASS.at).toLocaleString('en-GB')) + '.' : '') + '</div></div>';
+        '<div class="muted" style="font-size:13px;margin-top:6px">When on, both tests (websites and app) give 20 free practice questions a day and 1 free mock test; the Pass Pack (£4.99, 6 months) unlocks the rest. Saved progress, the study plan, Listen mode and video quizzes stay free.</div>' +
+        '<details style="margin-top:8px"' + (ready ? '' : ' open') + '><summary style="cursor:pointer;font-weight:700;font-size:14px">💳 Stripe Payment Links' + (ready ? ' ✓' : ' — paste them here') + '</summary>' +
+        '<div class="muted" style="font-size:13px;margin:6px 0">In Stripe: one Payment Link per test, £4.99 one-off. <b>After payment</b> → redirect to<br><code>https://lifeinuktest.auntietobi.co.uk/practice?paid={CHECKOUT_SESSION_ID}</code><br><code>https://ukdrivingtheorytest.auntietobi.co.uk/practice?paid={CHECKOUT_SESSION_ID}</code><br>and tick “Require customers to accept your terms of service”.</div>' +
+        row('lifeuk', '🇬🇧 Life in the UK Pass Pack link') + row('drive', '🚗 Driving Theory Pass Pack link') +
+        '<button class="btn primary sm" id="lqPLsave" style="margin-top:8px">Save links</button></details>' +
+        (S ? '<div style="margin-top:10px;font-size:13.5px"><b>Sales</b> · today ' + (S.today.lifeuk + S.today.drive) + ' · this month ' + (S.month.lifeuk + S.month.drive) + ' (' + money(S.takingsMonth) + ') · packs running: 🇬🇧 ' + S.running.lifeuk + ' · 🚗 ' + S.running.drive +
+          (S.recent.length ? '<details style="margin-top:4px"><summary style="cursor:pointer">Latest ' + S.recent.length + '</summary><div style="margin-top:4px">' + S.recent.map(function (x) { return '<div style="padding:3px 0;border-bottom:1px solid #F1EEE6">' + esc(new Date(x.at).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })) + ' · ' + (x.bank === 'drive' ? '🚗' : '🇬🇧') + ' ' + esc(x.email) + ' · ' + money(x.amount || 0) + (x.refunded ? ' · <b style="color:#B42318">refunded</b>' : '') + '</div>'; }).join('') + '</div></details>' : '') + '</div>' : '') +
+        '</div>';
       $('#lqPassT', box).onclick = function () {
         var on = !PASS.on;
-        if (on && !confirm('Switch the Pass Pack limits on for everyone? Only do this once payments are working.')) return;
+        if (on && !confirm('Switch the Pass Pack limits on for everyone? Free users will get 20 practice questions a day and 1 mock test.')) return;
         X.api('lq-pass-save', { on: on }).then(function (c) { PASS = c; X.toast(on ? '⭐ Pass Pack limits are on' : 'Pass Pack limits are off — everything is free'); paint(); }).catch(function (e) { X.toast(e.message || 'Couldn’t save'); });
+      };
+      $('#lqPLsave', box).onclick = function () {
+        var b = this; b.disabled = true;
+        X.api('lq-pass-save', { links: { lifeuk: $('#lqPL_lifeuk', box).value.trim(), drive: $('#lqPL_drive', box).value.trim() } })
+          .then(function (c) { PASS = c; X.toast('💳 Payment Links saved'); paint(); }).catch(function (e) { b.disabled = false; X.toast(e.message || 'Couldn’t save'); });
       };
     };
     paint();
     if (!PASS) X.api('lq-pass-get', {}).then(function (c) { PASS = c; paint(); }).catch(function (e) { box.innerHTML = '<div class="err">' + esc(e.message) + '</div>'; });
+    if (!PSALES) X.api('lq-pass-sales', {}).then(function (c) { PSALES = c; paint(); }).catch(function () {});
   }
   function laOk(x) { return !(x.g && /this sign|this road marking|this marking|this picture|shown|these signs/i.test(x.q)); }
   function laTodo() {

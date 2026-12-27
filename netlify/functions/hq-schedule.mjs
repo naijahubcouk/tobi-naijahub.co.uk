@@ -12,6 +12,7 @@ import postsched from './studio-lib/postsched.js';
 import faith from './studio-lib/faith.js';
 import jobs from './studio-lib/jobs.js';
 import postgoal from './studio-lib/postgoal.js';
+import passpack from './studio-lib/passpack.js';
 import hqBoard from './studio-lib/hq.js';
 
 v2.useBlobs(netlifyBlobs);
@@ -34,6 +35,9 @@ export default async () => {
   // 📰 Daily UK News: from the chosen hour, write today's news (waits in HQ, or posts if "Post automatically" is on)
   try { const n = await newsfind.tick(); if (n) console.log('[hq-schedule] news', JSON.stringify(n)); }
   catch (e) { console.error('[hq-schedule] news failed', e && e.message); }
+  // ⭐ Pass Pack: once a day, a reminder email 7 days before a pack ends
+  try { const r = await passpack.tick(); if (r) console.log('[hq-schedule] pass pack', JSON.stringify(r)); }
+  catch (e) { console.error('[hq-schedule] pass pack failed', e && e.message); }
   // 📖 one-off: unpublished business blogs rewritten in Auntie Tobi's voice, easy to read (runs once, then never again)
   try { const r = await seoblog.bizLinksOnce(); if (r) console.log('[hq-schedule] business article links', JSON.stringify(r)); }
   catch (e) { console.error('[hq-schedule] business article links failed', e && e.message); }

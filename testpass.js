@@ -9,7 +9,9 @@
  * The limits only apply when they're switched on in HQ (Quiz question review → ⭐ Pass Pack),
  * read from /.netlify/functions/app-content?pass=1. Off (the default) = everything free, as before.
  * Add ?passpreview=1 to a test page to see the limits before they're switched on (this tab only).
- * Ownership is read from localStorage "tobi_pass" ({ lifeuk: { until: 'YYYY-MM-DD' } }) — Stage 3 (payment) fills it.
+ * Ownership: localStorage "tobi_pass" ({ lifeuk: { until: 'YYYY-MM-DD' } }). Stage 3: filled after paying (the payment is checked
+ * with Stripe on the server) and from the server whenever the learner is signed in with their email (test sites: Save my progress;
+ * the app: My Plan) — so a Pass Pack follows them to any device.
  *
  * Used by lifeuk.js and drive.js:
  *   TestPass.load() → Promise          TestPass.active() / has(bank) / free(bank)
@@ -43,9 +45,49 @@
     if (!loading) {
       loading = fetch('/.netlify/functions/app-content?pass=1').then(function (r) { return r.ok ? r.json() : {}; })
         .catch(function () { return {}; })
-        .then(function (j) { CFG = { on: !!(j && j.on) }; return CFG; });
+        .then(function (j) { CFG = { on: !!(j && j.on), links: (j && j.links) || {} }; return CFG; })
+        .then(function (c) { return Promise.all([claimPaid(), syncOwn()]).then(function () { return c; }, function () { return c; }); });
     }
     return loading;
+  }
+  // ── Stage 3: payments ──
+  var EMAIL = '';
+  function api(action, body) {
+    var url = window.TEST_SITE ? '/.netlify/functions/learn-api' : '/.netlify/functions/my-plan';
+    return fetch(url, { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', 'X-Studio': '1' }, body: JSON.stringify(Object.assign({ action: action }, body || {})) })
+      .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { if (!r.ok) { var e = new Error(j.message || 'Something went wrong. Please try again.'); e.status = r.status; throw e; } return j; }); });
+  }
+  function setOwn(bank, until) { var all = raw(OWN) || {}; if (until) all[bank] = { until: until }; else delete all[bank]; put(OWN, all); }
+  // Signed in? The server knows which Pass Packs this email has (it's the truth: a refunded pack disappears here too)
+  function syncOwn() {
+    return api('pass-get').then(function (j) {
+      if (!j || !j.email) return;
+      EMAIL = j.email;
+      ['lifeuk', 'drive'].forEach(function (b) { setOwn(b, j.passes && j.passes[b] && j.passes[b].until); });
+    }).catch(function () {});
+  }
+  // Back from Stripe with ?paid=cs_… → ask the server to check it with Stripe, then unlock
+  var JUST = null;
+  function claimPaid() {
+    var m = /[?&]paid=(cs_[A-Za-z0-9_]+)/.exec(location.search); if (!m) return Promise.resolve();
+    try { history.replaceState(null, '', location.pathname + location.search.replace(/([?&])paid=cs_[A-Za-z0-9_]+&?/, '$1').replace(/[?&]$/, '') + location.hash); } catch (e) {}
+    return api('pass-claim', { session: m[1] }).then(function (j) {
+      setOwn(j.bank, j.until); EMAIL = EMAIL || j.email; JUST = j; gt('pass_unlocked', { label: j.bank });
+      setTimeout(function () { welcome(j); }, 400);
+    }).catch(function (e) { JUST = { error: e.message }; setTimeout(function () { welcome(JUST); }, 400); });
+  }
+  function welcome(j) {
+    addCss();
+    var s = document.createElement('div'); s.className = 'tpp-scrim'; s.id = 'tppScrim';
+    s.innerHTML = '<div class="tpp" role="dialog" aria-modal="true" aria-labelledby="tppT">' + (j.error ?
+      '<div class="tpp-h"><b id="tppT">We’re checking your payment</b></div><p class="tpp-why">' + esc(j.error) + ' If it still doesn’t unlock, email <a href="mailto:info@auntietobi.co.uk">info@auntietobi.co.uk</a> and we’ll sort it out.</p><button type="button" class="tpp-buy" id="tppLater">OK</button>' :
+      '<div class="tpp-h"><span class="tpp-star">' + STAR + '</span><b id="tppT">Your Pass Pack is active 🎉</b></div>' +
+      '<p class="tpp-why">Unlimited ' + esc(NAME[j.bank] || '') + ' practice and mock tests until <b>' + esc(niceDay(j.until)) + '</b>. A receipt is on its way to your email.</p>' +
+      '<p class="tpp-why">To use it on another phone or computer, save your progress with <b>' + esc(j.email || 'the same email') + '</b>. In the Auntie Tobi app, sign in to My Plan with the same email.</p>' +
+      '<button type="button" class="tpp-buy" id="tppLater">Start practising</button>') + '</div>';
+    document.body.appendChild(s);
+    var close = function () { s.remove(); };
+    s.querySelector('#tppLater').onclick = close; s.querySelector('#tppLater').focus();
   }
   function active() { return !!((CFG && CFG.on) || preview()); }
   function has(bank) { var o = (raw(OWN) || {})[bank]; return !!(o && o.until && o.until >= ukDay()); }
@@ -123,8 +165,12 @@
   }
   function buy(bank, msg) {
     gt('pass_buy_click', { label: bank });
-    if (typeof window.TestPass.checkout === 'function') return window.TestPass.checkout(bank, msg);   // 💳 Stage 3
-    if (msg) msg.innerHTML = '<div class="tpp-msg">Payments open very soon. Please check back shortly.</div>';
+    var link = CFG && CFG.links && CFG.links[bank];
+    if (!link || !/^https:\/\/(buy|checkout)\.stripe\.com\//.test(link)) { if (msg) msg.innerHTML = '<div class="tpp-msg">Payments open very soon. Please check back shortly.</div>'; return; }
+    var tag = 'pp_' + bank + '_' + Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
+    var url = link + (link.indexOf('?') >= 0 ? '&' : '?') + 'client_reference_id=' + encodeURIComponent(tag) + (EMAIL ? '&prefilled_email=' + encodeURIComponent(EMAIL) : '');
+    if (msg) msg.innerHTML = '<div class="tpp-msg">Opening secure payment…</div>';
+    location.href = url;
   }
 
   // ── on the home screen ──
