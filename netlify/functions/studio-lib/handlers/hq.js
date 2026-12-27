@@ -1144,6 +1144,12 @@ exports.handler = handler(async (ctx) => {
     }
     case 'pg-get': return require('../postgoal').stats(body.days);
     case 'pg-save': { if (!who.isAdmin) throw new HttpError(403, 'forbidden', 'Only Auntie Tobi can change the goal.'); return require('../postgoal').setGoals(body.goals); }
+    case 'mr-get': case 'mr-save': {
+      // 💞 My marriage 2027 — private to her own admin login
+      if (!who.isAdmin) throw new HttpError(403, 'forbidden', 'This page is private.');
+      const mr = require('../marriage');
+      return body.action === 'mr-save' ? mr.save(who, body.doc || {}) : mr.load(who);
+    }
     case 'fa-get': case 'fa-save': case 'fa-today': {
       // 🙏🏾 My faith 2027 — private to her own admin login
       if (!who.isAdmin) throw new HttpError(403, 'forbidden', 'This page is private.');
