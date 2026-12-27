@@ -72,9 +72,6 @@
     }
     if (contrast(accInk, acc) < 3) accInk = luminance(acc) > 0.35 ? '#111111' : '#FFFFFF';
     if (D.frame && !photo) { g.strokeStyle = D.frame.color || acc; g.lineWidth = D.frame.width || 10; var ins = (D.frame.inset || 0) + (D.frame.width || 10) / 2; rr(g, ins, ins, W - ins * 2, H - ins * 2, D.frame.radius || 0); g.stroke(); }
-    // brand + footer (kept clear of Instagram's top and bottom bars)
-    g.textAlign = 'left'; g.fillStyle = acc; g.font = '800 38px ' + (bf.b || bf.f); if ('letterSpacing' in g) g.letterSpacing = '6px'; g.fillText('AUNTIE TOBI', 90, 300); if ('letterSpacing' in g) g.letterSpacing = '0px';
-    g.fillStyle = sub; g.font = '600 36px ' + (bf.b || bf.f); g.fillText('@auntietobi_uk', 90, 1700); g.textAlign = 'right'; g.fillText(i + 1 + ' / ' + n, W - 90, 1700); g.textAlign = 'left';
     // text area
     var L = layoutFor(o, i, n), ctr = o.align === 'center', x0 = 90, cw = W - 180, top = 380, bot = 1620, s = o.size || 1;
     var head = function (z) { return (hf.w || 800) + ' ' + Math.round(z) + 'px ' + hf.f; }, body = function (z) { return (bf.bw || 500) + ' ' + Math.round(z) + 'px ' + (bf.b || bf.f); };
@@ -93,7 +90,7 @@
     if (L === 'quote') {
       blocks.push({ h: 170, draw: function (y) { g.fillStyle = acc; g.font = '900 260px Georgia, serif'; g.textAlign = ctr ? 'center' : 'left'; g.fillText('“', ctr ? W / 2 : x0 - 10, y + 200); } });
       blocks.push(put(big(tx, 100, 760), ink, head));
-      blocks.push({ h: 70, draw: function (y) { g.fillStyle = acc; g.fillRect(ctr ? W / 2 - 40 : x0, y + 20, 80, 8); g.font = '700 40px ' + (bf.b || bf.f); g.fillStyle = sub; g.textAlign = ctr ? 'center' : 'left'; g.fillText('Auntie Tobi Says', ctr ? W / 2 : x0, y + 82); } });
+      blocks.push({ h: 30, draw: function (y) { g.fillStyle = acc; g.fillRect(ctr ? W / 2 - 40 : x0, y + 20, 80, 8); } });
     } else if (L === 'tip') {
       blocks.push({ h: 150, draw: function (y) { var r = 66, cx = ctr ? W / 2 : x0 + r; g.fillStyle = acc; g.beginPath(); g.arc(cx, y + r, r, 0, 7); g.fill(); g.fillStyle = accInk; g.font = '900 72px ' + hf.f; g.textAlign = 'center'; g.fillText(String(i), cx, y + r + 26); } });
       blocks.push(put(big(tx, 100, 880), ink, head));
