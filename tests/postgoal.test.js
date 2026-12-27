@@ -39,3 +39,16 @@ test('goal can be changed (0 = don’t track that kind)', async () => {
   assert.deepEqual(s.goals, { event: 1, news: 1, blog: 0, insta: 1 });
   const t = s.days[s.days.length - 1]; assert.ok(!t.missing.includes('blog'));
 });
+
+test('🎠 Carousel Studio carousels marked ✅ Posted count as Instagram posts — once, even if their Board card is posted too', async () => {
+  POSTS = [];
+  ST['hq/tplcars'] = { items: {
+    t1: { id: 't1', title: 'Rent tips', status: 'posted', postedAt: '2026-12-26T10:00:00Z', slides: [{}] },
+    t2: { id: 't2', title: 'Draft one', status: 'draft', postedAt: '', slides: [{}] },
+    t3: { id: 't3', title: 'Also on the Board', status: 'posted', postedAt: '2026-12-25T12:00:00Z', slides: [{}] } } };
+  ST['hq/pub/src/tcar-t3'] = { cardId: 'k1' };   // k1 (Board card) is posted on 25 Dec already
+  const s = await pg.stats(14, NOW), d = Object.fromEntries(s.days.map(x => [x.date, x]));
+  assert.equal(d['2026-12-26'].counts.insta, 1, 'the posted carousel counts today');
+  assert.equal(d['2026-12-25'].counts.insta, 1, 'not counted twice with its own posted Board card');
+  delete ST['hq/tplcars']; delete ST['hq/pub/src/tcar-t3'];
+});

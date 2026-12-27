@@ -1,7 +1,7 @@
 'use strict';
 /*
  * 🎯 Daily posting goal: at least 1 🎉 event, 1 📰 news and 1 ✍️ blog go live on the app + website every day, and 1 📸 Instagram post
- *   (a Board card marked ✅ Posted that day — by you or by Muse).
+ *   (a Board card marked ✅ Posted that day — by you or by Muse — or a Carousel Studio carousel marked ✅ Posted).
  * Counts what actually went LIVE each UK day (by publishedAt). News = News + Important Deadlines; blog = every other article.
  * HQ → Today shows today's score and the last 14 days; at 6pm an HQ alert says what's still missing.
  *   hq/postgoal   { goals: { event, news, blog }, alerted: 'YYYY-MM-DD' }
@@ -26,7 +26,17 @@ async function stats(days, now) {
   posts.forEach(p => { const k = kindOf(p); if (!k) return; const d = ukDay(p.publishedAt); if (by[d]) by[d][k].push({ id: p.id, title: p.title }); });
   // 📸 Instagram: Board cards marked ✅ Posted (by you or by Muse)
   const board = await require('./hq').load().catch(() => ({ items: {} }));
-  Object.entries(board.items || {}).forEach(([id, c]) => { if (c.deletedAt || c.status !== 'posted' || !c.postedAt) return; const d = ukDay(c.postedAt); if (by[d]) by[d].insta.push({ id, title: c.title }); });
+  const boardPosted = new Set();
+  Object.entries(board.items || {}).forEach(([id, c]) => { if (c.deletedAt || c.status !== 'posted' || !c.postedAt) return; boardPosted.add(id); const d = ukDay(c.postedAt); if (by[d]) by[d].insta.push({ id, title: c.title }); });
+  // 🎠 …and Carousel Studio carousels marked ✅ Posted (not counted twice if the same carousel's Board card is posted too)
+  const cars = await require('./tplcarousel').list().catch(() => []);
+  for (const c of cars) {
+    if (c.status !== 'posted' || !c.postedAt) continue;
+    const d = ukDay(c.postedAt); if (!by[d]) continue;
+    const was = await getJson(`hq/pub/src/tcar-${c.id}`).catch(() => null);
+    if (was && boardPosted.has(was.cardId)) continue;
+    by[d].insta.push({ id: 'tcar-' + c.id, title: c.title });
+  }
   const list = Object.keys(by).sort().map(d => {
     const c = {}; KINDS.forEach(k => { c[k] = by[d][k].length; });
     const missing = KINDS.filter(k => c[k] < G[k]);

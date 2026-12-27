@@ -1650,6 +1650,7 @@
   }
 
   // ── data ──
+  var SHOWPOSTED = false;
   function list() { return X.S.tcars || (X.S.tcars = []); }
   function fmt(iso) { try { return new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }); } catch (e) { return ''; } }
   function endSlide() { return aeSlide(); }
@@ -1671,19 +1672,38 @@
     var esc = X.esc;
     document.getElementById('ttl').textContent = 'Carousel Studio';
     document.getElementById('topRight').innerHTML = '<button class="btn primary" id="tcNew">＋ New carousel</button>';
-    var items = list();
+    var all = list(), nPosted = all.filter(function (c) { return c.status === 'posted'; }).length;
+    var items = all.filter(function (c) { return SHOWPOSTED ? c.status === 'posted' : c.status !== 'posted'; });   // ✅ posted carousels move out of the way
     document.getElementById('view').innerHTML = '<div class="wrap">' +
       '<div class="note" style="margin-bottom:12px">🎠 <b>Carousel Studio</b> — AI (or a quick paste) writes all the slides at once. Then pick a look (Auntie Tobi White, Green, Bold Yellow… or 🎨 match a style from screenshots), add 🖼️ pictures and ✨ decorations like arrows and stickers, and download the slides as images.</div>' +
+      ((nPosted || SHOWPOSTED) ? '<div style="margin:0 0 12px"><button class="btn ghost sm" id="tcShowP">' + (SHOWPOSTED ? '← Back to carousels to post' : '✅ Posted carousels (' + nPosted + ')') + '</button></div>' : '') +
       (items.length ? '<div class="cargrid">' + items.map(function (c) {
         return '<div class="card carcard" data-topen="' + c.id + '"><canvas class="carthumb" width="216" height="270" data-tthumb="' + c.id + '"></canvas>' +
           '<div style="flex:1;min-width:0"><div style="font-weight:800;font-size:15.5px;line-height:1.3">' + esc(c.title) + '</div>' +
           '<div class="muted" style="font-size:13px;margin-top:4px">' + c.slides.length + ' slides</div>' +
           '<div style="font-size:13px;margin-top:6px">' + (c.status === 'posted' ? '<span class="as live">● Posted ' + esc(fmt(c.postedAt)) + '</span>' : '<span class="muted">Draft · edited ' + esc(fmt(c.updatedAt)) + '</span>') + '</div>' +
-          '<div class="apact" style="margin-top:10px"><button class="btn primary sm" data-topen="' + c.id + '">✏️ Open</button><button class="btn ghost sm" data-tdel="' + c.id + '">🗑 Delete</button></div></div></div>';
-      }).join('') + '</div>' : '<div class="card"><p class="muted">No template carousels yet. Tap <b>＋ New carousel</b> — paste your notes and AI writes every slide, or paste one slide per line.</p></div>') + '</div>';
+          '<div class="apact" style="margin-top:10px"><button class="btn primary sm" data-topen="' + c.id + '">✏️ Open</button>' +
+          (c.status === 'posted' ? '<button class="btn ghost sm" data-tposted="' + c.id + '" data-to="draft">↩ Not posted</button>' : '<button class="btn ghost sm" data-tposted="' + c.id + '" data-to="posted" title="Mark as posted on Instagram — counts towards today’s Instagram goal">✅ Posted</button>') +
+          '<button class="btn ghost sm" data-tdel="' + c.id + '">🗑 Delete</button></div></div></div>';
+      }).join('') + '</div>' : SHOWPOSTED ? '<div class="card"><p class="muted">No posted carousels yet.</p></div>' : '<div class="card"><p class="muted">No template carousels yet. Tap <b>＋ New carousel</b> — paste your notes and AI writes every slide, or paste one slide per line.</p></div>') + '</div>';
     document.getElementById('tcNew').onclick = newSheet;
     Array.prototype.forEach.call(document.querySelectorAll('[data-topen]'), function (b) {
-      b.onclick = function (e) { if (e.target.closest('[data-tdel]')) return; var c = list().filter(function (x) { return x.id === b.dataset.topen; })[0]; if (c) editor(JSON.parse(JSON.stringify(c))); };
+      b.onclick = function (e) { if (e.target.closest('[data-tdel]') || e.target.closest('[data-tposted]')) return; var c = list().filter(function (x) { return x.id === b.dataset.topen; })[0]; if (c) editor(JSON.parse(JSON.stringify(c))); };
+    });
+    if (document.getElementById('tcShowP')) document.getElementById('tcShowP').onclick = function () { SHOWPOSTED = !SHOWPOSTED; view(); };
+    // ✅ Posted: the carousel leaves the list and counts as an Instagram post for today's goal (↩ undoes it)
+    Array.prototype.forEach.call(document.querySelectorAll('[data-tposted]'), function (b) {
+      b.onclick = async function (e) {
+        e.stopPropagation();
+        var c = list().filter(function (x) { return x.id === b.dataset.tposted; })[0]; if (!c) return;
+        b.disabled = true;
+        try {
+          var r = await X.api('tc-save', { item: Object.assign({}, c, { status: b.dataset.to }) });
+          X.S.tcars = list().map(function (x) { return x.id === c.id ? r.item : x; });
+          X.toast(b.dataset.to === 'posted' ? '✅ Marked as posted — counts as an Instagram post on HQ Today' : '↩ Back in your carousels to post');
+          view();
+        } catch (x) { b.disabled = false; X.toast(x.message || 'Couldn’t save'); }
+      };
     });
     Array.prototype.forEach.call(document.querySelectorAll('[data-tdel]'), function (b) {
       b.onclick = async function (e) {
