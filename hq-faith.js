@@ -6,7 +6,7 @@
  */
 (function () {
   'use strict';
-  var X = null, F = null, TMR = null, OPEN = { read: true, pray: true };
+  var X = null, F = null, MR = null, TMR = null, SHIFT = { husband: 0, children: 0, family: 0 }, OPEN = { read: true, pray: true, fam: true };
   var MON = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
   function $(s, r) { return (r || document).querySelector(s); }
   function $$(s, r) { return [].slice.call((r || document).querySelectorAll(s)); }
@@ -25,6 +25,7 @@
       '.fast{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin:10px 0}.fast div{background:#FAF8F3;border-radius:10px;padding:8px 10px;font-size:13px}.fast b{display:block;font-size:19px;color:#0F1E36}' +
       '.fari{display:flex;gap:8px;align-items:flex-start;padding:7px 0;border-top:1px solid #F3F1EC}.fari .tx{flex:1}.fari .tx small{display:block;color:#6B7280}.fari button{background:none;border:0;cursor:pointer;font-size:15px}.fagr{font-weight:900;font-size:13px;color:#7C3AED;margin:12px 0 2px;text-transform:uppercase;letter-spacing:.4px}' +
       '.farow{display:grid;grid-template-columns:110px 150px 1fr 70px;gap:8px;align-items:center;padding:6px 0;border-top:1px solid #F3F1EC}.farow.now{background:#FFFBEB;border-radius:8px;padding:6px}.farow input[type=text],.farow input[type=date]{width:100%;box-sizing:border-box}' +
+      '.fafam{border:1px solid #EEE9DD;border-radius:12px;padding:10px 12px;margin-bottom:8px}.fafam.on{background:#F3FAF6;border-color:#CFE3D8}.fafam p{margin:6px 0 4px;font-style:italic;line-height:1.55;font-size:15px}' +
       '.fawk{display:grid;grid-template-columns:150px repeat(3,auto) 1fr;gap:10px;align-items:center;padding:7px 0;border-top:1px solid #F3F1EC;font-size:14px}@media(max-width:640px){.farow{grid-template-columns:1fr 1fr}.fawk{grid-template-columns:1fr 1fr}}</style>';
   }
   function card(id, emoji, title, sub, body) {
@@ -45,6 +46,21 @@
       '<div class="fast"><div><b>' + s.year + '</b>chapters in 2027</div><div><b>🔥 ' + s.streak + '</b>day streak</div><div><b>' + Math.round(s.year / 365 * 100) + '%</b>of a chapter a day</div><div><b>' + (s.elapsed ? (s.behind ? s.behind + ' behind' : '✓ On track') : 'Jan 1') + '</b>' + (s.elapsed ? (s.behind ? 'read 2 a day to catch up — no pressure' : 'well done') : 'counting starts — you can begin now') + '</div></div>' +
       '<div class="row" style="gap:8px;flex-wrap:wrap;align-items:center"><label style="margin:0">Start from <select data-faf="read.start">' + F.info.books.map(function (bk) { return '<option' + (bk === F.read.start ? ' selected' : '') + '>' + esc(bk) + '</option>'; }).join('') + '</select></label><span class="muted" style="font-size:12.5px">Going in order from there, one chapter at your own pace. Changing this starts from chapter 1 of that book.</span></div>';
     return card('read', '📖', 'A chapter a day', s.year + ' read in 2027 · 🔥 ' + s.streak, b);
+  }
+  // 👨‍👩‍👧‍👦 short daily prayers — my husband's tick is the "Pray for my husband" habit in 💞 My marriage 2027
+  function famCard() {
+    if (!window.HQPrayers) return '';
+    var t = today(), fam = (F.fam && F.fam[t]) || {}, hus = !!(MR && MR.days && MR.days[t] && MR.days[t][0]);
+    var rows = [['husband', '💑', 'My husband', hus, 'famh'], ['children', '🧒🏾', 'My children', !!fam.c, 'famc'], ['family', '🏡', 'My family', !!fam.f, 'famf']];
+    var n = rows.filter(function (r) { return r[3]; }).length;
+    var b = rows.map(function (r) {
+      return '<div class="fafam' + (r[3] ? ' on' : '') + '"><div class="row" style="justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><b>' + r[1] + ' ' + r[2] + '</b>' +
+        '<span class="row" style="gap:6px"><button class="btn ghost sm" type="button" data-fa="famnext" data-k="' + r[0] + '" title="Show another prayer">↻ Another</button>' +
+        '<button class="btn ' + (r[3] ? 'ghost' : 'primary') + ' sm" type="button" data-fa="' + r[4] + '">' + (r[3] ? '✅ Prayed' : '🙏🏾 I’ve prayed') + '</button></span></div>' +
+        '<p>' + esc(window.HQPrayers.pick(r[0], t, SHIFT[r[0]])) + '</p>' +
+        (r[0] === 'husband' ? '<div class="muted" style="font-size:12.5px">Also ticks “Pray for my husband” in <a href="#marriage" data-fa="gomarriage">💞 My marriage 2027</a>.</div>' : '') + '</div>';
+    }).join('');
+    return card('fam', '👨‍👩‍👧‍👦', 'Daily prayers for my family', n + ' of 3 today', b);
   }
   // 🙏🏾 prayer
   function prayCard() {
@@ -117,7 +133,7 @@
       '<div class="fah"><div class="row" style="justify-content:space-between;align-items:center"><h2>🙏🏾 My faith 2027</h2><span id="faSaved" style="font-size:12px;opacity:.8"></span></div><div style="font-size:13px;opacity:.85">Private to you. Bible links open in The Message.</div>' +
       '<label>My word for 2027</label><input type="text" data-faf="word" value="' + esc(F.word) + '" placeholder="e.g. Abide, Increase, Rest" maxlength="120"><label>My verse for the year</label><input type="text" data-faf="verse" value="' + esc(F.verse) + '" placeholder="e.g. Isaiah 43:19" maxlength="300">' +
       (F.verse ? '<a href="' + bg(F.verse.split(/[—–-]\s/)[0]) + '" target="_blank" rel="noopener" style="color:#FFB81C;font-weight:800;font-size:13px;display:inline-block;margin-top:6px">📖 Read it in The Message ↗</a>' : '') + '</div>' +
-      readCard() + prayCard() + fastCard() + churchCard() + verseCard() + thanksCard() + booksCard() + checkCard() + '</div>';
+      readCard() + famCard() + prayCard() + fastCard() + churchCard() + verseCard() + thanksCard() + booksCard() + checkCard() + '</div>';
   }
   function setPath(path, val) { var p = path.split('.'), o = F; for (var i = 0; i < p.length - 1; i++) o = o[isNaN(p[i]) ? p[i] : +p[i]]; o[p[p.length - 1]] = val; }
   function firstWd(y, m, wd) { var d = new Date(Date.UTC(y, m - 1, 1)); while (d.getUTCDay() !== wd) d.setUTCDate(d.getUTCDate() + 1); return d.toISOString().slice(0, 10); }
@@ -125,6 +141,14 @@
     var t = today(), id = el.dataset.id;
     if (a === 'read') { F.read.log.push({ ref: F.info.next, day: t }); F.read.pos++; X.toast('✅ ' + F.info.next + ' — well done'); }
     else if (a === 'unread') { var i = -1; F.read.log.forEach(function (x, k) { if (x.day === t) i = k; }); if (i >= 0) { F.read.log.splice(i, 1); F.read.pos = Math.max(0, F.read.pos - 1); } }
+    else if (a === 'famnext') { SHIFT[el.dataset.k] = (SHIFT[el.dataset.k] + 1) % 31; draw(); return; }
+    else if (a === 'gomarriage') { var nv = document.querySelector('.side-nav [data-nav="marriage"]'); if (nv) nv.click(); else location.hash = '#marriage'; return; }
+    else if (a === 'famh') {   // lives in My marriage 2027 → read it fresh, flip habit 1, save it there
+      X.api('mr-get', {}).then(function (m) { var d = (m.days[t] || []).slice(); while (d.length < 8) d.push(false); d[0] = !d[0]; m.days[t] = d; return X.api('mr-save', { doc: m }); })
+        .then(function (m) { MR = m; draw(); if (MR.days[t] && MR.days[t][0]) X.toast('🙏🏾 Prayed for my husband — ticked in My marriage 2027 too'); }).catch(function (e) { X.toast(e.message || 'Couldn’t save'); });
+      return;
+    }
+    else if (a === 'famc' || a === 'famf') { F.fam = F.fam || {}; var fk = a === 'famc' ? 'c' : 'f', cur = F.fam[t] || {}; cur[fk] = !cur[fk]; F.fam[t] = cur; }
     else if (a === 'prayed') { if (F.days[t] && F.days[t].prayed) delete F.days[t]; else F.days[t] = { prayed: true }; }
     else if (a === 'padd') { var g = el.dataset.g, inp = $('[data-padd="' + g.replace(/"/g, '\\"') + '"]'), v = inp && inp.value.trim(); if (!v) return; F.prayers.push({ id: 'p' + Math.random().toString(16).slice(2, 10), group: g, text: v, at: new Date().toISOString(), answered: false, answeredAt: '', note: '' }); }
     else if (a === 'ans') { var p = F.prayers.find(function (x) { return x.id === id; }); var n = prompt('🎉 Praise God! How was this prayer answered? (optional)', ''); if (n === null) return; p.answered = true; p.answeredAt = new Date().toISOString(); p.note = n.trim(); X.toast('🎉 Added to your testimonies'); }
@@ -159,7 +183,7 @@
   async function view() {
     $('#ttl').textContent = 'My faith 2027'; $('#topRight').innerHTML = '';
     $('#view').innerHTML = '<div class="wrap"><p class="muted">Loading…</p></div>';
-    try { F = await X.api('fa-get', {}); } catch (e) { $('#view').innerHTML = '<div class="wrap"><div class="err">' + esc(e.message) + '</div></div>'; return; }
+    try { F = await X.api('fa-get', {}); F.fam = F.fam || {}; MR = await X.api('mr-get', {}).catch(function () { return null; }); } catch (e) { $('#view').innerHTML = '<div class="wrap"><div class="err">' + esc(e.message) + '</div></div>'; return; }
     draw(); if (!$('#view').dataset.fab) { $('#view').dataset.fab = '1'; bind($('#view')); }
   }
   // 🏠 Today

@@ -48,6 +48,7 @@
       '.mract{background:#FBF4F7;border:1px solid #EBCFDC;border-radius:12px;padding:12px 14px;margin-top:12px}.mract small{display:block;font-weight:800;color:#7A2E4F;font-size:12px;letter-spacing:.3px}' +
       '.mrtab{width:100%;border-collapse:collapse;font-size:14.5px}.mrtab td{padding:8px 6px;border-top:1px solid #F3F1EC;vertical-align:top}.mrtab td:first-child{font-weight:800;white-space:nowrap;color:#4A1530;width:1%}.mrtab tr.now td{background:#FBF4F7}' +
       '.mrq{padding:10px 0;border-top:1px solid #F3F1EC}.mrq b{display:block;margin-bottom:6px}.mrq textarea,.mrc textarea{width:100%;box-sizing:border-box;border:1px solid #E5E7EB;border-radius:10px;padding:8px 10px;font:inherit;font-size:14px;min-height:60px}.mrq .two{display:grid;grid-template-columns:1fr 1fr;gap:8px}.mrq label{font-size:12.5px;color:#6B7280;font-weight:700}' +
+      '.mrpray{margin:-2px 0 6px 40px;font-size:14px;color:#4A1530;line-height:1.5}.mrlink{display:block;background:none;border:0;padding:4px 0 0;color:#7A2E4F;font-weight:700;font-size:13.5px;font-family:inherit;cursor:pointer;text-align:left}.mrlink:hover{text-decoration:underline}' +
       '.mrdecl p{margin:0 0 6px;font-style:italic;font-size:15.5px;line-height:1.55}.mrnote{font-size:13px;color:#6B7280;margin:8px 0 0}@media(max-width:640px){.mrq .two{grid-template-columns:1fr}}</style>';
   }
   function card(id, emoji, title, sub, body) {
@@ -62,7 +63,11 @@
     for (var i = 6; i >= 0; i--) { var day = dayAdd(t, -i), k = ticks(day); week += '<div class="' + (i === 0 ? 'mrnow' : '') + '"><span class="' + (k >= HABITS.length ? 'f' : k ? 'p' : '') + '" title="' + k + ' of ' + HABITS.length + '"></span>' + new Date(day + 'T12:00:00Z').toLocaleDateString('en-GB', { weekday: 'short' }) + '</div>'; }
     var b = '<div style="font-size:14px;color:#4A1530;font-weight:700">' + n + ' of ' + HABITS.length + ' today' + (streak > 1 ? ' · 🔥 ' + streak + ' days in a row' : '') + '</div>' +
       '<div class="mrbar"><i style="width:' + Math.round(n / HABITS.length * 100) + '%"></i></div>' +
-      HABITS.map(function (h, i) { return '<label class="mrchk' + (done[i] ? ' done' : '') + '"><input type="checkbox" data-mrh="' + i + '"' + (done[i] ? ' checked' : '') + '><span>' + esc(h) + '</span></label>'; }).join('') +
+      HABITS.map(function (h, i) {
+        var row = '<label class="mrchk' + (done[i] ? ' done' : '') + '"><input type="checkbox" data-mrh="' + i + '"' + (done[i] ? ' checked' : '') + '><span>' + esc(h) + '</span></label>';
+        if (i === 0 && window.HQPrayers) row += '<div class="mrpray"><i>“' + esc(window.HQPrayers.pick('husband', t, 0)) + '”</i><button type="button" class="mrlink" data-mrfaith>🙏🏾 Today’s prayers for my husband, children and family →</button></div>';   // same list as 🙏🏾 My faith 2027
+        return row;
+      }).join('') +
       '<div class="mrweek" aria-label="The last 7 days">' + week + '</div>' +
       '<p class="mrnote">These are opportunities to connect, not obligations to complete perfectly every day. A fresh list starts each morning.</p>' +
       '<div class="mract"><small>✨ TODAY’S INTENTIONAL ACTION · ' + esc(way[0].toUpperCase()) + '</small>' + esc(way[1]) + '</div>';
@@ -113,6 +118,7 @@
     $$('[data-mrmonth]', v).forEach(function (t) { t.oninput = function () { M.months[t.dataset.mrmonth] = t.value; save(); }; });
     $$('[data-mra]', v).forEach(function (t) { t.oninput = function () { var p = t.dataset.mra.split('.'); M.answers[p[0]] = M.answers[p[0]] || { his: '', mine: '' }; M.answers[p[0]][p[1]] = t.value; save(); }; });
     var n = $('[data-mrnotes]', v); if (n) n.oninput = function () { M.notes = n.value; save(); };
+    var fl = $('[data-mrfaith]', v); if (fl) fl.onclick = function () { var nv = document.querySelector('.side-nav [data-nav="faith"]'); if (nv) nv.click(); else location.hash = '#faith'; };
   }
 
   function view() {

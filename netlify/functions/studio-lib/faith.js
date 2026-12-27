@@ -11,7 +11,8 @@
  *     thanks: { 'yyyy-mm-dd': [3 lines] },           // 🙌🏾 gratitude
  *     books: [{ id, title, status }],                // 📚
  *     checkins: { 'yyyy-mm': { walk, grow } },       // 🪞 monthly
- *     days: { 'yyyy-mm-dd': { prayed } }
+ *     days: { 'yyyy-mm-dd': { prayed } },
+ *     fam:  { 'yyyy-mm-dd': { c, f } }                // 👨‍👩‍👧‍👦 prayed for my children / family (my husband → My marriage 2027 habit)
  *   }
  * Only references are stored and shown — the Bible text opens on BibleGateway in The Message (MSG).
  */
@@ -65,6 +66,8 @@ function clean(raw, prev) {
   out.books = (Array.isArray(r.books) ? r.books : []).slice(0, 100).map(b => ({ id: /^b[0-9a-f]{8}$/.test(b.id) ? b.id : nid('b'), title: txt(b.title, 160), status: ['todo', 'doing', 'done'].includes(b.status) ? b.status : 'todo' })).filter(b => b.title);
   out.checkins = {}; Object.entries(r.checkins || {}).forEach(([k, v]) => { if (/^\d{4}-\d{2}$/.test(k) && v) out.checkins[k] = { walk: txt(v.walk, 2000), grow: txt(v.grow, 600) }; });
   out.days = {}; Object.entries(r.days || {}).sort().slice(-400).forEach(([k, v]) => { if (DAY.test(k) && v && v.prayed) out.days[k] = { prayed: true }; });
+  // 👨‍👩‍👧‍👦 daily family prayers: children / family ticked per day (my husband's is the 'Pray for my husband' habit in My marriage 2027)
+  out.fam = {}; Object.entries(r.fam || {}).sort().slice(-400).forEach(([k, v]) => { if (DAY.test(k) && v && (v.c || v.f)) out.fam[k] = { c: !!v.c, f: !!v.f }; });
   out.at = core.nowIso();
   return out;
 }

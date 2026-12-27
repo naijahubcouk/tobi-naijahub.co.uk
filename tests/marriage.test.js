@@ -13,3 +13,11 @@ test('saves the day’s ticks, reflections and answers; ignores junk', async () 
   assert.equal(d.answers.q1.his, 'When you listen'); assert.ok(!d.answers.q9); assert.equal(Object.keys(d.answers).length, 5);
   const again = await mr.load({ email: 'me@example.com' }); assert.equal(again.notes, 'Date night ideas'); assert.match(again.today, /^\d{4}-\d{2}-\d{2}$/);
 });
+
+test('🙏🏾 faith page keeps the children / family prayer ticks per day; every day of the month has its own prayers', () => {
+  const fa = require('../netlify/functions/studio-lib/faith');
+  const d = fa._t.clean({ fam: { '2027-01-06': { c: true, f: false }, '2027-01-07': { c: false, f: false }, bad: { c: true } } });
+  assert.deepEqual(d.fam, { '2027-01-06': { c: true, f: false } });
+  const src = require('fs').readFileSync(__dirname + '/../hq-prayers.js', 'utf8'), win = {}; new Function('window', src)(win);
+  ['husband', 'children', 'family'].forEach(k => { assert.equal(win.HQPrayers.count(k), 31); assert.notEqual(win.HQPrayers.pick(k, '2027-01-01'), win.HQPrayers.pick(k, '2027-01-02')); });
+});
