@@ -8,7 +8,8 @@
   'use strict';
   var X = null, M = null, TMR = null, OPEN = { today: true, month: true };
   var MON = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
-  var HABITS = ['Pray for my husband.', 'Tell him I love him.', 'Give him a genuine compliment.', 'Initiate a hug or kiss.', 'Appreciate something he has done.', 'Ask how he is doing and genuinely listen.', 'Be mindful of my tone when communicating.', 'Spend some quality time with him without distractions.'];
+  var HABITS = ['Pray for my husband.', 'Tell him I love him.', 'Give him a genuine compliment.', 'Initiate a hug or kiss.'];
+  var WEEKLY = ['Appreciate something he has done.', 'Ask how he is doing and genuinely listen.', 'Be mindful of my tone when communicating.', 'Spend some quality time with him without distractions.'];
   var WAYS = [
     ['Appreciation', 'Thank him for the little things, not just the big things.'], ['Communication', 'Express my concerns calmly without attacking his character.'],
     ['Affection', 'Initiate hugs, kisses and physical affection.'], ['Respect', 'Respect his opinions even when I disagree.'],
@@ -54,7 +55,8 @@
   function card(id, emoji, title, sub, body) {
     return '<div class="mrc"><button type="button" class="hd" data-mropen="' + id + '" aria-expanded="' + !!OPEN[id] + '"><span style="font-size:22px">' + emoji + '</span><b>' + title + '</b><small>' + (sub || '') + '</small><span aria-hidden="true">' + (OPEN[id] ? '▾' : '▸') + '</span></button>' + (OPEN[id] ? '<div class="bd">' + body + '</div>' : '') + '</div>';
   }
-  function ticks(d) { return (M.days[d] || []).filter(Boolean).length; }
+  function ticks(d) { return (M.days[d] || []).slice(0, HABITS.length).filter(Boolean).length; }
+  function monday(d) { var t = new Date(d + 'T12:00:00Z'), w = (t.getUTCDay() + 6) % 7; return dayAdd(d, -w); }
 
   function todayCard() {
     var t = today(), done = M.days[t] || [], n = ticks(t), way = WAYS[dayOfYear(t) % WAYS.length];
@@ -69,9 +71,17 @@
         return row;
       }).join('') +
       '<div class="mrweek" aria-label="The last 7 days">' + week + '</div>' +
-      '<p class="mrnote">These are opportunities to connect, not obligations to complete perfectly every day. A fresh list starts each morning.</p>' +
+      weekHtml() +
+      '<p class="mrnote">These are opportunities to connect, not obligations to complete perfectly. Daily habits start fresh each morning, weekly ones each Monday.</p>' +
       '<div class="mract"><small>✨ TODAY’S INTENTIONAL ACTION · ' + esc(way[0].toUpperCase()) + '</small>' + esc(way[1]) + '</div>';
-    return card('today', '💗', 'Today', n + ' of ' + HABITS.length, b);
+    return card('today', '💗', 'Today & this week', n + ' of ' + HABITS.length + ' today · ' + wk().filter(Boolean).length + ' of ' + WEEKLY.length + ' this week', b);
+  }
+  function wk() { return (M.weeks && M.weeks[monday(today())]) || []; }
+  function weekHtml() {
+    var w = wk(), n = w.filter(Boolean).length, sun = dayAdd(monday(today()), 6);
+    return '<div style="margin-top:14px;font-size:14px;color:#4A1530;font-weight:700">This week · ' + n + ' of ' + WEEKLY.length + ' <span style="font-weight:400;color:#6B7280">(until ' + new Date(sun + 'T12:00:00Z').toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'short' }) + ')</span></div>' +
+      '<div class="mrbar"><i style="width:' + Math.round(n / WEEKLY.length * 100) + '%"></i></div>' +
+      WEEKLY.map(function (h, i) { return '<label class="mrchk' + (w[i] ? ' done' : '') + '"><input type="checkbox" data-mrw="' + i + '"' + (w[i] ? ' checked' : '') + '><span>' + esc(h) + '</span></label>'; }).join('');
   }
   function monthCard() {
     var m = curMonth(), key = '2027-' + String(m).padStart(2, '0');
@@ -109,9 +119,17 @@
     $$('[data-mropen]', v).forEach(function (b) { b.onclick = function () { OPEN[b.dataset.mropen] = !OPEN[b.dataset.mropen]; paint(); }; });
     $$('[data-mrh]', v).forEach(function (c) {
       c.onchange = function () {
-        var t = today(), a = (M.days[t] || []).slice(); while (a.length < HABITS.length) a.push(false);
+        var t = today(), a = (M.days[t] || []).slice(0, HABITS.length); while (a.length < HABITS.length) a.push(false);
         a[+c.dataset.mrh] = c.checked; M.days[t] = a;
-        if (a.every(Boolean)) X.toast('💗 All 8 today — beautiful.');
+        if (a.every(Boolean)) X.toast('💗 All ' + HABITS.length + ' today — beautiful.');
+        save(); paint();
+      };
+    });
+    $$('[data-mrw]', v).forEach(function (c) {
+      c.onchange = function () {
+        var k = monday(today()); M.weeks = M.weeks || {}; var a = (M.weeks[k] || []).slice(); while (a.length < WEEKLY.length) a.push(false);
+        a[+c.dataset.mrw] = c.checked; M.weeks[k] = a;
+        if (a.every(Boolean)) X.toast('💗 All ' + WEEKLY.length + ' this week — lovely.');
         save(); paint();
       };
     });

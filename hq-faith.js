@@ -144,7 +144,7 @@
     else if (a === 'famnext') { SHIFT[el.dataset.k] = (SHIFT[el.dataset.k] + 1) % 31; draw(); return; }
     else if (a === 'gomarriage') { var nv = document.querySelector('.side-nav [data-nav="marriage"]'); if (nv) nv.click(); else location.hash = '#marriage'; return; }
     else if (a === 'famh') {   // lives in My marriage 2027 → read it fresh, flip habit 1, save it there
-      X.api('mr-get', {}).then(function (m) { var d = (m.days[t] || []).slice(); while (d.length < 8) d.push(false); d[0] = !d[0]; m.days[t] = d; return X.api('mr-save', { doc: m }); })
+      X.api('mr-get', {}).then(function (m) { var d = (m.days[t] || []).slice(); while (d.length < 4) d.push(false); d[0] = !d[0]; m.days[t] = d; return X.api('mr-save', { doc: m }); })
         .then(function (m) { MR = m; draw(); if (MR.days[t] && MR.days[t][0]) X.toast('🙏🏾 Prayed for my husband — ticked in My marriage 2027 too'); }).catch(function (e) { X.toast(e.message || 'Couldn’t save'); });
       return;
     }
