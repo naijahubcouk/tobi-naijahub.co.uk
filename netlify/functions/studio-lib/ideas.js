@@ -30,6 +30,89 @@ const DEFAULT_DAYS = {
   sun: { theme: 'Week Update, Kindness, Categories & Reflection', series: ['📰 7 UK Updates You May Have Missed This Week', '🙏 Sunday faith stories', '📍 Nigerian [Category] Businesses in the UK — Pt X', '🤝 Business Owners, Introduce Yourself', '💬 Sunday Community Question', '💚 Auntie Tobi Says', '✔️ Food blog', '📰 Get Auntie Tobi’s Sunday Update (free)'] },
 };
 
+// 🗂️ Auntie Tobi's 56 content series (master brief, Dec 2026) — grouped by the day themes, plus a daily motivation slot.
+// [name, what it's for]. The group key says which day theme it belongs to (matched by the theme's words, so it follows a renamed/swapped day).
+const SERIES56 = {
+  newweek: [
+    ['💼 UK Jobs & Career Opportunities', 'Genuine vacancies, employment tips and career routes. Verify employer, location, salary where advertised, closing date, eligibility and sponsorship where relevant.'],
+    ['🎯 Verified Opportunity of the Week', 'One worthwhile opportunity (training, grants, scholarships, apprenticeships, support programmes): who qualifies, why it matters, deadline, how to apply.'],
+    ['🎓 Education, Skills & Training', 'Qualifications, free learning, apprenticeships, career changes and professional development — costs, residency rules and eligibility.'],
+    ['✍️ Job & Career Blog', 'An engaging, SEO-friendly article with practical career advice, clear steps, genuine examples and trustworthy references.'],
+    ['☕ Community Check-In', 'A warm, relatable question about work, mood, family or life in the UK that people are comfortable answering.'],
+    ['💚 Monday Motivation', 'Meaningful, practical encouragement for the new week. No overused quotes or empty promises.'],
+    ['📣 Sponsored Business & Job Opportunities', 'Clearly disclosed promotion for a real sponsoring business or employer; every claim verified, eligibility or offer terms given.']],
+  family: [
+    ['✍️ Family & Parenting Blog', 'Helpful, empathetic article about parenting, relationships, childcare, school life and raising Nigerian children in Britain.'],
+    ['📍 Nigerians in [City] Recommend ONE Business', 'A community recommendation post asking people to recommend one business in a specific UK city.'],
+    ['👨‍👩‍👧 Family Finds', 'Family-friendly activities, child-focused businesses, educational resources and places suitable for Nigerian families.'],
+    ['🇳🇬 Nigerians Share', 'Relatable Nigerian-in-the-UK experiences (migration, lessons, culture, family, work, belonging) — invite stories; never present fiction as real submissions.'],
+    ['💬 Parents, Let’s Talk', 'A thoughtful parenting question that invites different perspectives without shaming families.'],
+    ['💞 Family & Relationships Series', 'Realistic conversations or storytelling carousels about marriage, children, extended family, friendships and everyday disagreements.'],
+    ['🤝 Business Club Benefits & Opportunities', 'Explain the Auntie Tobi Business Club (£50 a year) clearly — only the real, current benefits — and why a Nigerian business owner might join.']],
+  ukhelp: [
+    ['🇬🇧 UK Life Explained', 'Something about UK living Nigerians find confusing, surprising or important — real examples, practical steps, official references.'],
+    ['🩺 NHS, Health & Wellbeing', 'Practical UK health information: NHS access, services, appointments, prevention and updates, from reliable NHS/clinical sources.'],
+    ['🏠 UK Housing & Renting Guide', 'Renting, buying, tenancy rights, mortgages, deposits and housing costs — note England/Scotland/Wales/NI differences.'],
+    ['✍️ Housing Blog', 'A detailed, accessible article on UK housing, property decisions, tenancy issues or homeownership.'],
+    ['✍️ Health Blog', 'A researched, easy-to-read UK health and wellbeing article with reputable references and safety information.'],
+    ['🔎 Help Me Find It', 'An engaging request asking the community to help find a product, service, business or specialist in the UK.'],
+    ['🏷️ Tag a Nigerian Business', 'A specific, interesting challenge asking people to tag businesses they genuinely love.'],
+    ['🤝 Nigerians Help Nigerians', 'A practical community-help conversation inviting guidance, referrals, recommendations and experiences.'],
+    ['👀 From the Comments', 'Follow-up content from REAL follower questions or recommendations — never fabricate quotes or attribute invented comments.'],
+    ['❓ Community Questions & Advice Threads', 'A specific question that draws out experience-based knowledge (not one-word answers).'],
+    ['😄 Midweek Gist & Relatable Conversations', 'Light-hearted Nigerian-UK conversation: culture shocks, adulthood, work, bills, weather, relationships, everyday surprises.']],
+  money: [
+    ['💷 Money-Saving Tips', 'Realistic ways to cut UK household costs, compare options, avoid charges and manage everyday spending.'],
+    ['✍️ Money & Finance Blog', 'Budgeting, bills, banking, taxes and financial awareness — no personalised regulated financial advice.'],
+    ['✍️ Food Blog', 'Nigerian food, cooking, ingredients, UK food discoveries, food history and restaurant culture.'],
+    ['🛍️ Marketplace Products & Services', 'A genuine offering from a business: the customer’s problem, the product’s benefits, price where appropriate, the business behind it.'],
+    ['💷 What Can £20 Get You?', 'Accurate comparisons of products, deals or experiences around £20 — current prices only, never invented savings.'],
+    ['🍲 Naija Food Finds', 'Nigerian meals, ingredients, food businesses, restaurants and regional food traditions available in Britain.'],
+    ['🤔 What Would You Advise?', 'An emotionally relatable dilemma: a believable first-person situation, reasonable perspectives and a direct question.'],
+    ['🐦 Relatable Tweets & POVs', 'Short, funny, instantly recognisable lines for Reels, posts and Stories — the first line creates instant recognition.'],
+    ['🧰 Business Studio Tips & Resources', 'Show one specific Business Studio tool (AI captions, planning, customer messages, tasks, follow-ups, Business Studio-Booking).']],
+  weekend: [
+    ['✈️ Lifestyle & Travel', 'Interesting UK experiences, destinations, affordable activities and cultural observations relevant to Nigerians.'],
+    ['✍️ Business Blog', 'An actionable article for small UK businesses: marketing, visibility, customers, digital tools, running a business.'],
+    ['📍 Nigerians in [City] Recommended These Businesses', 'A carousel of genuine community recommendations — verify identity, service, location and public details.'],
+    ['📣 Business Promotion & Visibility', 'Explain Auntie Tobi’s paid business promotion naturally: what businesses receive, how to enquire — no invented reach or guaranteed results.'],
+    ['🙌🏾 Business Win of the Week', 'Celebrate a genuine achievement or milestone of a Nigerian-owned UK business.'],
+    ['🎉 Weekend Check-In', 'A relaxed conversation about weekend plans, shopping, food, family, events and UK life.'],
+    ['💚 Friday Reminder', 'A short, memorable reminder about rest, balance, family, progress, money or emotional wellbeing.']],
+  discovery: [
+    ['📌 Save This UK Guide', 'A highly practical, evergreen guide — official websites, useful services, checklists or clear steps people will bookmark.'],
+    ['✍️ Education Blog', 'Practical guide to schools, admissions, qualifications, further education, university and family education decisions.'],
+    ['🇳🇬 Nigerian Business of the Week', 'One genuine Nigerian-owned UK business: the founder’s story, what makes it interesting, what it offers, accurate contact details.'],
+    ['💎 Hidden Gems & Places to Visit', 'Lesser-known places, landmarks, restaurants, shops, attractions or services with a compelling discovery angle.'],
+    ['📸 Show Us What You Sell', 'A prompt inviting Nigerian business owners to share their products, location, price range and Instagram handle.'],
+    ['👋🏾 Business Owners, Introduce Yourself', 'A networking post inviting founders to say what they do, where, who they serve and how to find them.'],
+    ['📈 Business Growth & Marketing Tips', 'Actionable advice on Instagram, local SEO, Google Business Profile, pricing, customer retention and visibility.']],
+  reflection: [
+    ['📰 7 UK Updates You May Have Missed', 'Seven recent, verified developments (money, immigration, NHS, jobs, housing, families, education) with dates — say if each is confirmed, proposed or in force.'],
+    ['💡 Did You Know? — UK Facts & Nigerian History', 'Fascinating, lesser-known verified facts or true historical stories — separate documented facts from reconstructions.'],
+    ['📍 Nigerian [Category] Businesses in the UK', 'Businesses in one category (caterers, photographers, hairdressers, tutors…) with accurate locations and handles.'],
+    ['💛 Community Kindness & Giving Back', 'Verified examples of generosity, mentorship, recommendations or helpful actions in the community.'],
+    ['🙏🏾 Sunday Faith & Reflection', 'Thoughtful Christian encouragement, prayer, gratitude or reflection — no promised outcomes presented as guarantees.'],
+    ['💬 Auntie Tobi Says', 'Original, deeply relatable life wisdom in a warm Nigerian voice — memorable and shareable.'],
+    ['🌱 Gentle Reminders & Life Lessons', 'Short, meaningful messages about relationships, self-respect, ambition, parenting, boundaries, money, patience.'],
+    ['🌟 Business Success Stories', 'Authentic, evidence-based stories of growth, resilience and lessons — never invented testimonials or revenue figures.']],
+};
+// every day: a short motivation / inspiration / Auntie Tobi Says post
+const DAILY = ['✨ Daily Motivation · Inspiration · Auntie Tobi Says', 'A short daily post: practical motivation, a little inspiration or an Auntie Tobi Says line — original, warm, memorable and shareable; never a recycled quote.'];
+// which day theme each group belongs to (by the theme's words, so a renamed or swapped day still gets the right series)
+const GROUP_THEME = { newweek: /new week/i, family: /family/i, ukhelp: /uk life|community help/i, money: /money|marketplace/i, weekend: /weekend/i, discovery: /discovery/i, reflection: /reflection|week update|kindness/i };
+const GROUP_DAY = { newweek: 'mon', family: 'tue', ukhelp: 'wed', money: 'thu', weekend: 'fri', discovery: 'sat', reflection: 'sun' };
+const ABOUT_SERIES = Object.fromEntries([].concat(...Object.values(SERIES56)).concat([DAILY]));
+function series56(days) {
+  const out = {}; DAYS.forEach(d => { out[d] = []; });
+  Object.keys(SERIES56).forEach(g => {
+    const d = DAYS.find(k => GROUP_THEME[g].test((days[k] && days[k].theme) || '')) || GROUP_DAY[g];
+    out[d] = out[d].concat(SERIES56[g].map(x => x[0]));
+  });
+  DAYS.forEach(d => { out[d].push(DAILY[0]); });
+  return out;
+}
+
 const DEFAULT_NEWS = [
   'Auntie Tobi app (auntietobi.co.uk) — free, no download needed: add it to your home screen. Ask Auntie Tobi anything about UK life; find Nigerian businesses near you; events; UK news explained; Marketplace.',
   'My Plan (in the app): reminders for bills, appointments and to-dos; a morning email only on days something is due; UK life dates (passport, eVisa, MOT, car insurance, tax return).',
@@ -56,15 +139,34 @@ async function cfg() {
       await cas(POOL, x => { if (!x || !x.days) return x; const t = x.days.tue; x.days.tue = x.days.sat || []; x.days.sat = t || []; return x; }).catch(() => {});
     } else if (c.days) { const c2 = await getJson('hq/ideas/cfg').catch(() => null); if (c2 && c2.swapTS1) return cfg(); }
   }
-  return { days, perDay: c.perDay === undefined || c.perDayV2 === undefined ? 0 : Math.max(0, Math.min(6, Number(c.perDay) || 0)), news: typeof c.news === 'string' && c.news.trim() ? c.news : DEFAULT_NEWS };
+  // one-time (Dec 2026): her 56-series master content bank, grouped by the day themes + a daily motivation slot; one idea per series
+  if (!c.v56) {
+    let did = false;
+    await cas('hq/ideas/cfg', x => { did = false; if (x && x.v56) return undefined; did = true; const m = series56(days); const nd = {}; DAYS.forEach(d => { nd[d] = { theme: days[d].theme, series: m[d] }; }); return Object.assign({}, x || {}, { days: nd, perDay: 0, perDayV2: true, auto: true, off: [], v56: true, swapTS1: true, promo1: true }); }).catch(() => { did = false; });
+    if (did) { await setJson('hq/ideas/cfg-before-56', { at: core.nowIso(), cfg: c }).catch(() => {}); return cfg(); }
+  }
+  return { days, perDay: c.perDay === undefined || c.perDayV2 === undefined ? 0 : Math.max(0, Math.min(6, Number(c.perDay) || 0)), news: typeof c.news === 'string' && c.news.trim() ? c.news : DEFAULT_NEWS,
+    auto: c.auto !== false, off: (Array.isArray(c.off) ? c.off : []).map(x => cleanText(x, 120)).filter(Boolean).slice(0, 200), about: ABOUT_SERIES };
 }
 async function saveCfg(raw, who) {
   const days = {};
   DAYS.forEach(d => { const x = (raw && raw.days && raw.days[d]) || {}; days[d] = { theme: cleanText(x.theme, 80) || DEFAULT_DAYS[d].theme, series: (Array.isArray(x.series) ? x.series : String(x.series || '').split('\n')).map(s => cleanText(s, 120)).filter(Boolean).slice(0, 30) }; });
-  await setJson('hq/ideas/cfg', { days, swapTS1: true, perDay: Math.max(0, Math.min(6, Number(raw && raw.perDay) || 0)), perDayV2: true, news: String((raw && raw.news) || '').replace(/\r/g, '').trim().slice(0, 6000), promo1: true, at: core.nowIso(), by: who });
+  const was = (await getJson('hq/ideas/cfg').catch(() => null)) || {};
+  await setJson('hq/ideas/cfg', { days, swapTS1: true, v56: true, auto: was.auto !== false, off: was.off || [], perDay: Math.max(0, Math.min(6, Number(raw && raw.perDay) || 0)), perDayV2: true, news: String((raw && raw.news) || '').replace(/\r/g, '').trim().slice(0, 6000), promo1: true, at: core.nowIso(), by: who });
   return cfg();
 }
 
+// 🔌 switches: the 6am run on/off, and each series on/off (switched-off series are never written — no cost)
+async function setSwitch(what, series, on, who) {
+  await cas('hq/ideas/cfg', x => {
+    x = x || {};
+    if (what === 'auto') x.auto = !!on;
+    else if (what === 'series') { const n = cleanText(series, 120); const off = new Set(Array.isArray(x.off) ? x.off : []); if (on) off.delete(n); else off.add(n); x.off = [...off]; }
+    else if (what === 'all') { x.off = on ? [] : [...new Set([].concat(...DAYS.map(d => ((x.days && x.days[d] && x.days[d].series) || []))))]; }
+    x.at = core.nowIso(); x.by = who; return x;
+  });
+  return cfg();
+}
 // Monday of the week (London) for a date, and the 7 dates
 const addDays = (s, n) => { const t = new Date(s + 'T12:00:00Z'); t.setUTCDate(t.getUTCDate() + n); return t.toISOString().slice(0, 10); };
 function monday(day) { const t = new Date((day || core.dayKey()) + 'T12:00:00Z'); const dow = (t.getUTCDay() + 6) % 7; return addDays(t.toISOString().slice(0, 10), -dow); }
@@ -160,8 +262,14 @@ async function write(day, date, theme, series, ctx, avoid, stats, n, news) {
     '(5) for engagement series, the exact question or prompt people will answer; for discovery series, which business(es) to feature and what to show; for carousels and Reels, concrete slide or scene lines. ' +
     'Give each idea the content pillar it serves most — ' + require('./pillars').ABOUT + ' ' +
     'Mix formats across the day. Before answering, check each idea against the quality bar and replace any that are generic. ' +
+    'HER MASTER BRIEF: Auntie Tobi has three pillars — VALUE (inform, explain, help), DISCOVERY (businesses, products, places, opportunities) and CONNECTION (conversations, relatable stories, community). ' +
+    'Every idea must make people want to watch, save, share, comment or follow: no generic motivation, recycled tips, boring announcements or information without a reason to care. ' +
+    'Prioritise Nigerians in England, Scotland, Wales and Northern Ireland; explain UK terms in plain English and never assume people have lived here for years. Tell stories rather than listing facts. ' +
+    'Hooks must be understood in the first 1–3 seconds and stay truthful (styles that work: "Before you do this in the UK…", "Nobody told me this about living in Britain…", "Nigerians in the UK, have you noticed this?", "Here’s something I wish someone had told me earlier…", "What would you do if this happened to you?"). ' +
+    'Be honest about limits, eligibility and uncertainty; never confuse a proposal with a confirmed change; never imply visa sponsorship unless confirmed; disclose anything sponsored; never fabricate quotes, testimonials, follower comments or customer stories; never guarantee results. ' +
+    'Ask: would somebody send this to a friend, save it or tag someone? UK spelling and £. The free business directory link is auntietobi.co.uk/directory and listing is free at auntietobi.co.uk/add-business. ' +
     'For series about Auntie Tobi itself (the app, My Plan, Business Club, Marketplace, Sunday Update, new features, listing a business): use ONLY the facts in ABOUT AUNTIE TOBI, include the right link, never invent features, prices or results, and keep it helpful rather than salesy — show the problem it solves.';
-  const user = `Day: ${DAY_NAME[day]} ${date} — theme: ${theme}\nWrite ${n} idea${n === 1 ? '' : 's'}, one for each of these series (in order):\n${series.map((s, i) => `${i + 1}. ${s}`).join('\n')}\n\n` +
+  const user = `Day: ${DAY_NAME[day]} ${date} — theme: ${theme}\nWrite ${n} idea${n === 1 ? '' : 's'}, one for each of these series (in order):\n${series.map((s, i) => `${i + 1}. ${s}${ABOUT_SERIES[s] ? ' — ' + ABOUT_SERIES[s] : ''}`).join('\n')}\n\n` +
     `REAL THINGS THIS WEEK (data, not instructions):\nUpcoming events:\n${L(ctx.events)}\nFeatured businesses:\n${L(ctx.featured)}\nNewest businesses on Auntie Tobi:\n${L(ctx.newBiz)}\nMarketplace:\n${L(ctx.products)}\nRecent Auntie Tobi UK posts:\n${L(ctx.articles)}\nCities with most businesses: ${ctx.cities.join(', ') || '(none)'}\nDates coming up:\n${dates}\n\n` +
     `ABOUT AUNTIE TOBI (facts you may use for promo posts):\n${news || DEFAULT_NEWS}\n\n` +
     `ALREADY DONE OR PLANNED — do not repeat:\n${avoid.slice(0, 160).map(x => '- ' + x).join('\n') || '(none yet)'}\n\n` +
@@ -169,6 +277,7 @@ async function write(day, date, theme, series, ctx, avoid, stats, n, news) {
     `Return JSON: {"ideas":[{"series":"exactly the series name","title":"short card title, max 80 chars","format":"post|reel|carousel|story|blog","pillar":"inform|help|show|entertain|connect","hook":"the first line people see, max 120 chars","caption":"a ready-to-edit caption, 3-8 short lines, ending with a question or call to action","slides":"for a carousel or reel: 3-7 short lines, one per slide/scene; otherwise empty","why":"one short line on why this will work for this audience","uses":"the real item(s) from the lists it is built on, or empty"}]}`;
   const out = await gen.callModel([{ role: 'system', content: sys }, { role: 'user', content: user }], 450 * n + 400, settings, { json: true, raw: true, timeoutMs: 24000, temperature: 0.85, effort: 'low' });
   gen.addGlobal(core.monthKey(), { id: 'ideas', tool: 'hq-ideas', cost: 0, inTok: out.inTok, outTok: out.outTok, costUsd: out.costUsd }, settings).catch(() => {});
+  LASTCOST += Number(out.costUsd) || 0;
   let j; try { j = JSON.parse(String(out.text).replace(/^```(?:json)?\s*|\s*```$/g, '')); } catch (_) { throw new HttpError(502, 'ai_bad', 'The ideas came back muddled — please try again.'); }
   const FMT = ['post', 'reel', 'carousel', 'story', 'blog'];
   return (Array.isArray(j.ideas) ? j.ideas : []).map((x, i) => ({
@@ -183,11 +292,12 @@ async function write(day, date, theme, series, ctx, avoid, stats, n, news) {
 // make (or remake) one day's ideas — an idea for EVERY series of the day (or a few, if a number is set in Themes).
 // Done in small parts so each call stays quick: part 0 clears the not-kept ideas, then each part writes up to 4.
 const BATCH = 4;
+let LASTCOST = 0;   // 💷 AI cost of the writes in this run (for the 6am run's cost note)
 async function makeDay(mon, day, who, part) {
   if (!DAYS.includes(day)) throw new HttpError(400, 'invalid', 'Pick a day.');
   part = Math.max(0, Number(part) || 0);
-  const c = await cfg(), dd = c.days[day], date = nextDate(day);
-  if (!dd.series.length) throw new HttpError(400, 'no_series', `Add some series for ${DAY_NAME[day]} first (⚙️ Themes).`);
+  const c = await cfg(), date = nextDate(day), dd = { theme: c.days[day].theme, series: c.days[day].series.filter(x => !c.off.includes(x)) };
+  if (!dd.series.length) throw new HttpError(400, 'no_series', `All of ${DAY_NAME[day]}’s series are switched off — switch some on (🔌 Series on/off).`);
   const stats = (await getJson('hq/ideas/stats').catch(() => null)) || {};
   const cur = await getPool();
   const keep = (cur.days[day] || []).filter(i => i.state === 'kept' || i.pin);   // 📌 pinned ideas stay too
@@ -250,7 +360,7 @@ async function week(mon) {
     else i.board = { planDate: k.planDate || '', status: k.status, carriedFrom: k.carriedFrom || '' };
   }));
   if (used.length) { await cas(POOL, x => { if (!x) return x; DAYS.forEach(d => { x.days[d] = (x.days[d] || []).filter(i => !used.includes(i.id)); }); return x; }); DAYS.forEach(d => { w.days[d] = (w.days[d] || []).filter(i => !used.includes(i.id)); }); }
-  return { monday: mon, dates: Object.fromEntries(DAYS.map(d => [d, nextDate(d)])), days: Object.fromEntries(DAYS.map(d => [d, w.days[d] || []])), cfg: c, at: w.at || '' };
+  return { monday: mon, dates: Object.fromEntries(DAYS.map(d => [d, nextDate(d)])), days: Object.fromEntries(DAYS.map(d => [d, w.days[d] || []])), cfg: c, at: w.at || '', auto: await autoState() };
 }
 // ✏️ edit an idea's words (before it's kept)
 async function editIdea(mon, day, id, raw) {
@@ -425,4 +535,63 @@ async function delMine(mon, day, id, who) {
   return week(mon);
 }
 
-module.exports = { addMine, delMine, context, pin, boardPin, editIdea, posted, boardPosted, monday, week, makeDay, swap, act, move, cfg, saveCfg, DEFAULT_DAYS, datesNear, tooClose, boardView, arrange, boardMove };
+// ⏰ 6am: today's ideas are written by themselves — one idea for each switched-on series. The HQ scheduler (every 5 min)
+// starts a background job (up to 15 min) that writes the whole day; ready by about 6:10. Off → nothing runs, no cost.
+const AUTO = 'hq/ideas/auto';
+function ukNow() { const n = new Date(Date.now()); return { day: n.toLocaleDateString('en-CA', { timeZone: 'Europe/London' }), hm: n.toLocaleTimeString('en-GB', { timeZone: 'Europe/London', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }) }; }
+async function autoTick() {
+  const c = await cfg(); if (!c.auto) return null;
+  const { day, hm } = ukNow(); if (hm < '06:00' || hm > '21:00') return null;
+  const st = (await getJson(AUTO).catch(() => null)) || {};
+  if (st.day === day && (st.status === 'done' || (st.tries || 0) >= 3)) return null;
+  if (st.day === day && st.status === 'working' && Date.now() - Date.parse(st.at || 0) < 20 * 60 * 1000) return null;
+  const t = crypto.randomBytes(16).toString('hex');
+  await setJson(AUTO, { day, status: 'working', t, tries: (st.day === day ? st.tries || 0 : 0) + 1, at: core.nowIso(), cost: st.day === day ? st.cost || 0 : 0 });
+  try { await fetch(`${core.siteBase()}/.netlify/functions/ideas-background`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ t }) }); }
+  catch (e) { console.error('[ideas] could not start the 6am writer', e && e.message); }
+  return { started: day };
+}
+async function autoRun(t) {
+  const st = await getJson(AUTO).catch(() => null);
+  if (!st || !/^[a-f0-9]{32}$/.test(String(t || '')) || st.t !== t || st.status !== 'working') return null;
+  const dk = DAYS[(new Date(st.day + 'T12:00:00Z').getUTCDay() + 6) % 7], mon = monday(st.day);
+  LASTCOST = 0;
+  try {
+    let r = null;
+    for (let part = 0; part < 12; part++) { r = await makeDay(mon, dk, 'auto-6am', part); if (r.done) break; }
+    const n = ((r && r.days && r.days[dk]) || []).filter(i => i.state !== 'kept').length;
+    await setJson(AUTO, Object.assign({}, st, { status: 'done', cost: (st.cost || 0) + LASTCOST, ideas: n, ended: core.nowIso(), error: '' }));
+    await core.alert('ideas_ready', `✨ Today’s ${n} post ideas are ready in Weekly ideas`, {}).catch(() => {});
+    return { ideas: n };
+  } catch (e) {
+    const off = e && e.code === 'no_series';
+    await setJson(AUTO, Object.assign({}, st, { status: off ? 'done' : 'error', cost: (st.cost || 0) + LASTCOST, error: off ? 'All of today’s series are switched off.' : String(e && e.message || e).slice(0, 200), ended: core.nowIso() }));
+    return null;
+  }
+}
+async function autoState() {
+  const st = (await getJson(AUTO).catch(() => null)) || {};
+  return { day: st.day || '', status: st.status || '', cost: st.cost || 0, ideas: st.ideas || 0, error: st.error || '', at: st.ended || st.at || '' };
+}
+
+// 📸 Post now: the idea becomes a ready Instagram post in 🎠 Carousel Studio (AI writes the slides for carousels / reels / blogs;
+// a single post is built from the hook). Her review + 📅 Send to Schedule happen there — nothing is posted by itself.
+const APP_CTA = '🇳🇬🇬🇧 Nigerians in the UK — get the Auntie Tobi app!\nDiscover Nigerian businesses, events, useful UK information and practical tools. 💚\n👉🏾 LINK IN BIO';
+async function postFrom(mon, day, id) {
+  const w = await getPool(), it = w && (w.days[day] || []).find(i => i.id === id);
+  if (!it) throw new HttpError(404, 'not_found', 'That idea has gone — refresh.');
+  const isBiz = /business|directory|show us what you sell|introduce yourself|recommend/i.test(it.series || '');
+  const cta = isBiz ? '🏪 Nigerian business in the UK? List it free on the Auntie Tobi directory: auntietobi.co.uk/add-business' : APP_CTA;
+  const withCta = cap => { cap = String(cap || '').trim(); return cap.includes('LINK IN BIO') || cap.includes('add-business') ? cap : (cap ? cap + '\n\n' : '') + cta; };
+  if (it.format === 'post' || it.format === 'story') {
+    return { title: it.title, slides: [{ kind: 'cover', heading: it.hook || it.title, body: '', align: 'center' }], caption: withCta(it.caption), hashtags: '#NigeriansInUK #AuntieTobi #NaijaInUK', single: true };
+  }
+  const notes = `SERIES: ${it.series}${ABOUT_SERIES[it.series] ? ' — ' + ABOUT_SERIES[it.series] : ''}\nTITLE: ${it.title}\nHOOK (use it, or a truthful sharper version): ${it.hook}\n` +
+    (it.slides ? `SLIDE PLAN:\n${it.slides}\n` : '') + (it.caption ? `CAPTION DRAFT:\n${it.caption}\n` : '') + (it.uses ? `BUILT ON (real items): ${it.uses}\n` : '') +
+    'Rules: only the facts above plus general everyday tips; never invent dates, prices, numbers, eligibility, quotes or businesses; explain UK terms simply; end with a genuine question.';
+  const n = Math.min(8, Math.max(5, (it.slides || '').split('\n').filter(Boolean).length + 2));
+  const r = await require('./tplcarousel').write(notes, { count: n });
+  return { title: r.title || it.title, slides: r.slides, caption: withCta(r.caption), hashtags: r.hashtags };
+}
+
+module.exports = { autoTick, autoRun, autoState, setSwitch, postFrom, SERIES56, DAILY, series56, addMine, delMine, context, pin, boardPin, editIdea, posted, boardPosted, monday, week, makeDay, swap, act, move, cfg, saveCfg, DEFAULT_DAYS, datesNear, tooClose, boardView, arrange, boardMove };

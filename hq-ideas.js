@@ -48,6 +48,7 @@
       (cap ? '<div class="idcap">' + esc(cap) + '</div>' : '') +
       (it.why ? '<div class="idwhy">💡 ' + esc(it.why) + '</div>' : '') +
       (it.uses ? '<div class="idwhy">📌 Built on: ' + esc(it.uses) + '</div>' : '') +
+      (it.mine ? '' : '<div class="idnow"><button class="btn primary sm" data-pnow="' + it.id + '">📸 Post now</button><button class="btn primary sm" data-snow="' + it.id + '" style="background:#7C3AED;border-color:#7C3AED">📱 Story now</button></div>') +
       '<div class="idbtns">' + (kept ? '<span class="idok">' + keptLabel(it) + '</span>' + (it.cardId ? (window.HQPub ? '<button class="btn ghost sm" data-isched="' + it.cardId + '" data-idate="' + esc((it.board && it.board.planDate) || (W.dates && W.dates[dk || day]) || '') + '">' + ((it.board && it.board.status) === 'scheduled' ? '📤 Publish details' : '📅 Send to Schedule') + '</button>' : '') + '<button class="btn ghost sm" data-iopen="' + it.cardId + '">✏️ Edit</button>' : '') + pinBtn('data-pin', it) + '<button class="btn ghost sm" data-copy="' + it.id + '">📋 Copy caption</button><button class="btn ghost sm" data-posted="' + it.id + '">📲 Posted</button>' + (it.mine ? moveSel(it.id, dk || day) + '<button class="btn ghost sm" data-delmine="' + it.id + '">🗑 Delete</button>' : '')
         : '<button class="btn primary sm" data-keep="' + it.id + '">✅ Keep</button><button class="btn ghost sm" data-iedit="' + it.id + '">✏️ Edit</button>' + pinBtn('data-pin', it) + moveSel(it.id, dk || day) + '<button class="btn ghost sm" data-swap="' + it.id + '">🔄 Swap</button><button class="btn ghost sm" data-copy="' + it.id + '">📋 Copy caption</button><button class="btn ghost sm" data-posted="' + it.id + '">📲 Posted</button><button class="btn ghost sm" data-skip="' + it.id + '" title="Not for me — remove it">🗑 Delete</button>') + '</div></div>';
   }
@@ -119,6 +120,7 @@
     var total = DAYS.reduce(function (a, k) { return a + (W.days[k] || []).length; }, 0);
     var h = '<div class="wrap" style="max-width:920px">' + css() + modeTabs() +
       '<p class="muted" style="margin:0 0 12px">Post ideas for each day of the week, built on your weekly themes and what’s happening on Auntie Tobi. <b>Ideas stay on their day until you use, swap, remove or move them.</b> <b>✅ Keep</b> puts one on your Board and Calendar for that day; once it’s posted it leaves this list. Nothing is posted for you.</p>' +
+      autoBar() +
       '<div class="row" style="justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px"><b style="font-size:15px">Monday to Sunday</b>' +
       '<button class="btn ' + (total ? 'ghost' : 'primary') + '" id="idAll">✨ ' + (total ? 'Fill the empty days' : 'Make ideas for the whole week') + '</button></div>' +
       searchBar() + '<div id="idBody">' + aiBody() + '</div></div>';
@@ -126,7 +128,78 @@
 
     bindCommon(); bindAi();
   }
+  // ⏰ 6am ideas status + 🔌 switches
+  function autoBar() {
+    var c = W.cfg, a = W.auto || {}, today = new Date().toLocaleDateString('en-CA', { timeZone: 'Europe/London' });
+    var all = [].concat.apply([], DAYS.map(function (k) { return (c.days[k] || {}).series || []; })), on = all.filter(function (x) { return (c.off || []).indexOf(x) < 0; }).length;
+    var todayOn = ((c.days[todayKey()] || {}).series || []).filter(function (x) { return (c.off || []).indexOf(x) < 0; }).length;
+    var st = !c.auto ? 'Off — make ideas yourself when you want them' : a.day === today ? (a.status === 'done' ? '✅ Today’s ' + (a.ideas || '') + ' ideas were written' + (a.at ? ' at ' + new Date(a.at).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }) : '') : a.status === 'working' ? '✍️ Writing today’s ideas now…' : a.status === 'error' ? '⚠️ ' + esc(a.error || 'Didn’t finish') + ' — it tries again shortly' : 'Waiting') : 'Next run: 6am — ' + todayOn + ' ideas (one per switched-on series)';
+    return '<div class="idauto"><div style="flex:1;min-width:220px"><b>⏰ 6am ideas: ' + (c.auto ? 'On' : 'Off') + '</b><div class="muted" style="font-size:13px">' + st + (a.day === today && a.cost ? ' · AI cost about $' + Number(a.cost).toFixed(3) : '') + ' · ' + on + ' of ' + all.length + ' series on</div></div>' +
+      '<button class="btn ghost sm" id="idSw">🔌 Series on/off</button><button class="btn ' + (c.auto ? 'ghost' : 'primary') + ' sm" id="idAuto">' + (c.auto ? 'Turn 6am off' : 'Turn 6am on') + '</button></div>';
+  }
+  function switches() {
+    var c = W.cfg, off = c.off || [], about = c.about || {};
+    var s = X.sheet('<h2 style="margin-top:0">🔌 Series on/off</h2><p class="muted" style="margin:4px 0 10px">Switched-off series are never written — at 6am or when you tap ✨ — so they cost nothing. Switch them back on any time.</p>' +
+      '<div class="row" style="gap:8px;margin-bottom:10px"><button class="btn ghost sm" data-swall="1">All on</button><button class="btn ghost sm" data-swall="0">All off</button></div>' +
+      DAYS.map(function (k) { var d = c.days[k] || { theme: '', series: [] }; return '<div style="margin-bottom:12px"><b>' + DN[k] + '</b> <span class="muted" style="font-size:13px">· ' + esc(d.theme) + '</span>' + d.series.map(function (x) { var on = off.indexOf(x) < 0; return '<label class="idsw"><input type="checkbox" data-sw="' + esc(x) + '"' + (on ? ' checked' : '') + '><span><b>' + esc(x) + '</b>' + (about[x] ? '<small>' + esc(about[x]) + '</small>' : '') + '</span></label>'; }).join('') + '</div>'; }).join('') +
+      '<div class="row" style="justify-content:flex-end"><button class="btn primary" data-swdone>Done</button></div>');
+    var box = s.querySelector('.sheet') || s;
+    $$('[data-sw]', box).forEach(function (cb) { cb.onchange = async function () { cb.disabled = true; try { W = Object.assign(W, await X.api('ideas-switch', { what: 'series', series: cb.dataset.sw, on: cb.checked, week: week })); } catch (e) { cb.checked = !cb.checked; X.toast(e.message); } cb.disabled = false; }; });
+    $$('[data-swall]', box).forEach(function (b) { b.onclick = async function () { var on = b.dataset.swall === '1'; if (!on && !confirm('Switch every series off? Nothing will be written until you switch some back on.')) return; try { W = Object.assign(W, await X.api('ideas-switch', { what: 'all', on: on, week: week })); s.remove(); switches(); } catch (e) { X.toast(e.message); } }; });
+    $('[data-swdone]', box).onclick = function () { s.remove(); draw(); };
+  }
+  // 📸 Post now → 🎠 Carousel Studio with the post written; review, then 📅 Send to Schedule there
+  async function postNow(b, id) {
+    if (!window.HQTpl || !window.HQTpl.fromIdea) return X.toast('Refresh the page to load Carousel Studio.');
+    var lab = b.textContent; b.disabled = true; b.textContent = '✍️ Writing…';
+    try { var r = await X.api('ideas-post', { day: day, id: id, week: week }); window.HQTpl.fromIdea(r); }
+    catch (e) { X.toast(e.message || 'Couldn’t write it — try again'); b.disabled = false; b.textContent = lab; }
+  }
+  // 📱 Story now → 2–4 Story pictures (1080×1920) from the idea, ready to save and share
+  function storyFrames(it) {
+    var f = [it.hook || it.title], sl = String(it.slides || '').split('\n').map(function (l) { return l.replace(/^\s*(\d+[.)]|[-•])\s*/, '').trim(); }).filter(Boolean);
+    sl.slice(0, 2).forEach(function (l) { f.push(l); });
+    var q = String(it.caption || '').split('\n').map(function (l) { return l.trim(); }).filter(function (l) { return /\?$/.test(l); }).pop();
+    f.push(q || 'Tell us in the poll 👇🏾');
+    return f.slice(0, 4);
+  }
+  function wrapLines(g, text, maxW) { var words = String(text).split(/\s+/), lines = [], cur = ''; words.forEach(function (w) { var t = cur ? cur + ' ' + w : w; if (g.measureText(t).width > maxW && cur) { lines.push(cur); cur = w; } else cur = t; }); if (cur) lines.push(cur); return lines; }
+  function storyPng(text, i, n, last) {
+    var c = document.createElement('canvas'); c.width = 1080; c.height = 1920; var g = c.getContext('2d');
+    var gr = g.createLinearGradient(0, 0, 0, 1920); gr.addColorStop(0, '#0B3B2E'); gr.addColorStop(1, '#127A57'); g.fillStyle = gr; g.fillRect(0, 0, 1080, 1920);
+    g.fillStyle = '#FFFFFF'; g.globalAlpha = .1; g.beginPath(); g.arc(940, 260, 260, 0, Math.PI * 2); g.fill(); g.globalAlpha = 1;
+    g.fillStyle = '#F6C744'; g.font = '700 40px Inter, Arial, sans-serif'; g.fillText('AUNTIE TOBI', 90, 300);
+    var size = text.length > 120 ? 62 : text.length > 70 ? 76 : 92; g.font = '800 ' + size + 'px Inter, Arial, sans-serif'; g.fillStyle = '#FFFFFF';
+    var lines = wrapLines(g, text, 900), y = 960 - (lines.length * size * 1.18) / 2; lines.forEach(function (l) { g.fillText(l, 90, y); y += size * 1.18; });
+    if (last) { g.fillStyle = 'rgba(255,255,255,.14)'; g.beginPath(); g.roundRect ? g.roundRect(90, y + 60, 900, 220, 36) : g.rect(90, y + 60, 900, 220); g.fill(); g.fillStyle = '#FFFFFF'; g.font = '600 40px Inter, Arial, sans-serif'; g.fillText('Add a poll or question sticker here', 140, y + 185); }
+    g.fillStyle = 'rgba(255,255,255,.85)'; g.font = '600 36px Inter, Arial, sans-serif'; g.fillText('@auntietobi_uk', 90, 1700); g.fillText(i + ' / ' + n, 890, 1700);
+    return c;
+  }
+  function storyNow(id) {
+    var it = (W.days[day] || []).filter(function (i) { return i.id === id; })[0]; if (!it) return;
+    var fr = storyFrames(it);
+    var s = X.sheet('<h2 style="margin-top:0">📱 Story now</h2><p class="muted" style="margin:4px 0 10px">Change any words, then save the pictures and post them as Stories. On the last one, add a poll or question sticker in Instagram. Nothing is posted for you.</p>' +
+      fr.map(function (t, i) { return '<label style="font-weight:700">Story ' + (i + 1) + '</label><textarea data-sf="' + i + '" rows="2" style="width:100%">' + esc(t) + '</textarea>'; }).join('') +
+      '<div id="sPrev" style="display:flex;gap:8px;overflow-x:auto;margin:10px 0"></div>' +
+      '<div class="row" style="gap:8px;justify-content:flex-end;flex-wrap:wrap"><button class="btn ghost" data-scap>📋 Copy caption</button><button class="btn primary" data-ssave>⬇️ Save Story pictures</button></div>');
+    var box = s.querySelector('.sheet') || s;
+    var texts = function () { return $$('[data-sf]', box).map(function (t) { return t.value.trim(); }).filter(Boolean); };
+    var paint = function () { var p = $('#sPrev', box); p.innerHTML = ''; var l = texts(); l.forEach(function (t, i) { var c = storyPng(t, i + 1, l.length, i === l.length - 1); c.style.width = '108px'; c.style.height = '192px'; c.style.borderRadius = '10px'; c.style.flex = 'none'; p.appendChild(c); }); };
+    $$('[data-sf]', box).forEach(function (t) { t.oninput = paint; }); paint();
+    $('[data-scap]', box).onclick = function () { var t = [it.hook, it.caption].filter(Boolean).join('\n\n'); (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(function () { X.toast('📋 Caption copied'); }).catch(function () { prompt('Copy this:', t); }); };
+    $('[data-ssave]', box).onclick = async function () {
+      var l = texts(), blobs = await Promise.all(l.map(function (t, i) { return new Promise(function (res) { storyPng(t, i + 1, l.length, i === l.length - 1).toBlob(res, 'image/png'); }); }));
+      var files = blobs.map(function (b, i) { return new File([b], 'auntie-tobi-story-' + (i + 1) + '.png', { type: 'image/png' }); });
+      if (navigator.canShare && navigator.canShare({ files: files })) { try { await navigator.share({ files: files }); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
+      files.forEach(function (f) { var a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name; document.body.appendChild(a); a.click(); a.remove(); });
+      X.toast('⬇️ ' + files.length + ' Story pictures saved');
+    };
+  }
   function bindAi() {
+    if ($('#idSw')) $('#idSw').onclick = switches;
+    if ($('#idAuto')) $('#idAuto').onclick = async function () { var on = !W.cfg.auto; try { W = Object.assign(W, await X.api('ideas-switch', { what: 'auto', on: on, week: week })); X.toast(on ? '⏰ 6am ideas are on' : '6am ideas are off — nothing is written by itself'); draw(); } catch (e) { X.toast(e.message); } };
+    $$('[data-pnow]').forEach(function (b) { b.onclick = function () { postNow(b, b.dataset.pnow); }; });
+    $$('[data-snow]').forEach(function (b) { b.onclick = function () { storyNow(b.dataset.snow); }; });
     if ($('#idMake')) $('#idMake').onclick = function () { make([day], this); };
     $('#idAll').onclick = function () { make(DAYS.filter(function (k) { return !(W.days[k] || []).length; }), this); };
     $$('[data-keep]').forEach(function (b) { b.onclick = function () { act(b, 'ideas-act', { id: b.dataset.keep, what: 'keep' }, '✅ On your Board and Calendar for ' + (day === todayKey() ? 'today' : DN[day])); }; });
@@ -346,7 +419,7 @@
   }
 
   function css() {
-    return '<style>.idmode{display:inline-flex;background:#ECEDF1;border-radius:12px;padding:3px;margin-bottom:12px}.idmode button{border:0;background:none;font:inherit;font-weight:800;font-size:14px;padding:8px 14px;border-radius:9px;cursor:pointer;color:#4B5563;min-height:0}.idmode button.on{background:#0F1E36;color:#FFB81C}' +
+    return '<style>.idauto{display:flex;gap:8px;align-items:center;flex-wrap:wrap;background:#F3FAF6;border:1px solid #CFE3D8;border-radius:14px;padding:10px 12px;margin:0 0 12px}.idnow{display:flex;gap:6px;margin:10px 0 2px;flex-wrap:wrap}.idsw{display:flex;gap:10px;align-items:flex-start;padding:6px 4px;border-top:1px solid #F3F1EC}.idsw input{width:18px;height:18px;margin-top:2px;flex:none;accent-color:#127A57}.idsw small{display:block;color:#6B7280;font-size:12.5px;line-height:1.4}</style>' + '<style>.idmode{display:inline-flex;background:#ECEDF1;border-radius:12px;padding:3px;margin-bottom:12px}.idmode button{border:0;background:none;font:inherit;font-weight:800;font-size:14px;padding:8px 14px;border-radius:9px;cursor:pointer;color:#4B5563;min-height:0}.idmode button.on{background:#0F1E36;color:#FFB81C}' +
       '.idsrch{margin:4px 0 6px}.idsin{position:relative}.idsin input{width:100%;box-sizing:border-box;padding:11px 40px 11px 14px;border:1px solid #D9DCE3;border-radius:12px;font:inherit;font-size:15px;background:#fff}.idsin button{position:absolute;right:6px;top:50%;transform:translateY(-50%);border:0;background:#F3F4F6;border-radius:9px;width:30px;height:30px;cursor:pointer;font-weight:800;min-height:0}' +
       '.idchips{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.idchips button{border:1px solid #ECEDF1;background:#fff;border-radius:20px;padding:6px 12px;font:inherit;font-weight:700;font-size:13px;cursor:pointer;color:#0F1E36;min-height:0}.idchips button.on{background:#0F1E36;border-color:#0F1E36;color:#FFB81C}.idchips button:disabled{opacity:.4;cursor:default}.sday{font-weight:800;font-size:15px;margin:16px 0 8px;padding-bottom:4px;border-bottom:2px solid #FFB81C;color:#0F1E36}' +
       '.idc.pinned{border:2px solid #FFB81C;background:#FFFBF0}.btn.pinon{background:#FFB81C;color:#0F1E36;border-color:#FFB81C}.bser.pinh{color:#B7791F}' +

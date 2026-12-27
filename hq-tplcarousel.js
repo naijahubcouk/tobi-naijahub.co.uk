@@ -2885,5 +2885,12 @@
     if (!p) { X.toast('That article isn’t loaded — refresh HQ and try again.'); return; }
     fromArticle(p, b.dataset.tomake);
   });
-  window.HQTpl = { fromArticle: fromArticle, init: init, view: view, draw: draw, W: W, H: H, _tweet: tweetStarter, _faq: faqStarter, _looks: LOOKS };
+  // 📸 Post now from ✨ Weekly ideas: open the written post here to pick a look, check it, then 📅 Send to Schedule
+  function fromIdea(r) {
+    if (X.go) X.go('tcars');
+    var single = !!r.single;
+    editor({ title: String(r.title || '').slice(0, 140), slides: (r.slides || []).map(function (x, i) { return { kind: x.kind || (i === 0 ? 'cover' : 'tip'), heading: x.heading || '', body: x.body || '', align: x.align || (i === 0 ? 'center' : 'left') }; }), numbers: !single, handle: true, swipe: !single, caption: r.caption || '', hashtags: r.hashtags || '' }, true);
+    X.toast('📸 Your post is written — check it, pick a look, then 📅 Send to Schedule');
+  }
+  window.HQTpl = { fromArticle: fromArticle, fromIdea: fromIdea, init: init, view: view, draw: draw, W: W, H: H, _tweet: tweetStarter, _faq: faqStarter, _looks: LOOKS };
 })();

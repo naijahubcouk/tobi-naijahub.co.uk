@@ -1207,7 +1207,7 @@ exports.handler = handler(async (ctx) => {
       if (body.action === 'st-edit') return st.edit(d, String(body.slot || ''), body.f || {});
       return st.get(d);
     }
-    case 'ideas-week': case 'ideas-make': case 'ideas-swap': case 'ideas-act': case 'ideas-cfg': case 'ideas-board': case 'ideas-arrange': case 'ideas-bmove': case 'ideas-move': case 'ideas-posted': case 'ideas-bposted': case 'ideas-edit': case 'ideas-pin': case 'ideas-bpin': case 'ideas-mine': case 'ideas-delmine': {
+    case 'ideas-week': case 'ideas-make': case 'ideas-swap': case 'ideas-act': case 'ideas-cfg': case 'ideas-board': case 'ideas-arrange': case 'ideas-bmove': case 'ideas-move': case 'ideas-posted': case 'ideas-bposted': case 'ideas-edit': case 'ideas-pin': case 'ideas-bpin': case 'ideas-mine': case 'ideas-delmine': case 'ideas-switch': case 'ideas-post': {
       // ✨ Weekly ideas (admin only) — built on her weekly themes and this week's real content; nothing is posted
       if (!has(['ideas'])) throw new HttpError(403, 'forbidden', 'Only Auntie Tobi can use this.');
       await hq.carryOver().catch(() => {});
@@ -1225,6 +1225,8 @@ exports.handler = handler(async (ctx) => {
       if (body.action === 'ideas-move') return ideas.move(mon, String(body.day || ''), String(body.id || ''), String(body.to || ''), who.email);
       if (body.action === 'ideas-act') return ideas.act(mon, String(body.day || ''), String(body.id || ''), String(body.what || ''), who.email);
       if (body.action === 'ideas-cfg') { await ideas.saveCfg(body.cfg, who.email); return ideas.week(mon); }
+      if (body.action === 'ideas-switch') { await ideas.setSwitch(String(body.what || ''), String(body.series || ''), !!body.on, who.email); return ideas.week(mon); }   // 🔌 6am run / series on-off
+      if (body.action === 'ideas-post') { await core.rateLimit('hq-ideas', who.email, 80, 60 * 60 * 1000, 'That\u2019s a lot of AI requests this hour — please wait a little.'); return ideas.postFrom(mon, String(body.day || ''), String(body.id || '')); }   // 📸 Post now
       // 📋 Board content arranged by weekly topic (the Board itself isn't changed)
       if (body.action === 'ideas-board') return ideas.boardView(mon);
       if (body.action === 'ideas-arrange') { await core.rateLimit('hq-ideas', who.email, 80, 60 * 60 * 1000, 'That\u2019s a lot of AI requests this hour — please wait a little.'); return ideas.arrange(mon, who.email, !!body.fresh); }
