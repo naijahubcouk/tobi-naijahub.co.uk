@@ -178,6 +178,7 @@
   function storyNow(id) {
     var it = (W.days[day] || []).filter(function (i) { return i.id === id; })[0]; if (!it) return;
     var fr = storyFrames(it);
+    if (window.HQStory) { window.HQStory.init(X); return window.HQStory.open({ frames: fr, caption: [it.hook, it.caption].filter(Boolean).join('\n\n') }); }
     var s = X.sheet('<h2 style="margin-top:0">📱 Story now</h2><p class="muted" style="margin:4px 0 10px">Change any words, then save the pictures and post them as Stories. On the last one, add a poll or question sticker in Instagram. Nothing is posted for you.</p>' +
       fr.map(function (t, i) { return '<label style="font-weight:700">Story ' + (i + 1) + '</label><textarea data-sf="' + i + '" rows="2" style="width:100%">' + esc(t) + '</textarea>'; }).join('') +
       '<div id="sPrev" style="display:flex;gap:8px;overflow-x:auto;margin:10px 0"></div>' +
