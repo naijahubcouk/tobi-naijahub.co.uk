@@ -377,6 +377,36 @@ exports.handler = handler(async (ctx) => {
       return { ok: true };
     }
 
+    // 🔗 Admin links a member to their Auntie Tobi listing (search by name, or paste the listing link). Linked by Auntie Tobi = confirmed.
+    case 'member-find-listing': {
+      const q = String(body.q || '').trim().slice(0, 120);
+      const dir = require('../directory');
+      let slug = ''; try { slug = dir.slugFromLink(q); } catch (_) { /* a business name, not a link */ }
+      const exact = slug ? await dir.bySlug(ctx.event, slug).catch(() => null) : null;
+      const hits = exact ? [{ name: exact.name, slug: exact.slug, cat: exact.cat, loc: exact.loc, url: dir.listingUrl(exact.slug) }] : await dir.search(ctx.event, q, 8);
+      const own = await links.owners();
+      return { results: hits.map(h => ({ ...h, takenBy: own[h.slug] || '' })) };
+    }
+    case 'member-link-listing': {
+      const email = requireEmail(body.email);
+      if (!await core.getMember(email)) throw new HttpError(404, 'not_found', 'Member not found.');
+      const { b, fields } = await links.linkFields(ctx.event, String(body.slug || ''), email);
+      const now = core.nowIso();
+      let old = '';
+      await cas(`profiles/${enc(email)}`, cur => {
+        const p = cur ? { ...cur } : { createdAt: now };
+        old = p.listingSlug || '';
+        Object.assign(p, fields, { listingConfirmed: true });
+        p.channels = [...new Set([...(p.channels || []), 'listing'])];
+        p.listingDeclined = (p.listingDeclined || []).filter(x => x !== b.slug);
+        p.updatedAt = now;
+        return p;
+      });
+      if (old && old !== b.slug) await links.release(email, old);
+      await core.audit(actor, 'member_link_listing', { email, slug: b.slug, check: fields.listingCheck });
+      return { ok: true, slug: b.slug, name: b.name };
+    }
+
     case 'member-unlink-listing': {
       const email = requireEmail(body.email);
       let removed = '';
