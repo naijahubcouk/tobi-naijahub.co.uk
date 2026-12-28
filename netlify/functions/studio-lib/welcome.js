@@ -29,12 +29,12 @@ const cfgKey = x => ({ free: 'msg/welcome-free', plus: 'msg/welcome-plus', club:
 const progKeyS = (x, e) => `${({ free: 'msg/welf/', plus: 'msg/welp/', club: 'msg/wel/' })[ser(x)]}${core.enc(e)}`;
 const KEY = cfgKey('club');
 const progKey = e => progKeyS('club', e);
-const DEFAULT_STEPS = [
-  { id: 'w1', subject: 'Welcome to the Business Club 💚', days: 0, on: true, text: 'Welcome to the Business Club, {business} 💚 I’m so glad you’re here! Start with Today → ⭐ What should I post? for ready-to-use ideas made for your business. Any questions, just reply here.' },
-  { id: 'w2', subject: 'Save everything you create', days: 1, on: true, text: 'Quick tip: everything you create can be saved — tap ☆ Save to Library and find it later in Library → ★ Saved. Also try Today’s content idea: a fresh idea every day.' },
-  { id: 'w3', subject: 'Claim your member benefits', days: 3, on: true, text: 'Have you claimed your member benefits? Get your ✅ Verified badge (Account → My benefits → Verify your Business) and add your product to the Auntie Tobi Marketplace — both help customers trust and find you.' },
-  { id: 'w4', subject: 'One week in 🎉', days: 7, on: true, text: 'One week in 🎉 Explore Create → All tools: 29 tools for posts, offers, customer messages and growth plans. Try the 30-day growth plan and add the actions straight to your to-do list.' },
-  { id: 'w5', subject: 'How’s it going, {business}?', days: 14, on: true, text: 'How’s Business Studio working for you so far, {business}? What’s one thing you’d love it to do for your business? Just reply — I read every message 💚' },
+const DEFAULT_STEPS = [   // Business Club welcome — rewritten Dec 2026 (Seun)
+  { id: 'w1', subject: 'Welcome to the Business Club, {business} 💚', days: 0, on: true, text: 'Welcome to the Auntie Tobi Business Club, {business} 💚 I’m so glad you’re here!\n\nThree quick things to do today so I can start promoting you:\n1️⃣ Profile: add your business details and Instagram\n2️⃣ Link your Auntie Tobi listing (Profile → search your business → This is mine)\n3️⃣ Account → My benefits: see everything your membership includes\n\nAny questions, just reply here. I read every message.' },
+  { id: 'w2', subject: 'Your promotion benefits — here’s how they work', days: 2, on: true, text: 'Here’s how I’ll help people find {business} this year 📣\n\n⭐ Featured Business on the Auntie Tobi app and website\n📣 3 Spotlights or collabs on Instagram + the Blog\n🚀 A place in one paid Instagram group advert\n📲 Story reposts and 🖼️ Post/Reel reposts through the year\n\nTip: tag @auntietobi_uk when you post, so I can see your content and share it 💚' },
+  { id: 'w3', subject: 'Get your ✅ Verified badge and Marketplace listing', days: 4, on: true, text: 'Two quick wins that help customers trust and find you:\n\n✅ Verified badge: Account → My benefits → Verify your business\n🛍️ Marketplace: add your best product or service so people can find it in the app\n\nBoth take about 5 minutes. Once they’re live, I’ll let you know here.' },
+  { id: 'w4', subject: 'One week in 🎉 Your Business Studio', days: 7, on: true, text: 'One week in 🎉 Your membership also includes the full Business Studio:\n\n💡 Today → What should I post? for ready-made ideas for {business}\n🛠️ Create → All tools for captions, offers and customer messages (20 AI credits a day)\n📚 Growth Lessons, plus the Templates & Tools library\n\nStart with the 5-minute Business Basics Health Check. It shows you what to focus on first.' },
+  { id: 'w5', subject: 'How’s it going, {business}?', days: 14, on: true, text: 'How’s the Business Club going so far, {business}? 💚\n\nReply and tell me:\n• One thing you’d love more customers to know about your business\n• Anything you’re stuck on\n\nI’ll use your answer for your Spotlight and your monthly check-in. Just reply here, I read every message.' },
 ];
 const FREE_STEPS = [
   { id: 'f1', days: 0, on: true, subject: 'Welcome to Auntie Tobi Business Studio 💚', text: 'Welcome to Auntie Tobi Business Studio, {business} 💚 Start with Resources → Start Here — five short, free lessons that help you see where your business is now and what to focus on first. Any questions, just reply here.' },
@@ -57,7 +57,23 @@ const empty = (x) => ({ on: false, since: '', steps: defaultsFor(x).map(s => ({ 
 // Steps saved before per-message email choices existed count as "email this one".
 const withStepEmail = st => st.map(s => ({ ...s, email: s.email !== false }));
 
-async function get(x) { const c = await getJson(cfgKey(x)); return c ? { ...empty(x), ...c, steps: withStepEmail(c.steps || empty(x).steps), stats: c.stats || {}, manual: c.manual || {} } : empty(x); }
+// One-off (Dec 2026): the Business Club series gets the new messages, goes by email too, and is switched on.
+// Extra messages added in HQ → Emails stay. If it was off, "new member" counts from now, so existing members aren't sent the series.
+const CLUB_V = 'msgs-2612';
+async function upgradeClub() {
+  await cas(KEY, cur => {
+    if (cur && cur.v === CLUB_V) return undefined;
+    const c = cur ? { ...empty('club'), ...cur } : empty('club');
+    const old = Array.isArray(c.steps) ? c.steps : [];
+    c.steps = DEFAULT_STEPS.map(d => ({ ...d, email: true }))
+      .concat(old.filter(x => !DEFAULT_STEPS.some(d => d.id === x.id)));
+    c.email = true;
+    if (!c.on) { c.on = true; c.since = core.nowIso(); }
+    c.v = CLUB_V;
+    return c;
+  });
+}
+async function get(x) { if (ser(x) === 'club') await upgradeClub().catch(e => console.error('[welcome] upgrade failed', e && e.message)); const c = await getJson(cfgKey(x)); return c ? { ...empty(x), ...c, steps: withStepEmail(c.steps || empty(x).steps), stats: c.stats || {}, manual: c.manual || {} } : empty(x); }
 
 async function save(raw, x) {
   raw = raw && typeof raw === 'object' ? raw : {};
