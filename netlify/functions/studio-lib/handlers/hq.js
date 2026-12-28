@@ -1143,6 +1143,7 @@ exports.handler = handler(async (ctx) => {
       return jb.load(who);
     }
     case 'pg-get': return require('../postgoal').stats(body.days);
+    case 'pg-wa': mustAllow(who, ['app']); return require('../postgoal').setWa(body.day, !!body.on);
     case 'pg-save': { if (!who.isAdmin) throw new HttpError(403, 'forbidden', 'Only Auntie Tobi can change the goal.'); return require('../postgoal').setGoals(body.goals); }
     case 'rt-get': case 'rt-save': {
       // ✅ My HQ routine — private to her own admin login
