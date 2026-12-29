@@ -47,6 +47,9 @@ export default async () => {
   catch (e) { console.error('[hq-schedule] business article links failed', e && e.message); }
   try { const r = await seoblog.revoiceOnce(); if (r) console.log('[hq-schedule] business blog rewrite', JSON.stringify(r)); }
   catch (e) { console.error('[hq-schedule] owner voice failed', e && e.message); }
+  // 📍 one-off: Moving-to guides rewritten in the 12-section layout (one per run, chained)
+  try { const r = await seoblog.movingRewriteOnce(); if (r) console.log('[hq-schedule] moving-to rewrite', JSON.stringify(r)); }
+  catch (e) { console.error('[hq-schedule] moving-to rewrite failed', e && e.message); }
   // 📋 one-off: Board cards in Scheduled → Ready (runs once)
   try { const r = await hqBoard.scheduledToReadyOnce(); if (r) console.log('[hq-schedule] scheduled → ready', JSON.stringify(r)); }
   catch (e) { console.error('[hq-schedule] scheduled → ready failed', e && e.message); }
