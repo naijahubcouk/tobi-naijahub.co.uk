@@ -1655,7 +1655,40 @@
   function fmt(iso) { try { return new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }); } catch (e) { return ''; } }
   function endSlide() { return aeSlide(); }
   function endSlideOld() { return { kind: 'end', heading: 'Save this & share with **someone who needs it!**', body: 'Follow @auntietobi_uk for more', align: 'center' }; }
+  // 📋 A whole carousel written as blocks — "Slide 1 — Cover", "Slide 2 — 30 December 2026", … "Slide 10 — Call to action".
+  // Each block becomes one slide, words as written: the first CAPITALS line (and an emoji-only line above it) is the heading,
+  // a date or label after the dash sits above it in green, everything else is the text. "Cover" → cover; "Call to action"/"Follow" → the last slide.
+  function slidesPaste(text) {
+    var lines = String(text || '').replace(/\r/g, '').split('\n'), title = '', blocks = [], cur = null;
+    var HEAD = /^\s*(?:#{1,6}\s*)?\**\s*slide\s*(\d+)\s*\**\s*(?:[—–:\-|.]\s*(.*?))?\s*\**\s*$/i;
+    lines.forEach(function (ln) {
+      var m = ln.match(HEAD);
+      if (m) { cur = { label: (m[2] || '').replace(/\*\*/g, '').trim(), lines: [] }; blocks.push(cur); return; }
+      if (!cur) { var t = ln.replace(/^#+\s*/, '').trim(); if (t && !title) title = t.replace(/^instagram carousel\s*[—–:\-]\s*/i, ''); return; }
+      cur.lines.push(ln.trim());
+    });
+    if (blocks.length < 2) return null;
+    var caps = function (t) { var L = t.replace(/[^A-Za-z]/g, ''); return L.length >= 3 && L.replace(/[^A-Z]/g, '').length / L.length >= 0.7; };
+    var emojiOnly = function (t) { return !/[A-Za-z0-9]/.test(t); };
+    var hasEnd = false;
+    var slides = blocks.slice(0, 20).map(function (b, i) {
+      var ls = b.lines.slice(); while (ls.length && !ls[0]) ls.shift(); while (ls.length && !ls[ls.length - 1]) ls.pop();
+      var nonEmpty = ls.filter(Boolean), hi = -1;
+      for (var k = 0; k < ls.length && k < 4; k++) if (ls[k] && caps(ls[k])) { hi = k; break; }
+      if (hi < 0) { hi = 0; while (hi < ls.length - 1 && ls[hi] && emojiOnly(ls[hi])) hi++; }
+      var head = ls.slice(0, hi + 1).filter(Boolean), body = ls.slice(hi + 1);
+      while (body.length && !body[0]) body.shift();
+      var lab = b.label, isCover = /^(cover|intro|title|hook)\b/i.test(lab) || (i === 0 && !lab);
+      var isEnd = i === blocks.length - 1 && (/^(call to action|cta|end|outro|close|closing|final)\b/i.test(lab) || /follow\s+@/i.test(nonEmpty.join(' ')));
+      if (isEnd) hasEnd = true;
+      var heading = head.join('\n');
+      if (lab && !isCover && !isEnd) heading = '**' + lab + '**\n' + heading;
+      return { kind: isCover ? 'cover' : isEnd ? 'end' : 'tip', heading: heading, body: body.join('\n').replace(/\n{3,}/g, '\n\n'), align: isCover || isEnd ? 'center' : 'left' };
+    });
+    return { title: title, slides: slides, hasEnd: hasEnd };
+  }
   function fromPaste(text, addEnd) {
+    var sp = slidesPaste(text); if (sp) return sp.slides.concat(addEnd && !sp.hasEnd ? [endSlide()] : []);
     var lines = String(text || '').split('\n').map(function (x) { return x.trim(); }).filter(Boolean).slice(0, 40);
     var slides = lines.map(function (ln, i) {
       var p = ln.split('|'), head = p[0].trim(), body = p.slice(1).join('|').trim();
@@ -1741,7 +1774,7 @@
         '<label for="tnN" style="margin-top:10px">Your notes or idea</label><textarea id="tnN" rows="7" placeholder="e.g. 5 small ways to make life in the UK feel less stressful"></textarea>' +
         '<div class="f2" style="margin-top:10px"><div><label for="tnC">Number of slides</label><select id="tnC">' + [5, 6, 7, 8, 9, 10].map(function (n) { return '<option' + (n === 7 ? ' selected' : '') + '>' + n + '</option>'; }).join('') + '</select></div><div></div></div></div>' +
       '<div id="tnPaste" class="hidden"><p class="muted" style="margin:0 0 10px">One slide per line. The first line is the cover. Add body text after a <b>|</b> and put green words in <b>**double stars**</b>. For <b>❓ FAQ</b>, paste <b>Q:</b> and <b>A:</b> lines (or question | answer) and press ❓ FAQ. For <b>📸 Photo + text boxes</b>, paste a numbered list straight from ChatGPT (title and subtitle first, then 1., 2., 3.…) and press that button.</p>' +
-        '<textarea id="tnP" rows="9" placeholder="5 small ways to make life in the UK feel **less stressful!**\nPlan your **week on Sunday** | Check your shifts, bills and appointments for the week ahead.\nSet up **direct debits** | Never miss a bill again.\n..."></textarea></div>' +
+        '<div class="muted" style="font-size:13px;margin:0 0 6px">One slide per line (<b>heading | text</b>), or paste a whole carousel written as <b>Slide 1 — Cover</b>, <b>Slide 2 — …</b> blocks and every slide is filled in just as written.</div><textarea id="tnP" rows="9" placeholder="5 small ways to make life in the UK feel **less stressful!**\nPlan your **week on Sunday** | Check your shifts, bills and appointments for the week ahead.\nSet up **direct debits** | Never miss a bill again.\n..."></textarea></div>' +
       '<label class="chk" style="margin-top:10px"><input type="checkbox" id="tnE" checked> Add a “Save &amp; share” last slide</label>' +
       '<div class="err hidden" id="tnErr"></div>' +
       '<div class="row" style="justify-content:flex-end;gap:8px;margin-top:14px;flex-wrap:wrap"><button class="btn ghost" id="tnX">Cancel</button><button class="btn ghost" id="tnFaq">❓ FAQ</button><button class="btn ghost" id="tnShare">🇳🇬 Nigerians share</button><button class="btn ghost" id="tnNews">📰 News</button><button class="btn ghost" id="tnFtl">🧵 Follow the line</button><button class="btn ghost" id="tnPh">📸 Photo + text boxes</button><button class="btn ghost" id="tnWalk">🚶 Walk-through</button><button class="btn ghost" id="tnBlank">Start blank</button><button class="btn primary" id="tnGo">✨ Write the slides</button></div>');
@@ -1829,7 +1862,8 @@
         var slides = fromPaste($('#tnP').value, addEnd);
         if (!slides.length) { err.textContent = 'Paste at least one line first.'; err.classList.remove('hidden'); return; }
         s.remove();
-        editor({ title: slides[0].heading.replace(/\*\*/g, '').slice(0, 140), slides: slides, numbers: true, handle: true, swipe: true, caption: '', hashtags: '#NigeriansInUK #AuntieTobi' }, true);
+        var spt = slidesPaste($('#tnP').value);
+        editor({ title: ((spt && spt.title) || slides[0].heading.replace(/\*\*/g, '').replace(/\n/g, ' ')).slice(0, 140), slides: slides, numbers: true, handle: true, swipe: true, caption: '', hashtags: '#NigeriansInUK #AuntieTobi' }, true);
         return;
       }
       var url = $('#tnU').value.trim(), notes = $('#tnN').value.trim();
