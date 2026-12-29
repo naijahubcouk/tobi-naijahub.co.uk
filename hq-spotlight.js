@@ -501,8 +501,9 @@
   var TF = 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.7.5', cutW = null;
   function cutWorker() {
     if (cutW) return cutW;
-    var code = "import { AutoModel, AutoProcessor, RawImage, env } from '" + TF + "';\n env.allowLocalModels = false; let M = null, Pr = null;\n" +
+    var code = "let T = null, M = null, Pr = null;\n" +
       "self.onmessage = async (e) => { try {\n" +
+      "  if (!T) { T = await import('" + TF + "'); T.env.allowLocalModels = false; }\n  const { AutoModel, AutoProcessor, RawImage } = T;\n" +
       "  if (!M) { const pc = (p) => { if (p.status === 'progress') self.postMessage({ type: 'load', pct: p.progress || 0 }); }; M = await AutoModel.from_pretrained('Xenova/modnet', { dtype: 'fp32', progress_callback: pc }); Pr = await AutoProcessor.from_pretrained('Xenova/modnet'); }\n" +
       "  self.postMessage({ type: 'run' });\n" +
       "  const im = await RawImage.fromBlob(e.data.blob); const { pixel_values } = await Pr(im); const { output } = await M({ input: pixel_values });\n" +
