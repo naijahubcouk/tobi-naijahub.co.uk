@@ -111,3 +111,10 @@ test('Auntie Tobi has no jobs section: never offered for jobs in the brief, and 
   assert.equal(saved.length, 1); assert.equal(saved[0].id, 'p1'); assert.ok(!/career resources/.test(saved[0].body)); assert.equal(saved[0].title, undefined, 'nothing else changes');
   apppub.save = real;
 });
+
+test('"join our WhatsApp Channel" in an article becomes a link to the channel (once, never inside another link)', () => {
+  const out = apppub.closing('<p>📲 For more moving-to-Birmingham updates, visit the Auntie Tobi App and join our WhatsApp Channel.</p><p><a href="https://x">join our WhatsApp Channel</a></p>');
+  assert.equal((out.match(/whatsapp\.com\/channel\/0029VbE21JgE50Un7MSnm50e/g) || []).length, 1);
+  assert.match(out, /App and <a href="https:\/\/whatsapp\.com\/channel\/0029VbE21JgE50Un7MSnm50e" target="_blank" rel="noopener">join our WhatsApp Channel<\/a>\./);
+  assert.match(out, /<a href="https:\/\/x">join our WhatsApp Channel<\/a>/);
+});

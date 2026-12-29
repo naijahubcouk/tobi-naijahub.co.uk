@@ -222,7 +222,9 @@ async function onceDeadlines() {
 // 📲 the closing line now points to the WhatsApp Channel (older articles said "check our Instagram Stories regularly")
 const WA_CHANNEL = 'https://whatsapp.com/channel/0029VbE21JgE50Un7MSnm50e';
 function closing(html) {
-  return String(html || '').replace(/(visit the Auntie Tobi App,?\s+and\s+)check our Instagram Stories( regularly)?/gi, `$1<a href="${WA_CHANNEL}" target="_blank" rel="noopener">join our WhatsApp Channel</a>`);
+  return String(html || '').replace(/(visit the Auntie Tobi App,?\s+and\s+)check our Instagram Stories( regularly)?/gi, `$1<a href="${WA_CHANNEL}" target="_blank" rel="noopener">join our WhatsApp Channel</a>`)
+    // 🔗 "join our WhatsApp Channel" in any article becomes a link to the channel (words already inside a link are left alone)
+    .replace(/(<a\b[^>]*>[\s\S]*?<\/a>)|(<[^>]*>)|(join our WhatsApp Channel)/gi, (m, link, tag, words) => (words ? `<a href="${WA_CHANNEL}" target="_blank" rel="noopener">${words}</a>` : m));
 }
 async function publicFeed() {
   await onceFeature();
