@@ -73,7 +73,7 @@ function cleanSpot(x) {
   [['kick', 60], ['t1', 20], ['t2', 20], ['intro', 40], ['sub', 140], ['big', 40], ['code', 30], ['btn', 60], ['note', 80], ['price', 30], ['rib', 40]].forEach(([k, n]) => { if (typeof x[k] === 'string') o[k] = cleanText(x[k], n); });
   if (typeof x.url === 'string' && /^https:\/\/[^\s<>"']{3,200}$/.test(x.url.trim())) o.url = x.url.trim();
   const n = (v, lo, hi, d) => { const q = Number(v); return v != null && v !== '' && Number.isFinite(q) ? Math.max(lo, Math.min(hi, q)) : d; };
-  ['pic', 'pic2', 'pic3'].forEach(k => { const p = x[k]; if (p && typeof p === 'object' && /^i[a-z0-9]{6,30}$/.test(String(p.img || ''))) o[k] = { img: p.img, ...(n(p.fx, 0, 1, null) != null ? { fx: n(p.fx, 0, 1) } : {}), ...(n(p.fy, 0, 1, null) != null ? { fy: n(p.fy, 0, 1) } : {}), ...(n(p.z, 0.6, 2.5, null) != null ? { z: n(p.z, 0.6, 2.5) } : {}) }; else if (k === 'pic') o.pic = undefined; });
+  ['pic', 'pic2', 'pic3'].forEach(k => { const p = x[k]; if (p && typeof p === 'object' && /^i[a-z0-9]{6,30}$/.test(String(p.img || ''))) o[k] = { img: p.img, ...(n(p.fx, 0, 1, null) != null ? { fx: n(p.fx, 0, 1) } : {}), ...(n(p.fy, 0, 1, null) != null ? { fy: n(p.fy, 0, 1) } : {}), ...(n(p.z, 0.6, 2.5, null) != null ? { z: n(p.z, 0.6, 2.5) } : {}), ...(p.cut === true ? { cut: true } : {}), ...(/^i[a-z0-9]{6,30}$/.test(String(p.orig || '')) ? { orig: p.orig } : {}) }; else if (k === 'pic') o.pic = undefined; });
   if (!o.pic) delete o.pic;
   return o;
 }

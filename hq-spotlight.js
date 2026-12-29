@@ -474,8 +474,9 @@
   function picRow(sl, k, label) {
     var p = sl[k];
     return '<div class="sppic" data-spk="' + k + '" style="margin-top:8px;border:1px solid var(--line,#e5e7eb);border-radius:12px;padding:8px 10px"><div class="row" style="gap:8px;align-items:center;flex-wrap:wrap"><b style="font-size:13px">' + esc(label) + '</b>' +
-      (p && p.img ? '<img src="/.netlify/functions/studio-hq?img=' + encodeURIComponent(p.img) + '" alt="" style="width:44px;height:44px;object-fit:cover;border-radius:8px;background:#eee"><button class="btn link" data-sprm>✕ Remove</button>' : '') +
+      (p && p.img ? '<img src="/.netlify/functions/studio-hq?img=' + encodeURIComponent(p.img) + '" alt="" style="width:44px;height:44px;object-fit:cover;border-radius:8px;background:repeating-conic-gradient(#ddd 0 25%,#fff 0 50%) 0 0/12px 12px">' + (p.cut ? '' : '<button class="btn ghost sm" data-spcut>✂️ Remove background</button>') + (p.orig ? '<button class="btn link" data-sporig>↩️ Use original photo</button>' : '') + '<button class="btn link" data-sprm>✕ Remove</button>' : '') +
       '<label class="btn ghost sm" style="margin:0;cursor:pointer">📷 ' + (p && p.img ? 'Change' : 'Upload') + '<input type="file" accept="image/png,image/webp,image/jpeg" data-spup hidden></label><span class="muted" data-spmsg style="font-size:12px"></span></div>' +
+      (p && p.img && !p.cut && k === 'pic' && sl.st === 'cover' ? '<div style="font-size:12px;margin-top:6px;color:#92400e;background:#fef3c7;border-radius:8px;padding:6px 8px">💡 Tap <b>✂️ Remove background</b> to make the person stand in front of the big words (designs 1, 5 and 7).</div>' : '') +
       (p && p.img ? '<div class="f2" style="margin-top:4px"><div><label style="font-size:12px">Left ↔ right</label><input type="range" data-sppos="fx" min="0" max="100" value="' + Math.round((p.fx == null ? 0.5 : p.fx) * 100) + '"></div><div><label style="font-size:12px">Up ↕ down</label><input type="range" data-sppos="fy" min="0" max="100" value="' + Math.round((p.fy == null ? (k === 'pic' && sl.st === 'cover' ? 0.5 : 0.2) : p.fy) * 100) + '"></div></div><label style="font-size:12px">Size</label><input type="range" data-sppos="z" min="60" max="250" value="' + Math.round((p.z || 1) * 100) + '">' : '') + '</div>';
   }
   function slideHtml(sl) {
@@ -495,11 +496,62 @@
     var f = fresh(sl.st); sl.kind = 'tip'; sl.heading = f.heading; sl.body = f.body; ['sub', 'big', 'code', 'url', 'btn', 'note', 'price', 'rib', 'kick', 't1', 't2', 'intro'].forEach(function (k) { delete sl[k]; }); Object.assign(sl, EXDEF[sl.st] || {}); return sl;
   }
   // upload: keeps see-through parts (WebP/PNG) so a cut-out stays a cut-out
-  function shrink(file, max) { return new Promise(function (ok, bad) { var u = URL.createObjectURL(file), im = new Image(); im.onload = function () { var tries = [max, 1000, 820, 680], t = 0, out; do { var k = Math.min(1, tries[t] / Math.max(im.width, im.height)), c = document.createElement('canvas'); c.width = Math.round(im.width * k); c.height = Math.round(im.height * k); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); out = /png|webp/.test(file.type) ? c.toDataURL('image/webp', 0.9) : c.toDataURL('image/jpeg', 0.88); if (/png|webp/.test(file.type) && !/^data:image\/webp/.test(out)) out = c.toDataURL('image/png'); t++; } while (out.length > 2100000 && t < tries.length); URL.revokeObjectURL(u); ok(out); }; im.onerror = function () { bad(new Error('That photo didn’t open.')); }; im.src = u; }); }
+  function shrink(file, max) { return new Promise(function (ok, bad) { var u = URL.createObjectURL(file), im = new Image(); im.onload = function () { var tries = [max, 1000, 820, 680], t = 0, out; do { var k = Math.min(1, tries[t] / Math.max(im.width, im.height)), c = document.createElement('canvas'); c.width = Math.round(im.width * k); c.height = Math.round(im.height * k); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); out = /png|webp/.test(file.type) ? c.toDataURL('image/webp', 0.9) : c.toDataURL('image/jpeg', 0.88); if (/png|webp/.test(file.type) && !/^data:image\/webp/.test(out)) out = c.toDataURL('image/png'); t++; } while (out.length > 2100000 && t < tries.length); URL.revokeObjectURL(u); ok({ d: out, cut: !!(/png|webp/.test(file.type) && hasAlpha(im)) }); }; im.onerror = function () { bad(new Error('That photo didn’t open.')); }; im.src = u; }); }
+  // ✂️ background remover — runs on this device (free, no key): MODNet people-cutting model via transformers.js
+  var TF = 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.7.5', cutW = null;
+  function cutWorker() {
+    if (cutW) return cutW;
+    var code = "import { AutoModel, AutoProcessor, RawImage, env } from '" + TF + "';\n env.allowLocalModels = false; let M = null, Pr = null;\n" +
+      "self.onmessage = async (e) => { try {\n" +
+      "  if (!M) { const pc = (p) => { if (p.status === 'progress') self.postMessage({ type: 'load', pct: p.progress || 0 }); }; M = await AutoModel.from_pretrained('Xenova/modnet', { dtype: 'fp32', progress_callback: pc }); Pr = await AutoProcessor.from_pretrained('Xenova/modnet'); }\n" +
+      "  self.postMessage({ type: 'run' });\n" +
+      "  const im = await RawImage.fromBlob(e.data.blob); const { pixel_values } = await Pr(im); const { output } = await M({ input: pixel_values });\n" +
+      "  const mk = await RawImage.fromTensor(output[0].mul(255).to('uint8')).resize(im.width, im.height);\n" +
+      "  self.postMessage({ type: 'done', mask: mk.data, w: im.width, h: im.height }, [mk.data.buffer]);\n" +
+      "} catch (err) { self.postMessage({ type: 'error', message: String(err && err.message || err) }); } };";
+    cutW = new Worker(URL.createObjectURL(new Blob([code], { type: 'text/javascript' })), { type: 'module' });
+    return cutW;
+  }
+  function applyMask(im, mask, w, h) {   // the photo + the person mask → a see-through WebP/PNG with a clean soft edge
+    var c = document.createElement('canvas'); c.width = w; c.height = h; var g = c.getContext('2d'); g.drawImage(im, 0, 0, w, h);
+    var id = g.getImageData(0, 0, w, h), d = id.data, minX = w, minY = h, maxX = 0, maxY = 0;
+    for (var i = 0, n = w * h; i < n; i++) { var a = mask[i]; a = a < 26 ? 0 : a > 230 ? 255 : Math.round((a - 26) * 255 / 204); d[i * 4 + 3] = a; if (a > 20) { var x = i % w, y = (i / w) | 0; if (x < minX) minX = x; if (x > maxX) maxX = x; if (y < minY) minY = y; if (y > maxY) maxY = y; } }
+    if (maxX <= minX || maxY <= minY) throw new Error('No person found in this photo — try one where the person is clear.');
+    g.putImageData(id, 0, 0);
+    var pad = Math.round(Math.max(w, h) * 0.01); minX = Math.max(0, minX - pad); minY = Math.max(0, minY - pad); maxX = Math.min(w - 1, maxX + pad);
+    var o = document.createElement('canvas'); o.width = maxX - minX + 1; o.height = h - minY; o.getContext('2d').drawImage(c, minX, minY, o.width, o.height, 0, 0, o.width, o.height);   // trim empty sides and top, keep the bottom
+    var out = o.toDataURL('image/webp', 0.9); if (!/^data:image\/webp/.test(out)) out = o.toDataURL('image/png');
+    return out;
+  }
+  function cutOut(src, say) {
+    return fetch(src).then(function (r) { if (!r.ok) throw new Error('Couldn’t get the photo.'); return r.blob(); }).then(function (blob) {
+      return new Promise(function (ok, no) {
+        var wk; try { wk = cutWorker(); } catch (e) { return no(new Error('This browser can’t remove backgrounds — try Chrome, or use a cut-out photo.')); }
+        wk.onerror = function () { cutW = null; no(new Error('The background remover couldn’t start — check your internet and try again.')); };
+        wk.onmessage = function (e) { var m = e.data;
+          if (m.type === 'load') say('Getting the background remover (first time only)… ' + Math.round(m.pct) + '%');
+          else if (m.type === 'run') say('Cutting out the person…');
+          else if (m.type === 'error') { console.warn('cut-out:', m.message); no(new Error('Couldn’t remove the background on this device — try again, or use a cut-out photo.')); }
+          else if (m.type === 'done') { var u = URL.createObjectURL(blob), im = new Image(); im.onload = function () { try { ok(applyMask(im, m.mask, m.w, m.h)); } catch (er) { no(er); } URL.revokeObjectURL(u); }; im.onerror = function () { no(new Error('That photo didn’t open.')); }; im.src = u; }
+        };
+        wk.postMessage({ blob: blob });
+      });
+    });
+  }
   function bindSlide(el, sl, h) {
     Array.prototype.forEach.call(el.querySelectorAll('.sppic'), function (box) {
       var k = box.dataset.spk, up = box.querySelector('[data-spup]'), rm = box.querySelector('[data-sprm]'), msg = box.querySelector('[data-spmsg]');
-      if (up) up.onchange = function () { var f = this.files && this.files[0]; if (!f) return; msg.textContent = 'Adding…'; shrink(f, 1300).then(function (d) { return h.api('img', { dataUrl: d }); }).then(function (r) { sl[k] = { img: r.id }; h.redraw(true); }).catch(function (e) { msg.textContent = e.message; }); };
+      if (up) up.onchange = function () { var f = this.files && this.files[0]; if (!f) return; msg.textContent = 'Adding…'; var cut0 = false; shrink(f, 1300).then(function (o) { cut0 = o.cut; return h.api('img', { dataUrl: o.d }); }).then(function (r) { sl[k] = cut0 ? { img: r.id, cut: true } : { img: r.id }; h.redraw(true); }).catch(function (e) { msg.textContent = e.message; }); };
+      var cb = box.querySelector('[data-spcut]'), ob = box.querySelector('[data-sporig]');
+      if (cb) cb.onclick = function () {
+        var p0 = sl[k]; cb.disabled = true; msg.style.color = ''; msg.textContent = 'Getting the photo…';
+        cutOut('/.netlify/functions/studio-hq?img=' + encodeURIComponent(p0.img), function (t) { msg.textContent = t; })
+          .then(function (d) { msg.textContent = 'Saving the cut-out…'; return h.api('img', { dataUrl: d }); })
+          .then(function (r) { sl[k] = Object.assign({}, p0, { img: r.id, cut: true, orig: p0.orig || p0.img }); if (sl.st === 'cover' && k === 'pic') sl.tf = 'back'; h.redraw(true); })
+          .catch(function (e) { cb.disabled = false; msg.style.color = '#b91c1c'; msg.textContent = e.message; });
+      };
+      if (ob) ob.onclick = function () { var p0 = sl[k], q2 = Object.assign({}, p0, { img: p0.orig }); delete q2.orig; delete q2.cut; sl[k] = q2; h.redraw(true); };
+
       if (rm) rm.onclick = function () { delete sl[k]; h.redraw(true); };
       Array.prototype.forEach.call(box.querySelectorAll('[data-sppos]'), function (r) { r.oninput = function () { var p = Object.assign({}, sl[k]); p[r.dataset.sppos] = Number(r.value) / 100; sl[k] = p; h.redraw(false); }; });
     });
@@ -507,5 +559,5 @@
   function waits(car, P) {   // pictures to wait for before drawing
     var ids = []; car.slides.forEach(function (s) { ['pic', 'pic2', 'pic3'].forEach(function (k) { if (s[k] && s[k].img) ids.push(s[k].img); }); }); return ids;
   }
-  window.HQSpotCar = { draw: draw, starter: starter, fresh: fresh, panel: panel, bindPanel: bindPanel, slideHtml: slideHtml, typeSelect: typeSelect, retype: retype, bindSlide: bindSlide, waits: waits, isSpot: isSpot, TYPES: TYPES, DESIGNS: DESIGNS, onQr: null };
+  window.HQSpotCar = { applyMask: applyMask, draw: draw, starter: starter, fresh: fresh, panel: panel, bindPanel: bindPanel, slideHtml: slideHtml, typeSelect: typeSelect, retype: retype, bindSlide: bindSlide, waits: waits, isSpot: isSpot, TYPES: TYPES, DESIGNS: DESIGNS, onQr: null };
 })();
