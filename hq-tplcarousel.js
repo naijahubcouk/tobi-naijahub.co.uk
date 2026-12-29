@@ -1787,12 +1787,39 @@
       b.onclick = function () {
         mode = b.dataset.v;
         Array.prototype.forEach.call(s.querySelectorAll('#tnTab [data-v]'), function (x) { x.setAttribute('aria-pressed', x === b); });
+        if ($('#tnSp')) $('#tnSp').classList.add('hidden'); if ($('#tnSpot')) $('#tnSpot').setAttribute('aria-pressed', 'false'); var te2 = $('#tnE'); if (te2 && te2.closest('label')) te2.closest('label').classList.remove('hidden');
         $('#tnAi').classList.toggle('hidden', mode !== 'ai'); $('#tnPaste').classList.toggle('hidden', mode !== 'paste'); $('#tnXp').classList.toggle('hidden', mode !== 'x'); $('#tnDm').classList.toggle('hidden', mode !== 'dm'); $('#tnGo').classList.toggle('hidden', mode === 'x' || mode === 'dm');
         $('#tnGo').textContent = mode === 'ai' ? '✨ Write the slides' : '➡️ Make the slides';
       };
     });
     $('#tnX').onclick = function () { s.remove(); };
-    if ($('#tnSpot')) $('#tnSpot').onclick = function () { s.remove(); editor({ title: 'Business Spotlight', slides: window.HQSpot.starter({}), look: { kind: 'spot', id: 'spot', name: 'Business Spotlight', spot: { design: 1, inner: 'match' } }, numbers: false, handle: true, swipe: false, swipeMode: 'off', caption: 'Meet this Nigerian business 💚 Find them and more Nigerian businesses on auntietobi.co.uk/directory', hashtags: '#NigerianBusiness #NigeriansInUK #AuntieTobi #BusinessSpotlight' }, true); X.toast('📣 Search their listing under 🎨 Look → 🏢 Fill from a directory listing'); };
+    // 📣 Business Spotlight: paste their Auntie Tobi link (or type the name) → the whole carousel is made from the listing
+    if ($('#tnSpot')) $('#tnSpot').onclick = function () {
+      var b = $('#tnSpot'); Array.prototype.forEach.call(s.querySelectorAll('#tnTab [data-v]'), function (x) { x.setAttribute('aria-pressed', 'false'); }); b.setAttribute('aria-pressed', 'true');
+      ['#tnAi', '#tnPaste', '#tnXp', '#tnDm', '#tnGo'].forEach(function (q) { var e = $(q); if (e) e.classList.add('hidden'); }); var te = $('#tnE'); if (te && te.closest('label')) te.closest('label').classList.add('hidden');
+      var pane = $('#tnSp'); if (!pane) { pane = document.createElement('div'); pane.id = 'tnSp'; $('#tnAi').parentNode.insertBefore(pane, $('#tnAi'));
+        pane.innerHTML = '<p class="muted" style="margin:0 0 10px">Paste the business’s Auntie Tobi link — every slide is filled in from their listing: name, category, town, ✓ Verified, what they do, where to find them, a QR code to their listing and a Book button. Then add their photo and pick a cover design.</p>' +
+          '<label for="spLink">🔗 Their Auntie Tobi link</label><input id="spLink" placeholder="https://auntietobi.co.uk/biz/their-business" inputmode="url" autocomplete="off">' +
+          '<div class="row" style="gap:8px;margin-top:10px;flex-wrap:wrap;align-items:center"><button class="btn primary" id="spMake">📣 Make the carousel</button><button class="btn link" id="spBlank">Start a blank Spotlight</button><span class="muted" id="spMsg" style="font-size:13px"></span></div><div id="spPick" class="stack" style="gap:6px;margin-top:8px"></div>';
+        var open = function (biz) { s.remove(); editor({ title: 'Business Spotlight' + (biz ? ' — ' + biz.name : ''), slides: window.HQSpot.starter(biz || {}), look: { kind: 'spot', id: 'spot', name: 'Business Spotlight', spot: { design: 1, inner: 'match' } }, numbers: false, handle: true, swipe: false, swipeMode: 'off',
+          caption: biz ? 'Meet ' + biz.name + (biz.loc ? ' in ' + biz.loc : '') + ' 💚' + (biz.desc ? '\n\n' + String(biz.desc).split(/(?<=[.!?])\s/).slice(0, 2).join(' ') : '') + '\n\nFind them on Auntie Tobi: auntietobi.co.uk/biz/' + biz.slug + (biz.ig ? '\nInstagram: @' + biz.ig : '') : 'Meet this Nigerian business 💚 Find them and more Nigerian businesses on auntietobi.co.uk/directory',
+          hashtags: '#NigerianBusiness #NigeriansInUK #AuntieTobi #BusinessSpotlight' + (biz && biz.loc ? ' #' + biz.loc.replace(/[^A-Za-z]/g, '') : '') }, true); X.toast(biz ? '📣 Made from ' + biz.name + '’s listing — add their photo on the cover' : '📣 Blank Spotlight — fill it from a listing under 🎨 Look'); };
+        var byslug = function (slug) { $('#spMsg').textContent = 'Opening the listing…'; return X.api('va-biz-get', { slug: slug }).then(function (g) { if (!g.biz) throw new Error('That listing wasn’t found — check the link.'); open(g.biz); }); };
+        var make = function () {
+          var v = $('#spLink').value.trim(), m = v.match(/\/biz\/([A-Za-z0-9-]+)/), pick = $('#spPick'); pick.innerHTML = '';
+          if (!v) { $('#spMsg').textContent = 'Paste their link first.'; return; }
+          if (m) return byslug(m[1].toLowerCase()).catch(function (e) { $('#spMsg').textContent = e.message; });
+          if (/^https?:\/\//i.test(v)) { $('#spMsg').textContent = 'That isn’t an Auntie Tobi business link — it should look like auntietobi.co.uk/biz/…'; return; }
+          $('#spMsg').textContent = 'Searching…';   // a name instead of a link
+          X.api('va-biz', { q: v }).then(function (r) { var list = (r.results || []).slice(0, 6); $('#spMsg').textContent = list.length ? 'Which one?' : 'No listing found with that name.';
+            pick.innerHTML = list.map(function (b) { return '<button class="btn ghost sm" style="justify-content:flex-start;text-align:left" data-sps="' + X.esc(b.slug) + '"><b>' + X.esc(b.name) + '</b>&nbsp;<span class="muted">' + X.esc([b.cat, b.loc].filter(Boolean).join(' · ')) + '</span></button>'; }).join('');
+            Array.prototype.forEach.call(pick.querySelectorAll('[data-sps]'), function (x) { x.onclick = function () { byslug(x.dataset.sps).catch(function (e) { $('#spMsg').textContent = e.message; }); }; });
+          }).catch(function (e) { $('#spMsg').textContent = e.message; });
+        };
+        $('#spMake').onclick = make; $('#spLink').onkeydown = function (e) { if (e.key === 'Enter') { e.preventDefault(); make(); } }; $('#spBlank').onclick = function () { open(null); };
+      }
+      pane.classList.remove('hidden'); setTimeout(function () { $('#spLink').focus(); }, 50);
+    };
     var twErr = function (t) { var e = $('#tnErr'); e.textContent = t || ''; e.classList.toggle('hidden', !t); };
     $('#twPasteOpen').onclick = function () { $('#twPaste').classList.remove('hidden'); $('#twT').focus(); };
     $('#twGo').onclick = async function () {

@@ -388,13 +388,18 @@
   // ── starting slides (from a directory listing if there is one) ──
   function starter(b) {
     b = b || {}; var name = b.name || 'Business name', cat = b.cat || 'Category', town = b.loc || 'Town';
-    var line1 = [cat, town].concat(b.verified ? ['Verified'] : []).join(' • '), d = String(b.desc || '').replace(/\s+/g, ' ').trim(), tag = d ? (d.split(/(?<=[.!?])\s/)[0] || d).slice(0, 70) : 'What they do, in one line';
+    var line1 = [cat, town].concat(b.verified ? ['Verified'] : []).join(' • '), d = String(b.desc || '').replace(/\s+/g, ' ').trim(), tag = d ? shortLine(d) : 'What they do, in one line', svc = servicesFrom(d); if (svc && / (for|including|offering) /.test(tag) && tag.search(/ (for|including|offering) /) > 20) tag = tag.slice(0, tag.search(/ (for|including|offering) /));
     var first = name.split(/\s+/)[0];
     var find = ['📍 ' + town, '📲 ' + [b.wa ? 'WhatsApp' : '', b.ig ? 'Instagram @' + b.ig : ''].filter(Boolean).join(' · ') || '📲 WhatsApp · Instagram', '🔎 Search “' + first + '” on auntietobi.co.uk'].map(function (x) { return x.replace(/^📲 📲/, '📲'); });
-    var slides = [{ kind: 'cover', st: 'cover', heading: name, kick: 'MEET THIS ' + String(cat).toUpperCase() + ' BUSINESS', t1: 'BUSINESS', t2: 'SPOTLIGHT', intro: 'Meet this business', body: line1 + '\n' + tag + '\nService 1 • Service 2 • Service 3', align: 'center' }];
-    ['A', 'B', 'G', 'H'].forEach(function (t) { var s = fresh(t); if (t === 'G') { s.body = find.join('\n'); s.url = b.slug ? 'https://auntietobi.co.uk/biz/' + b.slug : ''; } if (t === 'H') { s.btn = 'Book ' + name + ' →'; s.body = 'Get in touch with ' + name + ' — ' + town + '.'; } slides.push(s); });
+    var slides = [{ kind: 'cover', st: 'cover', heading: name, kick: 'MEET THIS ' + String(cat).toUpperCase() + ' BUSINESS', t1: 'BUSINESS', t2: 'SPOTLIGHT', intro: 'Meet this business', body: line1 + '\n' + tag + '\n' + (svc || 'Service 1 • Service 2 • Service 3'), align: 'center' }];
+    ['A', 'B', 'G', 'H'].forEach(function (t) { var s = fresh(t); if (t === 'A' && svc) s.body = svc.split(' • ').map(function (x) { return '✓ ' + x; }).join('\n'); if (t === 'G') { s.body = find.join('\n'); s.url = b.slug ? 'https://auntietobi.co.uk/biz/' + b.slug : ''; } if (t === 'H') { s.btn = 'Book ' + name + ' →'; s.body = 'Get in touch with ' + name + ' — ' + town + '.'; } slides.push(s); });
     return slides;
   }
+  // the first sentence of their description, cut cleanly (at a comma, "for", or a space) to fit one line
+  function shortLine(d) { var f = (d.split(/(?<=[.!?])\s/)[0] || d).replace(/[.!]$/, ''); if (f.length <= 62) return f; var cut = f.slice(0, 62), k = Math.max(cut.lastIndexOf(','), cut.lastIndexOf(' for '), cut.lastIndexOf(' and ')); if (k < 25) k = cut.lastIndexOf(' '); return cut.slice(0, k).replace(/[,\s]+$/, ''); }
+  // "…for weddings, birthdays and portraits." → Weddings • Birthdays • Portraits
+  function servicesFrom(d) { var m = String(d || '').match(/\b(?:for|including|offering|specialis\w* in)\s+([a-z][a-z \-&']{2,40}(?:,\s*[a-z][a-z \-&']{2,40})*,?\s+(?:and|&)\s+[a-z][a-z \-&']{2,40})[.!,]/i); if (!m) return ''; var parts = m[1].split(/,\s*|\s+(?:and|&)\s+/).map(function (x) { x = x.trim(); return x.charAt(0).toUpperCase() + x.slice(1); }).filter(Boolean).slice(0, 4); return parts.length >= 2 ? parts.join(' • ') : ''; }
+  // services also become the "What they offer" list
   function fresh(t) { var D = TYPES[t] || TYPES.A, s = { kind: 'tip', st: t, heading: D[1], body: D[2], align: 'left' }; Object.assign(s, EXDEF[t] || {}); return s; }
 
   // ── editor bits Carousel Studio calls ──
@@ -405,7 +410,7 @@
       '<div class="muted" style="font-size:12.5px;margin-top:4px">✂️ = a photo with its background removed stands in front of the title (on most phones: hold your finger on the person in a photo → Copy/Share, then save it). An ordinary photo works too.</div>' +
       '<div style="font-weight:800;font-size:14px;margin:12px 0 6px">Inner slides</div><div class="chipbar"><button class="chip" data-spi="match" aria-pressed="' + (S.inner !== 'classic') + '">🎨 Match the cover</button><button class="chip" data-spi="classic" aria-pressed="' + (S.inner === 'classic') + '">💚 Always green Classic</button></div>' +
       '<div style="font-weight:800;font-size:14px;margin:12px 0 6px">＋ Add a slide</div><div class="chipbar">' + Object.keys(TYPES).map(function (t) { return '<button class="chip" data-spadd="' + t + '">' + esc(TYPES[t][0]) + '</button>'; }).join('') + '</div>' +
-      '<div style="font-weight:800;font-size:14px;margin:12px 0 6px">🏢 Fill from a directory listing</div><div class="row" style="gap:6px"><input id="spQ" placeholder="Search a business name…" style="flex:1"><button class="btn sm" id="spGo">Search</button></div><div id="spRes" class="stack" style="gap:6px;margin-top:6px"></div></div>';
+      '<div style="font-weight:800;font-size:14px;margin:12px 0 6px">🏢 Fill from a directory listing</div><div class="row" style="gap:6px"><input id="spQ" placeholder="Paste their Auntie Tobi link, or search a name…" style="flex:1"><button class="btn sm" id="spGo">Search</button></div><div id="spRes" class="stack" style="gap:6px;margin-top:6px"></div></div>';
   }
   function bindPanel(box, car, h) {
     var qa = function (s) { return Array.prototype.slice.call(box.querySelectorAll(s)); }, q = function (s) { return box.querySelector(s); };
@@ -415,7 +420,8 @@
     var go = q('#spGo'), inp = q('#spQ'), out = q('#spRes'); if (!go) return;
     var search = function () {
       var v = inp.value.trim(); if (v.length < 2) return; out.innerHTML = '<span class="muted">Searching…</span>';
-      h.api('va-biz', { q: v }).then(function (r) {
+      var lm = v.match(/\/biz\/([A-Za-z0-9-]+)/);   // a pasted Auntie Tobi link goes straight to that listing
+      (lm ? Promise.resolve({ results: [{ slug: lm[1].toLowerCase(), name: 'Use this listing', cat: lm[1].toLowerCase(), loc: '' }] }) : h.api('va-biz', { q: v })).then(function (r) {
         var list = (r.results || []).slice(0, 6); if (!list.length) { out.innerHTML = '<span class="muted">No listing found.</span>'; return; }
         out.innerHTML = list.map(function (b) { return '<button class="btn ghost sm" style="justify-content:flex-start;text-align:left" data-spslug="' + esc(b.slug) + '"><b>' + esc(b.name) + '</b>&nbsp;<span class="muted">' + esc([b.cat, b.loc].filter(Boolean).join(' · ')) + '</span></button>'; }).join('');
         qa('[data-spslug]').forEach(function (bt) { bt.onclick = function () {
