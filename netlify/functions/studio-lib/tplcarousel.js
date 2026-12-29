@@ -69,7 +69,7 @@ function cleanSlide(x) {
 }
 const SPOT_ST = ['cover', ...'ABCDEFGHIJKLMNOPQR'.split('')];
 function cleanSpot(x) {
-  const o = { st: x.st };
+  const o = { st: x.st, ...(x.tf === 'front' ? { tf: 'front' } : {}) };
   [['kick', 60], ['t1', 20], ['t2', 20], ['intro', 40], ['sub', 140], ['big', 40], ['code', 30], ['btn', 60], ['note', 80], ['price', 30], ['rib', 40]].forEach(([k, n]) => { if (typeof x[k] === 'string') o[k] = cleanText(x[k], n); });
   if (typeof x.url === 'string' && /^https:\/\/[^\s<>"']{3,200}$/.test(x.url.trim())) o.url = x.url.trim();
   const n = (v, lo, hi, d) => { const q = Number(v); return v != null && v !== '' && Number.isFinite(q) ? Math.max(lo, Math.min(hi, q)) : d; };
@@ -158,7 +158,8 @@ function cleanLook(l) {
   }
   if (l && typeof l === 'object' && l.kind === 'spot') {   // 📣 Business Spotlight
     const F = l.spot && typeof l.spot === 'object' ? l.spot : {}, d = Math.round(Number(F.design));
-    return { kind: 'spot', id: 'spot', name: 'Business Spotlight', spot: { design: d >= 1 && d <= 8 ? d : 1, inner: F.inner === 'classic' ? 'classic' : 'match' } };
+    const pal = ['green', 'gold', 'purple', 'blue', 'red', 'pink', 'orange', 'teal', 'navy', 'brown'].includes(F.pal) || /^#[0-9a-f]{6}$/i.test(String(F.pal || '')) ? String(F.pal).toLowerCase() : 'green';
+    return { kind: 'spot', id: 'spot', name: 'Business Spotlight', spot: { design: d >= 1 && d <= 8 ? d : 1, inner: F.inner === 'classic' ? 'classic' : 'match', pal } };
   }
   if (!l || typeof l !== 'object' || l.kind !== 'spec') return null;
   return { kind: 'spec', name: cleanText(l.name, 40) || 'My look', styleId: String(l.styleId || '').slice(0, 40), spec: require('./stylecar').cleanSpec(l.spec) };

@@ -8,17 +8,17 @@ core.getJson = async k => cl(ST[k]); core.setJson = async (k, v) => { ST[k] = cl
 const tc = require('../netlify/functions/studio-lib/tplcarousel');
 
 test('a Spotlight saves with its cover design, inner style, slide types and photos', async () => {
-  const r = await tc.save({ title: 'Business Spotlight — Buchis', look: { kind: 'spot', spot: { design: 5, inner: 'classic' } }, slides: [
-    { kind: 'cover', st: 'cover', heading: 'Buchis Photography', kick: 'MEET THIS PHOTOGRAPHY BUSINESS', t1: 'BUSINESS', t2: 'SPOTLIGHT', intro: 'Meet this business', body: 'Photography • Milton Keynes • Verified', pic: { img: 'icutout01', fx: 0.4, fy: 0.6, z: 0.8 } },
+  const r = await tc.save({ title: 'Business Spotlight — Buchis', look: { kind: 'spot', spot: { design: 5, inner: 'classic', pal: '#7A1FA2' } }, slides: [
+    { kind: 'cover', st: 'cover', tf: 'front', heading: 'Buchis Photography', kick: 'MEET THIS PHOTOGRAPHY BUSINESS', t1: 'BUSINESS', t2: 'SPOTLIGHT', intro: 'Meet this business', body: 'Photography • Milton Keynes • Verified', pic: { img: 'icutout01', fx: 0.4, fy: 0.6, z: 0.8 } },
     { kind: 'tip', st: 'B', heading: 'Their work', body: '', pic: { img: 'iabc12345' }, pic2: { img: 'iabc12346' }, pic3: { img: 'bad id' } },
     { kind: 'tip', st: 'P', heading: 'Shop this', body: '1 hour', sub: 'Portrait session', price: '£120', btn: 'View on Auntie Tobi →' },
     { kind: 'tip', st: 'G', heading: 'Where', body: '📍 MK', url: 'javascript:alert(1)' },
     { kind: 'tip', st: 'Z', heading: 'not a spotlight type' }] }, 'me@x');
   const c = r.carousel || r.item || r;
   const car = c.look ? c : Object.values((ST['hq/tplcar'] || ST[Object.keys(ST)[0]]).items)[0];
-  assert.deepEqual(car.look, { kind: 'spot', id: 'spot', name: 'Business Spotlight', spot: { design: 5, inner: 'classic' } });
+  assert.deepEqual(car.look, { kind: 'spot', id: 'spot', name: 'Business Spotlight', spot: { design: 5, inner: 'classic', pal: '#7a1fa2' } }, 'own brand colour kept');
   const [cv, b, pp, g, z] = car.slides;
-  assert.equal(cv.st, 'cover'); assert.equal(cv.kick, 'MEET THIS PHOTOGRAPHY BUSINESS'); assert.deepEqual(cv.pic, { img: 'icutout01', fx: 0.4, fy: 0.6, z: 0.8 }, 'cut-out can be made smaller than 100%');
+  assert.equal(cv.st, 'cover'); assert.equal(cv.tf, 'front', 'big words in front of the person'); assert.equal(cv.kick, 'MEET THIS PHOTOGRAPHY BUSINESS'); assert.deepEqual(cv.pic, { img: 'icutout01', fx: 0.4, fy: 0.6, z: 0.8 }, 'cut-out can be made smaller than 100%');
   assert.equal(b.st, 'B'); assert.equal(b.pic2.img, 'iabc12346'); assert.equal(b.pic3, undefined, 'bad picture ids are dropped');
   assert.equal(pp.price, '£120'); assert.equal(pp.sub, 'Portrait session');
   assert.equal(g.url, undefined, 'only https links for the QR code');
