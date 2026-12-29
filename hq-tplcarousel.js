@@ -198,7 +198,7 @@
     var wbg = isWalk(car) && wkOf(car).bg ? [new Promise(function (ok) { if (picImg(wkOf(car).bg)) return ok(); var p = PIC[wkOf(car).bg]; p.im.addEventListener('load', ok, { once: true }); p.im.addEventListener('error', ok, { once: true }); setTimeout(ok, 15000); })] : [];
     var twa = isTweet(car) && twOf(car).avatar ? [new Promise(function (ok) { if (picImg(twOf(car).avatar)) return ok(); var p = PIC[twOf(car).avatar]; p.im.addEventListener('load', ok, { once: true }); p.im.addEventListener('error', ok, { once: true }); setTimeout(ok, 15000); })] : [];
     var phb = isPhoto(car) && phOf(car).bg ? [new Promise(function (ok) { if (picImg(phOf(car).bg)) return ok(); var p = PIC[phOf(car).bg]; p.im.addEventListener('load', ok, { once: true }); p.im.addEventListener('error', ok, { once: true }); setTimeout(ok, 15000); })] : [];
-    var spw = isSpot(car) ? window.HQSpot.waits(car).map(function (id) { return new Promise(function (ok) { if (picImg(id)) return ok(); var p = PIC[id]; p.im.addEventListener('load', ok, { once: true }); p.im.addEventListener('error', ok, { once: true }); setTimeout(ok, 15000); }); }) : [];
+    var spw = isSpot(car) ? window.HQSpotCar.waits(car).map(function (id) { return new Promise(function (ok) { if (picImg(id)) return ok(); var p = PIC[id]; p.im.addEventListener('load', ok, { once: true }); p.im.addEventListener('error', ok, { once: true }); setTimeout(ok, 15000); }); }) : [];
     return Promise.all([bgp, aeWait(car)].concat(spw).concat(stick).concat(wkw).concat(wbg).concat(phb).concat(twa).concat(car.slides.map(function (sl) { return new Promise(function (ok) { if (!sl.pic || !sl.pic.img) return ok(); var im = picImg(sl.pic.img); if (im) return ok(); var p = PIC[sl.pic.img]; p.im.addEventListener('load', ok, { once: true }); p.im.addEventListener('error', ok, { once: true }); setTimeout(ok, 15000); }); }))); }
   function picDraw(ctx, pic, x, y, w, h, radius) {
     var im = picImg(pic.img); if (!im) return;
@@ -1115,7 +1115,7 @@
       look: { kind: 'faq', id: 'faq', name: 'FAQ', faq: Object.assign({}, FAQ) }, slides: slides };
   }
   function isPhoto(car) { return !!(car.look && car.look.kind === 'photo'); }
-  function isSpot(car) { return !!(car && car.look && car.look.kind === 'spot' && window.HQSpot); }   // 📣 Business Spotlight (hq-spotlight.js)
+  function isSpot(car) { return !!(car && car.look && car.look.kind === 'spot' && window.HQSpotCar); }   // 📣 Business Spotlight (hq-spotlight.js)
   var PHOTO = { bg: '', z: 1, fx: 0.5, fy: 0.25, box: '#FFFFFF', sub: '#E1251B', ypos: 0.9, bang: true, gap: 0, fade: 0, fadeCol: '#FFFFFF',
     who: 'a confident Nigerian woman in her 30s with a tall golden-blonde afro puff, wearing a navy blazer over a light blue shirt and small stud earrings' };
   var PGAP = [['0', 'None'], ['1', 'Small'], ['2', 'Medium'], ['3', 'Large']], PGAPX = [0, 22, 48, 85];
@@ -1529,7 +1529,7 @@
     // the looks' own swipe text is switched off — drawSwipe draws the one the user chose
     var car = Object.assign({}, car0, { swipe: false });
     if (isSpec(car0)) car.look = Object.assign({}, car0.look, { spec: Object.assign({}, car0.look.spec, { swipe: false }) });
-    if (isSpot(car0)) { var rs = window.HQSpot.draw(ctx, car0, i, picImg), ss = car0.slides[i]; if (ss && ss.deco && ss.deco.length) { ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ss.deco.forEach(function (d) { drawDeco(ctx, d); }); ctx.restore(); } return rs; }
+    if (isSpot(car0)) { var rs = window.HQSpotCar.draw(ctx, car0, i, picImg), ss = car0.slides[i]; if (ss && ss.deco && ss.deco.length) { ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ss.deco.forEach(function (d) { drawDeco(ctx, d); }); ctx.restore(); } return rs; }
     var sl0 = car.slides[i], r = sl0 && sl0.kind === 'atend' ? drawAtEnd(ctx, car, i) : isShare(car) ? drawShare(ctx, car, i) : isFaq(car) ? drawFaq(ctx, car, i) : isNews(car) ? drawNews(ctx, car, i) : isTweet(car) ? drawTweet(ctx, car, i) : isPhoto(car) ? drawPhoto(ctx, car, i) : isWalk(car) ? drawWalk(ctx, car, i, wt) : isFtl(car) ? drawFtl(ctx, car, i) : sl0 && NEWK[sl0.kind] ? drawLayout(ctx, car, i) : isPurple(car) ? drawPurple(ctx, car, i) : isSpec(car) ? drawSpec(ctx, car, i) : drawWhite(ctx, car, i), sl = sl0;
     if (!(sl0 && sl0.kind === 'atend')) drawSwipe(ctx, car0, i);
     if (sl && sl.deco && sl.deco.length) { ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); sl.deco.forEach(function (d) { drawDeco(ctx, d); }); ctx.restore(); }
@@ -1759,7 +1759,7 @@
 
   function newSheet() {
     var s = X.sheet('<h2>📝 New template carousel</h2>' +
-      '<div class="chipbar" id="tnTab" style="margin:8px 0 12px"><button class="chip" data-v="ai" aria-pressed="true">✨ Write with AI</button><button class="chip" data-v="paste" aria-pressed="false">📋 Quick paste</button><button class="chip" data-v="x" aria-pressed="false">🐦 From an X post</button><button class="chip" data-v="dm" aria-pressed="false">💬 From an Instagram DM</button>' + (window.HQSpot ? '<button class="chip" id="tnSpot">📣 Business Spotlight</button>' : '') + '</div>' +
+      '<div class="chipbar" id="tnTab" style="margin:8px 0 12px"><button class="chip" data-v="ai" aria-pressed="true">✨ Write with AI</button><button class="chip" data-v="paste" aria-pressed="false">📋 Quick paste</button><button class="chip" data-v="x" aria-pressed="false">🐦 From an X post</button><button class="chip" data-v="dm" aria-pressed="false">💬 From an Instagram DM</button>' + (window.HQSpotCar ? '<button class="chip" id="tnSpot">📣 Business Spotlight</button>' : '') + '</div>' +
       '<div id="tnXp" class="hidden"><p class="muted" style="margin:0 0 10px">Paste the link to a post on X (Twitter). We bring in the words, the name, @handle, profile picture and photos, and lay it out like the post — one part per slide.</p>' +
         '<label for="twU">🔗 X post link</label><input id="twU" placeholder="https://x.com/name/status/…" inputmode="url">' +
         '<label class="chk" style="margin-top:8px"><input type="checkbox" id="twPics" checked> Bring in the post’s photos</label>' +
@@ -1801,7 +1801,7 @@
         pane.innerHTML = '<p class="muted" style="margin:0 0 10px">Paste the business’s Auntie Tobi link — every slide is filled in from their listing: name, category, town, ✓ Verified, what they do, where to find them, a QR code to their listing and a Book button. Then add their photo and pick a cover design.</p>' +
           '<label for="spLink">🔗 Their Auntie Tobi link</label><input id="spLink" placeholder="https://auntietobi.co.uk/biz/their-business" inputmode="url" autocomplete="off">' +
           '<div class="row" style="gap:8px;margin-top:10px;flex-wrap:wrap;align-items:center"><button class="btn primary" id="spMake">📣 Make the carousel</button><button class="btn link" id="spBlank">Start a blank Spotlight</button><span class="muted" id="spMsg" style="font-size:13px"></span></div><div id="spPick" class="stack" style="gap:6px;margin-top:8px"></div>';
-        var open = function (biz) { s.remove(); editor({ title: 'Business Spotlight' + (biz ? ' — ' + biz.name : ''), slides: window.HQSpot.starter(biz || {}), look: { kind: 'spot', id: 'spot', name: 'Business Spotlight', spot: { design: 1, inner: 'match' } }, numbers: false, handle: true, swipe: false, swipeMode: 'off',
+        var open = function (biz) { s.remove(); editor({ title: 'Business Spotlight' + (biz ? ' — ' + biz.name : ''), slides: window.HQSpotCar.starter(biz || {}), look: { kind: 'spot', id: 'spot', name: 'Business Spotlight', spot: { design: 1, inner: 'match' } }, numbers: false, handle: true, swipe: false, swipeMode: 'off',
           caption: biz ? 'Meet ' + biz.name + (biz.loc ? ' in ' + biz.loc : '') + ' 💚' + (biz.desc ? '\n\n' + String(biz.desc).split(/(?<=[.!?])\s/).slice(0, 2).join(' ') : '') + '\n\nFind them on Auntie Tobi: auntietobi.co.uk/biz/' + biz.slug + (biz.ig ? '\nInstagram: @' + biz.ig : '') : 'Meet this Nigerian business 💚 Find them and more Nigerian businesses on auntietobi.co.uk/directory',
           hashtags: '#NigerianBusiness #NigeriansInUK #AuntieTobi #BusinessSpotlight' + (biz && biz.loc ? ' #' + biz.loc.replace(/[^A-Za-z]/g, '') : '') }, true); X.toast(biz ? '📣 Made from ' + biz.name + '’s listing — add their photo on the cover' : '📣 Blank Spotlight — fill it from a listing under 🎨 Look'); };
         var say = function (t, bad) { var m = $('#spMsg'); m.textContent = t; m.style.color = bad ? '#B42318' : ''; m.style.fontWeight = bad ? '700' : ''; if (bad) X.toast(t); };
@@ -2033,10 +2033,10 @@
       var kc = sl.kind === 'atend' && isClub(sl.design) ? 'atclub' : sl.kind, kinds = Object.keys(KINDS).map(function (k) { return '<option value="' + k + '"' + (kc === k ? ' selected' : '') + '>' + KINDS[k] + '</option>'; }).join('');
       return '<div class="card cslide' + (i === sel ? ' on' : '') + '" data-i="' + i + '">' +
         '<div class="row" style="gap:8px;align-items:center;flex-wrap:wrap"><b style="min-width:26px">' + (i + 1) + '</b>' +
-        (isSpot(car) ? window.HQSpot.typeSelect(sl) : '<select data-f="kind" style="width:auto;flex:1;min-width:140px">' + kinds + '</select>') +
+        (isSpot(car) ? window.HQSpotCar.typeSelect(sl) : '<select data-f="kind" style="width:auto;flex:1;min-width:140px">' + kinds + '</select>') +
         '<select data-f="align" style="width:auto"><option value="center"' + (sl.align !== 'left' ? ' selected' : '') + '>Centre</option><option value="left"' + (sl.align === 'left' ? ' selected' : '') + '>Left</option></select>' +
         '<span class="cbtns"><button class="btn link" data-mv="-1" title="Move up">▲</button><button class="btn link" data-mv="1" title="Move down">▼</button><button class="btn link" data-dup title="Duplicate">⧉</button><button class="btn link" data-del title="Delete" style="color:#B42318">✕</button></span></div>' +
-        (isSpot(car) ? window.HQSpot.slideHtml(sl, i) : sl.kind === 'atend' ? aeHtml(sl) : isFaq(car) && sl.kind !== 'end' ? faqHtml(sl) : isShare(car) && sl.kind !== 'cover' && sl.kind !== 'end' ? shareHtml(sl) : isNews(car) ? newsHtml(sl) : isTweet(car) && sl.kind !== 'atend' ? tweetHtml(sl) : '<label>' + (LBL[sl.kind] || LBL.tip)[0] + '</label><textarea data-f="heading" rows="2" maxlength="240">' + esc(sl.heading) + '</textarea>' +
+        (isSpot(car) ? window.HQSpotCar.slideHtml(sl, i) : sl.kind === 'atend' ? aeHtml(sl) : isFaq(car) && sl.kind !== 'end' ? faqHtml(sl) : isShare(car) && sl.kind !== 'cover' && sl.kind !== 'end' ? shareHtml(sl) : isNews(car) ? newsHtml(sl) : isTweet(car) && sl.kind !== 'atend' ? tweetHtml(sl) : '<label>' + (LBL[sl.kind] || LBL.tip)[0] + '</label><textarea data-f="heading" rows="2" maxlength="240">' + esc(sl.heading) + '</textarea>' +
         '<label>' + (LBL[sl.kind] || LBL.tip)[1] + '</label><textarea data-f="body" rows="' + (/check|steps|question/.test(sl.kind) ? 5 : sl.kind === 'ftlt' ? 1 : 3) + '" maxlength="600">' + esc(sl.body) + '</textarea>') +
         (isFtl(car) && ftlKind(sl) === 'ftlp' ? '<div class="row" style="gap:10px;align-items:flex-end;flex-wrap:wrap;margin-top:6px"><div><label>Emoji</label><input data-f="emo" value="' + esc(sl.emo || '') + '" maxlength="8" style="width:86px;font-size:24px;text-align:center"></div>' +
           '<div><label>Line colour</label><input type="color" data-f="lc" value="' + esc(sl.lc || FTL_COLS[0]) + '" style="width:54px;height:40px;padding:0"></div>' +
@@ -2110,7 +2110,7 @@
       box.innerHTML = '<div class="row" style="gap:8px;align-items:center;flex-wrap:wrap"><b>🎨 Look</b><span class="muted" style="font-size:13px">— now: <b>' + X.esc(lookName()) + '</b></span></div>' +
         '<div class="chipbar" style="margin-top:8px">' + LOOKS.map(function (l) { return '<button class="chip" data-look="' + l.id + '" aria-pressed="' + (curId === l.id) + '"><i class="lsw" style="background:' + sw(l) + '"></i>' + l.name + '</button>'; }).join('') +
         '<button class="chip" id="teMy">⭐ My styles</button><label class="chip" style="cursor:pointer;margin:0">🎨 Match a style…<input type="file" id="teRef" accept="image/jpeg,image/png,image/webp" multiple hidden></label>' + (isSpec(car) ? '<button class="chip" id="teSaveLook">💾 Save this look</button>' : '') + '</div>' +
-        '<div class="muted" id="teLookMsg" style="font-size:12.5px;margin-top:4px"></div>' + (isSpot(car) ? window.HQSpot.panel(car) : isSpec(car) ? specPanel() : isPurple(car) ? purplePanel() : isFtl(car) ? ftlPanel() : isWalk(car) ? walkPanel() : isShare(car) ? sharePanel() : isFaq(car) ? faqPanel() : isNews(car) ? newsPanel() : isTweet(car) ? tweetPanel() : isPhoto(car) ? photoPanel() : whitePanel()) + swipePanel() +
+        '<div class="muted" id="teLookMsg" style="font-size:12.5px;margin-top:4px"></div>' + (isSpot(car) ? window.HQSpotCar.panel(car) : isSpec(car) ? specPanel() : isPurple(car) ? purplePanel() : isFtl(car) ? ftlPanel() : isWalk(car) ? walkPanel() : isShare(car) ? sharePanel() : isFaq(car) ? faqPanel() : isNews(car) ? newsPanel() : isTweet(car) ? tweetPanel() : isPhoto(car) ? photoPanel() : whitePanel()) + swipePanel() +
         '<div class="muted" style="font-size:12.5px;margin-top:8px">Put highlighted words in <b>**double stars**</b>. Press Enter in a heading to choose where a line breaks.</div>';
       Array.prototype.forEach.call(box.querySelectorAll('.lsec'), function (d) { var t = d.querySelector('summary'), k = t ? t.textContent.slice(0, 8) : ''; if (opn[k] !== undefined) d.open = opn[k]; });
       bindLook(); var tv = $('#teVid'); if (tv) tv.classList.toggle('hidden', !isWalk(car));
@@ -2157,7 +2157,7 @@
         var nm = prompt('Name this look', car.look.name || 'My look'); if (!nm) return;
         X.api('sc-style-save', { id: car.look.styleId || '', name: nm, spec: car.look.spec }).then(function (r) { car.look.styleId = r.style.id; car.look.name = r.style.name; car.look.id = ''; STY = r.styles; mark(); renderLook(); X.toast('💾 Saved to ⭐ My styles'); }).catch(function (e) { X.toast(e.message); });
       };
-      if (isSpot(car)) { window.HQSpot.bindPanel(box, car, { api: X.api, toast: X.toast, changed: function (full) { lookChanged(full); }, slides: function (at) { mark(); paintSlides(); setSel(at || 0); paintThumbs(); renderLook(); } }); return; }
+      if (isSpot(car)) { window.HQSpotCar.bindPanel(box, car, { api: X.api, toast: X.toast, changed: function (full) { lookChanged(full); }, slides: function (at) { mark(); paintSlides(); setSel(at || 0); paintThumbs(); renderLook(); } }); return; }
       if (!isSpec(car)) {
         if (q('#teN')) q('#teN').onchange = function () { car.numbers = this.checked; lookChanged(); };
         q('#teH').onchange = function () { car.handle = this.checked; lookChanged(); };
@@ -2652,7 +2652,7 @@
     function toSpot() {
       var had = car.slides.some(function (x) { return x.st; }), busy = car.slides.filter(function (x) { return (x.heading || '').trim() || (x.body || '').trim(); }).length > 1;
       car.look = { kind: 'spot', id: 'spot', name: 'Business Spotlight', spot: Object.assign({ design: 1, inner: 'match' }, (car.look && car.look.spot) || {}) }; car.swipeMode = 'off'; car.swipe = false;
-      if (!had && (!busy || confirm('Start the Business Spotlight slides? Your slides here will be replaced by a Spotlight (cover + What they offer, Their work, Where to find them, Book them).'))) car.slides = window.HQSpot.starter({});
+      if (!had && (!busy || confirm('Start the Business Spotlight slides? Your slides here will be replaced by a Spotlight (cover + What they offer, Their work, Where to find them, Book them).'))) car.slides = window.HQSpotCar.starter({});
       else if (!had) car.slides.forEach(function (x, n) { x.st = n === 0 ? 'cover' : 'A'; });
     }
     function toWalk() { car.look = { kind: 'walk', id: 'walk', name: 'Walk-through', walk: Object.assign({}, WALK, (car.look && car.look.walk) || {}) }; car.swipeMode = car.swipeMode || 'off'; }
@@ -2771,7 +2771,7 @@
       if (el.querySelector('[data-pdel]')) el.querySelector('[data-pdel]').onclick = function () { delete car.slides[i].pic; mark(); paintSlides(); setSel(i); paintThumbs(); };
     }
     picWaiters.length = 0; picWaiters.push(function () { paint(); paintThumbs(); });
-    if (window.HQSpot) window.HQSpot.onQr = function () { paint(); paintThumbs(); };
+    if (window.HQSpotCar) window.HQSpotCar.onQr = function () { paint(); paintThumbs(); };
     function paintSlides() {
       $('#teSlides').innerHTML = car.slides.map(slideHtml).join('');
       Array.prototype.forEach.call(ov.querySelectorAll('.cslide'), function (el) {
@@ -2783,7 +2783,7 @@
             var k = f.dataset.f, sl = car.slides[i];
             if (k === 'hs' || k === 'bs') { sl[k] = Number(f.value) / 100; var pv = el.querySelector('[data-pv="' + k + '"]'); if (pv) pv.textContent = pct(sl[k]); }
             else sl[k] = f.value;
-            if (k === 'st' && isSpot(car)) { window.HQSpot.retype(sl); mark(); paintSlides(); setSel(i); paintThumbs(); return; }
+            if (k === 'st' && isSpot(car)) { window.HQSpotCar.retype(sl); mark(); paintSlides(); setSel(i); paintThumbs(); return; }
             if (/^(style|brush|num|hs|bs)$/.test(k)) { var sm = el.querySelector('.sopts summary .muted'); if (sm) sm.textContent = '— ' + optSummary(sl); }
             if (k === 'kind' && sl.kind === 'atclub') { sl.kind = 'atend'; aeFill(sl); if (!isClub(sl.design)) bzSwitch(sl, 'club1'); sl.align = 'center'; paintSlides(); setSel(i); paintThumbs(); mark(); return; }
             if (k === 'kind' && sl.kind === 'atend' && isClub(sl.design)) { bzSwitch(sl, 'green'); }
@@ -2799,7 +2799,7 @@
         el.querySelector('[data-mv="1"]').onclick = function () { if (i < car.slides.length - 1) { var a = car.slides.splice(i, 1)[0]; car.slides.splice(i + 1, 0, a); sel = i + 1; mark(); paintSlides(); setSel(sel); paintThumbs(); } };
         var det = el.querySelector('.sopts'); det.addEventListener('toggle', function () { openOpts[i] = det.open; });
         bindPic(el, i); bindDeco(el, i);
-        if (isSpot(car)) window.HQSpot.bindSlide(el, car.slides[i], { api: X.api, redraw: function (full) { mark(); if (full) { loadPics(car).then(function () { paint(); paintThumbs(); }); paintSlides(); setSel(i); } paint(); paintThumbs(); } });
+        if (isSpot(car)) window.HQSpotCar.bindSlide(el, car.slides[i], { api: X.api, redraw: function (full) { mark(); if (full) { loadPics(car).then(function () { paint(); paintThumbs(); }); paintSlides(); setSel(i); } paint(); paintThumbs(); } });
         Array.prototype.forEach.call(el.querySelectorAll('[data-aed]'), function (b) { b.onclick = function () { bzSwitch(aeFill(car.slides[i]), b.dataset.aed); mark(); paintSlides(); setSel(i); paintThumbs(); }; });
         if (el.querySelector('[data-bzcol]')) el.querySelector('[data-bzcol]').onclick = function () { var s2 = car.slides[i], o = BZ[s2.design] || BZ.club1; s2.aeC1 = o.aeC1; s2.aeC2 = o.aeC2; s2.aeC3 = o.aeC3; mark(); paintSlides(); setSel(i); paintThumbs(); };
         Array.prototype.forEach.call(el.querySelectorAll('[data-nwk]'), function (r) { r.oninput = function () { var k = r.dataset.nwk, v = Number(r.value) / 100; if (k === 'nwz' ? v === 1 : !v) delete car.slides[i][k]; else car.slides[i][k] = v; setSel(i); paint(); }; r.onchange = function () { mark(); paintThumbs(); }; });
@@ -2822,7 +2822,7 @@
     $('#teAdd').onclick = function () {
       if (car.slides.length >= 40) return X.toast('That’s 40 slides — the most one carousel can hold');
       var last = car.slides[car.slides.length - 1], at = last && (last.kind === 'end' || last.kind === 'atend') ? car.slides.length - 1 : car.slides.length;
-      car.slides.splice(at, 0, isSpot(car) ? window.HQSpot.fresh('A') : isFaq(car) ? { kind: 'tip', heading: 'Your next question?', body: 'The answer…', align: 'left' } : isShare(car) ? { kind: 'tip', heading: 'App or business name', body: 'What they said about it…', who: 'Name', align: 'center' } : isTweet(car) ? { kind: 'tip', heading: '', body: 'The next part of the post…', align: 'left' } : isNews(car) ? { kind: 'tip', heading: 'YOUR NEXT **HEADLINE** HERE', body: '', align: 'center' } : { kind: 'tip', heading: 'New **tip**', body: '', align: 'left' }); mark(); paintSlides(); setSel(at); paintThumbs();
+      car.slides.splice(at, 0, isSpot(car) ? window.HQSpotCar.fresh('A') : isFaq(car) ? { kind: 'tip', heading: 'Your next question?', body: 'The answer…', align: 'left' } : isShare(car) ? { kind: 'tip', heading: 'App or business name', body: 'What they said about it…', who: 'Name', align: 'center' } : isTweet(car) ? { kind: 'tip', heading: '', body: 'The next part of the post…', align: 'left' } : isNews(car) ? { kind: 'tip', heading: 'YOUR NEXT **HEADLINE** HERE', body: '', align: 'center' } : { kind: 'tip', heading: 'New **tip**', body: '', align: 'left' }); mark(); paintSlides(); setSel(at); paintThumbs();
       var el = ov.querySelectorAll('.cslide')[at]; if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
     };
     $('#teClub').onclick = function () {

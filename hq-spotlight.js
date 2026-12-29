@@ -5,7 +5,7 @@
  * Everything comes from what the business gives you: empty parts show "—" or a placeholder to fill in, never made-up reviews or prices.
  * A photo with its background removed (PNG/WebP with see-through parts) stands in front of the title on designs 1, 5, 7 and 8;
  * an ordinary photo is used full-bleed (1, 5, 7) or in a circle (8) instead.
- *   HQSpot.draw(ctx, car, i, picImg)   HQSpot.starter(biz)   HQSpot.panel(car)   HQSpot.slideHtml(sl, i)   HQSpot.bindSlide(el, sl, h)
+ *   window.HQSpotCar.draw(ctx, car, i, picImg) · .starter(biz) · .panel(car) · .slideHtml(sl, i) · .bindSlide(el, sl, h)  (HQSpot is the 🔦 Spotlight page in hq-spot.js — different thing)
  */
 (function () {
   'use strict';
@@ -373,7 +373,7 @@
     if (typeof window.qrcode === 'function') {
       var q = QR.cache[url]; if (!q) { try { q = window.qrcode(0, 'M'); q.addData(url); q.make(); QR.cache[url] = q; } catch (e) { q = null; } }
       if (q) { var n = q.getModuleCount(), s = 218 / n; ctx.fillStyle = '#06301a'; for (var r = 0; r < n; r++) for (var c = 0; c < n; c++) if (q.isDark(r, c)) ctx.fillRect(x + 16 + c * s, y + 16 + r * s, s + 0.4, s + 0.4); }
-    } else if (!QR.loading) { QR.loading = true; var sc = document.createElement('script'); sc.src = '/studio-qr.js'; sc.onload = function () { if (window.HQSpot.onQr) window.HQSpot.onQr(); }; document.head.appendChild(sc); }
+    } else if (!QR.loading) { QR.loading = true; var sc = document.createElement('script'); sc.src = '/studio-qr.js'; sc.onload = function () { if (window.HQSpotCar.onQr) window.HQSpotCar.onQr(); }; document.head.appendChild(sc); }
     text(ctx, [/auntietobi\.co\.uk\/directory\/?$/.test(url) ? 'Scan for the' : 'Scan to', /auntietobi\.co\.uk\/directory\/?$/.test(url) ? 'Auntie Tobi directory' : 'find them'], { x: x + 125, y: y + 240, size: 21, lh: 1.15, fam: INTER, w: 800, color: '#06301a', align: 'center' });
     ctx.restore();
   }
@@ -479,5 +479,5 @@
   function waits(car, P) {   // pictures to wait for before drawing
     var ids = []; car.slides.forEach(function (s) { ['pic', 'pic2', 'pic3'].forEach(function (k) { if (s[k] && s[k].img) ids.push(s[k].img); }); }); return ids;
   }
-  window.HQSpot = { draw: draw, starter: starter, fresh: fresh, panel: panel, bindPanel: bindPanel, slideHtml: slideHtml, typeSelect: typeSelect, retype: retype, bindSlide: bindSlide, waits: waits, isSpot: isSpot, TYPES: TYPES, DESIGNS: DESIGNS, onQr: null };
+  window.HQSpotCar = { draw: draw, starter: starter, fresh: fresh, panel: panel, bindPanel: bindPanel, slideHtml: slideHtml, typeSelect: typeSelect, retype: retype, bindSlide: bindSlide, waits: waits, isSpot: isSpot, TYPES: TYPES, DESIGNS: DESIGNS, onQr: null };
 })();
