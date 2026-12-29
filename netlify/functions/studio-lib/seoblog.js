@@ -401,6 +401,20 @@ async function startMovingJob(ids, flag, layout) {
   catch (e) { console.error('[seoblog] could not start the moving-to rewrite', e && e.message); }
   return id;
 }
+// 🚫 Auntie Tobi has no jobs section: the "Auntie Tobi — job opportunities and career resources" line is taken out of every
+// published Moving-to guide (no AI, nothing else changes). Runs each time until the no-prices rewrite has finished, then stops.
+async function movingNoJobsOnce() {
+  const FLAG = 'hq/seo/moving-nojobs';
+  if (await getJson(FLAG).catch(() => null)) return null;
+  const mv = require('./movingto'); let fixed = 0;
+  for (const p of (await apppub.list()).filter(x => x.kind === 'article' && mv.placeOfPost(x))) {
+    const body = mv.noJobLine(p.body);
+    if (body !== String(p.body || '')) { await apppub.save({ id: p.id, kind: 'article', body }, 'seo-blog'); fixed++; }
+  }
+  const v3 = await getJson('hq/seo/moving-v3').catch(() => null);
+  if (v3 && !(v3.left > 0)) await setJson(FLAG, { at: core.nowIso() });
+  return fixed ? { nojobs: fixed } : null;
+}
 async function movingState() { return getJson('hq/seo/moving-v3').catch(() => null); }
 // 🏪 One-off: business articles already posted get a short "find / list / feature" directory section in their text
 const BIZ_POST = /\b(business(es)?|side hustle|self[- ]employ|sole trader|limited company|start(ing)? up|startup|entrepreneur|freelanc|small business)\b/i;
@@ -802,4 +816,4 @@ async function importDrafts() {
   return done.length ? done : null;
 }
 
-module.exports = { movingRewriteOnce, movingState, bizLinksOnce, withBizSection, withoutBizSection, addSeries, revoiceOnce, mixQueue, addTopics, planCover, coverPlan, coverPrompt, saveCoverPlan, ownerList, ownerSave, ownerImg, ownerGal, ownerUndo, startDisc, startCover, newCover, headingsOf, importDrafts, reviewPreview, galleryOp, reviewGallery, setImage, reviewImg, sendReview, reviews, reviewLoad, reviewAct, settings, writeBiz, bizState, setApp, saveSettings, topics, suggest, addTopic, topicOp, writeNow, jobRun, jobCheck, tick, overview, publish, saveDraft, discard, recheck, THEMES, CATS };
+module.exports = { movingRewriteOnce, movingNoJobsOnce, movingState, bizLinksOnce, withBizSection, withoutBizSection, addSeries, revoiceOnce, mixQueue, addTopics, planCover, coverPlan, coverPrompt, saveCoverPlan, ownerList, ownerSave, ownerImg, ownerGal, ownerUndo, startDisc, startCover, newCover, headingsOf, importDrafts, reviewPreview, galleryOp, reviewGallery, setImage, reviewImg, sendReview, reviews, reviewLoad, reviewAct, settings, writeBiz, bizState, setApp, saveSettings, topics, suggest, addTopic, topicOp, writeNow, jobRun, jobCheck, tick, overview, publish, saveDraft, discard, recheck, THEMES, CATS };

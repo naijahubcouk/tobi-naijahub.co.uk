@@ -98,3 +98,16 @@ test('once: every Moving-to guide is rewritten in the no-prices layout (v3), one
   assert.equal((await sb.movingState()).done[0], 'p1');
   apppub.save = real;
 });
+
+test('Auntie Tobi has no jobs section: never offered for jobs in the brief, and the line is taken out of new and published guides', async () => {
+  const src = require('fs').readFileSync(require.resolve('../netlify/functions/studio-lib/movingto.js'), 'utf8');
+  assert.ok(!/job opportunities and career resources\)/.test(src) && !/explore UK job opportunities;/.test(src), 'not in the brief');
+  const body = 'Useful job search websites\n• Auntie Tobi — job opportunities and career resources: auntietobi.co.uk/\n• NHS Jobs https://www.jobs.nhs.uk';
+  assert.equal(mv.noJobLine(body), 'Useful job search websites\n• NHS Jobs https://www.jobs.nhs.uk');
+  assert.equal(mv.noPrices(body), 'Useful job search websites\n• NHS Jobs https://www.jobs.nhs.uk');
+  const saved = []; const real = apppub.save; apppub.save = async raw => { saved.push(raw); return raw; };
+  FEED = [{ id: 'p1', kind: 'article', title: 'Moving to Leeds as a Nigerian: community, where to live, rent and food', body, seo: {} }, { id: 'p2', kind: 'article', title: 'Moving to York as a Nigerian: x', body: 'Nothing to fix', seo: {} }];
+  await sb.movingNoJobsOnce();
+  assert.equal(saved.length, 1); assert.equal(saved[0].id, 'p1'); assert.ok(!/career resources/.test(saved[0].body)); assert.equal(saved[0].title, undefined, 'nothing else changes');
+  apppub.save = real;
+});
