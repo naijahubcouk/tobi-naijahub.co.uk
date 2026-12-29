@@ -31,6 +31,12 @@
   [headers.values]
     Cache-Control = "no-cache, no-store, must-revalidate"
 
+# ⚡ HQ scripts: kept by the browser for a year — safe because every change gets a new ?v= in hq.html (a new address)
+[[headers]]
+  for = "/hq-*.js"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"
+
 [[headers]]
   for = "/netlify/functions/*"
   [headers.values]
