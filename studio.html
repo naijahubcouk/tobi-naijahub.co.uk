@@ -979,6 +979,8 @@ input[type=color]{width:64px;height:40px;padding:2px;border:1.5px solid var(--li
     if (location.hash === '#messages' && S.boot.access && S.boot.access.canView) { history.replaceState(null, '', location.pathname + location.search); return showMessages(); }
     if (location.hash === '#bookings' && S.boot.access && S.boot.access.canView) { history.replaceState(null, '', location.pathname + location.search); return showBookings(showHome); }
     if (location.hash === '#articles' && S.boot.access && S.boot.access.canView) { history.replaceState(null, '', location.pathname + location.search); return showBizArt(showHome); }
+    // 🔗 links from messages and emails: …/studio#verify and …/studio#marketplace open those pages
+    if ((location.hash === '#verify' || location.hash === '#marketplace') && S.boot.state === 'active') { var hg = location.hash === '#verify' ? 'verify' : 'market'; history.replaceState(null, '', location.pathname + location.search); return goStep(hg); }
     if (location.hash === '#account' && S.boot.state === 'active') { history.replaceState(null, '', location.pathname + location.search); return showAccount(); }
     var goListing = S.then === 'listing' && S.boot.state === 'active'; S.then = '';
     if (S.boot.state === 'active' && !S.boot.tourDone && (S.fromSignin || S.boot.member.source === 'addbiz')) {

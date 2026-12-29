@@ -23,3 +23,13 @@ test('runs once: later edits in HQ are kept; a series that was already on keeps 
   c = await welcome.get('club'); assert.equal(c.steps.find(s => s.id === 'w2').text, 'Edited by Seun');
   assert.equal((await welcome.get('free')).steps[0].id, 'f1', 'other series untouched');
 });
+
+test('message 3 gets its Verify and Marketplace links (unless it was edited), filled in with the Business Studio address', async () => {
+  ST = { 'msg/welcome': { v: 'msgs-2612', on: true, since: '2026-12-28T00:00:00.000Z', steps: [{ id: 'w3', days: 4, on: true, email: true, text: 'Two quick wins that help customers trust and find you:\n\nold words' }] } };
+  let c = await welcome.get('club'); const w3 = c.steps.find(s => s.id === 'w3');
+  assert.match(w3.text, /\{studio\}#verify/); assert.match(w3.text, /app\/website/); assert.doesNotMatch(w3.text, /I’ll let you know/);
+  const pv = welcome.welcomeEmailPreview(w3, 'Saami');
+  assert.match(pv.html, /href="https:\/\/[^"]+\/studio#verify"/); assert.match(pv.html, /#marketplace"/);
+  ST = { 'msg/welcome': { v: 'msgs-2612', on: true, since: 'x', steps: [{ id: 'w3', days: 4, on: true, text: 'My own words' }] } };
+  c = await welcome.get('club'); assert.equal(c.steps[0].text, 'My own words', 'an edited message is left alone');
+});
