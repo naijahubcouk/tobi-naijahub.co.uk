@@ -53,6 +53,7 @@ const ACTION_SECTIONS = {
   save: CARDS, 'save-many': CARDS, delete: CARDS, img: CARDS, bin: ['bin'], restore: ['bin'],
   'app-picture': ['app', 'subs', 'cars', 'vads'], 'app-img': ['app', 'subs', 'cars', 'vads'],
   subs: ['subs'], 'team-save': [], 'tx-piece': ['igc'],
+  'va-biz': ['cars', 'vads'], 'va-biz-get': ['cars', 'vads'],   // 🏢 listing lookups: Video Ads and 📣 Business Spotlight carousels
 };
 function sectionsOf(action) {
   if (ACTION_SECTIONS[action]) return ACTION_SECTIONS[action];

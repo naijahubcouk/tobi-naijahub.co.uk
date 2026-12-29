@@ -420,24 +420,28 @@
     var go = q('#spGo'), inp = q('#spQ'), out = q('#spRes'); if (!go) return;
     var search = function () {
       var v = inp.value.trim(); if (v.length < 2) return; out.innerHTML = '<span class="muted">Searching…</span>';
-      var lm = v.match(/\/biz\/([A-Za-z0-9-]+)/);   // a pasted Auntie Tobi link goes straight to that listing
-      (lm ? Promise.resolve({ results: [{ slug: lm[1].toLowerCase(), name: 'Use this listing', cat: lm[1].toLowerCase(), loc: '' }] }) : h.api('va-biz', { q: v })).then(function (r) {
+      var lm = v.match(/\/biz\/([A-Za-z0-9-]+)/);   // a pasted Auntie Tobi link fills the slides straight away
+      if (lm) { fill(lm[1].toLowerCase()); return; }
+      h.api('va-biz', { q: v }).then(function (r) {
         var list = (r.results || []).slice(0, 6); if (!list.length) { out.innerHTML = '<span class="muted">No listing found.</span>'; return; }
         out.innerHTML = list.map(function (b) { return '<button class="btn ghost sm" style="justify-content:flex-start;text-align:left" data-spslug="' + esc(b.slug) + '"><b>' + esc(b.name) + '</b>&nbsp;<span class="muted">' + esc([b.cat, b.loc].filter(Boolean).join(' · ')) + '</span></button>'; }).join('');
-        qa('[data-spslug]').forEach(function (bt) { bt.onclick = function () {
-          h.api('va-biz-get', { slug: bt.dataset.spslug }).then(function (g) {
-            if (!g.biz) return h.toast('Couldn’t open that listing');
+        qa('[data-spslug]').forEach(function (bt) { bt.onclick = function () { fill(bt.dataset.spslug); }; });
+      }).catch(function (e) { out.innerHTML = '<span class="muted">' + esc(e.message) + '</span>'; });
+    };
+    var fill = function (slug) {
+      out.innerHTML = '<span class="muted">Opening the listing…</span>';
+          h.api('va-biz-get', { slug: slug }).then(function (g) {
+            if (!g.biz) { out.innerHTML = '<span style="color:#B42318;font-weight:700">That listing wasn’t found. Check the link — it should look like auntietobi.co.uk/biz/their-business.</span>'; return; }
             var hasWords = car.slides.some(function (s) { return s.st === 'cover' && s.heading && s.heading !== 'Business name'; });
             if (hasWords && !confirm('Fill the slides from ' + g.biz.name + '’s listing? Words you’ve typed on the slides will be replaced (photos are kept).')) return;
             var keep = {}; car.slides.forEach(function (s) { ['pic', 'pic2', 'pic3'].forEach(function (k) { if (s[k]) keep[s.st + k] = s[k]; }); });
             car.slides = starter(g.biz); car.slides.forEach(function (s) { ['pic', 'pic2', 'pic3'].forEach(function (k) { if (keep[s.st + k]) s[k] = keep[s.st + k]; }); });
             if (!car.title || /^Business Spotlight/.test(car.title)) car.title = 'Business Spotlight — ' + g.biz.name;
             h.slides(0); h.toast('🏢 Filled from ' + g.biz.name + '’s listing — add their photo on the cover');
-          }).catch(function (e) { h.toast(e.message); });
-        }; });
-      }).catch(function (e) { out.innerHTML = '<span class="muted">' + esc(e.message) + '</span>'; });
+          }).catch(function (e) { out.innerHTML = '<span style="color:#B42318;font-weight:700">' + esc(e.message) + '</span>'; h.toast(e.message); });
     };
     go.onclick = search; inp.onkeydown = function (e) { if (e.key === 'Enter') { e.preventDefault(); search(); } };
+    inp.addEventListener('paste', function () { setTimeout(function () { if (/\/biz\//.test(inp.value)) search(); }, 30); });
   }
   function field(k, label, v, rows, max) { return '<label>' + esc(label) + '</label>' + (rows > 1 ? '<textarea data-f="' + k + '" rows="' + rows + '" maxlength="' + (max || 600) + '">' + esc(v) + '</textarea>' : '<input data-f="' + k + '" maxlength="' + (max || 120) + '" value="' + esc(v) + '">'); }
   function picRow(sl, k, label) {

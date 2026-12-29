@@ -1804,19 +1804,20 @@
         var open = function (biz) { s.remove(); editor({ title: 'Business Spotlight' + (biz ? ' — ' + biz.name : ''), slides: window.HQSpot.starter(biz || {}), look: { kind: 'spot', id: 'spot', name: 'Business Spotlight', spot: { design: 1, inner: 'match' } }, numbers: false, handle: true, swipe: false, swipeMode: 'off',
           caption: biz ? 'Meet ' + biz.name + (biz.loc ? ' in ' + biz.loc : '') + ' 💚' + (biz.desc ? '\n\n' + String(biz.desc).split(/(?<=[.!?])\s/).slice(0, 2).join(' ') : '') + '\n\nFind them on Auntie Tobi: auntietobi.co.uk/biz/' + biz.slug + (biz.ig ? '\nInstagram: @' + biz.ig : '') : 'Meet this Nigerian business 💚 Find them and more Nigerian businesses on auntietobi.co.uk/directory',
           hashtags: '#NigerianBusiness #NigeriansInUK #AuntieTobi #BusinessSpotlight' + (biz && biz.loc ? ' #' + biz.loc.replace(/[^A-Za-z]/g, '') : '') }, true); X.toast(biz ? '📣 Made from ' + biz.name + '’s listing — add their photo on the cover' : '📣 Blank Spotlight — fill it from a listing under 🎨 Look'); };
-        var byslug = function (slug) { $('#spMsg').textContent = 'Opening the listing…'; return X.api('va-biz-get', { slug: slug }).then(function (g) { if (!g.biz) throw new Error('That listing wasn’t found — check the link.'); open(g.biz); }); };
+        var say = function (t, bad) { var m = $('#spMsg'); m.textContent = t; m.style.color = bad ? '#B42318' : ''; m.style.fontWeight = bad ? '700' : ''; if (bad) X.toast(t); };
+        var byslug = function (slug) { say('Opening the listing…'); $('#spMake').disabled = true; return X.api('va-biz-get', { slug: slug }).then(function (g) { if (!g.biz) throw new Error('That listing wasn’t found. Check the link — it should look like auntietobi.co.uk/biz/their-business'); open(g.biz); }).catch(function (e) { $('#spMake').disabled = false; throw e; }); };
         var make = function () {
           var v = $('#spLink').value.trim(), m = v.match(/\/biz\/([A-Za-z0-9-]+)/), pick = $('#spPick'); pick.innerHTML = '';
-          if (!v) { $('#spMsg').textContent = 'Paste their link first.'; return; }
-          if (m) return byslug(m[1].toLowerCase()).catch(function (e) { $('#spMsg').textContent = e.message; });
-          if (/^https?:\/\//i.test(v)) { $('#spMsg').textContent = 'That isn’t an Auntie Tobi business link — it should look like auntietobi.co.uk/biz/…'; return; }
+          if (!v) { say('Paste their link first.', true); return; }
+          if (m) return byslug(m[1].toLowerCase()).catch(function (e) { say(e.message, true); });
+          if (/^https?:\/\//i.test(v)) { say('That isn’t an Auntie Tobi business link — it should look like auntietobi.co.uk/biz/…', true); return; }
           $('#spMsg').textContent = 'Searching…';   // a name instead of a link
           X.api('va-biz', { q: v }).then(function (r) { var list = (r.results || []).slice(0, 6); $('#spMsg').textContent = list.length ? 'Which one?' : 'No listing found with that name.';
             pick.innerHTML = list.map(function (b) { return '<button class="btn ghost sm" style="justify-content:flex-start;text-align:left" data-sps="' + X.esc(b.slug) + '"><b>' + X.esc(b.name) + '</b>&nbsp;<span class="muted">' + X.esc([b.cat, b.loc].filter(Boolean).join(' · ')) + '</span></button>'; }).join('');
-            Array.prototype.forEach.call(pick.querySelectorAll('[data-sps]'), function (x) { x.onclick = function () { byslug(x.dataset.sps).catch(function (e) { $('#spMsg').textContent = e.message; }); }; });
-          }).catch(function (e) { $('#spMsg').textContent = e.message; });
+            Array.prototype.forEach.call(pick.querySelectorAll('[data-sps]'), function (x) { x.onclick = function () { byslug(x.dataset.sps).catch(function (e) { say(e.message, true); }); }; });
+          }).catch(function (e) { say(e.message, true); });
         };
-        $('#spMake').onclick = make; $('#spLink').onkeydown = function (e) { if (e.key === 'Enter') { e.preventDefault(); make(); } }; $('#spBlank').onclick = function () { open(null); };
+        $('#spMake').onclick = make; $('#spLink').addEventListener('paste', function () { setTimeout(function () { if (/\/biz\/[A-Za-z0-9-]+/.test($('#spLink').value)) make(); }, 30); }); $('#spLink').onkeydown = function (e) { if (e.key === 'Enter') { e.preventDefault(); make(); } }; $('#spBlank').onclick = function () { open(null); };
       }
       pane.classList.remove('hidden'); setTimeout(function () { $('#spLink').focus(); }, 50);
     };
