@@ -319,7 +319,7 @@ async function jobRun(id, t) {
     return;
   }
   if (j.moverw) {   // 📍 Moving-to guides rewritten in the 12-section layout, one per run (each needs fresh research), same web address
-    const [pid, ...rest] = j.moverw, F = 'hq/seo/moving-v2', mv = require('./movingto');
+    const [pid, ...rest] = j.moverw, F = j.mvflag || 'hq/seo/moving-v2', LAY = j.mvlayout || 'v2', mv = require('./movingto');
     let ok = false, err = '';
     try {
       const p = (await apppub.list()).find(x => x.id === pid);
@@ -327,7 +327,7 @@ async function jobRun(id, t) {
       if (p && place) {
         const { draft } = await mv.write({ place, series: 'moving' });
         await apppub.save({ id: p.id, kind: 'article', summary: draft.summary, body: draft.body,
-          seo: Object.assign({}, p.seo, { series: 'moving', place, metaTitle: draft.seo.metaTitle, metaDesc: draft.seo.metaDesc, faq: (draft.seo && draft.seo.faq) || p.seo && p.seo.faq, checkedAt: core.dayKey(), layout: 'v2' }) }, 'seo-blog');
+          seo: Object.assign({}, p.seo, { series: 'moving', place, metaTitle: draft.seo.metaTitle, metaDesc: draft.seo.metaDesc, faq: (draft.seo && draft.seo.faq) || p.seo && p.seo.faq, checkedAt: core.dayKey(), layout: LAY }) }, 'seo-blog');
         if (draft.extras) await setJson(BX(p.id), draft.extras).catch(() => {});
         ok = true;
       }
@@ -335,7 +335,7 @@ async function jobRun(id, t) {
     await cas(F, cur => { cur = cur || { ids: [] }; cur.done = (cur.done || []).concat(ok ? [pid] : []); cur.errors = (cur.errors || []).concat(err ? [pid + ': ' + err] : []); cur.left = rest.length; cur.at2 = core.nowIso(); return cur; }).catch(() => {});
     j.status = 'done'; j.done = core.nowIso(); await setJson(JK(id), j);
     console.log('[seoblog] moving-to rewrite', pid, ok ? 'done' : 'skipped', err, rest.length, 'left');
-    if (rest.length) await startMovingJob(rest);
+    if (rest.length) await startMovingJob(rest, F, LAY);
     return;
   }
   if (j.cover) {   // 🎨 just a new cover for an existing article
@@ -380,25 +380,28 @@ async function revoiceOnce() {
   catch (e) { console.error('[seoblog] could not start the easy-read rewrite', e && e.message); }
   return { revoice: ids.length, job: id };
 }
-// 📍 once (Dec 2026): every Moving-to guide already written is rewritten in the new 12-section layout and replaces itself (same address)
+// 📍 once (Dec 2026): every Moving-to guide already written is rewritten in the newest layout and replaces itself (same address).
+// v3 (29 Dec 2026): no prices anywhere — the guides point to where to check the latest rents and living costs.
 async function movingRewriteOnce() {
-  const FLAG = 'hq/seo/moving-v2';
+  const FLAG = 'hq/seo/moving-v3';
   if (await getJson(FLAG).catch(() => null)) return null;
+  const v2 = await getJson('hq/seo/moving-v2').catch(() => null);   // let an earlier rewrite finish first
+  if (v2 && v2.left > 0 && Date.now() - Date.parse(v2.at2 || v2.at || 0) < 40 * 60 * 1000) return null;
   const mv = require('./movingto');
-  const ids = (await apppub.list()).filter(p => p.kind === 'article' && mv.placeOfPost(p) && !(p.seo && p.seo.layout === 'v2')).map(p => p.id);
+  const ids = (await apppub.list()).filter(p => p.kind === 'article' && mv.placeOfPost(p) && !(p.seo && p.seo.layout === 'v3')).map(p => p.id);
   await setJson(FLAG, { at: core.nowIso(), ids, done: [], errors: [], left: ids.length });
   if (!ids.length) return { moving: 0 };
-  await startMovingJob(ids);
+  await startMovingJob(ids, FLAG, 'v3');
   return { moving: ids.length };
 }
-async function startMovingJob(ids) {
+async function startMovingJob(ids, flag, layout) {
   const id = newId('j'), t = crypto.randomBytes(16).toString('hex');
-  await setJson(JK(id), { id, t, moverw: ids, status: 'waiting', by: 'moving-v2', at: core.nowIso() });
+  await setJson(JK(id), { id, t, moverw: ids, mvflag: flag || 'hq/seo/moving-v2', mvlayout: layout || 'v2', status: 'waiting', by: 'moving-' + (layout || 'v2'), at: core.nowIso() });
   try { await fetch(`${core.siteBase()}/.netlify/functions/seoblog-background`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ job: id, t }) }); }
   catch (e) { console.error('[seoblog] could not start the moving-to rewrite', e && e.message); }
   return id;
 }
-async function movingState() { return getJson('hq/seo/moving-v2').catch(() => null); }
+async function movingState() { return getJson('hq/seo/moving-v3').catch(() => null); }
 // 🏪 One-off: business articles already posted get a short "find / list / feature" directory section in their text
 const BIZ_POST = /\b(business(es)?|side hustle|self[- ]employ|sole trader|limited company|start(ing)? up|startup|entrepreneur|freelanc|small business)\b/i;
 function bizSection() {

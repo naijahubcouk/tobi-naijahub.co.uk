@@ -67,22 +67,26 @@ test('writing a guide: only checked places reach the writer; title, series tag a
   assert.ok(draft.extras.missing.some(m => /Made Up Nigerian Union/.test(m)));
 });
 
-test('new 12-section layout: Auntie Tobi first, ONS rent table, rules for the right nation, no tracking links', async () => {
+test('new 12-section layout: Auntie Tobi first, no prices (where to check the latest instead), rules for the right nation, no tracking links', async () => {
   const gen = require('../netlify/functions/studio-lib/generate');
   gen.callModel = async () => ({ text: JSON.stringify({ community: [], areas: [{ name: 'Chapel Allerton', why: 'families' }], rent: { oneBed: '£786', twoBed: '£982', threeBed: '£1,149', fourBed: '£1,701', all: '£1,154', uk: '£1,415', when: 'November 2026', source: 'https://www.ons.gov.uk/' }, jobs: ['Healthcare', 'Finance'], todo: [], transportSites: [], food: [], help: [] }) });
   const appai = require('../netlify/functions/studio-lib/appai'); let NOTES = '';
   appai.write = async (notes, kind, cat, o) => { NOTES = notes; return { title: 'x', summary: 's', body: 'b', category: cat, seo: { phrase: o.seo.phrase } }; };
   let r = await mv.write({ place: 'leeds' });
-  const order = ['1. Start with Auntie Tobi', '2. Is Leeds a good place', '3. Where to live', '4. How much is rent', '5. How to connect', '6. Where to buy Nigerian food', '7. Finding a job', '8. Public transport', '9. Moving to Leeds with children', '10. Things to do', '11. Monthly living expenses', '12. Your moving-to-Leeds checklist'];
+  appai.write = async (notes, kind, cat, o) => { NOTES = notes; return { title: 'x', summary: 's', body: 'Renting in Leeds\nRents change often. A 1-bed is about £786 a month.\nBedrooms | Average monthly rent\n1 bedroom | £786\nLiving costs\n• Gas and electricity — the Ofgem energy price cap https://www.ofgem.gov.uk/energy-price-cap\nYour costs depend on your home and your use.', category: cat, seo: { phrase: o.seo.phrase, faq: [{ q: 'How much is rent?', a: 'About £786.' }, { q: 'Is Leeds good?', a: 'Yes.' }] } }; };
+  r = await mv.write({ place: 'leeds' });
+  assert.equal(r.draft.body, 'Renting in Leeds\nRents change often.\nLiving costs\n• Gas and electricity — the Ofgem energy price cap https://www.ofgem.gov.uk/energy-price-cap', 'any price the writer slips in is taken out');
+  assert.deepEqual(r.draft.seo.faq.map(f => f.q), ['Is Leeds good?']);
+  const order = ['1. Start with Auntie Tobi', '2. Is Leeds a good place', '3. Where to live', '4. Renting in Leeds', '5. How to connect', '6. Where to buy Nigerian food', '7. Finding a job', '8. Public transport', '9. Moving to Leeds with children', '10. Things to do', '11. Living costs in Leeds', '12. Your moving-to-Leeds checklist'];
   let at = -1; order.forEach(h => { const k = NOTES.indexOf(h); assert.ok(k > at, h + ' in order'); at = k; });
-  assert.match(NOTES, /directory/); assert.match(NOTES, /1 bedroom: £786; 2 bedrooms: £982/); assert.match(NOTES, /UK average £1,415/);
+  assert.match(NOTES, /directory/); assert.ok(!/£\s?\d/.test(NOTES), 'no £ figures in the brief, even when research finds them'); assert.match(NOTES, /ONS Price Index of Private Rents/); assert.match(NOTES, /ofgem\.gov\.uk\/energy-price-cap/); assert.match(NOTES, /NO PRICES ANYWHERE/); assert.match(NOTES, /depends on the home and your use/);
   assert.match(NOTES, /right-to-rent share code/); assert.match(NOTES, /five weeks' rent/); assert.match(NOTES, /never add "utm_"/i);
   assert.equal(r.draft.seo.metaTitle, 'Moving to Leeds as a Nigerian: Complete UK Relocation Guide');
   r = await mv.write({ place: 'glasgow' });
   assert.match(NOTES, /There are no "right to rent" checks in Scotland/); assert.ok(!/right-to-rent share code/.test(NOTES), 'no English rules in Scotland');
 });
 
-test('once: every Moving-to guide is rewritten in the new layout, one per run, keeping its address', async () => {
+test('once: every Moving-to guide is rewritten in the no-prices layout (v3), one per run, keeping its address', async () => {
   const saved = []; const real = apppub.save; apppub.save = async (raw, by) => { saved.push(raw); return raw; };
   FEED = [{ id: 'p1', slug: 'at-moving-to-leeds', title: 'Moving to Leeds as a Nigerian: community, where to live, rent and food', status: 'live', seo: { phrase: 'moving to leeds' } },
     { id: 'p2', slug: 'other', title: 'How to rent in the UK', seo: {} }];
