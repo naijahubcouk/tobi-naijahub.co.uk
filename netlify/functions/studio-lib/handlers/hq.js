@@ -292,7 +292,7 @@ exports.handler = handler(async (ctx) => {
       return { draft: await carousel.write(notes, { count: body.count }) };
     }
     case 'va-biz': return { results: await directory.search(ctx.event, String(body.q || '').slice(0, 80), 8).catch(() => []) };
-    case 'va-biz-get': { const b = await directory.bySlug(ctx.event, String(body.slug || '')); return { biz: b ? { name: b.name, slug: b.slug, cat: b.cat, loc: b.loc, desc: b.desc, wa: b.wa, ig: b.ig, website: b.website || b.shop || '' } : null }; }
+    case 'va-biz-get': { const b = await directory.bySlug(ctx.event, String(body.slug || '')); return { biz: b ? { name: b.name, slug: b.slug, cat: b.cat, loc: b.loc, desc: b.desc, wa: b.wa, ig: b.ig, website: b.website || b.shop || '', verified: !!b.verified } : null }; }
     case 'va-plan': {
       await core.rateLimit('hq-ai', who.email, 60, 60 * 60 * 1000, 'That\u2019s a lot of AI drafts this hour — please wait a little.');
       let extra = String(body.extra || '');

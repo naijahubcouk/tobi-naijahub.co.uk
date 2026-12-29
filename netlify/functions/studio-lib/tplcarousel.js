@@ -63,7 +63,19 @@ function cleanSlide(x) {
     ...(Number.isFinite(Number(x.nwz)) && Number(x.nwz) && Number(x.nwz) !== 1 ? { nwz: Math.max(0.4, Math.min(3, Math.round(Number(x.nwz) * 100) / 100)) } : {}),   // 📰 News: no Auntie Tobi badge on this slide
     // 🏁 Auntie Tobi last slide: design, picture, every line, colours and where each line was dragged
     ...(x.kind === 'atend' ? cleanAtEnd(x) : {}),
+    // 📣 Business Spotlight: which slide (cover or A–R), its extra lines and up to 3 photos
+    ...(SPOT_ST.includes(x.st) ? cleanSpot(x) : {}),
   };
+}
+const SPOT_ST = ['cover', ...'ABCDEFGHIJKLMNOPQR'.split('')];
+function cleanSpot(x) {
+  const o = { st: x.st };
+  [['kick', 60], ['t1', 20], ['t2', 20], ['intro', 40], ['sub', 140], ['big', 40], ['code', 30], ['btn', 60], ['note', 80], ['price', 30], ['rib', 40]].forEach(([k, n]) => { if (typeof x[k] === 'string') o[k] = cleanText(x[k], n); });
+  if (typeof x.url === 'string' && /^https:\/\/[^\s<>"']{3,200}$/.test(x.url.trim())) o.url = x.url.trim();
+  const n = (v, lo, hi, d) => { const q = Number(v); return v != null && v !== '' && Number.isFinite(q) ? Math.max(lo, Math.min(hi, q)) : d; };
+  ['pic', 'pic2', 'pic3'].forEach(k => { const p = x[k]; if (p && typeof p === 'object' && /^i[a-z0-9]{6,30}$/.test(String(p.img || ''))) o[k] = { img: p.img, ...(n(p.fx, 0, 1, null) != null ? { fx: n(p.fx, 0, 1) } : {}), ...(n(p.fy, 0, 1, null) != null ? { fy: n(p.fy, 0, 1) } : {}), ...(n(p.z, 0.6, 2.5, null) != null ? { z: n(p.z, 0.6, 2.5) } : {}) }; else if (k === 'pic') o.pic = undefined; });
+  if (!o.pic) delete o.pic;
+  return o;
 }
 function cleanAtEnd(x) {
   const hex = (v, d) => /^#[0-9a-f]{6}$/i.test(String(v || '')) ? v : d, o = {
@@ -143,6 +155,10 @@ function cleanLook(l) {
       head: ['playfair', 'fraunces', 'anton', 'archivo', 'poppins', 'caveat'].includes(F.head) ? F.head : 'playfair', body: ['dmsans', 'inter', 'poppins', 'playfair'].includes(F.body) ? F.body : 'dmsans',
       thick: num(F.thick, 4, 30, 12), wig: num(F.wig, 0, 2.5, 1), seed: Math.floor(num(F.seed, 0, 1e7, 7)), order: Array.isArray(F.order) ? F.order.slice(0, 6).map(v => Math.floor(num(v, 0, 5, 0))) : null,
       oneMore: F.oneMore !== false, oneMoreText: cleanText(F.oneMoreText, 60), caps: ['auto', 'up', 'as', 'title'].includes(F.caps) ? F.caps : 'auto', dots: F.dots !== false, adj: cleanAdj(F.adj) } };
+  }
+  if (l && typeof l === 'object' && l.kind === 'spot') {   // 📣 Business Spotlight
+    const F = l.spot && typeof l.spot === 'object' ? l.spot : {}, d = Math.round(Number(F.design));
+    return { kind: 'spot', id: 'spot', name: 'Business Spotlight', spot: { design: d >= 1 && d <= 8 ? d : 1, inner: F.inner === 'classic' ? 'classic' : 'match' } };
   }
   if (!l || typeof l !== 'object' || l.kind !== 'spec') return null;
   return { kind: 'spec', name: cleanText(l.name, 40) || 'My look', styleId: String(l.styleId || '').slice(0, 40), spec: require('./stylecar').cleanSpec(l.spec) };

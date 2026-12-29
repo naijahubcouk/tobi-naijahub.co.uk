@@ -198,7 +198,8 @@
     var wbg = isWalk(car) && wkOf(car).bg ? [new Promise(function (ok) { if (picImg(wkOf(car).bg)) return ok(); var p = PIC[wkOf(car).bg]; p.im.addEventListener('load', ok, { once: true }); p.im.addEventListener('error', ok, { once: true }); setTimeout(ok, 15000); })] : [];
     var twa = isTweet(car) && twOf(car).avatar ? [new Promise(function (ok) { if (picImg(twOf(car).avatar)) return ok(); var p = PIC[twOf(car).avatar]; p.im.addEventListener('load', ok, { once: true }); p.im.addEventListener('error', ok, { once: true }); setTimeout(ok, 15000); })] : [];
     var phb = isPhoto(car) && phOf(car).bg ? [new Promise(function (ok) { if (picImg(phOf(car).bg)) return ok(); var p = PIC[phOf(car).bg]; p.im.addEventListener('load', ok, { once: true }); p.im.addEventListener('error', ok, { once: true }); setTimeout(ok, 15000); })] : [];
-    return Promise.all([bgp, aeWait(car)].concat(stick).concat(wkw).concat(wbg).concat(phb).concat(twa).concat(car.slides.map(function (sl) { return new Promise(function (ok) { if (!sl.pic || !sl.pic.img) return ok(); var im = picImg(sl.pic.img); if (im) return ok(); var p = PIC[sl.pic.img]; p.im.addEventListener('load', ok, { once: true }); p.im.addEventListener('error', ok, { once: true }); setTimeout(ok, 15000); }); }))); }
+    var spw = isSpot(car) ? window.HQSpot.waits(car).map(function (id) { return new Promise(function (ok) { if (picImg(id)) return ok(); var p = PIC[id]; p.im.addEventListener('load', ok, { once: true }); p.im.addEventListener('error', ok, { once: true }); setTimeout(ok, 15000); }); }) : [];
+    return Promise.all([bgp, aeWait(car)].concat(spw).concat(stick).concat(wkw).concat(wbg).concat(phb).concat(twa).concat(car.slides.map(function (sl) { return new Promise(function (ok) { if (!sl.pic || !sl.pic.img) return ok(); var im = picImg(sl.pic.img); if (im) return ok(); var p = PIC[sl.pic.img]; p.im.addEventListener('load', ok, { once: true }); p.im.addEventListener('error', ok, { once: true }); setTimeout(ok, 15000); }); }))); }
   function picDraw(ctx, pic, x, y, w, h, radius) {
     var im = picImg(pic.img); if (!im) return;
     var z = clamp(Number(pic.z) || 1, 1, 2.5), s = Math.max(w / im.naturalWidth, h / im.naturalHeight) * z, dw = im.naturalWidth * s, dh = im.naturalHeight * s;
@@ -233,6 +234,7 @@
     { id: 'news', name: '📰 News', news: true },
     { id: 'tweet', name: '🐦 Tweet', tweet: true },
     { id: 'faq', name: '❓ FAQ', faq: true },
+    { id: 'spot', name: '📣 Business Spotlight', spot: true },
     { id: 'green', name: 'Auntie Tobi Green', spec: baseSpec({ bg: { type: 'gradient', c1: '#1FA463', c2: '#057A44' }, ink: '#FFFFFF', sub: '#DDF5E8', accent: '#D4AF37', hl: '#F8E7A6', hlInk: '#102A43', font: { head: 'poppins' }, hlStyle: 'bar', shapes: 'circles' }) },
     { id: 'yellow', name: 'Bold Yellow', spec: baseSpec({ bg: { c1: '#FFC928' }, ink: '#111111', sub: '#2B2B2B', accent: '#111111', hl: '#FFFFFF', hlInk: '#111111', font: { head: 'archivo', caps: true }, hlStyle: 'bar', frame: { on: true, color: '#111111', width: 8, inset: 30, radius: 18 }, numbers: 'pill', shapes: 'dots' }) },
     { id: 'cream', name: 'Soft Cream', spec: baseSpec({ bg: { c1: '#F7F1E6' }, ink: '#2B2118', sub: '#5C4F42', accent: '#C2652A', hl: '#C2652A', font: { head: 'playfair', body: 'dmsans' }, hlStyle: 'color', align: 'center', shapes: 'blob', numbers: 'big' }) },
@@ -1113,6 +1115,7 @@
       look: { kind: 'faq', id: 'faq', name: 'FAQ', faq: Object.assign({}, FAQ) }, slides: slides };
   }
   function isPhoto(car) { return !!(car.look && car.look.kind === 'photo'); }
+  function isSpot(car) { return !!(car && car.look && car.look.kind === 'spot' && window.HQSpot); }   // 📣 Business Spotlight (hq-spotlight.js)
   var PHOTO = { bg: '', z: 1, fx: 0.5, fy: 0.25, box: '#FFFFFF', sub: '#E1251B', ypos: 0.9, bang: true, gap: 0, fade: 0, fadeCol: '#FFFFFF',
     who: 'a confident Nigerian woman in her 30s with a tall golden-blonde afro puff, wearing a navy blazer over a light blue shirt and small stud earrings' };
   var PGAP = [['0', 'None'], ['1', 'Small'], ['2', 'Medium'], ['3', 'Large']], PGAPX = [0, 22, 48, 85];
@@ -1526,6 +1529,7 @@
     // the looks' own swipe text is switched off — drawSwipe draws the one the user chose
     var car = Object.assign({}, car0, { swipe: false });
     if (isSpec(car0)) car.look = Object.assign({}, car0.look, { spec: Object.assign({}, car0.look.spec, { swipe: false }) });
+    if (isSpot(car0)) { var rs = window.HQSpot.draw(ctx, car0, i, picImg), ss = car0.slides[i]; if (ss && ss.deco && ss.deco.length) { ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ss.deco.forEach(function (d) { drawDeco(ctx, d); }); ctx.restore(); } return rs; }
     var sl0 = car.slides[i], r = sl0 && sl0.kind === 'atend' ? drawAtEnd(ctx, car, i) : isShare(car) ? drawShare(ctx, car, i) : isFaq(car) ? drawFaq(ctx, car, i) : isNews(car) ? drawNews(ctx, car, i) : isTweet(car) ? drawTweet(ctx, car, i) : isPhoto(car) ? drawPhoto(ctx, car, i) : isWalk(car) ? drawWalk(ctx, car, i, wt) : isFtl(car) ? drawFtl(ctx, car, i) : sl0 && NEWK[sl0.kind] ? drawLayout(ctx, car, i) : isPurple(car) ? drawPurple(ctx, car, i) : isSpec(car) ? drawSpec(ctx, car, i) : drawWhite(ctx, car, i), sl = sl0;
     if (!(sl0 && sl0.kind === 'atend')) drawSwipe(ctx, car0, i);
     if (sl && sl.deco && sl.deco.length) { ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); sl.deco.forEach(function (d) { drawDeco(ctx, d); }); ctx.restore(); }
@@ -1622,7 +1626,7 @@
 
   function fontsReady() {
     if (!document.fonts || !document.fonts.load) return Promise.resolve();
-    return Promise.all(['400 80px "Bebas Neue"', '400 50px "Open Sans"', '800 50px "Open Sans"', '900 100px "Inter Tight"', '500 40px Inter', '700 30px Inter', '400 100px Anton', '800 100px Poppins', '900 100px "Playfair Display"', 'italic 900 100px "Playfair Display"', '400 100px "Archivo Black"', '700 100px Caveat', '700 60px "DM Sans"', '500 30px "DM Sans"', '400 30px "DM Sans"', '700 60px Fraunces', '600 30px "DM Sans"', '900 60px "Londrina Solid"', '400 60px "Permanent Marker"', '400 60px "Kaushan Script"', '400 60px "Great Vibes"'].map(function (f) { return document.fonts.load(f).catch(function () {}); }));
+    return Promise.all(['800 40px Inter', '600 40px Inter', '700 60px "Playfair Display"', 'italic 500 60px "Playfair Display"', '400 80px "Bebas Neue"', '400 50px "Open Sans"', '800 50px "Open Sans"', '900 100px "Inter Tight"', '500 40px Inter', '700 30px Inter', '400 100px Anton', '800 100px Poppins', '900 100px "Playfair Display"', 'italic 900 100px "Playfair Display"', '400 100px "Archivo Black"', '700 100px Caveat', '700 60px "DM Sans"', '500 30px "DM Sans"', '400 30px "DM Sans"', '700 60px Fraunces', '600 30px "DM Sans"', '900 60px "Londrina Solid"', '400 60px "Permanent Marker"', '400 60px "Kaushan Script"', '400 60px "Great Vibes"'].map(function (f) { return document.fonts.load(f).catch(function () {}); }));
   }
   async function pngOf(car, i) {
     await loadPics(car);
@@ -1755,7 +1759,7 @@
 
   function newSheet() {
     var s = X.sheet('<h2>📝 New template carousel</h2>' +
-      '<div class="chipbar" id="tnTab" style="margin:8px 0 12px"><button class="chip" data-v="ai" aria-pressed="true">✨ Write with AI</button><button class="chip" data-v="paste" aria-pressed="false">📋 Quick paste</button><button class="chip" data-v="x" aria-pressed="false">🐦 From an X post</button><button class="chip" data-v="dm" aria-pressed="false">💬 From an Instagram DM</button></div>' +
+      '<div class="chipbar" id="tnTab" style="margin:8px 0 12px"><button class="chip" data-v="ai" aria-pressed="true">✨ Write with AI</button><button class="chip" data-v="paste" aria-pressed="false">📋 Quick paste</button><button class="chip" data-v="x" aria-pressed="false">🐦 From an X post</button><button class="chip" data-v="dm" aria-pressed="false">💬 From an Instagram DM</button>' + (window.HQSpot ? '<button class="chip" id="tnSpot">📣 Business Spotlight</button>' : '') + '</div>' +
       '<div id="tnXp" class="hidden"><p class="muted" style="margin:0 0 10px">Paste the link to a post on X (Twitter). We bring in the words, the name, @handle, profile picture and photos, and lay it out like the post — one part per slide.</p>' +
         '<label for="twU">🔗 X post link</label><input id="twU" placeholder="https://x.com/name/status/…" inputmode="url">' +
         '<label class="chk" style="margin-top:8px"><input type="checkbox" id="twPics" checked> Bring in the post’s photos</label>' +
@@ -1788,6 +1792,7 @@
       };
     });
     $('#tnX').onclick = function () { s.remove(); };
+    if ($('#tnSpot')) $('#tnSpot').onclick = function () { s.remove(); editor({ title: 'Business Spotlight', slides: window.HQSpot.starter({}), look: { kind: 'spot', id: 'spot', name: 'Business Spotlight', spot: { design: 1, inner: 'match' } }, numbers: false, handle: true, swipe: false, swipeMode: 'off', caption: 'Meet this Nigerian business 💚 Find them and more Nigerian businesses on auntietobi.co.uk/directory', hashtags: '#NigerianBusiness #NigeriansInUK #AuntieTobi #BusinessSpotlight' }, true); X.toast('📣 Search their listing under 🎨 Look → 🏢 Fill from a directory listing'); };
     var twErr = function (t) { var e = $('#tnErr'); e.textContent = t || ''; e.classList.toggle('hidden', !t); };
     $('#twPasteOpen').onclick = function () { $('#twPaste').classList.remove('hidden'); $('#twT').focus(); };
     $('#twGo').onclick = async function () {
@@ -2000,10 +2005,10 @@
       var kc = sl.kind === 'atend' && isClub(sl.design) ? 'atclub' : sl.kind, kinds = Object.keys(KINDS).map(function (k) { return '<option value="' + k + '"' + (kc === k ? ' selected' : '') + '>' + KINDS[k] + '</option>'; }).join('');
       return '<div class="card cslide' + (i === sel ? ' on' : '') + '" data-i="' + i + '">' +
         '<div class="row" style="gap:8px;align-items:center;flex-wrap:wrap"><b style="min-width:26px">' + (i + 1) + '</b>' +
-        '<select data-f="kind" style="width:auto;flex:1;min-width:140px">' + kinds + '</select>' +
+        (isSpot(car) ? window.HQSpot.typeSelect(sl) : '<select data-f="kind" style="width:auto;flex:1;min-width:140px">' + kinds + '</select>') +
         '<select data-f="align" style="width:auto"><option value="center"' + (sl.align !== 'left' ? ' selected' : '') + '>Centre</option><option value="left"' + (sl.align === 'left' ? ' selected' : '') + '>Left</option></select>' +
         '<span class="cbtns"><button class="btn link" data-mv="-1" title="Move up">▲</button><button class="btn link" data-mv="1" title="Move down">▼</button><button class="btn link" data-dup title="Duplicate">⧉</button><button class="btn link" data-del title="Delete" style="color:#B42318">✕</button></span></div>' +
-        (sl.kind === 'atend' ? aeHtml(sl) : isFaq(car) && sl.kind !== 'end' ? faqHtml(sl) : isShare(car) && sl.kind !== 'cover' && sl.kind !== 'end' ? shareHtml(sl) : isNews(car) ? newsHtml(sl) : isTweet(car) && sl.kind !== 'atend' ? tweetHtml(sl) : '<label>' + (LBL[sl.kind] || LBL.tip)[0] + '</label><textarea data-f="heading" rows="2" maxlength="240">' + esc(sl.heading) + '</textarea>' +
+        (isSpot(car) ? window.HQSpot.slideHtml(sl, i) : sl.kind === 'atend' ? aeHtml(sl) : isFaq(car) && sl.kind !== 'end' ? faqHtml(sl) : isShare(car) && sl.kind !== 'cover' && sl.kind !== 'end' ? shareHtml(sl) : isNews(car) ? newsHtml(sl) : isTweet(car) && sl.kind !== 'atend' ? tweetHtml(sl) : '<label>' + (LBL[sl.kind] || LBL.tip)[0] + '</label><textarea data-f="heading" rows="2" maxlength="240">' + esc(sl.heading) + '</textarea>' +
         '<label>' + (LBL[sl.kind] || LBL.tip)[1] + '</label><textarea data-f="body" rows="' + (/check|steps|question/.test(sl.kind) ? 5 : sl.kind === 'ftlt' ? 1 : 3) + '" maxlength="600">' + esc(sl.body) + '</textarea>') +
         (isFtl(car) && ftlKind(sl) === 'ftlp' ? '<div class="row" style="gap:10px;align-items:flex-end;flex-wrap:wrap;margin-top:6px"><div><label>Emoji</label><input data-f="emo" value="' + esc(sl.emo || '') + '" maxlength="8" style="width:86px;font-size:24px;text-align:center"></div>' +
           '<div><label>Line colour</label><input type="color" data-f="lc" value="' + esc(sl.lc || FTL_COLS[0]) + '" style="width:54px;height:40px;padding:0"></div>' +
@@ -2023,7 +2028,7 @@
           (isFtl(car) && sl.kind !== 'ftlt' ? '<div class="f2"><div><label>Heading letters</label><select data-f="caps"><option value="">Same as carousel</option><option value="up"' + (sl.caps === 'up' ? ' selected' : '') + '>ABC All capitals</option><option value="as"' + (sl.caps === 'as' ? ' selected' : '') + '>Abc As I type it</option><option value="title"' + (sl.caps === 'title' ? ' selected' : '') + '>Abc Def Each Word</option></select></div><div></div></div>' : '') +
           '<div class="f2"><div><label>Heading size <span class="muted" data-pv="hs">' + pct(sl.hs) + '</span></label><input type="range" data-f="hs" min="50" max="160" step="5" value="' + Math.round((sl.hs || 1) * 100) + '"></div>' +
           '<div><label>Body text size <span class="muted" data-pv="bs">' + pct(sl.bs) + '</span></label><input type="range" data-f="bs" min="50" max="160" step="5" value="' + Math.round((sl.bs || 1) * 100) + '"></div></div>' +
-          '<button class="btn link" data-reset style="margin-top:4px">↺ Reset this slide’s options</button></details>' + picHtml(sl, i) + decoHtml(sl, i) + '</div>';
+          '<button class="btn link" data-reset style="margin-top:4px">↺ Reset this slide’s options</button></details>' + (isSpot(car) ? '' : picHtml(sl, i)) + decoHtml(sl, i) + '</div>';
     }
     // ── 🎨 the look of the whole carousel ──
     function sw(l) { var s = l.spec; if (l.news) return 'linear-gradient(180deg,#A9A9B0 0 45%,#111 70%)'; if (l.share) return 'linear-gradient(180deg,#9CC9A5 0 58%,#0B7A43 58% 62%,#fff 62%)'; if (l.faq) return 'linear-gradient(135deg,#0E2160 0 55%,#F5A623 55% 62%,#0B5D36 62%)'; if (l.purple) return 'linear-gradient(135deg,#fff 0 55%,#4B14A6 55%)'; if (l.ftl) return 'linear-gradient(135deg,#F2C6C9 0 55%,#5B4A8A 55%)'; if (l.walk) return 'linear-gradient(180deg,#9DB8C8 0 60%,#B9A27E 60%)'; if (l.photo) return 'linear-gradient(135deg,#8A8D91 0 55%,#E1251B 55%)'; return s ? 'linear-gradient(135deg,' + s.bg.c1 + ' 0 55%,' + s.accent + ' 55%)' : 'linear-gradient(135deg,#fff 0 55%,#057A44 55%)'; }
@@ -2071,13 +2076,13 @@
           '<div class="lbl">Where</div>' + g('pos', [['br', '↘ Bottom right'], ['bc', '↓ Bottom centre'], ['mr', '→ Middle right edge']])) +
         '<div class="muted" style="font-size:12.5px;margin-top:4px">Never shows on the last slide.</div></details>';
     }
-    function lookName() { return isSpec(car) ? car.look.name : isPurple(car) ? 'Bold Purple Pro' : isFtl(car) ? 'Follow the line' : isWalk(car) ? 'Walk-through' : isPhoto(car) ? 'Photo + text boxes' : isShare(car) ? 'Nigerians share' : isFaq(car) ? 'FAQ' : isNews(car) ? 'News' : isTweet(car) ? 'Tweet' : 'Auntie Tobi White'; }
+    function lookName() { return isSpot(car) ? '📣 Business Spotlight' : isSpec(car) ? car.look.name : isPurple(car) ? 'Bold Purple Pro' : isFtl(car) ? 'Follow the line' : isWalk(car) ? 'Walk-through' : isPhoto(car) ? 'Photo + text boxes' : isShare(car) ? 'Nigerians share' : isFaq(car) ? 'FAQ' : isNews(car) ? 'News' : isTweet(car) ? 'Tweet' : 'Auntie Tobi White'; }
     function renderLook() {
-      var curId = isSpec(car) ? (car.look.id || '') : isPurple(car) ? 'purple' : isFtl(car) ? 'ftl' : isWalk(car) ? 'walk' : isPhoto(car) ? 'photo' : isShare(car) ? 'share' : isFaq(car) ? 'faq' : isNews(car) ? 'news' : isTweet(car) ? 'tweet' : 'white', box = $('#teLook'), opn = {}; Array.prototype.forEach.call(box.querySelectorAll('.lsec'), function (d) { var t = d.querySelector('summary'); if (t) opn[t.textContent.slice(0, 8)] = d.open; });
+      var curId = isSpot(car) ? 'spot' : isSpec(car) ? (car.look.id || '') : isPurple(car) ? 'purple' : isFtl(car) ? 'ftl' : isWalk(car) ? 'walk' : isPhoto(car) ? 'photo' : isShare(car) ? 'share' : isFaq(car) ? 'faq' : isNews(car) ? 'news' : isTweet(car) ? 'tweet' : 'white', box = $('#teLook'), opn = {}; Array.prototype.forEach.call(box.querySelectorAll('.lsec'), function (d) { var t = d.querySelector('summary'); if (t) opn[t.textContent.slice(0, 8)] = d.open; });
       box.innerHTML = '<div class="row" style="gap:8px;align-items:center;flex-wrap:wrap"><b>🎨 Look</b><span class="muted" style="font-size:13px">— now: <b>' + X.esc(lookName()) + '</b></span></div>' +
         '<div class="chipbar" style="margin-top:8px">' + LOOKS.map(function (l) { return '<button class="chip" data-look="' + l.id + '" aria-pressed="' + (curId === l.id) + '"><i class="lsw" style="background:' + sw(l) + '"></i>' + l.name + '</button>'; }).join('') +
         '<button class="chip" id="teMy">⭐ My styles</button><label class="chip" style="cursor:pointer;margin:0">🎨 Match a style…<input type="file" id="teRef" accept="image/jpeg,image/png,image/webp" multiple hidden></label>' + (isSpec(car) ? '<button class="chip" id="teSaveLook">💾 Save this look</button>' : '') + '</div>' +
-        '<div class="muted" id="teLookMsg" style="font-size:12.5px;margin-top:4px"></div>' + (isSpec(car) ? specPanel() : isPurple(car) ? purplePanel() : isFtl(car) ? ftlPanel() : isWalk(car) ? walkPanel() : isShare(car) ? sharePanel() : isFaq(car) ? faqPanel() : isNews(car) ? newsPanel() : isTweet(car) ? tweetPanel() : isPhoto(car) ? photoPanel() : whitePanel()) + swipePanel() +
+        '<div class="muted" id="teLookMsg" style="font-size:12.5px;margin-top:4px"></div>' + (isSpot(car) ? window.HQSpot.panel(car) : isSpec(car) ? specPanel() : isPurple(car) ? purplePanel() : isFtl(car) ? ftlPanel() : isWalk(car) ? walkPanel() : isShare(car) ? sharePanel() : isFaq(car) ? faqPanel() : isNews(car) ? newsPanel() : isTweet(car) ? tweetPanel() : isPhoto(car) ? photoPanel() : whitePanel()) + swipePanel() +
         '<div class="muted" style="font-size:12.5px;margin-top:8px">Put highlighted words in <b>**double stars**</b>. Press Enter in a heading to choose where a line breaks.</div>';
       Array.prototype.forEach.call(box.querySelectorAll('.lsec'), function (d) { var t = d.querySelector('summary'), k = t ? t.textContent.slice(0, 8) : ''; if (opn[k] !== undefined) d.open = opn[k]; });
       bindLook(); var tv = $('#teVid'); if (tv) tv.classList.toggle('hidden', !isWalk(car));
@@ -2085,7 +2090,7 @@
     function lookChanged(full) { mark(); if (full) renderLook(); fontsReady().then(function () { paint(); paintThumbs(); }); paint(); paintThumbs(); }
     function bindLook() {
       var box = $('#teLook'), q = function (s) { return box.querySelector(s); }, qa = function (s) { return Array.prototype.slice.call(box.querySelectorAll(s)); };
-      qa('[data-look]').forEach(function (b) { b.onclick = function () { var l = LOOKS.filter(function (x) { return x.id === b.dataset.look; })[0]; if (l.ftl) { toFtl(); lookChanged(true); paintSlides(); setSel(0); paintThumbs(); return; } if (l.walk) { toWalk(); lookChanged(true); paintSlides(); setSel(0); paintThumbs(); return; } if (l.photo) { toPhoto(); lookChanged(true); paintSlides(); setSel(0); paintThumbs(); return; } if (l.share) { toShare(); lookChanged(true); paintSlides(); setSel(0); paintThumbs(); return; } if (l.faq) { toFaq(); lookChanged(true); paintSlides(); setSel(0); paintThumbs(); return; } if (l.news) { toNews(); lookChanged(true); paintSlides(); setSel(0); paintThumbs(); return; } if (l.tweet) { toTweet(); lookChanged(true); paintSlides(); setSel(0); paintThumbs(); return; } car.look = l.purple ? { kind: 'purple', id: 'purple', name: 'Bold Purple Pro', purple: Object.assign({}, PURPLE) } : l.spec ? { kind: 'spec', id: l.id, name: l.name, styleId: '', spec: JSON.parse(JSON.stringify(l.spec)) } : null; lookChanged(true); paintSlides(); setSel(Math.min(sel, car.slides.length - 1)); }; });
+      qa('[data-look]').forEach(function (b) { b.onclick = function () { var l = LOOKS.filter(function (x) { return x.id === b.dataset.look; })[0]; if (l.spot) { toSpot(); lookChanged(true); paintSlides(); setSel(0); paintThumbs(); return; } if (l.ftl) { toFtl(); lookChanged(true); paintSlides(); setSel(0); paintThumbs(); return; } if (l.walk) { toWalk(); lookChanged(true); paintSlides(); setSel(0); paintThumbs(); return; } if (l.photo) { toPhoto(); lookChanged(true); paintSlides(); setSel(0); paintThumbs(); return; } if (l.share) { toShare(); lookChanged(true); paintSlides(); setSel(0); paintThumbs(); return; } if (l.faq) { toFaq(); lookChanged(true); paintSlides(); setSel(0); paintThumbs(); return; } if (l.news) { toNews(); lookChanged(true); paintSlides(); setSel(0); paintThumbs(); return; } if (l.tweet) { toTweet(); lookChanged(true); paintSlides(); setSel(0); paintThumbs(); return; } car.look = l.purple ? { kind: 'purple', id: 'purple', name: 'Bold Purple Pro', purple: Object.assign({}, PURPLE) } : l.spec ? { kind: 'spec', id: l.id, name: l.name, styleId: '', spec: JSON.parse(JSON.stringify(l.spec)) } : null; lookChanged(true); paintSlides(); setSel(Math.min(sel, car.slides.length - 1)); }; });
       q('#teMy').onclick = mySheet;
       qa('[data-twn]').forEach(function (b) { b.onclick = function () { twResplit(+b.dataset.twn); }; });
       qa('[data-twth]').forEach(function (b) { b.onclick = function () { car.look.tweet = Object.assign({}, twOf(car), { theme: b.dataset.twth }); lookChanged(true); }; });
@@ -2124,6 +2129,7 @@
         var nm = prompt('Name this look', car.look.name || 'My look'); if (!nm) return;
         X.api('sc-style-save', { id: car.look.styleId || '', name: nm, spec: car.look.spec }).then(function (r) { car.look.styleId = r.style.id; car.look.name = r.style.name; car.look.id = ''; STY = r.styles; mark(); renderLook(); X.toast('💾 Saved to ⭐ My styles'); }).catch(function (e) { X.toast(e.message); });
       };
+      if (isSpot(car)) { window.HQSpot.bindPanel(box, car, { api: X.api, toast: X.toast, changed: function (full) { lookChanged(full); }, slides: function (at) { mark(); paintSlides(); setSel(at || 0); paintThumbs(); renderLook(); } }); return; }
       if (!isSpec(car)) {
         if (q('#teN')) q('#teN').onchange = function () { car.numbers = this.checked; lookChanged(); };
         q('#teH').onchange = function () { car.handle = this.checked; lookChanged(); };
@@ -2615,6 +2621,12 @@
       q('#phUp').onchange = function () { var f = this.files && this.files[0]; if (!f) return; q('#teLookMsg').textContent = 'Adding the photo…'; shrinkPic(f, 2000).then(function (d) { return X.api('img', { dataUrl: d }); }).then(function (r) { F.bg = r.id; F.z = 1; F.fx = 0.5; F.fy = 0.25; picImg(r.id); re(true); paintThumbs(); setTimeout(function () { paint(); paintThumbs(); }, 600); }).catch(function (e) { X.toast(e.message || 'Couldn’t add the photo'); q('#teLookMsg').textContent = ''; }); };
       if (q('#phX')) q('#phX').onclick = function () { F.bg = ''; re(true); paintThumbs(); };
     }
+    function toSpot() {
+      var had = car.slides.some(function (x) { return x.st; }), busy = car.slides.filter(function (x) { return (x.heading || '').trim() || (x.body || '').trim(); }).length > 1;
+      car.look = { kind: 'spot', id: 'spot', name: 'Business Spotlight', spot: Object.assign({ design: 1, inner: 'match' }, (car.look && car.look.spot) || {}) }; car.swipeMode = 'off'; car.swipe = false;
+      if (!had && (!busy || confirm('Start the Business Spotlight slides? Your slides here will be replaced by a Spotlight (cover + What they offer, Their work, Where to find them, Book them).'))) car.slides = window.HQSpot.starter({});
+      else if (!had) car.slides.forEach(function (x, n) { x.st = n === 0 ? 'cover' : 'A'; });
+    }
     function toWalk() { car.look = { kind: 'walk', id: 'walk', name: 'Walk-through', walk: Object.assign({}, WALK, (car.look && car.look.walk) || {}) }; car.swipeMode = car.swipeMode || 'off'; }
     var LASTK = null;   // the line moved last (for ↺ Reset this line)
     function ftlPanel() {
@@ -2731,6 +2743,7 @@
       if (el.querySelector('[data-pdel]')) el.querySelector('[data-pdel]').onclick = function () { delete car.slides[i].pic; mark(); paintSlides(); setSel(i); paintThumbs(); };
     }
     picWaiters.length = 0; picWaiters.push(function () { paint(); paintThumbs(); });
+    if (window.HQSpot) window.HQSpot.onQr = function () { paint(); paintThumbs(); };
     function paintSlides() {
       $('#teSlides').innerHTML = car.slides.map(slideHtml).join('');
       Array.prototype.forEach.call(ov.querySelectorAll('.cslide'), function (el) {
@@ -2742,6 +2755,7 @@
             var k = f.dataset.f, sl = car.slides[i];
             if (k === 'hs' || k === 'bs') { sl[k] = Number(f.value) / 100; var pv = el.querySelector('[data-pv="' + k + '"]'); if (pv) pv.textContent = pct(sl[k]); }
             else sl[k] = f.value;
+            if (k === 'st' && isSpot(car)) { window.HQSpot.retype(sl); mark(); paintSlides(); setSel(i); paintThumbs(); return; }
             if (/^(style|brush|num|hs|bs)$/.test(k)) { var sm = el.querySelector('.sopts summary .muted'); if (sm) sm.textContent = '— ' + optSummary(sl); }
             if (k === 'kind' && sl.kind === 'atclub') { sl.kind = 'atend'; aeFill(sl); if (!isClub(sl.design)) bzSwitch(sl, 'club1'); sl.align = 'center'; paintSlides(); setSel(i); paintThumbs(); mark(); return; }
             if (k === 'kind' && sl.kind === 'atend' && isClub(sl.design)) { bzSwitch(sl, 'green'); }
@@ -2757,6 +2771,7 @@
         el.querySelector('[data-mv="1"]').onclick = function () { if (i < car.slides.length - 1) { var a = car.slides.splice(i, 1)[0]; car.slides.splice(i + 1, 0, a); sel = i + 1; mark(); paintSlides(); setSel(sel); paintThumbs(); } };
         var det = el.querySelector('.sopts'); det.addEventListener('toggle', function () { openOpts[i] = det.open; });
         bindPic(el, i); bindDeco(el, i);
+        if (isSpot(car)) window.HQSpot.bindSlide(el, car.slides[i], { api: X.api, redraw: function (full) { mark(); if (full) { loadPics(car).then(function () { paint(); paintThumbs(); }); paintSlides(); setSel(i); } paint(); paintThumbs(); } });
         Array.prototype.forEach.call(el.querySelectorAll('[data-aed]'), function (b) { b.onclick = function () { bzSwitch(aeFill(car.slides[i]), b.dataset.aed); mark(); paintSlides(); setSel(i); paintThumbs(); }; });
         if (el.querySelector('[data-bzcol]')) el.querySelector('[data-bzcol]').onclick = function () { var s2 = car.slides[i], o = BZ[s2.design] || BZ.club1; s2.aeC1 = o.aeC1; s2.aeC2 = o.aeC2; s2.aeC3 = o.aeC3; mark(); paintSlides(); setSel(i); paintThumbs(); };
         Array.prototype.forEach.call(el.querySelectorAll('[data-nwk]'), function (r) { r.oninput = function () { var k = r.dataset.nwk, v = Number(r.value) / 100; if (k === 'nwz' ? v === 1 : !v) delete car.slides[i][k]; else car.slides[i][k] = v; setSel(i); paint(); }; r.onchange = function () { mark(); paintThumbs(); }; });
@@ -2779,7 +2794,7 @@
     $('#teAdd').onclick = function () {
       if (car.slides.length >= 40) return X.toast('That’s 40 slides — the most one carousel can hold');
       var last = car.slides[car.slides.length - 1], at = last && (last.kind === 'end' || last.kind === 'atend') ? car.slides.length - 1 : car.slides.length;
-      car.slides.splice(at, 0, isFaq(car) ? { kind: 'tip', heading: 'Your next question?', body: 'The answer…', align: 'left' } : isShare(car) ? { kind: 'tip', heading: 'App or business name', body: 'What they said about it…', who: 'Name', align: 'center' } : isTweet(car) ? { kind: 'tip', heading: '', body: 'The next part of the post…', align: 'left' } : isNews(car) ? { kind: 'tip', heading: 'YOUR NEXT **HEADLINE** HERE', body: '', align: 'center' } : { kind: 'tip', heading: 'New **tip**', body: '', align: 'left' }); mark(); paintSlides(); setSel(at); paintThumbs();
+      car.slides.splice(at, 0, isSpot(car) ? window.HQSpot.fresh('A') : isFaq(car) ? { kind: 'tip', heading: 'Your next question?', body: 'The answer…', align: 'left' } : isShare(car) ? { kind: 'tip', heading: 'App or business name', body: 'What they said about it…', who: 'Name', align: 'center' } : isTweet(car) ? { kind: 'tip', heading: '', body: 'The next part of the post…', align: 'left' } : isNews(car) ? { kind: 'tip', heading: 'YOUR NEXT **HEADLINE** HERE', body: '', align: 'center' } : { kind: 'tip', heading: 'New **tip**', body: '', align: 'left' }); mark(); paintSlides(); setSel(at); paintThumbs();
       var el = ov.querySelectorAll('.cslide')[at]; if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
     };
     $('#teClub').onclick = function () {
