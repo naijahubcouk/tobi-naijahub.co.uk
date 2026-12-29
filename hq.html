@@ -315,10 +315,10 @@ window.__hqBoot = fetch('/.netlify/functions/studio-hq', { method: 'POST', crede
 </div>
 
 <script defer src="/hq-split.js?v=20261202b"></script>
-<script defer src="/hq-carousel.js?v=20261208b"></script>
+<script defer src="/hq-carousel.js?v=20261229k"></script>
 <script defer src="/hq-publish.js?v=20261222a"></script>
 <script defer src="/hq-spotlight.js?v=20261229j"></script>
-<script defer src="/hq-tplcarousel.js?v=20261229j"></script>
+<script defer src="/hq-tplcarousel.js?v=20261229k"></script>
 <script defer src="/hq-stylecar.js?v=20261205h"></script>
 <script defer src="/hq-quizvid.js?v=20261226a"></script>
 <script defer src="/hq-remix.js?v=20261124a"></script>
@@ -375,7 +375,7 @@ window.__hqBoot = fetch('/.netlify/functions/studio-hq', { method: 'POST', crede
 <script defer src="/hq-chat.js?v=20261119a"></script>
 <script defer src="/hq-boost.js?v=20261229a"></script>
 <script defer src="/hq-schoolmail.js?v=20261113"></script>
-<script defer src="/hq-videoad.js?v=20261229a"></script>
+<script defer src="/hq-videoad.js?v=20261229k"></script>
 <script defer src="/hq-videomake.js?v=20261229a"></script>
 <script>
 // runs once the page and every HQ script (loaded in the background with defer) are ready
@@ -405,7 +405,14 @@ document.addEventListener('DOMContentLoaded', function () {
     if (!res.ok) throw new Error((data && data.message) || 'Something went wrong.');
     return data;
   }
-  var api = function (a, p) { return call('studio-hq', a, p); };
+  // ⚡ Today asks for the same things twice while it opens — the same read within 4 seconds shares one call (any change clears this)
+  var READS = /^(brand-get|market-list|ss-get|evf-get|cm-count|pg-get|pl-get|bk-due|hq-today|fa-today|lf-today|gl-view|st-next|gu-list|gu-checks|mb-count)$/, RC = {};
+  var api = function (a, p) {
+    if (!READS.test(a)) { RC = {}; return call('studio-hq', a, p); }
+    var k = a + '|' + JSON.stringify(p || {}), hit = RC[k];
+    if (!hit || Date.now() - hit.t > 4000) { hit = RC[k] = { t: Date.now(), p: call('studio-hq', a, p) }; hit.p.catch(function () { if (RC[k] === hit) delete RC[k]; }); }
+    return hit.p.then(function (d) { return JSON.parse(JSON.stringify(d)); });
+  };
   function today() { return S.today; }
   function addDays(day, n) { var d = new Date(day + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); }
   function fmtDay(day) { if (day === today()) return 'Today'; if (day === addDays(today(), 1)) return 'Tomorrow'; return new Date(day + 'T12:00:00Z').toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }); }

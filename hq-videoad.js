@@ -78,6 +78,7 @@
   function view() {
     $('#ttl').textContent = 'Video Ad Studio';
     $('#topRight').innerHTML = '<span class="row" style="gap:8px"><button class="btn ghost" id="mdNew">🎭 New mini-drama</button><button class="btn primary" id="vaNew">＋ New video ad</button></span>';
+    if (!X.S._full_vads) { document.getElementById('view').innerHTML = '<div class="wrap"><p class="muted" style="padding:20px 0">Loading your video ads…</p></div>'; (X.S._ld_vads = X.S._ld_vads || X.api('va-list')).then(function (r) { X.S.vads = r.items || []; X.S._full_vads = 1; view(); }).catch(function (e) { X.S._ld_vads = null; document.getElementById('view').innerHTML = '<div class="wrap"><p style="color:#B42318;font-weight:700">' + X.esc(e.message) + '</p></div>'; }); return; }   // ⚡ loaded when you open it
     var all = list(), items = all.filter(function (p) { return filter === 'all' || (filter === 'drama') === isDrama(p); });
     $('#view').innerHTML = '<div class="wrap">' +
       '<div class="note" style="margin-bottom:12px">Plan scroll-stopping video adverts for businesses (or for Auntie Tobi) — or a <b>🎭 mini-drama</b>: an original short film where the product is part of the story. AI writes the story, screenplay, storyboard and prompts, then makes the whole video.</div>' +

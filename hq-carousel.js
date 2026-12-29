@@ -435,6 +435,7 @@
     var esc = X.esc;
     document.getElementById('ttl').textContent = 'Animated Carousels';
     document.getElementById('topRight').innerHTML = '<button class="btn primary" id="carNew">＋ New carousel</button>';
+    if (!X.S._full_cars) { document.getElementById('view').innerHTML = '<div class="wrap"><p class="muted" style="padding:20px 0">Loading your carousels…</p></div>'; (X.S._ld_cars = X.S._ld_cars || X.api('car-list')).then(function (r) { X.S.cars = r.items || []; X.S._full_cars = 1; view(); }).catch(function (e) { X.S._ld_cars = null; document.getElementById('view').innerHTML = '<div class="wrap"><p style="color:#B42318;font-weight:700">' + X.esc(e.message) + '</p></div>'; }); return; }   // ⚡ loaded when you open it
     var list = cars();
     document.getElementById('view').innerHTML = '<div class="wrap">' +
       '<div class="note" style="margin-bottom:12px">Make animated Instagram carousels: AI writes the slides, you edit them with a live preview, then download them as videos (MP4) + images, or as one Reel. Videos are made on this device — it works best in Chrome or Edge on a laptop.</div>' +

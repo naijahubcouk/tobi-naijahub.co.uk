@@ -1709,6 +1709,7 @@
     var esc = X.esc;
     document.getElementById('ttl').textContent = 'Carousel Studio';
     document.getElementById('topRight').innerHTML = '<button class="btn primary" id="tcNew">＋ New carousel</button>';
+    if (!X.S._full_tcars) { document.getElementById('view').innerHTML = '<div class="wrap"><p class="muted" style="padding:20px 0">Loading your carousels…</p></div>'; (X.S._ld_tcars = X.S._ld_tcars || X.api('tc-list')).then(function (r) { X.S.tcars = r.items || []; X.S._full_tcars = 1; view(); }).catch(function (e) { X.S._ld_tcars = null; document.getElementById('view').innerHTML = '<div class="wrap"><p style="color:#B42318;font-weight:700">' + X.esc(e.message) + '</p></div>'; }); return; }   // ⚡ loaded when you open it
     var all = list(), nPosted = all.filter(function (c) { return c.status === 'posted'; }).length;
     var items = all.filter(function (c) { return SHOWPOSTED ? c.status === 'posted' : c.status !== 'posted'; });   // ✅ posted carousels move out of the way
     document.getElementById('view').innerHTML = '<div class="wrap">' +

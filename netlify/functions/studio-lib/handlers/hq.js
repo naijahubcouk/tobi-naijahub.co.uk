@@ -177,8 +177,9 @@ exports.handler = handler(async (ctx) => {
         P(has(['cars']), () => carousel.list(), []), P(has(['cars']), () => tplcar.list(), []), P(has(['vads']), () => videoad.list(), []),
         P(who.isAdmin, () => require('../addbiz').hqList().then(r => r.subs.filter(x => x.status === 'new').length + r.listed.length), 0),
       ]);
+      const lite = l => (l || []).map(c => ({ id: c.id, status: c.status, title: c.title, updatedAt: c.updatedAt, lite: 1 }));   // ⚡ just enough for the menu counts — each studio loads its own list when opened
       const nav = await core.getJson(navKey(who.email)).catch(() => null);
-      return { admin: who.email, me: who.email, isAdmin: who.isAdmin, names: await hq.names(tf), team: who.isAdmin ? tf : undefined, sections: who.isAdmin ? null : (who.sections || null), items: has(CARDS) || has(['bin']) ? await hq.list(st) : [], bin: has(['bin']) ? await hq.bin(st) : [], trashDays: hq.TRASH_DAYS, today: core.dayKey(), types: hq.TYPES, topics: hq.TOPICS, statuses: hq.STATUSES, app: has(['app']) ? appFor(who, app) : [], appCategories: apppub.CATEGORIES, subs, igc, igcTarget: igcomment.DAILY_TARGET, cars, tcars, vads, abizNew, tucked: nav && Array.isArray(nav.tucked) ? nav.tucked : [] };
+      return { admin: who.email, me: who.email, isAdmin: who.isAdmin, names: await hq.names(tf), team: who.isAdmin ? tf : undefined, sections: who.isAdmin ? null : (who.sections || null), items: has(CARDS) || has(['bin']) ? await hq.list(st) : [], bin: has(['bin']) ? await hq.bin(st) : [], trashDays: hq.TRASH_DAYS, today: core.dayKey(), types: hq.TYPES, topics: hq.TOPICS, statuses: hq.STATUSES, app: has(['app']) ? appFor(who, app) : [], appCategories: apppub.CATEGORIES, subs, igc, igcTarget: igcomment.DAILY_TARGET, cars: lite(cars), tcars: lite(tcars), vads: lite(vads), abizNew, tucked: nav && Array.isArray(nav.tucked) ? nav.tucked : [] };
     }
     // 🧰 More tools folder: which sidebar tools this person has tucked away (their own, follows them across devices)
     // ⭐ my quiz defaults — kept separately for 🇬🇧 Life in the UK and 🚗 Driving Theory, plus the test used last
@@ -375,6 +376,10 @@ exports.handler = handler(async (ctx) => {
       await core.rateLimit('hq-vtts', who.email, 200, 60 * 60 * 1000, 'That\u2019s a lot of voiceovers this hour — please wait a little.');
       return videoai.tts(body);
     }
+    // ⚡ each studio's full list, loaded when it's opened (HQ starts with just the counts)
+    case 'va-list': return { items: await videoad.list() };
+    case 'car-list': return { items: await carousel.list() };
+    case 'tc-list': return { items: await tplcar.list() };
     case 'va-save': return { item: await videoad.save(body.item, who.email) };
     case 'va-delete': { await videoad.remove(String(body.id || '')); return { ok: true }; }
     case 'car-save': return { item: await carousel.save(body.item, who.email) };
