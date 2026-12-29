@@ -53,8 +53,9 @@ const ACTION_SECTIONS = {
   save: CARDS, 'save-many': CARDS, delete: CARDS, img: CARDS, bin: ['bin'], restore: ['bin'],
   'app-picture': ['app', 'subs', 'cars', 'vads'], 'app-img': ['app', 'subs', 'cars', 'vads'],
   subs: ['subs'], 'team-save': [], 'tx-piece': ['igc'],
-  'va-biz': ['cars', 'vads'], 'va-biz-get': ['cars', 'vads'],   // 🏢 listing lookups: Video Ads and 📣 Business Spotlight carousels
+  'va-biz': ['cars', 'vads'], 'va-biz-get': ['cars', 'vads'], 'va-biz-pic': ['cars', 'vads'],   // 🏢 listing lookups: Video Ads and 📣 Business Spotlight carousels
 };
+function bizPics(r) { const seen = new Set(); return [r.img].concat(Array.isArray(r.gallery) ? r.gallery : []).filter(u => typeof u === 'string' && u).map(u => /^\//.test(u) ? core.siteBase() + u : u).filter(u => /^https:\/\//.test(u) && !seen.has(u) && seen.add(u)).slice(0, 6); }
 function sectionsOf(action) {
   if (ACTION_SECTIONS[action]) return ACTION_SECTIONS[action];
   if (/^app-/.test(action)) return ['app'];
@@ -293,7 +294,19 @@ exports.handler = handler(async (ctx) => {
       return { draft: await carousel.write(notes, { count: body.count }) };
     }
     case 'va-biz': return { results: await directory.search(ctx.event, String(body.q || '').slice(0, 80), 8).catch(() => []) };
-    case 'va-biz-get': { const b = await directory.bySlug(ctx.event, String(body.slug || '')); return { biz: b ? { name: b.name, slug: b.slug, cat: b.cat, loc: b.loc, desc: b.desc, wa: b.wa, ig: b.ig, website: b.website || b.shop || '', verified: !!b.verified } : null }; }
+    case 'va-biz-get': {   // 📣 everything on the listing a Spotlight can use (phone only when the listing shows it — Featured)
+      const b = await directory.bySlug(ctx.event, String(body.slug || '')); if (!b) return { biz: null };
+      const r = (await require('../bizdir').all()).find(x => x.slug === b.slug) || {};
+      return { biz: { name: b.name, slug: b.slug, cat: b.cat, loc: b.loc, desc: b.desc, wa: b.wa, ig: b.ig, website: b.website || r.shop || '', verified: !!b.verified,
+        addr: String(r.addr || ''), long: String(r.long || ''), lines: Array.isArray(r.lines) ? r.lines.map(String).slice(0, 6) : [], shop: String(r.shop || ''), book: String(r.book || ''), fb: String(r.fb || ''), tt: String(r.tt || ''),
+        phone: r.featured ? String(b.phone || '') : '', featured: !!r.featured, npics: bizPics(r).length } };
+    }
+    case 'va-biz-pic': {   // one of the listing's photos (logo/hero first, then the gallery), for the carousel
+      const r = (await require('../bizdir').all()).find(x => x.slug === String(body.slug || '').toLowerCase()) || {};
+      const u = bizPics(r)[Math.max(0, Math.min(5, Number(body.n) || 0))]; if (!u) throw new HttpError(404, 'not_found', 'No more photos on this listing.');
+      const d = await require('../eventmedia').fetchImage(u); if (!d) throw new HttpError(422, 'no_image', 'One of their photos couldn’t be opened.');
+      return { dataUrl: d };
+    }
     case 'va-plan': {
       await core.rateLimit('hq-ai', who.email, 60, 60 * 60 * 1000, 'That\u2019s a lot of AI drafts this hour — please wait a little.');
       let extra = String(body.extra || '');

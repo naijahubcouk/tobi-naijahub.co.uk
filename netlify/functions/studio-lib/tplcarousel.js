@@ -75,6 +75,9 @@ function cleanSpot(x) {
   const n = (v, lo, hi, d) => { const q = Number(v); return v != null && v !== '' && Number.isFinite(q) ? Math.max(lo, Math.min(hi, q)) : d; };
   ['pic', 'pic2', 'pic3'].forEach(k => { const p = x[k]; if (p && typeof p === 'object' && /^i[a-z0-9]{6,30}$/.test(String(p.img || ''))) o[k] = { img: p.img, ...(n(p.fx, 0, 1, null) != null ? { fx: n(p.fx, 0, 1) } : {}), ...(n(p.fy, 0, 1, null) != null ? { fy: n(p.fy, 0, 1) } : {}), ...(n(p.z, 0.6, 2.5, null) != null ? { z: n(p.z, 0.6, 2.5) } : {}), ...(p.cut === true ? { cut: true } : {}), ...(/^i[a-z0-9]{6,30}$/.test(String(p.orig || '')) ? { orig: p.orig } : {}) }; else if (k === 'pic') o.pic = undefined; });
   if (!o.pic) delete o.pic;
+  // ✏️ changed or removed parts of the slide: tx = new words ('' = removed), off = parts switched off
+  if (x.tx && typeof x.tx === 'object') { const t = {}; Object.keys(x.tx).filter(k => /^[a-z0-9]{1,6}$/.test(k)).slice(0, 30).forEach(k => { if (typeof x.tx[k] === 'string') t[k] = cleanText(x.tx[k], 120); }); if (Object.keys(t).length) o.tx = t; }
+  if (Array.isArray(x.off)) { const f = [...new Set(x.off.map(String).filter(k => /^[a-z0-9]{1,6}$/.test(k)))].slice(0, 30); if (f.length) o.off = f; }
   return o;
 }
 function cleanAtEnd(x) {
@@ -159,7 +162,7 @@ function cleanLook(l) {
   if (l && typeof l === 'object' && l.kind === 'spot') {   // 📣 Business Spotlight
     const F = l.spot && typeof l.spot === 'object' ? l.spot : {}, d = Math.round(Number(F.design));
     const pal = ['green', 'naija', 'greengold', 'navygreen', 'navygold', 'yellow', 'blackgold', 'mint'].includes(F.pal) || /^#[0-9a-f]{6}$/i.test(String(F.pal || '')) ? String(F.pal).toLowerCase() : 'green';
-    return { kind: 'spot', id: 'spot', name: 'Business Spotlight', spot: { design: d >= 1 && d <= 8 ? d : 1, inner: F.inner === 'classic' ? 'classic' : 'match', pal, ...(/^#[0-9a-f]{6}$/i.test(String(F.bg || '')) ? { bg: String(F.bg).toLowerCase() } : {}) } };
+    return { kind: 'spot', id: 'spot', name: 'Business Spotlight', spot: { design: d >= 1 && d <= 8 ? d : 1, inner: F.inner === 'classic' ? 'classic' : 'match', pal, ...(/^#[0-9a-f]{6}$/i.test(String(F.bg || '')) ? { bg: String(F.bg).toLowerCase() } : {}), ...['ik', 'fl', 'fr'].reduce((m, k) => (typeof F[k] === 'string' ? Object.assign(m, { [k]: cleanText(F[k], 60) }) : m), {}) } };
   }
   if (!l || typeof l !== 'object' || l.kind !== 'spec') return null;
   return { kind: 'spec', name: cleanText(l.name, 40) || 'My look', styleId: String(l.styleId || '').slice(0, 40), spec: require('./stylecar').cleanSpec(l.spec) };

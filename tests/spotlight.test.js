@@ -24,3 +24,13 @@ test('a Spotlight saves with its cover design, inner style, slide types and phot
   assert.equal(g.url, undefined, 'only https links for the QR code');
   assert.equal(z.st, undefined);
 });
+
+test('a Spotlight keeps words you changed or removed, parts you switched off and words on every slide', async () => {
+  const r = await tc.save({ title: 'Spotlight edits', look: { kind: 'spot', spot: { design: 4, bg: '#FFFFFF', ik: '', fr: '@buchisphoto', zz: 'x' } }, slides: [
+    { kind: 'cover', st: 'cover', heading: 'Buchis', body: 'x', tx: { f1: '', st1: 'CHECKED', 'BAD KEY': 'x', club: 5 }, off: ['stamp', 'find', 'stamp', '<b>'] },
+    { kind: 'tip', st: 'A', heading: 'What they offer', body: '✓ a', off: ['ico'], tx: { kick: 'MEET BUCHI' } }] }, 'me@x');
+  const c = r.carousel || r.item || r; const car = c.look ? c : Object.values((ST['hq/tplcar'] || ST[Object.keys(ST)[0]]).items).pop();
+  assert.deepEqual(car.look.spot, { design: 4, inner: 'match', pal: 'green', bg: '#ffffff', ik: '', fr: '@buchisphoto' });
+  assert.deepEqual(car.slides[0].tx, { f1: '', st1: 'CHECKED' }); assert.deepEqual(car.slides[0].off, ['stamp', 'find']);
+  assert.deepEqual(car.slides[1].off, ['ico']); assert.equal(car.slides[1].tx.kick, 'MEET BUCHI');
+});
