@@ -13,7 +13,6 @@ import faith from './studio-lib/faith.js';
 import jobs from './studio-lib/jobs.js';
 import postgoal from './studio-lib/postgoal.js';
 import passpack from './studio-lib/passpack.js';
-import ideas from './studio-lib/ideas.js';
 import hqBoard from './studio-lib/hq.js';
 
 v2.useBlobs(netlifyBlobs);
@@ -36,9 +35,7 @@ export default async () => {
   // 📰 Daily UK News: from the chosen hour, write today's news (waits in HQ, or posts if "Post automatically" is on)
   try { const n = await newsfind.tick(); if (n) console.log('[hq-schedule] news', JSON.stringify(n)); }
   catch (e) { console.error('[hq-schedule] news failed', e && e.message); }
-  // ⏰ Weekly ideas: from 6am, today's ideas write themselves (one per switched-on series; off in HQ → nothing runs)
-  try { const r = await ideas.autoTick(); if (r) console.log('[hq-schedule] 6am ideas', JSON.stringify(r)); }
-  catch (e) { console.error('[hq-schedule] 6am ideas failed', e && e.message); }
+  // ✨ Weekly ideas are written only when she asks in HQ (6 at a time) — the 6am writer was switched off (Dec 2026)
   // ⭐ Pass Pack: once a day, a reminder email 7 days before a pack ends
   try { const r = await passpack.tick(); if (r) console.log('[hq-schedule] pass pack', JSON.stringify(r)); }
   catch (e) { console.error('[hq-schedule] pass pack failed', e && e.message); }

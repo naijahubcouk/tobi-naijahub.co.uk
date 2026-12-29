@@ -1,4 +1,4 @@
-// ✨ Weekly ideas: the 56-series bank by day (+ daily motivation), series on/off, the 6am run
+// ✨ Weekly ideas: the 56-series bank by day (+ daily motivation), series on/off, 6 ideas at a time on request
 'use strict';
 process.env.STUDIO_SECRET = process.env.STUDIO_SECRET || 'test-secret-'.padEnd(48, 'x');
 const test = require('node:test'), assert = require('node:assert/strict');
@@ -12,7 +12,7 @@ require('../netlify/functions/studio-lib/apppub').list = async () => [];
 const gen = require('../netlify/functions/studio-lib/generate'); const ASKED = [];
 gen.addGlobal = async () => {};
 gen.callModel = async (msgs) => { const u = msgs[1].content; ASKED.push(u); const ser = [...u.matchAll(/^\d+\. (.+?)(?: — .*)?$/gm)].map(m => m[1]);
-  return { text: JSON.stringify({ ideas: ser.map((s, i) => ({ series: s, title: 'Idea ' + i + ' ' + s.slice(2, 30) + ' ' + Math.random().toString(36).slice(2, 8), format: 'carousel', pillar: 'help', hook: 'Hook ' + Math.random().toString(36).slice(2, 10) + ' for ' + s, caption: 'Caption?', slides: 'a\nb' })) }), costUsd: 0.002 }; };
+  return { text: JSON.stringify({ ideas: ser.map((s, i) => ({ series: s, title: 'Idea ' + i + ' ' + Math.random().toString(36).slice(2, 8) + ' ' + Math.random().toString(36).slice(2, 8), format: 'carousel', pillar: 'help', hook: 'Hook ' + Math.random().toString(36).slice(2, 10) + ' ' + Math.random().toString(36).slice(2, 10), caption: 'Caption?', slides: 'a\nb' })) }), costUsd: 0.002 }; };
 const ideas = require('../netlify/functions/studio-lib/ideas');
 ST['hq/ideas/cfg'] = { swapTS1: true, promo1: true, days: { mon: { theme: 'Opportunities & New Week', series: ['old'] }, tue: { theme: 'Family & Everyday Life', series: ['old'] }, wed: { theme: 'UK Life & Community Help', series: [] }, thu: { theme: 'Money & Marketplace', series: [] }, fri: { theme: 'Weekend', series: [] }, sat: { theme: 'Opportunities & Community Discovery', series: [] }, sun: { theme: 'Week Update, Kindness, Categories & Reflection', series: [] } } };
 
@@ -42,20 +42,25 @@ test('switched-off series are never written; all off → a clear message', async
   await ideas.setSwitch('all', '', true, 'me');
 });
 
-test('6am: off → nothing; on → starts once a day; the background job writes the day and alerts HQ', async () => {
-  const realNow = Date.now, FETCH = []; global.fetch = async (u, o) => { FETCH.push(JSON.parse(o.body)); return { ok: true }; };
-  try {
-    Date.now = () => Date.parse('2027-01-05T05:30:00Z');   // 5:30am UK
-    assert.equal(await ideas.autoTick(), null, 'not before 6am');
-    Date.now = () => Date.parse('2027-01-05T06:02:00Z');
-    await ideas.setSwitch('auto', '', false, 'me'); assert.equal(await ideas.autoTick(), null, 'switched off');
-    await ideas.setSwitch('auto', '', true, 'me');
-    assert.deepEqual(await ideas.autoTick(), { started: '2027-01-05' }); assert.equal(FETCH.length, 1);
-    assert.equal(await ideas.autoTick(), null, 'already running');
-    const r = await ideas.autoRun(FETCH[0].t);
-    assert.equal(r.ideas, 8, 'Tuesday: one idea per series');
-    const st = await ideas.autoState(); assert.equal(st.status, 'done'); assert.ok(st.cost > 0);
-    assert.ok(ALERTS.some(m => /ideas are ready/.test(m)));
-    assert.equal(await ideas.autoTick(), null, 'once a day'); assert.equal(await ideas.autoRun('f'.repeat(32)), null, 'needs the job secret');
-  } finally { Date.now = realNow; }
+test('nothing is written by itself any more — even at 6am with the old switch on', async () => {
+  const realNow = Date.now, FETCH = []; global.fetch = async (u, o) => { FETCH.push(o); return { ok: true }; };
+  try { Date.now = () => Date.parse('2027-01-05T06:02:00Z'); await ideas.setSwitch('auto', '', true, 'me'); assert.equal(await ideas.autoTick(), null); assert.equal(FETCH.length, 0); }
+  finally { Date.now = realNow; }
+});
+
+test('✨ 6 at a time on request: a mix of the day’s series, or one series, with a steer; 6 more adds, never clears', async () => {
+  const mon = ideas.monday(); ST['hq/ideas/pool'] = { restored: true, days: {} }; ASKED.length = 0;
+  let r = await ideas.more(mon, 'tue', 'me', {});
+  assert.equal(r.added, 6); assert.equal(r.days.tue.length, 6);
+  assert.equal(new Set(r.days.tue.map(i => i.series)).size, 6, 'spread across 6 different series');
+  assert.equal(ASKED.length, 2, 'two quick writes of 3');
+  r = await ideas.more(mon, 'tue', 'me', { series: '💬 Parents, Let’s Talk', steer: 'Christmas holidays' });
+  assert.equal(r.days.tue.length, 12, '6 more added, the first 6 kept');
+  const last = r.days.tue.slice(6); assert.ok(last.every(i => i.series === '💬 Parents, Let’s Talk')); assert.ok(last.every(i => i.steer === 'Christmas holidays'));
+  assert.ok(ASKED.slice(2).every(u => /HER STEER FOR THESE IDEAS[^\n]*Christmas holidays/.test(u)));
+  await assert.rejects(ideas.more(mon, 'tue', 'me', { series: 'not a series' }), e => e.code === 'invalid');
+  await ideas.setSwitch('all', '', false, 'me');
+  await assert.rejects(ideas.more(mon, 'tue', 'me', {}), e => e.code === 'no_series');
+  r = await ideas.more(mon, 'tue', 'me', { series: ideas.DAILY[0] }); assert.equal(r.days.tue.length, 18, 'one series can still be asked for');
+  await ideas.setSwitch('all', '', true, 'me');
 });

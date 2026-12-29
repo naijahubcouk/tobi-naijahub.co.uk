@@ -103,9 +103,28 @@
     var d = W.cfg.days[day] || { theme: '', series: [] }, list = W.days[day] || [];
     return '<div class="idtabs">' + DAYS.map(function (k) { var n = (W.days[k] || []).length, kn = (W.days[k] || []).filter(function (i) { return i.state === 'kept'; }).length; return '<button data-day="' + k + '" class="' + (k === day ? 'on' : '') + '">' + DN[k].slice(0, 3) + (k === todayKey() ? '<small>today</small>' : '') + badge(W.days[k] || [], kn ? kn + '✓' : n) + '</button>'; }).join('') + '</div>' +
       '<div class="idday"><div style="flex:1"><div class="row" style="justify-content:space-between;align-items:flex-start;gap:8px"><b style="font-size:17px">' + DN[day] + ' — ' + esc(d.theme) + '</b><button class="btn ghost sm" data-dayedit="' + day + '" title="Edit ' + DN[day] + '’s theme and series">✏️ Edit</button></div><div class="muted" style="font-size:12.5px;margin-top:3px">' + esc(d.series.join(' · ')) + '</div></div>' +
-      '<button class="btn ' + (list.length ? 'ghost' : 'primary') + '" id="idMake">' + (list.length ? '↻ New ideas for ' + DN[day] : '✨ Make ideas for ' + DN[day]) + '</button></div>' + '<div class="row" style="gap:8px;margin:0 0 12px;flex-wrap:wrap"><button class="btn primary sm" data-addmine="1">➕ Add my own post</button><button class="btn ghost sm" data-addmine="paste">📋 Paste several</button></div>' +
-      (list.length ? (function () { var pl = pinFirst(list), np = list.filter(function (i) { return i.pin; }).length; return pl.map(function (it, ix) { return (np && ix === 0 ? pinHead(np) : '') + (np && ix === np ? '<div class="bser">Everything else <span class="muted">· ' + (list.length - np) + '</span></div>' : '') + card(it); }).join(''); })() : '<div class="card" style="text-align:center;padding:26px"><div style="font-size:34px">💡</div><b>No ideas for ' + DN[day] + ' yet</b><p class="muted" style="margin:4px 0 0">Tap “Make ideas” — you’ll get ' + (W.cfg.perDay ? W.cfg.perDay + ', each from a different series' : 'one strong idea for each of ' + DN[day] + '’s ' + d.series.length + ' series') + '.</p></div>') +
-      (list.length ? '<p class="muted" style="font-size:12.5px;margin-top:6px">↻ New ideas keeps the ones you’ve kept or 📌 pinned and replaces the rest.</p>' : '');
+      '</div>' + askBox(d, list) + '<div class="row" style="gap:8px;margin:0 0 12px;flex-wrap:wrap"><button class="btn primary sm" data-addmine="1">➕ Add my own post</button><button class="btn ghost sm" data-addmine="paste">📋 Paste several</button></div>' +
+      (list.length ? (function () { var pl = pinFirst(newestFirst(list)), np = list.filter(function (i) { return i.pin; }).length; return pl.map(function (it, ix) { return (np && ix === 0 ? pinHead(np) : '') + (np && ix === np ? '<div class="bser">Everything else <span class="muted">· ' + (list.length - np) + '</span></div>' : '') + card(it); }).join(''); })() : '<div class="card" style="text-align:center;padding:26px"><div style="font-size:34px">💡</div><b>No ideas for ' + DN[day] + ' yet</b><p class="muted" style="margin:4px 0 0">Tap <b>✨ Get 6 ideas</b> — 6 ideas for ' + esc(d.theme) + ', spread across its series (or pick one series above).</p></div>');
+  }
+  // ✨ ask for ideas: all of the day's series, or one; an optional steer; 6 at a time
+  var ASK = {};
+  function askOf() { return ASK[day] || (ASK[day] = { series: '', steer: '' }); }
+  function newestFirst(list) { return list.map(function (it, i) { return [it, i]; }).sort(function (a, b) { return String(b[0].asked || '').localeCompare(String(a[0].asked || '')) || a[1] - b[1]; }).map(function (x) { return x[0]; }); }
+  function askBox(d, list) {
+    var a = askOf(), on = (d.series || []).filter(function (x) { return (W.cfg.off || []).indexOf(x) < 0; });
+    if (a.series && on.indexOf(a.series) < 0) a.series = '';
+    var chip = function (v, label) { return '<button class="btn sm ' + (a.series === v ? 'primary' : 'ghost') + '" data-askser="' + esc(v) + '" style="margin:0 6px 6px 0">' + esc(label) + '</button>'; };
+    return '<div class="idask"><div style="font-weight:800;font-size:14px;margin-bottom:6px">✨ Ask for ideas — 6 at a time</div>' +
+      '<div style="font-size:12.5px;margin-bottom:4px" class="muted">From which series?</div><div>' + chip('', '🎲 A mix of ' + DN[day] + '’s series') + on.map(function (x) { return chip(x, x); }).join('') + '</div>' +
+      '<div class="row" style="gap:8px;align-items:center;flex-wrap:wrap;margin-top:4px"><input id="idSteer" value="' + esc(a.steer) + '" maxlength="200" placeholder="Anything in mind? (optional) — e.g. Christmas, Leeds, January money worries" style="flex:1;min-width:220px">' +
+      '<button class="btn primary" id="idMore">' + (list.length ? '➕ 6 more ideas' : '✨ Get 6 ideas') + '</button></div></div>';
+  }
+  async function askMore(btn) {
+    if (busy) return; busy = true; btn.disabled = true; var a = askOf();
+    btn.textContent = '✨ Thinking up 6 ideas…';
+    try { W = await X.api('ideas-more', { week: week, day: day, series: a.series, steer: a.steer }); X.toast('✨ ' + (W.added || 6) + ' new ideas for ' + DN[day] + ' — at the top'); }
+    catch (e) { X.toast(e.message); }
+    busy = false; draw();
   }
   function draw() {
     if (MODE === 'board') return drawBoard();
@@ -122,24 +141,21 @@
       '<p class="muted" style="margin:0 0 12px">Post ideas for each day of the week, built on your weekly themes and what’s happening on Auntie Tobi. <b>Ideas stay on their day until you use, swap, remove or move them.</b> <b>✅ Keep</b> puts one on your Board and Calendar for that day; once it’s posted it leaves this list. Nothing is posted for you.</p>' +
       autoBar() +
       '<div class="row" style="justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px"><b style="font-size:15px">Monday to Sunday</b>' +
-      '<button class="btn ' + (total ? 'ghost' : 'primary') + '" id="idAll">✨ ' + (total ? 'Fill the empty days' : 'Make ideas for the whole week') + '</button></div>' +
+      '</div>' +
       searchBar() + '<div id="idBody">' + aiBody() + '</div></div>';
     $('#view').innerHTML = h;
 
     bindCommon(); bindAi();
   }
-  // ⏰ 6am ideas status + 🔌 switches
+  // ✨ ideas are written only when she asks (6 at a time) + 🔌 switches
   function autoBar() {
-    var c = W.cfg, a = W.auto || {}, today = new Date().toLocaleDateString('en-CA', { timeZone: 'Europe/London' });
-    var all = [].concat.apply([], DAYS.map(function (k) { return (c.days[k] || {}).series || []; })), on = all.filter(function (x) { return (c.off || []).indexOf(x) < 0; }).length;
-    var todayOn = ((c.days[todayKey()] || {}).series || []).filter(function (x) { return (c.off || []).indexOf(x) < 0; }).length;
-    var st = !c.auto ? 'Off — make ideas yourself when you want them' : a.day === today ? (a.status === 'done' ? '✅ Today’s ' + (a.ideas || '') + ' ideas were written' + (a.at ? ' at ' + new Date(a.at).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }) : '') : a.status === 'working' ? '✍️ Writing today’s ideas now…' : a.status === 'error' ? '⚠️ ' + esc(a.error || 'Didn’t finish') + ' — it tries again shortly' : 'Waiting') : 'Next run: 6am — ' + todayOn + ' ideas (one per switched-on series)';
-    return '<div class="idauto"><div style="flex:1;min-width:220px"><b>⏰ 6am ideas: ' + (c.auto ? 'On' : 'Off') + '</b><div class="muted" style="font-size:13px">' + st + (a.day === today && a.cost ? ' · AI cost about $' + Number(a.cost).toFixed(3) : '') + ' · ' + on + ' of ' + all.length + ' series on</div></div>' +
-      '<button class="btn ghost sm" id="idSw">🔌 Series on/off</button><button class="btn ' + (c.auto ? 'ghost' : 'primary') + ' sm" id="idAuto">' + (c.auto ? 'Turn 6am off' : 'Turn 6am on') + '</button></div>';
+    var c = W.cfg, all = [].concat.apply([], DAYS.map(function (k) { return (c.days[k] || {}).series || []; })), on = all.filter(function (x) { return (c.off || []).indexOf(x) < 0; }).length;
+    return '<div class="idauto"><div style="flex:1;min-width:220px"><b>✨ Ideas on request</b><div class="muted" style="font-size:13px">Nothing is written by itself. Pick a day, tap <b>✨ Get 6 ideas</b>, and <b>➕ 6 more</b> as often as you like (about 2–3p each time) · ' + on + ' of ' + all.length + ' series on</div></div>' +
+      '<button class="btn ghost sm" id="idSw">🔌 Series on/off</button></div>';
   }
   function switches() {
     var c = W.cfg, off = c.off || [], about = c.about || {};
-    var s = X.sheet('<h2 style="margin-top:0">🔌 Series on/off</h2><p class="muted" style="margin:4px 0 10px">Switched-off series are never written — at 6am or when you tap ✨ — so they cost nothing. Switch them back on any time.</p>' +
+    var s = X.sheet('<h2 style="margin-top:0">🔌 Series on/off</h2><p class="muted" style="margin:4px 0 10px">Switched-off series are never written when you ask for ideas — so they cost nothing. Switch them back on any time.</p>' +
       '<div class="row" style="gap:8px;margin-bottom:10px"><button class="btn ghost sm" data-swall="1">All on</button><button class="btn ghost sm" data-swall="0">All off</button></div>' +
       DAYS.map(function (k) { var d = c.days[k] || { theme: '', series: [] }; return '<div style="margin-bottom:12px"><b>' + DN[k] + '</b> <span class="muted" style="font-size:13px">· ' + esc(d.theme) + '</span>' + d.series.map(function (x) { var on = off.indexOf(x) < 0; return '<label class="idsw"><input type="checkbox" data-sw="' + esc(x) + '"' + (on ? ' checked' : '') + '><span><b>' + esc(x) + '</b>' + (about[x] ? '<small>' + esc(about[x]) + '</small>' : '') + '</span></label>'; }).join('') + '</div>'; }).join('') +
       '<div class="row" style="justify-content:flex-end"><button class="btn primary" data-swdone>Done</button></div>');
@@ -198,11 +214,12 @@
   }
   function bindAi() {
     if ($('#idSw')) $('#idSw').onclick = switches;
-    if ($('#idAuto')) $('#idAuto').onclick = async function () { var on = !W.cfg.auto; try { W = Object.assign(W, await X.api('ideas-switch', { what: 'auto', on: on, week: week })); X.toast(on ? '⏰ 6am ideas are on' : '6am ideas are off — nothing is written by itself'); draw(); } catch (e) { X.toast(e.message); } };
     $$('[data-pnow]').forEach(function (b) { b.onclick = function () { postNow(b, b.dataset.pnow); }; });
     $$('[data-snow]').forEach(function (b) { b.onclick = function () { storyNow(b.dataset.snow); }; });
-    if ($('#idMake')) $('#idMake').onclick = function () { make([day], this); };
-    $('#idAll').onclick = function () { make(DAYS.filter(function (k) { return !(W.days[k] || []).length; }), this); };
+    if ($('#idMore')) $('#idMore').onclick = function () { askMore(this); };
+    if ($('#idSteer')) $('#idSteer').oninput = function () { askOf().steer = this.value; };
+    if ($('#idSteer')) $('#idSteer').onkeydown = function (e) { if (e.key === 'Enter') { e.preventDefault(); askMore($('#idMore')); } };
+    $$('[data-askser]').forEach(function (b) { b.onclick = function () { askOf().series = b.dataset.askser; draw(); }; });
     $$('[data-keep]').forEach(function (b) { b.onclick = function () { act(b, 'ideas-act', { id: b.dataset.keep, what: 'keep' }, '✅ On your Board and Calendar for ' + (day === todayKey() ? 'today' : DN[day])); }; });
     $$('[data-iopen]').forEach(function (b) { b.onclick = function () { if (X.open) X.open(b.dataset.iopen); }; });
     bindSched();
@@ -420,7 +437,7 @@
   }
 
   function css() {
-    return '<style>.idauto{display:flex;gap:8px;align-items:center;flex-wrap:wrap;background:#F3FAF6;border:1px solid #CFE3D8;border-radius:14px;padding:10px 12px;margin:0 0 12px}.idnow{display:flex;gap:6px;margin:10px 0 2px;flex-wrap:wrap}.idsw{display:flex;gap:10px;align-items:flex-start;padding:6px 4px;border-top:1px solid #F3F1EC}.idsw input{width:18px;height:18px;margin-top:2px;flex:none;accent-color:#127A57}.idsw small{display:block;color:#6B7280;font-size:12.5px;line-height:1.4}</style>' + '<style>.idmode{display:inline-flex;background:#ECEDF1;border-radius:12px;padding:3px;margin-bottom:12px}.idmode button{border:0;background:none;font:inherit;font-weight:800;font-size:14px;padding:8px 14px;border-radius:9px;cursor:pointer;color:#4B5563;min-height:0}.idmode button.on{background:#0F1E36;color:#FFB81C}' +
+    return '<style>.idask{background:#fff;border:1.5px solid #CFE3D8;border-radius:14px;padding:12px 14px;margin:0 0 12px}.idauto{display:flex;gap:8px;align-items:center;flex-wrap:wrap;background:#F3FAF6;border:1px solid #CFE3D8;border-radius:14px;padding:10px 12px;margin:0 0 12px}.idnow{display:flex;gap:6px;margin:10px 0 2px;flex-wrap:wrap}.idsw{display:flex;gap:10px;align-items:flex-start;padding:6px 4px;border-top:1px solid #F3F1EC}.idsw input{width:18px;height:18px;margin-top:2px;flex:none;accent-color:#127A57}.idsw small{display:block;color:#6B7280;font-size:12.5px;line-height:1.4}</style>' + '<style>.idmode{display:inline-flex;background:#ECEDF1;border-radius:12px;padding:3px;margin-bottom:12px}.idmode button{border:0;background:none;font:inherit;font-weight:800;font-size:14px;padding:8px 14px;border-radius:9px;cursor:pointer;color:#4B5563;min-height:0}.idmode button.on{background:#0F1E36;color:#FFB81C}' +
       '.idsrch{margin:4px 0 6px}.idsin{position:relative}.idsin input{width:100%;box-sizing:border-box;padding:11px 40px 11px 14px;border:1px solid #D9DCE3;border-radius:12px;font:inherit;font-size:15px;background:#fff}.idsin button{position:absolute;right:6px;top:50%;transform:translateY(-50%);border:0;background:#F3F4F6;border-radius:9px;width:30px;height:30px;cursor:pointer;font-weight:800;min-height:0}' +
       '.idchips{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.idchips button{border:1px solid #ECEDF1;background:#fff;border-radius:20px;padding:6px 12px;font:inherit;font-weight:700;font-size:13px;cursor:pointer;color:#0F1E36;min-height:0}.idchips button.on{background:#0F1E36;border-color:#0F1E36;color:#FFB81C}.idchips button:disabled{opacity:.4;cursor:default}.sday{font-weight:800;font-size:15px;margin:16px 0 8px;padding-bottom:4px;border-bottom:2px solid #FFB81C;color:#0F1E36}' +
       '.idc.pinned{border:2px solid #FFB81C;background:#FFFBF0}.btn.pinon{background:#FFB81C;color:#0F1E36;border-color:#FFB81C}.bser.pinh{color:#B7791F}' +
