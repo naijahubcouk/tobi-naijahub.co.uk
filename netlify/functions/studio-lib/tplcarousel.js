@@ -158,8 +158,8 @@ function cleanLook(l) {
   }
   if (l && typeof l === 'object' && l.kind === 'spot') {   // 📣 Business Spotlight
     const F = l.spot && typeof l.spot === 'object' ? l.spot : {}, d = Math.round(Number(F.design));
-    const pal = ['green', 'gold', 'purple', 'blue', 'red', 'pink', 'orange', 'teal', 'navy', 'brown'].includes(F.pal) || /^#[0-9a-f]{6}$/i.test(String(F.pal || '')) ? String(F.pal).toLowerCase() : 'green';
-    return { kind: 'spot', id: 'spot', name: 'Business Spotlight', spot: { design: d >= 1 && d <= 8 ? d : 1, inner: F.inner === 'classic' ? 'classic' : 'match', pal } };
+    const pal = ['green', 'naija', 'greengold', 'navygreen', 'navygold', 'yellow', 'blackgold', 'mint'].includes(F.pal) || /^#[0-9a-f]{6}$/i.test(String(F.pal || '')) ? String(F.pal).toLowerCase() : 'green';
+    return { kind: 'spot', id: 'spot', name: 'Business Spotlight', spot: { design: d >= 1 && d <= 8 ? d : 1, inner: F.inner === 'classic' ? 'classic' : 'match', pal, ...(/^#[0-9a-f]{6}$/i.test(String(F.bg || '')) ? { bg: String(F.bg).toLowerCase() } : {}) } };
   }
   if (!l || typeof l !== 'object' || l.kind !== 'spec') return null;
   return { kind: 'spec', name: cleanText(l.name, 40) || 'My look', styleId: String(l.styleId || '').slice(0, 40), spec: require('./stylecar').cleanSpec(l.spec) };

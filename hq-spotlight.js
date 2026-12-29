@@ -44,21 +44,60 @@
   var GREEN = { d0: '#0f5a33', d1: '#073a20', d2: '#021409', lineSoft: '#5fdc3c', lime: '#b4ff5a', t1b: '#4fd13b', t2a: '#45e05a', t2b: '#139a3a', line: '#8ef04b', card: 'rgba(4,44,22,.93)', lineA: 'rgba(142,240,75,.35)', lineA55: 'rgba(142,240,75,.55)',
     acc: '#1f8a4c', deep: '#123d2a', deep2: '#0b3d24', tint: '#dff6e7', chip: '#9fe0b4', panel: '#008751', panelInk: '#d8f5e4', panelText: '#e8fff1', sub: '#3c5548', inkDeep: '#0f2a1c', iconInk: '#06301a', accInk: '#05301a', onDark: '#cdeed7',
     gold: '#c9a44a', gold2: '#d9b65c', goldA: '#f6dc8c', goldB: '#b8872c', goldText: '#e8dcc0', goldDim: '#5c4a20', tintLine: '#dbe8df', sub2: '#4b5f54' };
-  var PALS = [['green', '💚 Auntie Tobi Green', 0], ['gold', '✨ Gold', 43], ['purple', '💜 Royal Purple', 272], ['blue', '💙 Ocean Blue', 212], ['red', '❤️ Ruby Red', 355], ['pink', '🩷 Pink', 330], ['orange', '🧡 Sunset Orange', 22], ['teal', '🩵 Teal', 174], ['navy', '🌙 Navy', 224], ['brown', '🤎 Cocoa', 25, 45]];
+  // Auntie Tobi brand styles: [id, name, main colour, highlight colour, background (optional)]
+  var PALS = [['green', '💚 Auntie Tobi Green'], ['naija', '🇳🇬 Naija Green & White', '#008751', '#ffffff'], ['greengold', '✨ Green & Gold', '#0b3d24', '#FFB81C'], ['navygreen', '🌙 Navy & Green', '#102A43', '#1FA463'],
+    ['navygold', '👑 Navy & Gold', '#102A43', '#FFB81C'], ['yellow', '🌻 Bold Yellow & Green', '#0b3d24', '#1FA463', '#FFB81C'], ['blackgold', '🖤 Black & Gold', '#111111', '#D4AF37'], ['mint', '🌿 Mint & Green', '#0b3d24', '#1FA463', '#F2FBF6']];
+  var BGS = [['#0b3d24', 'Dark green'], ['#008751', 'Naija green'], ['#102A43', 'Navy'], ['#111111', 'Black'], ['#FFB81C', 'Yellow'], ['#F2FBF6', 'Mint'], ['#f6efe3', 'Cream'], ['#ffffff', 'White']];
   function hsl(h, s2, l, a) { s2 /= 100; l /= 100; var k = function (n) { return (n + h / 30) % 12; }, f = function (n) { return l - s2 * Math.min(l, 1 - l) * Math.max(-1, Math.min(k(n) - 3, 9 - k(n), 1)); }; var c = [f(0), f(8), f(4)].map(function (v) { return Math.round(v * 255); }); return a == null ? '#' + c.map(function (v) { return ('0' + v.toString(16)).slice(-2); }).join('') : 'rgba(' + c.join(',') + ',' + a + ')'; }
-  function hueOf(hex) { var m = /^#?([0-9a-f]{6})$/i.exec(hex || ''); if (!m) return [140, 70]; var n = parseInt(m[1], 16), r = (n >> 16 & 255) / 255, g = (n >> 8 & 255) / 255, b = (n & 255) / 255, mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn, h = 0; if (d) h = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; h = Math.round(h * 60); if (h < 0) h += 360; var l = (mx + mn) / 2, s2 = d ? d / (1 - Math.abs(2 * l - 1)) : 0; return [h, Math.round(s2 * 100)]; }
+  function hueOf(hex) { var m = /^#?([0-9a-f]{6})$/i.exec(hex || ''); if (!m) return [140, 70]; var n = parseInt(m[1], 16), r = (n >> 16 & 255) / 255, g = (n >> 8 & 255) / 255, b = (n & 255) / 255, mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn, h = 0; if (d) h = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; h = Math.round(h * 60); if (h < 0) h += 360; var l = (mx + mn) / 2, s2 = d ? d / (1 - Math.abs(2 * l - 1)) : 0; return [h, Math.round(s2 * 100), Math.round(l * 100)]; }
   function makePal(h, sat) {
     var S = sat == null ? 85 : sat, lo = Math.min(S, 70);
     return { d0: hsl(h, lo, 21), d1: hsl(h, lo, 13), d2: hsl(h, lo, 5), lineSoft: hsl(h, S, 55), lime: hsl(h, 100, 72), t1b: hsl(h, S, 52), t2a: hsl(h, S, 58), t2b: hsl(h, lo, 35), line: hsl(h, S, 63), card: hsl(h, lo, 10, 0.93), lineA: hsl(h, S, 63, 0.35), lineA55: hsl(h, S, 63, 0.55),
       acc: hsl(h, lo, 33), deep: hsl(h, lo, 15), deep2: hsl(h, lo, 12), tint: hsl(h, 60, 92), chip: hsl(h, 55, 75), panel: hsl(h, lo + 15 > 100 ? 100 : lo + 15, 28), panelInk: hsl(h, 60, 90), panelText: hsl(h, 70, 96), sub: hsl(h, 20, 30), inkDeep: hsl(h, lo, 11), iconInk: hsl(h, lo, 10), accInk: hsl(h, lo, 9), onDark: hsl(h, 45, 86),
       gold: hsl(h, S, 55), gold2: hsl(h, S, 62), goldA: hsl(h, 90, 80), goldB: hsl(h, lo, 42), goldText: hsl(h, 40, 88), goldDim: hsl(h, 40, 24), tintLine: hsl(h, 30, 88), sub2: hsl(h, 12, 34) };
   }
-  function palOf(car) {
-    var k = (car && car.look && car.look.spot && car.look.spot.pal) || 'green';
-    if (k === 'green') return GREEN;
+  // a two-colour brand style: backgrounds/boxes from the main colour, big words and lines from the highlight
+  function make2(main, hi) {
+    var m = hueOf(main), q = hueOf(hi), mh = m[0], ms = m[1], ml = m[2], hh = q[0], hs = q[1], hl = q[2], up = function (x) { return Math.min(96, x); }, white = hl > 90;
+    var o = { d0: hsl(mh, ms, Math.min(45, ml + 8)), d1: main, d2: hsl(mh, ms, Math.max(3, ml - 12)), card: hsl(mh, ms, Math.max(5, ml - 6), 0.93),
+      acc: ms < 12 ? hsl(hh, hs, Math.max(25, hl - 14)) : hsl(mh, ms, clamp(ml, 22, 40)), deep: hsl(mh, ms, Math.min(ml, 15)), deep2: hsl(mh, ms, Math.min(ml, 12)), tint: ms < 12 ? hsl(hh, 60, 92) : hsl(mh, Math.min(ms, 60), 92), chip: hsl(mh, 50, 75),
+      panel: ml < 45 ? main : hsl(mh, ms, 28), panelInk: hsl(mh, 50, 90), panelText: hsl(mh, 60, 96), sub: hsl(mh, Math.min(ms, 20), 30), inkDeep: hsl(mh, ms, Math.min(ml, 11)), iconInk: hsl(mh, ms, Math.min(ml, 10)), accInk: hsl(mh, ms, Math.min(ml, 9)), onDark: hsl(mh, Math.min(ms, 45), 86), tintLine: hsl(mh, 30, 88), sub2: hsl(mh, 12, 34),
+      lime: white ? '#ffffff' : hsl(hh, hs, up(hl + 14)), t1b: white ? hsl(mh, 30, 90) : hi, t2a: white ? '#ffffff' : hsl(hh, hs, up(hl + 6)), t2b: white ? hsl(mh, 35, 80) : hsl(hh, hs, Math.max(20, hl - 18)), line: white ? '#ffffff' : hsl(hh, hs, up(hl + 8)), lineSoft: hi,
+      lineA: hsl(hh, hs, hl, 0.35), lineA55: hsl(hh, hs, hl, 0.55), gold: hi, gold2: hsl(hh, hs, up(hl + 7)), goldA: hsl(hh, hs, up(hl + 24)), goldB: hsl(hh, hs, Math.max(20, hl - 14)), goldText: hsl(hh, 40, 88), goldDim: hsl(hh, 40, 24) };
+    if (contrast(o.deep2, o.panel) < 2) o.deep2 = hi;   // Naija Split's big word must show on the panel
+    return o;
+  }
+  var PALC = {};
+  function palById(k) {
+    if (!k || k === 'green') return GREEN; if (PALC[k]) return PALC[k];
     var g = PALS.filter(function (x) { return x[0] === k; })[0];
-    if (g) { var P0 = makePal(g[2], g[3]); if (k === 'gold') { P0.gold = GREEN.gold; P0.gold2 = GREEN.gold2; P0.goldA = GREEN.goldA; P0.goldB = GREEN.goldB; P0.goldText = GREEN.goldText; P0.goldDim = GREEN.goldDim; } return P0; }
-    var hs = hueOf(k); return makePal(hs[0], Math.max(35, hs[1]));
+    if (g) return (PALC[k] = make2(g[2], g[3]));
+    if (/^#[0-9a-f]{6}$/i.test(k)) { var hs = hueOf(k); return (PALC[k] = makePal(hs[0], Math.max(35, hs[1]))); }
+    return GREEN;
+  }
+  function palOf(car) { return palById(car && car.look && car.look.spot && car.look.spot.pal); }
+  // 🖌️ background: your choice, or the brand style's own (Bold Yellow, Mint), or the design's normal one
+  function bgOf(car) { var S = (car && car.look && car.look.spot) || {}; if (/^#[0-9a-f]{6}$/i.test(S.bg || '')) return S.bg; var g = PALS.filter(function (x) { return x[0] === S.pal; })[0]; return g && g[4] ? g[4] : null; }
+  var BGC = null, FIX = false, FIXON = false, DARK = '#0f2a1c';
+  function rgbOf(c) { c = String(c || ''); var m = /^#([0-9a-f]{6})$/i.exec(c); if (m) { var n = parseInt(m[1], 16); return [n >> 16 & 255, n >> 8 & 255, n & 255, 1]; } m = /^#([0-9a-f]{3})$/i.exec(c); if (m) return m[1].split('').map(function (x) { return parseInt(x + x, 16); }).concat([1]); m = /rgba?\(([^)]+)\)/.exec(c); if (m) { var p = m[1].split(',').map(Number); return [p[0], p[1], p[2], p[3] == null ? 1 : p[3]]; } return null; }
+  function lum(r) { var f = function (v) { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }; return 0.2126 * f(r[0]) + 0.7152 * f(r[1]) + 0.0722 * f(r[2]); }
+  function isLight(c) { var r = rgbOf(c); return r ? lum(r) > 0.4 : false; }
+  function contrast(c, bg) { var a = rgbOf(c), b = rgbOf(bg); if (!a || !b) return 21; var mix = [0, 1, 2].map(function (k) { return a[k] * a[3] + b[k] * (1 - a[3]); }); var l1 = lum(mix), l2 = lum(b); return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05); }
+  function fixInk(c, bg) { bg = bg || BGC; if (!bg || contrast(c, bg) >= 3) return c; var r = rgbOf(c), a = r ? r[3] : 1; return isLight(bg) ? (a < 1 ? 'rgba(15,30,25,' + Math.max(0.6, a) + ')' : DARK) : (a < 1 ? 'rgba(255,255,255,' + Math.max(0.7, a) + ')' : '#ffffff'); }
+  function shade(hex, d) { var q = hueOf(hex); return hsl(q[0], q[1], clamp(q[2] + d, 0, 100)); }
+  function pfill(ctx, def) { ctx.fillStyle = BGC || def; ctx.fillRect(0, 0, W, H); }
+  function pglow(ctx, c0, c1, c2, cy) { if (BGC) glowBg(ctx, shade(BGC, isLight(BGC) ? 4 : 9), BGC, shade(BGC, isLight(BGC) ? -6 : -10), cy); else glowBg(ctx, c0, c1, c2, cy); }
+  // inner slides on your own background: text and accents switch light/dark to stay readable
+  function bgTheme(T) {
+    var fx = function (c) { return fixInk(c, BGC); }, op = T.card.fill && !/rgba/.test(T.card.fill) && !T.card.line;
+    T.dark = !isLight(BGC);
+    if (op) { T.onDark = fx(T.onDark || T.ink); T.subDark = fx(T.subDark || T.sub); } else { T.ink = fx(T.ink); T.sub = fx(T.sub); if (T.onDark) T.onDark = fx(T.onDark); if (T.subDark) T.subDark = fx(T.subDark); }
+    if (T.kick && !T.kick.pill) T.kick.color = fx(T.kick.color);
+    [T.title, T.big].forEach(function (t) { if (!t) return; if (t.color) t.color = fx(t.color); if (t.grad) t.grad = t.grad.map(fx); if (t.stroke) t.stroke = [fx(t.stroke[0]), t.stroke[1]]; });
+    T.foot = fx(T.foot);
+    if (contrast(T.acc, BGC) < 2.2) { T.acc = fx(T.acc); T.accInk = isLight(T.acc) ? DARK : '#ffffff'; }
+    if (contrast(T.btn[0], BGC) < 2.2) T.btn = [T.acc, T.acc];
+    if (contrast(T.icon.bg, BGC) < 1.6) T.icon = { bg: T.acc, ink: T.accInk };
   }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function clamp(x, a, b) { return Math.max(a, Math.min(b, x)); }
@@ -79,6 +118,7 @@
   function gradFill(ctx, y0, y1, c1, c2) { var g = ctx.createLinearGradient(0, y0, 0, y1); g.addColorStop(0, c1); g.addColorStop(1, c2); return g; }
   // draw lines of text; returns the bottom y. o: {x, y, size, lh, fam, w, color, align, grad:[c1,c2], stroke, ls}
   function text(ctx, ls, o) {
+    if (FIX && BGC) { o = Object.assign({}, o); var c0 = o.color; if (o.color) o.color = fixInk(o.color); if (o.grad) o.grad = o.grad.map(function (c) { return fixInk(c); }); if (o.stroke) o.stroke = [fixInk(o.stroke[0]), o.stroke[1]]; if (isLight(BGC) && (o.color !== c0 || o.grad)) o.shadow = null; }
     var lh = o.size * (o.lh || 1.2), y = o.y;
     ctx.save(); ctx.font = F(o.w, o.size, o.fam); ctx.textAlign = o.align || 'left'; ctx.textBaseline = 'alphabetic';
     if ('letterSpacing' in ctx) ctx.letterSpacing = (o.ls || 0) + 'px';
@@ -129,27 +169,28 @@
     var d = spotOf(car).design, ls = lines(sl.body), name = sl.heading || 'Business name', kick = sl.kick || 'MEET THIS BUSINESS', t1 = sl.t1 || 'BUSINESS', t2 = sl.t2 || 'SPOTLIGHT';
     var im = sl.pic && sl.pic.img ? P(sl.pic.img) : null, cut = im && hasAlpha(im), parts = (ls[0] || '').split('•').map(function (x) { return x.trim(); }).filter(Boolean);
     var cat = parts[0] || '', town = parts[1] || '', ver = verifiedIn(ls[0]);
+    BGC = bgOf(car); DARK = C.inkDeep; FIX = FIXON = !!BGC && !(im && !cut && (d === 1 || d === 5 || d === 7));
     if (d === 2) {   // Cream Magazine
-      ctx.fillStyle = '#f6efe3'; ctx.fillRect(0, 0, W, H);
+      pfill(ctx, '#f6efe3');
       ctx.save(); rr(ctx, W - 60 - 520 + 24, 126, 520, 800, 0); ctx.restore();
       var arch = function (ox, oy) { ctx.beginPath(); var x = W - 60 - 520 + ox, y = 150 + oy, w = 520, h = 800, r = 260; ctx.moveTo(x, y + r); ctx.arc(x + r, y + r, r, Math.PI, 0); ctx.lineTo(x + w, y + h - 30); ctx.arcTo(x + w, y + h, x + w - 30, y + h, 30); ctx.lineTo(x + 30, y + h); ctx.arcTo(x, y + h, x, y + h - 30, 30); ctx.closePath(); };
       ctx.save(); arch(24, -24); ctx.lineWidth = 4; ctx.strokeStyle = C.acc; ctx.stroke(); ctx.restore();
       if (!photo(ctx, im, sl.pic, W - 580, 150, 520, 800, function () { arch(0, 0); })) { ctx.save(); arch(0, 0); ctx.fillStyle = '#e3d8c6'; ctx.fill(); ctx.restore(); placeholder(ctx, W - 560, 500, 480, 120, 20, '📷 Add a photo'); }
       var pill = t1 + ' ' + t2; ctx.font = F(800, 26, INTER); if ('letterSpacing' in ctx) ctx.letterSpacing = '3px'; var pw = ctx.measureText(pill).width + 52; if ('letterSpacing' in ctx) ctx.letterSpacing = '0px';
-      rr(ctx, 64, 96, pw, 56, 28); ctx.fillStyle = C.acc; ctx.fill(); text(ctx, [pill], { x: 90, y: 110, size: 26, fam: INTER, w: 800, color: '#fff', ls: 3 });
-      var itf = fit(ctx, sl.intro || 'Meet', '500 italic', PLAY, 410, 64, 34, 2); var y = text(ctx, itf.lines, { x: 64, y: 210, size: itf.s, lh: 1.1, fam: PLAY, w: '500 italic', color: C.acc });
+      FIX = false; rr(ctx, 64, 96, pw, 56, 28); ctx.fillStyle = C.acc; ctx.fill(); text(ctx, [pill], { x: 90, y: 110, size: 26, fam: INTER, w: 800, color: '#fff', ls: 3 });
+      FIX = FIXON; var itf = fit(ctx, sl.intro || 'Meet', '500 italic', PLAY, 410, 64, 34, 2); var y = text(ctx, itf.lines, { x: 64, y: 210, size: itf.s, lh: 1.1, fam: PLAY, w: '500 italic', color: C.acc });
       var nf = fit(ctx, name, 700, PLAY, 400, 112, 50, 4); y = text(ctx, nf.lines, { x: 64, y: y + 10, size: nf.s, lh: 1.02, fam: PLAY, w: 700, color: C.deep });
       var meta = parts.length ? parts.map(function (p) { return /verified/i.test(p) ? '✓ Verified on Auntie Tobi' : p; }) : [];
       meta.forEach(function (m, k) { text(ctx, [m], { x: 64, y: Math.max(y + 40, 760) + k * 48, size: 32, fam: INTER, w: k ? 500 : 800, color: k ? C.sub : C.deep }); });
-      ctx.fillStyle = C.deep; ctx.fillRect(0, H - 300, W, 300);
+      FIX = false; ctx.fillStyle = C.deep; ctx.fillRect(0, H - 300, W, 300);
       text(ctx, fit(ctx, ls[1] || '', 800, INTER, W - 128, 40, 28, 1).lines, { x: 64, y: H - 244, size: fit(ctx, ls[1] || '', 800, INTER, W - 128, 40, 28, 1).s, fam: INTER, w: 800, color: '#fff' });
       chips(ctx, (ls[2] || '').split('•'), 64, H - 160, W - 128, C.chip, C.tint);
       return;
     }
     if (d === 3) {   // Black & Gold
-      ctx.fillStyle = '#0b0b0b'; ctx.fillRect(0, 0, W, H); ctx.strokeStyle = C.gold; ctx.lineWidth = 3; rr(ctx, 36, 36, W - 72, H - 72, 8); ctx.stroke();
+      pfill(ctx, '#0b0b0b'); ctx.strokeStyle = C.gold; ctx.lineWidth = 3; rr(ctx, 36, 36, W - 72, H - 72, 8); ctx.stroke();
       text(ctx, [(t1 + ' ' + t2).toUpperCase()], { x: W / 2, y: 84, size: 46, fam: BEBAS, color: C.gold2, align: 'center', ls: 12 });
-      ctx.save(); ctx.beginPath(); ctx.arc(W / 2, 455, 311, 0, 7); ctx.fillStyle = C.gold; ctx.fill(); ctx.beginPath(); ctx.arc(W / 2, 455, 305, 0, 7); ctx.fillStyle = '#0b0b0b'; ctx.fill(); ctx.restore();
+      ctx.save(); ctx.beginPath(); ctx.arc(W / 2, 455, 311, 0, 7); ctx.fillStyle = C.gold; ctx.fill(); ctx.beginPath(); ctx.arc(W / 2, 455, 305, 0, 7); ctx.fillStyle = BGC || '#0b0b0b'; ctx.fill(); ctx.restore();
       if (!photo(ctx, im, sl.pic, W / 2 - 295, 160, 590, 590, function () { ctx.beginPath(); ctx.arc(W / 2, 455, 295, 0, 7); })) placeholder(ctx, W / 2 - 240, 400, 480, 110, 20, '📷 Add a photo', true);
       var bf = fit(ctx, kick.toUpperCase(), 400, BEBAS, W - 240, 150, 64, 1);
       text(ctx, bf.lines, { x: W / 2, y: 820 + (150 - bf.s) / 2, size: bf.s, fam: BEBAS, align: 'center', grad: [C.goldA, C.goldB], ls: 6 });
@@ -159,7 +200,7 @@
       return;
     }
     if (d === 4) {   // Naija Split
-      ctx.fillStyle = C.panel; ctx.fillRect(0, 0, W, H);
+      pfill(ctx, C.panel);
       if (!photo(ctx, im, sl.pic, 0, 0, 560, H)) { ctx.fillStyle = '#cfd8d3'; ctx.fillRect(0, 0, 560, H); placeholder(ctx, 60, 600, 440, 120, 20, '📷 Add a photo'); }
       ctx.fillStyle = '#fff'; ctx.fillRect(560, 0, 22, H);
       var k4 = fit(ctx, kick.toUpperCase(), 800, INTER, 300, 26, 14, 1); text(ctx, k4.lines, { x: 640, y: 92, size: k4.s, fam: INTER, w: 800, color: C.panelInk, ls: 2 });
@@ -174,23 +215,24 @@
       return;
     }
     if (d === 6) {   // Polaroid
-      ctx.fillStyle = '#efe3cf'; ctx.fillRect(0, 0, W, H); dots(ctx, 'rgba(216,199,168,.6)');
-      ctx.save(); ctx.translate(620, 560); ctx.rotate(0.07); ctx.shadowColor = 'rgba(60,40,10,.25)'; ctx.shadowBlur = 50; ctx.shadowOffsetY = 20; ctx.fillStyle = '#fff'; ctx.fillRect(-320, -410, 640, 820); ctx.shadowColor = 'transparent';
+      pfill(ctx, '#efe3cf'); dots(ctx, 'rgba(216,199,168,.6)');
+      FIX = false; ctx.save(); ctx.translate(620, 560); ctx.rotate(0.07); ctx.shadowColor = 'rgba(60,40,10,.25)'; ctx.shadowBlur = 50; ctx.shadowOffsetY = 20; ctx.fillStyle = '#fff'; ctx.fillRect(-320, -410, 640, 820); ctx.shadowColor = 'transparent';
       if (!photo(ctx, im, sl.pic, -290, -380, 580, 640)) placeholder(ctx, -290, -380, 580, 640, 0, '📷 Add a photo');
       text(ctx, [cat || name], { x: 0, y: 296, size: 46, fam: PLAY, w: '500 italic', color: '#3a2a14', align: 'center' }); ctx.restore();
       ctx.save(); ctx.translate(620, 150); ctx.rotate(-0.1); ctx.fillStyle = C.lineA55; ctx.fillRect(-100, -28, 200, 56); ctx.restore();
       ctx.save(); ctx.translate(210, 240); ctx.rotate(-0.21); ctx.shadowColor = 'rgba(0,0,0,.2)'; ctx.shadowBlur = 30; ctx.beginPath(); ctx.arc(0, 0, 150, 0, 7); ctx.fillStyle = C.acc; ctx.fill(); ctx.shadowColor = 'transparent';
       text(ctx, [t1.toUpperCase()], { x: 0, y: -80, size: 22, fam: INTER, w: 800, color: '#fff', align: 'center', ls: 3 }); text(ctx, splitWord(t2.toUpperCase()), { x: 0, y: -46, size: 64, lh: 0.95, fam: ANTON, color: '#fff', align: 'center' }); ctx.restore();
-      var nf6 = fit(ctx, ((sl.intro || 'Meet').split(' ')[0]) + ' ' + name, 700, PLAY, 560, 72, 44, 3); var y6 = H - 80 - 2 * 45 - nf6.lines.length * nf6.s * 1.02;
+      FIX = FIXON; var nf6 = fit(ctx, ((sl.intro || 'Meet').split(' ')[0]) + ' ' + name, 700, PLAY, 560, 72, 44, 3); var y6 = H - 80 - 2 * 45 - nf6.lines.length * nf6.s * 1.02;
       y6 = text(ctx, nf6.lines, { x: 70, y: y6 - 20, size: nf6.s, lh: 1.02, fam: PLAY, w: 700, color: '#2d2213' });
       text(ctx, [ls[0] || '', ls[2] || ls[1] || ''].filter(Boolean).map(function (t) { return t.replace(/Verified/i, '✓ Verified'); }), { x: 70, y: y6 + 14, size: 30, lh: 1.5, fam: INTER, w: 500, color: '#5a4a33' });
       return;
     }
     // designs 1, 5, 7, 8 — a cut-out person can stand in front of the title
-    if (d === 1) glowBg(ctx, C.d0, C.d1, C.d2);
-    else if (d === 5) glowBg(ctx, '#3a3a3a', '#1c1c1c', '#0d0d0d', 0.4);
+    if (d === 1) pglow(ctx, C.d0, C.d1, C.d2);
+    else if (d === 5) pglow(ctx, '#3a3a3a', '#1c1c1c', '#0d0d0d', 0.4);
+    else if (d === 7 && BGC) pglow(ctx, 0, 0, 0, 0.4);
     else if (d === 7) { var g7 = ctx.createLinearGradient(0, 0, W * 0.4, H); g7.addColorStop(0, '#0d1b2e'); g7.addColorStop(1, '#061020'); ctx.fillStyle = g7; ctx.fillRect(0, 0, W, H); }
-    else { ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, W, H); }
+    else pfill(ctx, '#fff');
     var flat = im && !cut, front = sl.tf === 'front';   // ⬆️ big words in front of the person (or behind, the default)   // an ordinary photo: full-bleed behind the words (1, 5, 7) or in the circle (8)
     if (flat && d !== 8) { photo(ctx, im, sl.pic, 0, 0, W, H); var sh = ctx.createLinearGradient(0, 0, 0, H); sh.addColorStop(0, 'rgba(0,0,0,.55)'); sh.addColorStop(0.35, 'rgba(0,0,0,.15)'); sh.addColorStop(0.6, 'rgba(0,0,0,.2)'); sh.addColorStop(1, 'rgba(0,0,0,.85)'); ctx.fillStyle = sh; ctx.fillRect(0, 0, W, H); }
     if (d === 1) {
@@ -222,7 +264,7 @@
       if (!flat) { var b7 = ctx.createRadialGradient(W / 2, 680, 10, W / 2, 680, 350); b7.addColorStop(0, C.acc); b7.addColorStop(1, 'rgba(31,138,76,0)'); ctx.fillStyle = b7; ctx.fillRect(0, 300, W, 760); }
       if (cut) cutout(ctx, im, sl.pic, { x: 0, y: 40, w: W }); else if (!im) placeholder(ctx, 300, 640, 480, 110, 20, '📷 Add a photo', true);
       if (cut && front) w7();
-      ctx.fillStyle = '#fff'; rr(ctx, 60, H - 60 - 170, W - 120, 170, 28); ctx.fill();
+      FIX = false; ctx.fillStyle = '#fff'; rr(ctx, 60, H - 60 - 170, W - 120, 170, 28); ctx.fill();
       var vw = 0; if (ver) { ctx.font = F(800, 26, INTER); vw = ctx.measureText('✓ Verified').width + 44; rr(ctx, W - 96 - vw, H - 60 - 85 - 28, vw, 56, 28); ctx.fillStyle = C.lime; ctx.fill(); text(ctx, ['✓ Verified'], { x: W - 96 - vw / 2, y: H - 60 - 85 - 15, size: 26, fam: INTER, w: 800, color: '#0d1b2e', align: 'center' }); }
       var nf7 = fit(ctx, name, 800, INTER, W - 200 - vw, 52, 34, 1); text(ctx, nf7.lines, { x: 96, y: H - 60 - 140, size: nf7.s, fam: INTER, w: 800, color: '#0d1b2e' });
       text(ctx, [[cat, town].filter(Boolean).join(' • ') || (ls[1] || '')], { x: 96, y: H - 60 - 62, size: 28, fam: INTER, w: 600, color: '#45536b' });
@@ -237,7 +279,7 @@
     else placeholder(ctx, W / 2 - 240, 545, 480, 110, 20, '📷 Add a photo');
     var nf8 = fit(ctx, name, 800, INTER, W - 120, 66, 40, 1); text(ctx, nf8.lines, { x: W / 2, y: 960, size: nf8.s, fam: INTER, w: 800, color: C.inkDeep, align: 'center' });
     text(ctx, [ls[1] || '', [town, (ls[2] || '').split('•').slice(0, 2).map(function (x) { return x.trim(); }).join(' • ')].filter(Boolean).join(' • ')].filter(Boolean), { x: W / 2, y: 1048, size: 32, lh: 1.5, fam: INTER, w: 500, color: C.sub2, align: 'center' });
-    if (ver) { var vt = '✓ Verified on Auntie Tobi'; ctx.font = F(800, 26, INTER); var vw8 = ctx.measureText(vt).width + 48; rr(ctx, W / 2 - vw8 / 2, 1170, vw8, 54, 27); ctx.fillStyle = C.acc; ctx.fill(); text(ctx, [vt], { x: W / 2, y: 1183, size: 26, fam: INTER, w: 800, color: '#fff', align: 'center' }); }
+    FIX = false; if (ver) { var vt = '✓ Verified on Auntie Tobi'; ctx.font = F(800, 26, INTER); var vw8 = ctx.measureText(vt).width + 48; rr(ctx, W / 2 - vw8 / 2, 1170, vw8, 54, 27); ctx.fillStyle = C.acc; ctx.fill(); text(ctx, [vt], { x: W / 2, y: 1183, size: 26, fam: INTER, w: 800, color: '#fff', align: 'center' }); }
   }
   function bigWord(ctx, w, y, size, grad) { var u = String(w || '').toUpperCase(), f = fit(ctx, u, 400, ANTON, W - 30, size, 120, 1); text(ctx, [u], { x: W / 2, y: y + (size - f.s) * 0.5, size: f.s, lh: 0.86, fam: ANTON, align: 'center', grad: grad, ls: -2 }); }
   function chips(ctx, items, x, y, maxW, stroke, ink) {
@@ -245,37 +287,38 @@
     items.map(function (t) { return t.trim(); }).filter(Boolean).forEach(function (t) { var w = ctx.measureText(t).width + 48; if (cx + w > x + maxW) { cx = x; cy += 66; } rr(ctx, cx, cy, w, 52, 26); ctx.lineWidth = 2; ctx.strokeStyle = stroke; ctx.stroke(); ctx.fillStyle = ink; ctx.textAlign = 'left'; ctx.fillText(t, cx + 24, cy + 36); cx += w + 14; });
   }
   function infoCard(ctx, name, ls, o) {
-    ctx.font = F(500, 34, INTER); var body = [], mw = o.w - 80; ls.slice(0, 3).forEach(function (l) { wrap(ctx, l, mw).forEach(function (x) { body.push(x); }); }); body = body.slice(0, 4);
+    var f0 = FIX; FIX = false; ctx.font = F(500, 34, INTER); var body = [], mw = o.w - 80; ls.slice(0, 3).forEach(function (l) { wrap(ctx, l, mw).forEach(function (x) { body.push(x); }); }); body = body.slice(0, 4);
     var nf = fit(ctx, name, 800, INTER, o.w - 170, 58, 36, 1), h = 28 + nf.s * 1.1 + 10 + body.length * 34 * 1.36 + 30, y = o.y - h;
     ctx.save(); ctx.shadowColor = o.glow; ctx.shadowBlur = 40; rr(ctx, o.x, y, o.w, h, 30); ctx.fillStyle = o.fill; ctx.fill(); ctx.restore();
     rr(ctx, o.x, y, o.w, h, 30); ctx.lineWidth = 5; ctx.strokeStyle = o.stroke; ctx.stroke();
     if (o.mag) magnifier(ctx, o.x + o.w - 102, y + 30, 64, o.mag);
     var yy = text(ctx, nf.lines, { x: o.x + 40, y: y + 28, size: nf.s, lh: 1.1, fam: INTER, w: 800, color: '#fff' });
-    text(ctx, body, { x: o.x + 40, y: yy + 10, size: 34, lh: 1.36, fam: INTER, w: 500, color: '#fff' });
+    text(ctx, body, { x: o.x + 40, y: yy + 10, size: 34, lh: 1.36, fam: INTER, w: 500, color: '#fff' }); FIX = f0;
   }
 
   // ── inner slide themes (one for each cover; "classic" = theme 1) ──
   function themesFor(C) { return {
-    1: { bg: function (ctx) { glowBg(ctx, C.d0, C.d1, C.d2, 0.3); }, dark: true, kick: { fam: BEBAS, size: 44, color: C.line, ls: 4 }, title: { fam: ANTON, size: 132, grad: [C.lime, C.t1b], caps: true, lh: 0.92 },
+    1: { bg: function (ctx) { pglow(ctx, C.d0, C.d1, C.d2, 0.3); }, dark: true, kick: { fam: BEBAS, size: 44, color: C.line, ls: 4 }, title: { fam: ANTON, size: 132, grad: [C.lime, C.t1b], caps: true, lh: 0.92 },
       ink: '#fff', sub: C.onDark, card: { fill: 'rgba(255,255,255,.06)', stroke: C.lineA }, icon: { bg: C.line, ink: C.iconInk }, acc: C.line, accInk: C.accInk, btn: [C.lime, C.t1b], foot: 'rgba(255,255,255,.7)', big: { fam: ANTON, grad: [C.lime, C.t1b] }, quoteFam: PLAY },
-    2: { bg: function (ctx) { ctx.fillStyle = '#f6efe3'; ctx.fillRect(0, 0, W, H); }, dark: false, kick: { pill: C.acc, fam: INTER, w: 800, size: 24, color: '#fff', ls: 3 }, title: { fam: PLAY, w: 700, size: 104, color: C.deep, lh: 1.0, italLast: C.acc },
+    2: { bg: function (ctx) { pfill(ctx, '#f6efe3'); }, dark: false, kick: { pill: C.acc, fam: INTER, w: 800, size: 24, color: '#fff', ls: 3 }, title: { fam: PLAY, w: 700, size: 104, color: C.deep, lh: 1.0, italLast: C.acc },
       ink: C.deep, sub: C.sub, card: { fill: '#fff', stroke: '#e3d8c6' }, icon: { bg: C.tint, ink: C.deep }, acc: C.acc, accInk: '#fff', btn: [C.acc, C.acc], foot: 'rgba(18,61,42,.7)', big: { fam: PLAY, w: 700, color: C.acc }, quoteFam: PLAY },
-    3: { bg: function (ctx) { ctx.fillStyle = '#0b0b0b'; ctx.fillRect(0, 0, W, H); ctx.strokeStyle = C.gold; ctx.lineWidth = 3; rr(ctx, 36, 36, W - 72, H - 72, 8); ctx.stroke(); }, dark: true, center: true, kick: { fam: BEBAS, size: 44, color: C.gold2, ls: 12 },
+    3: { bg: function (ctx) { pfill(ctx, '#0b0b0b'); ctx.strokeStyle = C.gold; ctx.lineWidth = 3; rr(ctx, 36, 36, W - 72, H - 72, 8); ctx.stroke(); }, dark: true, center: true, kick: { fam: BEBAS, size: 44, color: C.gold2, ls: 12 },
       title: { fam: BEBAS, size: 150, grad: [C.goldA, C.goldB], caps: true, lh: 0.95, ls: 5 }, ink: '#fff', sub: C.goldText, card: { fill: '#141414', stroke: C.goldDim }, icon: { bg: C.gold, ink: '#111' }, acc: C.gold, accInk: '#111', btn: [C.goldA, C.goldB], foot: 'rgba(232,220,192,.7)', big: { fam: BEBAS, grad: [C.goldA, C.goldB] }, quoteFam: PLAY, mx: 110 },
-    4: { bg: function (ctx) { ctx.fillStyle = C.panel; ctx.fillRect(0, 0, W, H); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, 60, H); }, dark: true, mx: 120, kick: { fam: INTER, w: 800, size: 26, color: C.panelInk, ls: 5 }, title: { fam: ANTON, size: 150, color: C.deep2, caps: true, lh: 0.88 },
+    4: { bg: function (ctx) { pfill(ctx, C.panel); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, 60, H); }, dark: true, mx: 120, kick: { fam: INTER, w: 800, size: 26, color: C.panelInk, ls: 5 }, title: { fam: ANTON, size: 150, color: C.deep2, caps: true, lh: 0.88 },
       ink: '#fff', sub: C.panelText, card: { fill: 'rgba(255,255,255,.12)', stroke: 'rgba(255,255,255,.35)' }, icon: { bg: '#fff', ink: C.panel }, acc: '#fff', accInk: C.panel, btn: ['#ffffff', '#ffffff'], foot: 'rgba(255,255,255,.75)', big: { fam: ANTON, color: C.deep2 }, quoteFam: PLAY },
-    5: { bg: function (ctx) { glowBg(ctx, '#333333', '#1c1c1c', '#0d0d0d', 0.3); }, dark: true, kick: { fam: INTER, w: 800, size: 24, color: C.lime, ls: 3, text: 'AUNTIE TOBI · SPOTLIGHT' }, title: { fam: ANTON, size: 170, color: '#fff', caps: true, lh: 0.9 },
+    5: { bg: function (ctx) { pglow(ctx, '#333333', '#1c1c1c', '#0d0d0d', 0.3); }, dark: true, kick: { fam: INTER, w: 800, size: 24, color: C.lime, ls: 3, text: 'AUNTIE TOBI · SPOTLIGHT' }, title: { fam: ANTON, size: 170, color: '#fff', caps: true, lh: 0.9 },
       ink: '#fff', sub: '#d9d9d9', card: { line: 'rgba(255,255,255,.2)' }, icon: { bg: C.lime, ink: '#111' }, acc: C.lime, accInk: '#111', btn: [C.lime, C.lime], foot: 'rgba(255,255,255,.7)', big: { fam: ANTON, color: C.lime }, quoteFam: PLAY, mx: 64 },
-    6: { bg: function (ctx) { ctx.fillStyle = '#efe3cf'; ctx.fillRect(0, 0, W, H); dots(ctx, 'rgba(216,199,168,.6)'); ctx.save(); ctx.translate(W - 165, 165); ctx.rotate(-0.21); ctx.beginPath(); ctx.arc(0, 0, 95, 0, 7); ctx.fillStyle = C.acc; ctx.fill(); text(ctx, ['SPOT', 'LIGHT'], { x: 0, y: -46, size: 44, lh: 0.95, fam: ANTON, color: '#fff', align: 'center' }); ctx.restore(); },
+    6: { bg: function (ctx) { pfill(ctx, '#efe3cf'); dots(ctx, 'rgba(216,199,168,.6)'); ctx.save(); ctx.translate(W - 165, 165); ctx.rotate(-0.21); ctx.beginPath(); ctx.arc(0, 0, 95, 0, 7); ctx.fillStyle = C.acc; ctx.fill(); text(ctx, ['SPOT', 'LIGHT'], { x: 0, y: -46, size: 44, lh: 0.95, fam: ANTON, color: '#fff', align: 'center' }); ctx.restore(); },
       dark: false, noKick: true, title: { fam: PLAY, w: 700, size: 100, color: '#2d2213', lh: 1.02, maxW: 700 }, ink: '#2d2213', sub: '#5a4a33', card: { fill: '#fff', shadow: 'rgba(60,40,10,.14)', tilt: true }, icon: { bg: C.tint, ink: '#2d2213' }, acc: C.acc, accInk: '#fff', btn: [C.acc, C.acc], foot: 'rgba(45,34,19,.7)', big: { fam: PLAY, w: 700, color: C.acc }, quoteFam: PLAY, mx: 70, ty: 150 },
-    7: { bg: function (ctx) { var g = ctx.createLinearGradient(0, 0, W * 0.4, H); g.addColorStop(0, '#0d1b2e'); g.addColorStop(1, '#061020'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); }, dark: true, kick: { fam: INTER, w: 800, size: 26, color: '#fff', ls: 8 },
+    7: { bg: function (ctx) { if (BGC) return pglow(ctx, 0, 0, 0, 0.4); var g = ctx.createLinearGradient(0, 0, W * 0.4, H); g.addColorStop(0, '#0d1b2e'); g.addColorStop(1, '#061020'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); }, dark: true, kick: { fam: INTER, w: 800, size: 26, color: '#fff', ls: 8 },
       title: { fam: ANTON, size: 170, stroke: [C.lime, 4], caps: true, lh: 0.88 }, ink: '#0d1b2e', sub: '#45536b', onDark: '#fff', subDark: '#c9d4e5', card: { fill: '#fff' }, icon: { bg: C.lime, ink: '#0d1b2e' }, acc: C.lime, accInk: '#0d1b2e', btn: [C.lime, C.lime], foot: 'rgba(255,255,255,.7)', big: { fam: ANTON, stroke: [C.lime, 5] }, quoteFam: PLAY, mx: 70 },
-    8: { bg: function (ctx) { ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, W, H); ctx.beginPath(); ctx.arc(150, H + 90, 350, 0, 7); ctx.fillStyle = C.tint; ctx.fill(); }, dark: false, center: true, kick: { fam: INTER, w: 800, size: 26, color: C.acc, ls: 10 },
+    8: { bg: function (ctx) { pfill(ctx, '#fff'); ctx.beginPath(); ctx.arc(150, H + 90, 350, 0, 7); ctx.fillStyle = C.tint; ctx.fill(); }, dark: false, center: true, kick: { fam: INTER, w: 800, size: 26, color: C.acc, ls: 10 },
       title: { fam: PLAY, w: 700, size: 96, color: C.inkDeep, lh: 1.02 }, ink: C.inkDeep, sub: C.sub2, card: { fill: '#fff', stroke: C.tintLine }, icon: { bg: C.acc, ink: '#fff' }, acc: C.acc, accInk: '#fff', btn: [C.acc, C.acc], foot: 'rgba(15,42,28,.6)', big: { fam: PLAY, w: 700, color: C.acc }, quoteFam: PLAY, mx: 150 }
   }; }
 
   function inner(ctx, car, i, sl, P) {
     var S = spotOf(car), C = palOf(car), TH = themesFor(C), T = TH[S.inner === 'classic' ? 1 : S.design] || TH[1], L = T.mx || 80, R = W - (T.mx || 80), CW = R - L, ctr = !!T.center;
+    BGC = bgOf(car); DARK = C.inkDeep; FIX = false; if (BGC) bgTheme(T);
     var type = TYPES[sl.st] ? sl.st : 'A', D = TYPES[type], body = sl.body == null ? D[2] : sl.body, ex = Object.assign({}, EXDEF[type] || {}, pick(sl, EXTRA[type] || [])), ink = T.onDark || T.ink, sub = T.subDark || T.sub;
     T.bg(ctx);
     // kicker + title
@@ -402,10 +445,10 @@
   }
 
   function draw(ctx, car, i, P) {
-    var sl = car.slides[i] || {}; ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, W, H);
+    var sl = car.slides[i] || {}; FIX = false; ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, W, H);
     try { if (sl.st === 'cover') cover(ctx, car, sl, P); else inner(ctx, car, i, sl, P); }
     catch (e) { ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, W, H); ctx.fillStyle = '#B42318'; ctx.font = F(700, 30, INTER); ctx.fillText('Couldn’t draw this slide: ' + (e.message || e), 40, 80); }
-    ctx.restore(); return { over: false, shrunk: false };
+    FIX = false; ctx.restore(); return { over: false, shrunk: false };
   }
 
   // ── starting slides (from a directory listing if there is one) ──
@@ -431,8 +474,10 @@
     return '<div class="lsec" style="margin-top:10px"><div style="font-weight:800;font-size:14px;margin-bottom:6px">📣 Cover design</div><div class="chipbar">' +
       DESIGNS.map(function (d) { return '<button class="chip" data-spd="' + d[0] + '" aria-pressed="' + (S.design === d[0]) + '"><i class="lsw" style="background:' + d[2] + '"></i>' + d[0] + ' · ' + esc(d[1]) + (d[3] ? ' ✂️' : '') + '</button>'; }).join('') + '</div>' +
       '<div class="muted" style="font-size:12.5px;margin-top:4px">✂️ = a photo with its background removed stands in front of the title (on most phones: hold your finger on the person in a photo → Copy/Share, then save it). An ordinary photo works too.</div>' +
-      '<div style="font-weight:800;font-size:14px;margin:12px 0 6px">🎨 Brand colours</div><div class="chipbar">' + PALS.map(function (p2) { var c2 = p2[0] === 'green' ? GREEN : makePal(p2[2], p2[3]); return '<button class="chip" data-sppal="' + p2[0] + '" aria-pressed="' + ((S.pal || 'green') === p2[0]) + '"><i class="lsw" style="background:linear-gradient(135deg,' + c2.d1 + ' 50%,' + c2.line + ' 50%)"></i>' + esc(p2[1]) + '</button>'; }).join('') +
+      '<div style="font-weight:800;font-size:14px;margin:12px 0 6px">🎨 Brand colours</div><div class="chipbar">' + PALS.map(function (p2) { var c2 = palById(p2[0]), b2 = p2[4] || c2.d1; return '<button class="chip" data-sppal="' + p2[0] + '" aria-pressed="' + ((S.pal || 'green') === p2[0]) + '"><i class="lsw" style="background:linear-gradient(135deg,' + b2 + ' 50%,' + c2.line + ' 50%)"></i>' + esc(p2[1]) + '</button>'; }).join('') +
       '<label class="chip" style="cursor:pointer;margin:0" aria-pressed="' + /^#/.test(S.pal || '') + '"><input type="color" id="spPalC" value="' + (/^#[0-9a-f]{6}$/i.test(S.pal || '') ? S.pal : '#1f8a4c') + '" style="width:22px;height:22px;border:0;padding:0;background:none;vertical-align:middle"> Your own colour</label></div>' +
+      '<div style="font-weight:800;font-size:14px;margin:12px 0 6px">🖌️ Background</div><div class="chipbar"><button class="chip" data-spbg="" aria-pressed="' + !/^#/.test(S.bg || '') + '">✨ Auto</button>' + BGS.map(function (b3) { return '<button class="chip" data-spbg="' + b3[0] + '" aria-pressed="' + ((S.bg || '').toLowerCase() === b3[0].toLowerCase()) + '"><i class="lsw" style="background:' + b3[0] + ';box-shadow:inset 0 0 0 1px rgba(0,0,0,.15)"></i>' + esc(b3[1]) + '</button>'; }).join('') +
+      '<label class="chip" style="cursor:pointer;margin:0"><input type="color" id="spBgC" value="' + (/^#[0-9a-f]{6}$/i.test(S.bg || '') ? S.bg : '#0b3d24') + '" style="width:22px;height:22px;border:0;padding:0;background:none;vertical-align:middle"> Your own background</label></div><div class="muted" style="font-size:12px;margin-top:4px">Text switches light or dark by itself so it stays easy to read.</div>' +
       '<div style="font-weight:800;font-size:14px;margin:12px 0 6px">Inner slides</div><div class="chipbar"><button class="chip" data-spi="match" aria-pressed="' + (S.inner !== 'classic') + '">🎨 Match the cover</button><button class="chip" data-spi="classic" aria-pressed="' + (S.inner === 'classic') + '">💚 Always green Classic</button></div>' +
       '<div style="font-weight:800;font-size:14px;margin:12px 0 6px">＋ Add a slide</div><div class="chipbar">' + Object.keys(TYPES).map(function (t) { return '<button class="chip" data-spadd="' + t + '">' + esc(TYPES[t][0]) + '</button>'; }).join('') + '</div>' +
       '<div style="font-weight:800;font-size:14px;margin:12px 0 6px">🏢 Fill from a directory listing</div><div class="row" style="gap:6px"><input id="spQ" placeholder="Paste their Auntie Tobi link, or search a name…" style="flex:1"><button class="btn sm" id="spGo">Search</button></div><div id="spRes" class="stack" style="gap:6px;margin-top:6px"></div></div>';
@@ -440,6 +485,8 @@
   function bindPanel(box, car, h) {
     var qa = function (s) { return Array.prototype.slice.call(box.querySelectorAll(s)); }, q = function (s) { return box.querySelector(s); };
     qa('[data-spd]').forEach(function (b) { b.onclick = function () { car.look.spot = Object.assign({}, spotOf(car), { design: +b.dataset.spd }); h.changed(true); }; });
+    qa('[data-spbg]').forEach(function (b) { b.onclick = function () { var o = Object.assign({}, spotOf(car)); if (b.dataset.spbg) o.bg = b.dataset.spbg.toLowerCase(); else delete o.bg; car.look.spot = o; h.changed(true); }; });
+    if (q('#spBgC')) { q('#spBgC').oninput = function () { car.look.spot = Object.assign({}, spotOf(car), { bg: this.value.toLowerCase() }); h.changed(false); }; q('#spBgC').onchange = function () { h.changed(true); }; }
     qa('[data-sppal]').forEach(function (b) { b.onclick = function () { car.look.spot = Object.assign({}, spotOf(car), { pal: b.dataset.sppal }); h.changed(true); }; });
     if (q('#spPalC')) { q('#spPalC').oninput = function () { car.look.spot = Object.assign({}, spotOf(car), { pal: this.value.toLowerCase() }); h.changed(false); }; q('#spPalC').onchange = function () { h.changed(true); }; }
     qa('[data-spi]').forEach(function (b) { b.onclick = function () { car.look.spot = Object.assign({}, spotOf(car), { inner: b.dataset.spi }); h.changed(true); }; });
