@@ -323,6 +323,7 @@ async function makeDay(mon, day, who, part) {
 // ✨ on request (Dec 2026 — no more 6am writing): 6 new ideas for a day's theme, added to that day. Spread across the day's
 // switched-on series (the ones used longest ago first), or all from one series. "6 more" just asks again — nothing is cleared.
 const PER_ASK = 6;
+const PILL = ['inform', 'help', 'show', 'entertain', 'connect'];
 async function more(mon, day, who, opt) {
   opt = opt || {};
   if (!DAYS.includes(day)) throw new HttpError(400, 'invalid', 'Pick a day.');
@@ -339,12 +340,12 @@ async function more(mon, day, who, opt) {
   // two smaller writes at the same time, so it's back quickly
   const halves = [series.slice(0, 3), series.slice(3)];
   const got = await Promise.all(halves.map((h, k) => write(day, date, c.days[day].theme, h, ctx, avoid, stats, h.length, c.news, steer).catch(e => { if (k === 0) throw e; return []; })));
-  const ideas = got[0].concat(got[1].filter(x => !tooClose(x.title + ' ' + x.hook, got[0].map(y => y.title + ' ' + y.hook)))).map(i => Object.assign(i, { asked: core.nowIso() }, steer ? { steer } : {}));
+  const ideas = got[0].concat(got[1].filter(x => !tooClose(x.title + ' ' + x.hook, got[0].map(y => y.title + ' ' + y.hook)))).map(i => Object.assign(i, { asked: core.nowIso() }, steer ? { steer } : {}, PILL.includes(opt.pillar) ? { pillar: opt.pillar } : {}, one ? { series: one } : {}));
   if (!ideas.length) throw new HttpError(502, 'ai_empty', 'No fresh ideas came back just now — try again.');
   const now = core.nowIso();
   await cas(POOL, w => { w = w || { days: {} }; w.days[day] = (w.days[day] || []).concat(ideas); w.at = now; w.by = who; return w; });
   await cas('hq/ideas/stats', st => { st = st || {}; st.used = st.used || {}; ideas.forEach(i => { st.used[i.series] = now; }); return st; });
-  return Object.assign(await week(mon), { added: ideas.length });
+  return Object.assign(await week(mon), { added: ideas.length, fresh: ideas.map(i => i.id) });
 }
 // swap one idea for a fresh one (same series)
 async function swap(mon, day, id, who) {

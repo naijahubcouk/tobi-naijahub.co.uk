@@ -1227,12 +1227,22 @@ exports.handler = handler(async (ctx) => {
       if (body.action === 'st-edit') return st.edit(d, String(body.slot || ''), body.f || {});
       return st.get(d);
     }
-    case 'ideas-week': case 'ideas-more': case 'ideas-make': case 'ideas-swap': case 'ideas-act': case 'ideas-cfg': case 'ideas-board': case 'ideas-arrange': case 'ideas-bmove': case 'ideas-move': case 'ideas-posted': case 'ideas-bposted': case 'ideas-edit': case 'ideas-pin': case 'ideas-bpin': case 'ideas-mine': case 'ideas-delmine': case 'ideas-switch': case 'ideas-post': {
+    case 'ideas-week': case 'ideas-plan': case 'ideas-plan-ask': case 'ideas-plan-pick': case 'ideas-plan-slot': case 'ideas-plan-tick': case 'ideas-plan-clear': case 'ideas-plan-reset': case 'ideas-more': case 'ideas-make': case 'ideas-swap': case 'ideas-act': case 'ideas-cfg': case 'ideas-board': case 'ideas-arrange': case 'ideas-bmove': case 'ideas-move': case 'ideas-posted': case 'ideas-bposted': case 'ideas-edit': case 'ideas-pin': case 'ideas-bpin': case 'ideas-mine': case 'ideas-delmine': case 'ideas-switch': case 'ideas-post': {
       // ✨ Weekly ideas (admin only) — built on her weekly themes and this week's real content; nothing is posted
       if (!has(['ideas'])) throw new HttpError(403, 'forbidden', 'Only Auntie Tobi can use this.');
       await hq.carryOver().catch(() => {});
       const ideas = require('../ideas'), mon = ideas.monday(/^\d{4}-\d{2}-\d{2}$/.test(body.week || '') ? body.week : '');
       if (body.action === 'ideas-make' || body.action === 'ideas-swap') await core.rateLimit('hq-ideas', who.email, 80, 60 * 60 * 1000, 'That\u2019s a lot of ideas this hour — please wait a little.');
+      if (/^ideas-plan/.test(body.action)) {   // 📅 the weekly posting planner (3 a day, to her pillar mix)
+        const pn = require('../planner'), d = String(body.day || ''), i = Number(body.slot) || 0;
+        if (body.action === 'ideas-plan') return pn.get();
+        if (body.action === 'ideas-plan-ask') { await core.rateLimit('hq-ideas', who.email, 80, 60 * 60 * 1000, 'That\u2019s a lot of ideas this hour — please wait a little.'); return pn.ask(mon, d, i, who.email); }
+        if (body.action === 'ideas-plan-pick') return pn.pick(mon, d, i, String(body.id || ''), who.email);
+        if (body.action === 'ideas-plan-slot') return pn.setSlot(d, i, body.slotData || {});
+        if (body.action === 'ideas-plan-tick') return pn.tick(d, i, !!body.on, who.email);
+        if (body.action === 'ideas-plan-clear') return pn.clear(d, i);
+        return pn.reset();
+      }
       if (body.action === 'ideas-more') { await core.rateLimit('hq-ideas', who.email, 80, 60 * 60 * 1000, 'That\u2019s a lot of ideas this hour — please wait a little.'); return ideas.more(mon, String(body.day || ''), who.email, { series: body.series ? String(body.series).slice(0, 140) : '', steer: body.steer }); }   // ✨ 6 at a time, on request
       if (body.action === 'ideas-make') return ideas.makeDay(mon, String(body.day || ''), who.email, body.part);
       if (body.action === 'ideas-swap') return ideas.swap(mon, String(body.day || ''), String(body.id || ''), who.email);

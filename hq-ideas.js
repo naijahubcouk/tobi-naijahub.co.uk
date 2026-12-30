@@ -128,6 +128,11 @@
   }
   function draw() {
     if (MODE === 'board') return drawBoard();
+    if (MODE === 'plan') {   // 🗓️ the weekly posting planner (hq-planner.js): 3 a day to her pillar mix
+      $('#view').innerHTML = '<div class="wrap" style="max-width:1040px">' + css() + modeTabs() + '<div id="pnBody"></div></div>';
+      bindCommon(); if (window.HQPlanner) window.HQPlanner.view($('#pnBody'), X); else $('#pnBody').innerHTML = '<p class="muted">Refresh the page to load the planner.</p>';
+      return;
+    }
     if (MODE === 'stories') {   // 📱 the daily Story schedule (hq-stories.js)
       $('#view').innerHTML = '<div class="wrap" style="max-width:920px">' + css() + modeTabs() + '<div id="stBody"></div></div>';
       bindCommon(); if (window.HQStories) window.HQStories.view($('#stBody'), X); else $('#stBody').innerHTML = '<p class="muted">Refresh the page to load Stories.</p>';
@@ -283,7 +288,7 @@
     if (body && !body._dset) { body._dset = true; var pick = function (e) { var c = e.target.closest && e.target.closest('[data-d]'); if (c && searching() && c.dataset.d !== 'none') day = c.dataset.d; }; body.addEventListener('click', pick, true); body.addEventListener('change', pick, true); }
   }
   function modeTabs() {
-    return '<div class="idmode"><button data-mode="board" class="' + (MODE === 'board' ? 'on' : '') + '">📋 From my Board</button><button data-mode="ai" class="' + (MODE === 'ai' ? 'on' : '') + '">✨ AI ideas</button><button data-mode="stories" class="' + (MODE === 'stories' ? 'on' : '') + '">📅 Daily routine</button></div><div id="plMix"></div>';
+    return '<div class="idmode"><button data-mode="board" class="' + (MODE === 'board' ? 'on' : '') + '">📋 From my Board</button><button data-mode="ai" class="' + (MODE === 'ai' ? 'on' : '') + '">✨ AI ideas</button><button data-mode="stories" class="' + (MODE === 'stories' ? 'on' : '') + '">📅 Daily routine</button><button data-mode="plan" class="' + (MODE === 'plan' ? 'on' : '') + '">🗓️ Weekly planner</button></div><div id="plMix"></div>';
   }
   function weekBar(right) {
     var thisMon = shift(new Date().toISOString().slice(0, 10), -((new Date().getDay() + 6) % 7));
