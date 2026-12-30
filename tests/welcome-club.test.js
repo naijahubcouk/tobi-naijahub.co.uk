@@ -40,7 +40,7 @@ test('message 2 says when each benefit happens — swapped in only if it was nev
   await W.get('club'); const key = 'msg/welcome';
   ST[key] = Object.assign({}, ST[key], { v4: undefined, steps: W.DEFAULT_STEPS.map(s => (s.id === 'w2' ? Object.assign({}, s, { text: OLD }) : Object.assign({}, s))) });
   let c = await W.get('club'); let w2 = c.steps.find(s => s.id === 'w2');
-  assert.match(w2.text, /for 12 months/); assert.match(w2.text, /spread across your membership year/); assert.match(w2.text, /once in your membership year/); assert.match(w2.text, /through the year, when your content fits/);
+  assert.match(w2.text, /website — set up within 3 days/); assert.match(w2.text, /spread across your membership year, the first within a month/); assert.match(w2.text, /group advert — delivered within a month/); assert.match(w2.text, /through the year, when your content fits/);
   ST[key] = Object.assign({}, ST[key], { v4: undefined, steps: ST[key].steps.map(s => (s.id === 'w2' ? Object.assign({}, s, { text: 'My own words' }) : s)) });
   c = await W.get('club'); w2 = c.steps.find(s => s.id === 'w2'); assert.equal(w2.text, 'My own words', 'her edits are kept');
 });
