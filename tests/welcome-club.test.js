@@ -33,3 +33,14 @@ test('message 3 gets its Verify and Marketplace links (unless it was edited), fi
   ST = { 'msg/welcome': { v: 'msgs-2612', on: true, since: 'x', steps: [{ id: 'w3', days: 4, on: true, text: 'My own words' }] } };
   c = await welcome.get('club'); assert.equal(c.steps[0].text, 'My own words', 'an edited message is left alone');
 });
+
+test('message 2 says when each benefit happens — swapped in only if it was never edited', async () => {
+  const W = require('../netlify/functions/studio-lib/welcome');
+  const OLD = 'Here’s how I’ll help people find {business} this year 📣\n\n⭐ Featured Business on the Auntie Tobi app and website\n📣 3 Spotlights or collabs on Instagram + the Blog\n🚀 A place in one paid Instagram group advert\n📲 Story reposts and 🖼️ Post/Reel reposts through the year\n\nTip: tag @auntietobi_uk when you post, so I can see your content and share it 💚';
+  await W.get('club'); const key = 'msg/welcome';
+  ST[key] = Object.assign({}, ST[key], { v4: undefined, steps: W.DEFAULT_STEPS.map(s => (s.id === 'w2' ? Object.assign({}, s, { text: OLD }) : Object.assign({}, s))) });
+  let c = await W.get('club'); let w2 = c.steps.find(s => s.id === 'w2');
+  assert.match(w2.text, /for 12 months/); assert.match(w2.text, /spread across your membership year/); assert.match(w2.text, /once in your membership year/); assert.match(w2.text, /through the year, when your content fits/);
+  ST[key] = Object.assign({}, ST[key], { v4: undefined, steps: ST[key].steps.map(s => (s.id === 'w2' ? Object.assign({}, s, { text: 'My own words' }) : s)) });
+  c = await W.get('club'); w2 = c.steps.find(s => s.id === 'w2'); assert.equal(w2.text, 'My own words', 'her edits are kept');
+});

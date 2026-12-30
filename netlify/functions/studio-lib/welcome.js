@@ -31,7 +31,7 @@ const KEY = cfgKey('club');
 const progKey = e => progKeyS('club', e);
 const DEFAULT_STEPS = [   // Business Club welcome — rewritten Dec 2026 (Seun)
   { id: 'w1', subject: 'Welcome to the Business Club, {business} 💚', days: 0, on: true, text: 'Welcome to the Auntie Tobi Business Club, {business} 💚 I’m so glad you’re here!\n\nThree quick things to do today so I can start promoting you:\n1️⃣ Profile: add your business details and Instagram\n2️⃣ Link your Auntie Tobi listing (Profile → search your business → This is mine)\n3️⃣ Account → My benefits: see everything your membership includes\n\nAny questions, just reply here. I read every message.' },
-  { id: 'w2', subject: 'Your promotion benefits — here’s how they work', days: 2, on: true, text: 'Here’s how I’ll help people find {business} this year 📣\n\n⭐ Featured Business on the Auntie Tobi app and website\n📣 3 Spotlights or collabs on Instagram + the Blog\n🚀 A place in one paid Instagram group advert\n📲 Story reposts and 🖼️ Post/Reel reposts through the year\n\nTip: tag @auntietobi_uk when you post, so I can see your content and share it 💚' },
+  { id: 'w2', subject: 'Your promotion benefits — here’s how they work', days: 2, on: true, text: 'Here’s how I’ll help people find {business} this year 📣\n\n⭐ Featured Business on the Auntie Tobi app and website — for 12 months\n📣 3 Spotlights or collabs on Instagram + the Blog — spread across your membership year\n🚀 A place in one paid Instagram group advert — once in your membership year (adverts are grouped by category or campaign)\n📲 Story reposts and 🖼️ Post/Reel reposts — through the year, when your content fits\n\nTip: tag @auntietobi_uk when you post, so I can see your content and share it 💚' },
   { id: 'w3', subject: 'Get your ✅ Verified badge and Marketplace listing', days: 4, on: true, text: 'Two quick wins that help customers trust and find you:\n\n✅ Verified badge: Account → My benefits → Verify your business\n{studio}#verify\n\n🛍️ Marketplace: add your best product or service so people can find it in the app/website\n{studio}#marketplace\n\nBoth take about 5 minutes.' },
   { id: 'w4', subject: 'One week in 🎉 Your Business Studio', days: 7, on: true, text: 'One week in 🎉 Your membership also includes the full Business Studio:\n\n💡 Today → What should I post? for ready-made ideas for {business}\n🛠️ Create → All tools for captions, offers and customer messages (20 AI credits a day)\n📚 Growth Lessons, plus the Templates & Tools library\n\nStart with the 5-minute Business Basics Health Check. It shows you what to focus on first.' },
   { id: 'w5', subject: 'How’s it going, {business}?', days: 14, on: true, text: 'How’s the Business Club going so far, {business}? 💚\n\nReply and tell me:\n• One thing you’d love more customers to know about your business\n• Anything you’re stuck on\n\nI’ll use your answer for your Spotlight and your monthly check-in. Just reply here, I read every message.' },
@@ -61,13 +61,16 @@ const withStepEmail = st => st.map(s => ({ ...s, email: s.email !== false }));
 // Extra messages added in HQ → Emails stay. If it was off, "new member" counts from now, so existing members aren't sent the series.
 const CLUB_V = 'msgs-2612';
 const CLUB_V2 = 'w3-links-2612';   // message 3 gets its links (only if it hasn't been edited since)
+const CLUB_V4 = 'w2-when-2612';    // message 2 says when each benefit happens (only if it hasn't been edited since)
+const W2_OLD = 'Here’s how I’ll help people find {business} this year 📣\n\n⭐ Featured Business on the Auntie Tobi app and website\n📣 3 Spotlights or collabs on Instagram + the Blog\n🚀 A place in one paid Instagram group advert\n📲 Story reposts and 🖼️ Post/Reel reposts through the year\n\nTip: tag @auntietobi_uk when you post, so I can see your content and share it 💚';
 async function upgradeClub() {
   await cas(KEY, cur => {
     if (cur && cur.v === CLUB_V) {
-      const w3 = (cur.steps || []).find(x => x.id === 'w3'), d3 = DEFAULT_STEPS.find(x => x.id === 'w3');
-      if (cur.v3 === CLUB_V2 || !w3) return undefined;
-      const untouched = /^Two quick wins that help customers trust and find you:/.test(w3.text || '') && !/\{studio\}/.test(w3.text || '');
-      return { ...cur, v3: CLUB_V2, steps: cur.steps.map(x => (x.id === 'w3' && untouched ? { ...x, text: d3.text } : x)) };
+      let c2 = cur, changed = false;
+      const w3 = (c2.steps || []).find(x => x.id === 'w3'), d3 = DEFAULT_STEPS.find(x => x.id === 'w3');
+      if (c2.v3 !== CLUB_V2 && w3) { const untouched = /^Two quick wins that help customers trust and find you:/.test(w3.text || '') && !/\{studio\}/.test(w3.text || ''); c2 = { ...c2, v3: CLUB_V2, steps: c2.steps.map(x => (x.id === 'w3' && untouched ? { ...x, text: d3.text } : x)) }; changed = true; }
+      if (c2.v4 !== CLUB_V4) { const d2 = DEFAULT_STEPS.find(x => x.id === 'w2'); c2 = { ...c2, v4: CLUB_V4, steps: (c2.steps || []).map(x => (x.id === 'w2' && String(x.text || '').trim() === W2_OLD ? { ...x, text: d2.text } : x)) }; changed = true; }
+      return changed ? c2 : undefined;
     }
     const c = cur ? { ...empty('club'), ...cur } : empty('club');
     const old = Array.isArray(c.steps) ? c.steps : [];
@@ -75,7 +78,7 @@ async function upgradeClub() {
       .concat(old.filter(x => !DEFAULT_STEPS.some(d => d.id === x.id)));
     c.email = true;
     if (!c.on) { c.on = true; c.since = core.nowIso(); }
-    c.v = CLUB_V; c.v3 = CLUB_V2;
+    c.v = CLUB_V; c.v3 = CLUB_V2; c.v4 = CLUB_V4;
     return c;
   });
 }
