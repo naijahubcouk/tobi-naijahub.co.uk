@@ -54,7 +54,7 @@ async function aiAllowed(ip) {
 }
 async function track(out) {
   const settings = await core.getSettings();
-  gen.addGlobal(core.monthKey(), { cost: 0, inTok: out.inTok, outTok: out.outTok, costUsd: out.costUsd }, settings).catch(() => {});
+  gen.addGlobal(core.monthKey(), { tool: 'events', cost: 0, inTok: out.inTok, outTok: out.outTok, costUsd: out.costUsd }, settings).catch(() => {});
 }
 
 // ✨ From pasted details — same writer HQ uses.

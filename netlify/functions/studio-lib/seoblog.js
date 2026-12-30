@@ -70,7 +70,7 @@ Return ONLY JSON: {"topics":[{"phrase": string, "title": string (a clear article
     { role: 'user', content: `Suggest ${n} new topics.\n\nAVOID:\n${avoid || '(nothing yet)'}` },
   ];
   const out = await require('./generate').callModel(msgs, 5000, settingsAi, { json: true, raw: true });
-  require('./generate').addGlobal(core.monthKey(), { cost: 0, inTok: out.inTok, outTok: out.outTok, costUsd: out.costUsd }, settingsAi).catch(() => {});
+  require('./generate').addGlobal(core.monthKey(), { tool: 'seo', cost: 0, inTok: out.inTok, outTok: out.outTok, costUsd: out.costUsd }, settingsAi).catch(() => {});
   let j; try { j = JSON.parse(String(out.text).replace(/^```(?:json)?\s*|\s*```$/g, '')); } catch (_) { throw new HttpError(502, 'ai_error', 'The AI reply came back garbled — please try again.'); }
   const okCat = new Set(cats.map(c => c.slug));
   let added = 0;
@@ -258,7 +258,7 @@ Return ONLY JSON:
     { role: 'user', content: 'BUSINESS FACTS:\n' + JSON.stringify(facts, null, 1) },
   ];
   const out = await gen.callModel(msgs, 3500, settingsAi, { json: true, raw: true });
-  gen.addGlobal(core.monthKey(), { cost: 0, inTok: out.inTok, outTok: out.outTok, costUsd: out.costUsd }, settingsAi).catch(() => {});
+  gen.addGlobal(core.monthKey(), { tool: 'seo', cost: 0, inTok: out.inTok, outTok: out.outTok, costUsd: out.costUsd }, settingsAi).catch(() => {});
   let j; try { j = JSON.parse(String(out.text).replace(/^```(?:json)?\s*|\s*```$/g, '')); } catch (_) { throw new Error('The AI reply came back garbled — please try again.'); }
   if (!j.title || !j.body) throw new Error('The AI couldn’t write that just now — please try again.');
   j.body = await require('./openers').fixOpening(String(j.body), 'article');

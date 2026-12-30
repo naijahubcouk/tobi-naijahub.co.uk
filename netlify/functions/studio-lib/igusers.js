@@ -62,7 +62,7 @@ async function fromImages(images) {
     { role: 'system', content: 'You read screenshots of Instagram comments or of a post\'s Likes list. For a Likes list, take ONLY the username line of each person (the handle above or beside their full name), never the full/display name or Follow buttons. For comments, list EVERY commenter username exactly as shown (the bold name above or before each comment, including replies), plus any @mentions in the comments. Ignore the post author caption header, "Reply", "See translation", times like "2w", like counts and buttons. Return ONLY JSON: {"usernames":["name1","name2"]}. Never guess or invent a name you cannot read clearly.' },
     { role: 'user', content: [{ type: 'text', text: 'Usernames in these comment screenshots:' }].concat(images.map(u => ({ type: 'image_url', image_url: { url: u } }))) },
   ], 1500, settings, { json: true, raw: true, timeoutMs: 24000 });
-  gen.addGlobal(core.monthKey(), { cost: 0, inTok: out.inTok, outTok: out.outTok, costUsd: out.costUsd }, settings).catch(() => {});
+  gen.addGlobal(core.monthKey(), { tool: 'hq-igusers', cost: 0, inTok: out.inTok, outTok: out.outTok, costUsd: out.costUsd }, settings).catch(() => {});
   let list = [];
   try { list = JSON.parse(String(out.text).replace(/^```(?:json)?\s*|\s*```$/g, '')).usernames || []; } catch (_) { list = (String(out.text).match(/[A-Za-z0-9._]{2,30}/g) || []); }
   return uniq(list);

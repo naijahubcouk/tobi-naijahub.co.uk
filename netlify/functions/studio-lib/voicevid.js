@@ -27,7 +27,7 @@ async function script(b) {
     { role: 'system', content: 'You write voiceover scripts for short vertical videos (Reels/TikTok) for Auntie Tobi (@auntietobi_uk), a warm, trusted UK guide for Nigerians living in the UK. Never say "Africans". British English. Warm, direct, a little playful, like a wise Nigerian auntie. Never invent facts, prices, dates, rules or links — if something must be checked, write it in [square brackets]. Answer with JSON only.' },
     { role: 'user', content: `Write a voiceover script of about ${secs} seconds (roughly ${Math.round(secs * 2.4)} words) about:\n${topic}\n\nStart with a strong hook line that stops the scroll. One short sentence per line (each line becomes one scene). End with a simple call to action (e.g. follow @auntietobi_uk or save this).\nFor each line also describe the background picture that fits it (no text in the picture).\nReturn ONLY JSON: {"lines":[{"t":"spoken line","want":"background picture"}],"caption":"Instagram caption, 40-100 words, ending with 5-8 hashtags","name":"short name for this video"}` },
   ], 1800, settings, { json: true, raw: true, timeoutMs: 26000 });
-  gen.addGlobal(core.monthKey(), { cost: 0, inTok: out.inTok, outTok: out.outTok, costUsd: out.costUsd }, settings).catch(() => {});
+  gen.addGlobal(core.monthKey(), { tool: 'hq-voicevid', cost: 0, inTok: out.inTok, outTok: out.outTok, costUsd: out.costUsd }, settings).catch(() => {});
   let j; try { j = JSON.parse(String(out.text).replace(/^```(?:json)?\s*|\s*```$/g, '')); } catch (_) { throw new HttpError(502, 'ai_error', 'The script came back garbled — please try again.'); }
   const lines = (Array.isArray(j.lines) ? j.lines : []).slice(0, 30).map(x => ({ t: str(x && x.t, 300).trim(), want: str(x && x.want, 400).trim() })).filter(x => x.t);
   if (!lines.length) throw new HttpError(502, 'ai_error', 'Couldn’t write it just now — please try again.');
@@ -123,7 +123,7 @@ async function wants(b) {
     { role: 'system', content: 'You pick background pictures for short vertical videos for Auntie Tobi (@auntietobi_uk), a UK guide for Nigerians living in the UK. Answer with JSON only.' },
     { role: 'user', content: `Here is what is said in each scene of the video, in order:\n${lines.map((l, i) => `${i + 1}. ${l}`).join('\n')}\n\nFor each scene, describe one photorealistic background picture (one sentence) that fits what's being said, set in the UK where it fits, showing Nigerian/Black British people where people appear. No text in the pictures. Vary the shots (close-ups, wide shots, places, hands, objects) so the video doesn't look repetitive.\nReturn ONLY JSON: {"wants":["picture for scene 1", …]}` },
   ], 1500, settings, { json: true, raw: true, timeoutMs: 26000 });
-  gen.addGlobal(core.monthKey(), { cost: 0, inTok: out.inTok, outTok: out.outTok, costUsd: out.costUsd }, settings).catch(() => {});
+  gen.addGlobal(core.monthKey(), { tool: 'hq-voicevid', cost: 0, inTok: out.inTok, outTok: out.outTok, costUsd: out.costUsd }, settings).catch(() => {});
   let j; try { j = JSON.parse(String(out.text).replace(/^```(?:json)?\s*|\s*```$/g, '')); } catch (_) { throw new HttpError(502, 'ai_error', 'That came back garbled — please try again.'); }
   return { wants: (Array.isArray(j.wants) ? j.wants : []).slice(0, lines.length).map(x => str(x, 400)) };
 }

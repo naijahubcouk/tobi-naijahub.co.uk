@@ -51,7 +51,7 @@ async function rewritePara(paras, k, kind) {
     { role: 'system', content: `You rewrite ONE opening paragraph for an Auntie Tobi article (warm, simple British English, short sentences, for Nigerians in the UK). ${s[1]} ${BANNED} Keep the same meaning and every fact; add no new facts, figures or names. 2–4 short sentences. Return ONLY the new paragraph as plain text.` },
     { role: 'user', content: `ARTICLE START (for context):\n${paras.slice(0, 5).join('\n\n').slice(0, 3000)}\n\nREWRITE THIS PARAGRAPH:\n${paras[k]}` },
   ], 400, settings, { raw: true });
-  gen.addGlobal(core.monthKey(), { cost: 0, inTok: out.inTok, outTok: out.outTok, costUsd: out.costUsd }, settings).catch(() => {});
+  gen.addGlobal(core.monthKey(), { tool: 'hq-openers', cost: 0, inTok: out.inTok, outTok: out.outTok, costUsd: out.costUsd }, settings).catch(() => {});
   let t = String((out && out.text) || '').trim(); if (/^["“][^"“”]*["”]$/.test(t)) t = t.slice(1, -1).trim();   // only when the whole reply is wrapped in quotes
   return t && t.length > 30 && !STOCK.test(t) ? { text: t.slice(0, 1200), style: s[0] } : null;
 }

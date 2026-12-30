@@ -152,7 +152,7 @@ async function personalLine(b) {
     const gen = require('./generate'), s = await core.getSettings();
     const r = await gen.callModel([{ role: 'system', content: 'Write ONE short, warm, specific sentence (max 20 words) Auntie Tobi could say to a Nigerian business in the UK about what they offer, based ONLY on the description. No hype words, no questions, no emojis, British English. Reply with the sentence only.' },
       { role: 'user', content: `${b.name} (${b.cat}): ${String(b.short || b.desc || '').slice(0, 500)}` }], 60, s, { raw: true, timeoutMs: 8000 });
-    gen.addGlobal(core.monthKey(), { cost: 0, inTok: r.inTok, outTok: r.outTok, costUsd: r.costUsd }, s).catch(() => {});
+    gen.addGlobal(core.monthKey(), { tool: 'hq-outreach', cost: 0, inTok: r.inTok, outTok: r.outTok, costUsd: r.costUsd }, s).catch(() => {});
     const t = String(r.text || '').replace(/^["“]|["”]$/g, '').trim();
     return t.length > 10 && t.length < 200 ? t : '';
   } catch (_) { return ''; }

@@ -33,7 +33,7 @@ async function write(system, user, maxTokens, temperature) {
   let last = null, partial = null;
   for (let attempt = 0; attempt < 2; attempt++) {
     const out = await gen.callModel([{ role: 'system', content: sys + (attempt ? '\nYOUR LAST REPLY WAS NOT VALID JSON. Keep every text short and reply with ONE valid JSON object.' : '') }, { role: 'user', content: user }], Math.round(maxTokens * (attempt ? 1.4 : 1)), Object.assign({}, settings, { model }), { raw: true, temperature: temperature == null ? 0.8 : temperature, timeoutMs: 55000, detail: true });
-    gen.addGlobal(core.monthKey(), { cost: 0, inTok: out.inTok, outTok: out.outTok, costUsd: out.costUsd }, settings).catch(() => {});
+    gen.addGlobal(core.monthKey(), { tool: 'hq-videoad', cost: 0, inTok: out.inTok, outTok: out.outTok, costUsd: out.costUsd }, settings).catch(() => {});
     const j = parseJson(out.text);
     if (j && (out.finish !== 'length' || attempt)) return j;
     if (j) { partial = j; last = out; continue; } // cut short — once more with more room

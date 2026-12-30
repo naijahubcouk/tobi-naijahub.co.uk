@@ -72,7 +72,7 @@ async function fromImages(images) {
     { role: 'system', content: 'You read screenshots of Instagram notifications. Return ONLY the usernames of people who "started following you" (including "X and Y started following you" — each username named). Ignore likes, comments, mentions and suggested accounts. Usernames only (lowercase handles, no @, no display names). Return JSON: {"usernames":["..."]}' },
     { role: 'user', content: [{ type: 'text', text: 'New followers in these notification screenshots:' }].concat(images.map(u => ({ type: 'image_url', image_url: { url: u } }))) },
   ], 1200, settings, { json: true, raw: true, timeoutMs: 24000 });
-  gen.addGlobal(core.monthKey(), { cost: 0, inTok: out.inTok, outTok: out.outTok, costUsd: out.costUsd }, settings).catch(() => {});
+  gen.addGlobal(core.monthKey(), { tool: 'hq-igwelcome', cost: 0, inTok: out.inTok, outTok: out.outTok, costUsd: out.costUsd }, settings).catch(() => {});
   let list = []; try { list = JSON.parse(String(out.text).replace(/^```(?:json)?\s*|\s*```$/g, '')).usernames || []; } catch (_) { list = String(out.text).match(/[A-Za-z0-9._]{2,30}/g) || []; }
   return add(list, 'notifications');
 }

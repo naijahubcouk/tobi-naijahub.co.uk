@@ -119,6 +119,10 @@ async function addGlobal(month, info, settings) {
     const g = cur || { count: 0, inTok: 0, outTok: 0, costUsd: 0, warned: 0 };
     g.count += info.cost; g.runs = (g.runs || 0) + 1;
     g.inTok += info.inTok; g.outTok += info.outTok; g.costUsd = round6(g.costUsd + info.costUsd);
+    // 🤖 per tool (from 30 Dec 2026), for HQ's "AI spend this month" card
+    const tk = String(info.tool || 'other').toLowerCase().replace(/[^a-z0-9-]/g, '').slice(0, 40) || 'other';
+    g.tools = g.tools || {}; const tt = g.tools[tk] || { n: 0, usd: 0 }; tt.n += 1; tt.usd = round6(tt.usd + (Number(info.costUsd) || 0)); g.tools[tk] = tt;
+    if (!g.toolsFrom) g.toolsFrom = new Date().toISOString().slice(0, 10);
     total = g.costUsd * settings.usdToGbp;
     crossed = null;
     if (warnAt > 0) {

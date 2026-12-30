@@ -82,7 +82,7 @@ function nextQuery(cursor) {
 async function search(query, from, to) {
   const gen = require('./generate'), ai = await core.getSettings();
   const out = await gen.callModel(searchPrompt(query, from, to), 1800, ai, { json: true, raw: true, timeoutMs: 25000, plugins: [{ id: 'web', engine: 'exa', max_results: 10 }] });
-  gen.addGlobal(core.monthKey(), { cost: 0, inTok: out.inTok, outTok: out.outTok, costUsd: out.costUsd }, ai).catch(() => {});
+  gen.addGlobal(core.monthKey(), { tool: 'events', cost: 0, inTok: out.inTok, outTok: out.outTok, costUsd: out.costUsd }, ai).catch(() => {});
   let list = [];
   try { list = JSON.parse(String(out.text).replace(/^```(?:json)?\s*|\s*```$/g, '')).events || []; } catch (_) { list = []; }
   return list.map(x => ({ title: str(x && x.title, 160), date: isDay(x && x.date) ? x.date : '', url: str(x && x.url, 500), city: str(x && x.city, 60), why: str(x && x.why, 160) }))

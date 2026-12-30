@@ -82,7 +82,7 @@ async function analyse(b, long) {
     (topic ? `OUR VERSION: keep the same structure, rhythm, fonts, colours, positions and animations, but write the text ("t") for this topic instead:\n${topic}\nYou may change the number of list items/scenes if the topic needs it (keep the same pattern). For each scene, "want" describes the background picture or footage our version needs (no text in it).` : 'For now set "t" to the same words as "orig", and "want" to a short description of the background.') +
     `\n\n${SHAPE}` }].concat(frames.map(u => ({ type: 'image_url', image_url: { url: u } })));
   const out = await gen.callModel([{ role: 'system', content: 'You are a senior short-form video editor and motion designer. ' + WHO + ' Answer with JSON only.' }, { role: 'user', content }], 4000, settings, { json: true, raw: true, timeoutMs: long ? 600000 : 26000, detail: !!long });
-  gen.addGlobal(core.monthKey(), { cost: 0, inTok: out.inTok, outTok: out.outTok, costUsd: out.costUsd }, settings).catch(() => {});
+  gen.addGlobal(core.monthKey(), { tool: 'hq-remix', cost: 0, inTok: out.inTok, outTok: out.outTok, costUsd: out.costUsd }, settings).catch(() => {});
   const tpl = cleanTpl(Object.assign(parseJson(out.text, 'Couldn’t read the video’s style — please try again.'), { topic }));
   if (!tpl.scenes.length) throw new HttpError(502, 'ai_error', 'Couldn’t find the scenes in that video — try a clearer recording.');
   return { tpl };
@@ -98,7 +98,7 @@ async function write(b) {
     { role: 'system', content: 'You write on-screen text for short vertical videos. ' + WHO + ' Answer with JSON only.' },
     { role: 'user', content: `Here is a video template (scenes and the text pieces in each, with an example of what each piece said):\n${JSON.stringify(slim)}\n\nWrite our version about:\n${topic}\n\nKeep the same pattern: the same kinds of text pieces in the same order and of similar length (a big number stays a number, a short label stays short, an info line with an emoji keeps its emoji). You may repeat or remove middle scenes so the number of list items fits the topic (keep the first and last scenes).\nReturn ONLY JSON: {"scenes":[{"from":index of the template scene this copies,"want":"background our version needs (no text in it)","texts":["text for each piece, in order"]}],"caption":"Instagram caption, 40-100 words, ending with 5-8 hashtags"}` },
   ], 3000, settings, { json: true, raw: true, timeoutMs: 26000 });
-  gen.addGlobal(core.monthKey(), { cost: 0, inTok: out.inTok, outTok: out.outTok, costUsd: out.costUsd }, settings).catch(() => {});
+  gen.addGlobal(core.monthKey(), { tool: 'hq-remix', cost: 0, inTok: out.inTok, outTok: out.outTok, costUsd: out.costUsd }, settings).catch(() => {});
   const j = parseJson(out.text, 'The words came back garbled — please try again.');
   const scenes = (Array.isArray(j.scenes) ? j.scenes : []).slice(0, 30).map(x => {
     const src = tpl.scenes[Math.max(0, Math.min(tpl.scenes.length - 1, parseInt(x.from, 10) || 0))];
@@ -244,7 +244,7 @@ async function makePack(j) {
     (j.topic ? `OUR TOPIC:\n${j.topic}\n\n` : 'No topic given — recreate the style with neutral Nigerian-UK content.\n\n') + PACKSHAPE }]
     .concat(j.frames.map(u => ({ type: 'image_url', image_url: { url: u } })));
   const out = await gen.callModel([{ role: 'system', content: 'You are a senior short-form video director and an expert at prompting Seedance 2.5. ' + WHO + ' Answer with JSON only.' }, { role: 'user', content }], 9000, settings, { json: true, raw: true, timeoutMs: 600000, detail: true });
-  gen.addGlobal(core.monthKey(), { cost: 0, inTok: out.inTok, outTok: out.outTok, costUsd: out.costUsd }, settings).catch(() => {});
+  gen.addGlobal(core.monthKey(), { tool: 'hq-remix', cost: 0, inTok: out.inTok, outTok: out.outTok, costUsd: out.costUsd }, settings).catch(() => {});
   const pack = cleanPack(parseJson(out.text, 'Couldn’t read that video — please try again.'), j.dur, j.frames.length);
   if (!pack.shots.length && !pack.oneTake) throw new HttpError(502, 'ai_error', 'Couldn’t find the shots in that video — try a clearer recording.');
   pack.topic = j.topic;

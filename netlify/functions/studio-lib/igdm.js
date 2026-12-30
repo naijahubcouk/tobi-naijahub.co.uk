@@ -174,7 +174,7 @@ async function ideas(city, interest) {
   const settings = await core.getSettings(), gen = require('./generate');
   const out = await gen.callModel([{ role: 'system', content: 'You help a UK marketing team find where Nigerians in the UK gather on Instagram, so they can find people to message by hand. Give practical, specific suggestions only — real, widely used hashtags and well-known kinds of accounts. Never invent follower numbers. Return ONLY JSON: {"hashtags":["#…"],"places":["Instagram location tags to search"],"pages":["kinds of popular accounts to look at, with example search words"],"tips":["short practical tips for finding active people in comments and likes"]}' },
     { role: 'user', content: `City/area: ${core.cleanText(city, 60) || 'anywhere in the UK'}. Interest: ${core.cleanText(interest, 80) || 'general'}.` }], 700, settings, { json: true, raw: true, timeoutMs: 20000 });
-  gen.addGlobal(core.monthKey(), { cost: 0, inTok: out.inTok, outTok: out.outTok, costUsd: out.costUsd }, settings).catch(() => {});
+  gen.addGlobal(core.monthKey(), { tool: 'hq-igdm', cost: 0, inTok: out.inTok, outTok: out.outTok, costUsd: out.costUsd }, settings).catch(() => {});
   try { return JSON.parse(String(out.text).replace(/^```(?:json)?\s*|\s*```$/g, '')); } catch (_) { return { hashtags: [], places: [], pages: [], tips: [String(out.text).slice(0, 500)] }; }
 }
 // public Instagram pages found by web search (creators, businesses, community pages)
@@ -184,7 +184,7 @@ async function searchPages(query) {
   const settings = await core.getSettings(), gen = require('./generate');
   const out = await gen.callModel([{ role: 'system', content: 'From the web search results ONLY, list public Instagram accounts (instagram.com/<username>) that look like Nigerian people, creators, communities or small businesses in the UK. Never invent a username. Return ONLY JSON: {"accounts":[{"username":"","why":"short reason"}]}' },
     { role: 'user', content: 'site:instagram.com ' + query + ' UK Nigerian' }], 1200, settings, { json: true, raw: true, timeoutMs: 22000, plugins: [{ id: 'web', engine: 'exa', max_results: 10, include_domains: ['instagram.com'] }] });
-  gen.addGlobal(core.monthKey(), { cost: 0, inTok: out.inTok, outTok: out.outTok, costUsd: out.costUsd }, settings).catch(() => {});
+  gen.addGlobal(core.monthKey(), { tool: 'hq-igdm', cost: 0, inTok: out.inTok, outTok: out.outTok, costUsd: out.costUsd }, settings).catch(() => {});
   let list = [];
   try { list = JSON.parse(String(out.text).replace(/^```(?:json)?\s*|\s*```$/g, '')).accounts || []; } catch (_) { list = []; }
   const items = await people();

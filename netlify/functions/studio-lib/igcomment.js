@@ -110,7 +110,7 @@ async function generate(raw, by) {
   const userContent = image ? [{ type: 'text', text: user }, { type: 'image_url', image_url: { url: image } }] : user;
   const settings = await core.getSettings();
   const out = await gen.callModel([{ role: 'system', content: sys }, { role: 'user', content: userContent }], 700, settings, { json: true, raw: true });
-  gen.addGlobal(core.monthKey(), { cost: 0, inTok: out.inTok, outTok: out.outTok, costUsd: out.costUsd }, settings).catch(() => {});
+  gen.addGlobal(core.monthKey(), { tool: 'hq-igcomment', cost: 0, inTok: out.inTok, outTok: out.outTok, costUsd: out.costUsd }, settings).catch(() => {});
 
   let j;
   try { j = JSON.parse(String(out.text).replace(/^```(?:json)?\s*|\s*```$/g, '')); } catch (_) { throw new HttpError(502, 'ai_error', 'The AI reply came back garbled — please try again.'); }

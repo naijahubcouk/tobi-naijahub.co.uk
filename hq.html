@@ -407,6 +407,26 @@ document.addEventListener('DOMContentLoaded', function () {
   }
   // ⚡ Today asks for the same things twice while it opens — the same read within 4 seconds shares one call (any change clears this)
   var READS = /^(brand-get|market-list|ss-get|evf-get|cm-count|pg-get|pl-get|bk-due|hq-today|fa-today|lf-today|gl-view|st-next|gu-list|gu-checks|mb-count)$/, RC = {};
+  // 🤖 Today: AI spend this month, by tool (admin only; estimates — the providers' dashboards are the exact bill)
+  function aiSpendBox(el) {
+    api('ai-spend', {}).then(function (r) {
+      var gbp = function (n) { return '£' + (Number(n) || 0).toFixed(2); }, max = r.rows.reduce(function (a, x) { return Math.max(a, x.gbp); }, 0) || 1, open = false;
+      var mname = new Date(r.month + '-01T12:00:00Z').toLocaleDateString('en-GB', { month: 'long', timeZone: 'UTC' });
+      var row = function (x) { return '<div style="margin:6px 0"><div style="display:flex;justify-content:space-between;gap:8px;font-size:13px"><span>' + esc(x.name) + ' <span class="muted" style="font-size:11.5px">· ' + x.n + ' use' + (x.n === 1 ? '' : 's') + '</span></span><b>' + gbp(x.gbp) + '</b></div><div style="height:6px;background:#F1EFEA;border-radius:999px;overflow:hidden;margin-top:3px"><div style="height:100%;width:' + Math.max(2, Math.round(x.gbp / max * 100)) + '%;background:#1FA463"></div></div></div>'; };
+      var paint = function () {
+        var list = open ? r.rows : r.rows.slice(0, 4), warn = r.warnAt && r.writing >= r.warnAt * 0.8;
+        el.innerHTML = '<div class="card" style="margin:0 0 12px;padding:12px 14px"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap"><b style="font-size:14.5px">🤖 AI spend in ' + mname + '</b><b style="font-size:18px">about ' + gbp(r.total) + '</b></div>' +
+          '<div class="muted" style="font-size:12.5px;margin:2px 0 6px">✍️ Writing AI ' + gbp(r.writing) + ' (' + r.uses + ' uses)' + (r.video ? ' · 🎬 Video AI ' + gbp(r.video) : '') + (r.warnAt ? ' · warning set at ' + gbp(r.warnAt) : '') + '</div>' +
+          (warn ? '<div style="font-size:12.5px;color:#8A5A00;background:#FFF4D6;border-radius:8px;padding:6px 8px;margin-bottom:6px">⚠️ Writing AI is close to (or past) your ' + gbp(r.warnAt) + ' warning — nothing is blocked.</div>' : '') +
+          (list.length ? list.map(row).join('') : '<div class="muted" style="font-size:12.5px">The split by tool starts with the next AI use.</div>') +
+          (r.rows.length > 4 ? '<button class="btn link" data-aimore style="padding:2px 0;font-size:12.5px">' + (open ? 'Show less' : 'Show all ' + r.rows.length) + '</button>' : '') +
+          (r.before > 0.009 ? '<div class="muted" style="font-size:11.5px;margin-top:4px">' + gbp(r.before) + ' was spent before the split by tool started' + (r.from ? ' on ' + new Date(r.from + 'T12:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' }) : '') + '.</div>' : '') +
+          '<div class="muted" style="font-size:11.5px;margin-top:4px">Estimates in £ — your AI providers’ own dashboards are the exact bill.</div></div>';
+        var m = el.querySelector('[data-aimore]'); if (m) m.onclick = function () { open = !open; paint(); };
+      };
+      paint();
+    }).catch(function () { el.innerHTML = ''; });
+  }
   var api = function (a, p) {
     if (!READS.test(a)) { RC = {}; return call('studio-hq', a, p); }
     var k = a + '|' + JSON.stringify(p || {}), hit = RC[k];
@@ -596,7 +616,7 @@ document.addEventListener('DOMContentLoaded', function () {
     var h = new Date().toLocaleString('en-GB', { hour: 'numeric', hour12: false, timeZone: 'Europe/London' });
     var hi = Number(h) < 12 ? 'Good morning' : Number(h) < 18 ? 'Good afternoon' : 'Good evening';
     $('#view').innerHTML = '<div class="wrap"><p class="muted">' + hi + (S.names[S.me] ? ', ' + esc(S.names[S.me]) : '') + ' 👋🏾</p>' + (window.HQPostGoal && allowed('app') ? '<div id="todayPosts"></div>' : '') +
-      (window.HQEvf && allowed('app') ? window.HQEvf.todayNote() : '') + '<div id="todayCm"></div><div id="todayReview">' + (window.HQEvf && allowed('app') ? window.HQEvf.reviewCard(true) : '') + '</div><div id="todayBooks"></div><div id="todayFaith"></div><div id="todayLife"></div><div id="todayGoals"></div><div id="todayStories"></div><div id="todayPlan"></div><div id="todayTodo"></div><div id="todayRevamp"></div><div class="stats">' +
+      (window.HQEvf && allowed('app') ? window.HQEvf.todayNote() : '') + '<div id="todayCm"></div><div id="todayReview">' + (window.HQEvf && allowed('app') ? window.HQEvf.reviewCard(true) : '') + '</div><div id="todayBooks"></div><div id="todayAi"></div><div id="todayFaith"></div><div id="todayLife"></div><div id="todayGoals"></div><div id="todayStories"></div><div id="todayPlan"></div><div id="todayTodo"></div><div id="todayRevamp"></div><div class="stats">' +
         '<div class="card"><b>' + todays.length + '</b><span>📅 to post today</span></div>' +
         '<div class="card"><b>' + soon.length + '</b><span>planned next 7 days</span></div>' +
         '<div class="card"><b>' + cnt('ready') + '</b><span>✅ ready to plan</span></div>' +
@@ -611,6 +631,7 @@ document.addEventListener('DOMContentLoaded', function () {
     if (window.HQPostGoal && allowed('app')) window.HQPostGoal.into($('#todayPosts'));   // 🎯 1 event · 1 news · 1 blog a day
     if (window.HQMonthPlan && allowed('plan') && $('#todayPlan')) window.HQMonthPlan.todayInto($('#todayPlan'));
     if (window.HQBooks && S.isAdmin && $('#todayBooks')) window.HQBooks.dueBox($('#todayBooks'));
+    if (S.isAdmin && $('#todayAi')) aiSpendBox($('#todayAi'));
     if (window.HQCm && allowed('cm')) window.HQCm.today();   // 💬 new comments to review
     if (S.isAdmin) todayTodo();
     if (window.HQFaith && S.isAdmin) window.HQFaith.todayBox().then(function (h) { var el = $('#todayFaith'); if (!el || !h) return; el.innerHTML = h; window.HQFaith.bindToday(el, go); });

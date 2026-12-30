@@ -84,7 +84,7 @@ Skip: celebrity, sport, crime stories about individuals, politics gossip, opinio
 Return ONLY JSON: {"picks":[{"i": number from the list, "why": "who it affects, in a few words"}]}` },
   { role: 'user', content: `RECENTLY COVERED:\n${recent.join('\n') || '(nothing)'}\n\nTODAY'S STORIES:\n${list.map((x, i) => `${i}. [${x.source}] ${x.title} — ${x.desc.slice(0, 180)}`).join('\n')}` }];
   const out = await gen.callModel(msgs, 900, ai, { json: true, raw: true, timeoutMs: 30000 });
-  gen.addGlobal(core.monthKey(), { cost: 0, inTok: out.inTok, outTok: out.outTok, costUsd: out.costUsd }, ai).catch(() => {});
+  gen.addGlobal(core.monthKey(), { tool: 'news', cost: 0, inTok: out.inTok, outTok: out.outTok, costUsd: out.costUsd }, ai).catch(() => {});
   let picks = [];
   try { picks = JSON.parse(String(out.text).replace(/^```(?:json)?\s*|\s*```$/g, '')).picks || []; } catch (_) { picks = []; }
   return picks.filter(p => Number.isInteger(p.i) && list[p.i]).slice(0, want).map(p => Object.assign({}, list[p.i], { why: str(p.why, 160) }));

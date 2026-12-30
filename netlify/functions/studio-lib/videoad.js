@@ -208,7 +208,7 @@ async function askLoose(system, user, maxTokens) {
   let out, partial = null;
   for (let attempt = 0; attempt < 2; attempt++) {
     out = await gen.callModel([{ role: 'system', content: system + (attempt ? '\nYOUR LAST REPLY WAS CUT OFF OR NOT VALID JSON. Keep every text shorter and reply with ONE complete JSON object.' : '') }, { role: 'user', content: user }], Math.round(maxTokens * (attempt ? 1.6 : 1)), settings, { json: true, raw: true });
-    gen.addGlobal(core.monthKey(), { cost: 0, inTok: out.inTok, outTok: out.outTok, costUsd: out.costUsd }, settings).catch(() => {});
+    gen.addGlobal(core.monthKey(), { tool: 'hq-videoad', cost: 0, inTok: out.inTok, outTok: out.outTok, costUsd: out.costUsd }, settings).catch(() => {});
     const j = require('./jsonfix').parseLoose(out.text);
     if (j && (out.finish !== 'length' || attempt)) return j;
     if (j) { partial = j; continue; } // cut short — try once more with more room, keep this as a fallback
@@ -335,7 +335,7 @@ async function rewrite(brief, field, text, how, context) {
     { role: 'user', content: `${briefText(cleanBrief(brief))}\n\nPIECE (${cleanText(field, 40)}): ${text}\n${context ? `\nCONTEXT: ${str(context, 800)}` : ''}\n\nINSTRUCTION: ${cleanText(how, 200) || 'Make it punchier and more engaging.'}` },
   ];
   const out = await gen.callModel(messages, 700, settings, { raw: true });
-  gen.addGlobal(core.monthKey(), { cost: 0, inTok: out.inTok, outTok: out.outTok, costUsd: out.costUsd }, settings).catch(() => {});
+  gen.addGlobal(core.monthKey(), { tool: 'hq-videoad', cost: 0, inTok: out.inTok, outTok: out.outTok, costUsd: out.costUsd }, settings).catch(() => {});
   return String(out.text || '').replace(/^["“]|["”]$/g, '').trim().slice(0, 1500);
 }
 

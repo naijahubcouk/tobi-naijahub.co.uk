@@ -377,6 +377,7 @@ exports.handler = handler(async (ctx) => {
       return videoai.tts(body);
     }
     // ⚡ each studio's full list, loaded when it's opened (HQ starts with just the counts)
+    case 'ai-spend': { if (!who.isAdmin) throw new HttpError(403, 'forbidden', 'Only Auntie Tobi can see this.'); return require('../aispend').view(); }   // 🤖 AI spend this month, by tool
     case 'va-list': return { items: await videoad.list() };
     case 'car-list': return { items: await carousel.list() };
     case 'tc-list': return { items: await tplcar.list() };

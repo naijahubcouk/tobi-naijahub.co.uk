@@ -102,7 +102,7 @@ async function draft(raw, email) {
     { role: 'system', content: 'You write accurate beginner Yoruba lessons. JSON only.' },
     { role: 'user', content: GUIDE + `\n\nLesson: "${l.title}". Topic: ${topic}. Make ${n} items.` + (have ? `\nAlready in this lesson (don't repeat): ${have}` : '') },
   ], 1800, settings, { json: true, raw: true, timeoutMs: 25000 });
-  gen.addGlobal(core.monthKey(), { cost: 0, inTok: out.inTok, outTok: out.outTok, costUsd: out.costUsd }, settings).catch(() => {});
+  gen.addGlobal(core.monthKey(), { tool: 'hq-yoruba', cost: 0, inTok: out.inTok, outTok: out.outTok, costUsd: out.costUsd }, settings).catch(() => {});
   let j; try { j = JSON.parse(String(out.text).replace(/^```(?:json)?\s*|\s*```$/g, '')); } catch (_) { throw new HttpError(502, 'ai_error', 'The AI draft didn’t come back properly — please try again.'); }
   const now = core.nowIso();
   const add = (Array.isArray(j.items) ? j.items : []).slice(0, n).map(x => ({ id: newId('i'), yo: txt(x.yo, 120), en: txt(x.en, 120), ex_yo: txt(x.ex_yo, 200), ex_en: txt(x.ex_en, 200), pic: txt(x.pic, 200), note: txt(x.note, 200),

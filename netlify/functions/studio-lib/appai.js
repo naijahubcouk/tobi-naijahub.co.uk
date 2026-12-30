@@ -144,7 +144,7 @@ async function write(notes, kind, category, opts) {
     catch (e) { console.log('[appai] official-site check failed, writing without it:', e.message); }
   }
   if (!out) out = await gen.callModel(msgs, maxTok, settings, { json: true, raw: true });
-  gen.addGlobal(core.monthKey(), { cost: 0, inTok: out.inTok, outTok: out.outTok, costUsd: out.costUsd }, settings).catch(() => {});
+  gen.addGlobal(core.monthKey(), { tool: 'hq-appai', cost: 0, inTok: out.inTok, outTok: out.outTok, costUsd: out.costUsd }, settings).catch(() => {});
   let j;
   try { j = JSON.parse(String(out.text).replace(/^```(?:json)?\s*|\s*```$/g, '')); } catch (_) { throw new HttpError(502, 'ai_error', 'The AI reply came back garbled — please try again.'); }
 

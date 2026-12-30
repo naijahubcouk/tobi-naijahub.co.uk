@@ -167,7 +167,7 @@ async function sceneIdea(title, about) {
       { role: 'system', content: 'You are a creative art director for a UK lifestyle app for Nigerians living in the UK. You invent ONE vivid, specific photo scene that instantly tells the story of a topic. Avoid clichés: do NOT default to a desk with a laptop, calculator, calendar or papers unless the topic is literally about paperwork — find a more human, surprising angle (people living the situation, the place where it happens, a telling detail). People may appear (e.g. a Black British / Nigerian family, a young professional, an older auntie) — natural, warm and respectful, never celebrities. No words, signs, screens or documents with readable text. Reply with the scene in 2–3 sentences only.' },
       { role: 'user', content: `Topic: ${title}${about ? `\nAbout: ${about}` : ''}\nPhotographic style to use: ${hint}. A possible setting if it fits (ignore it if it doesn't): ${pickOne(SETTINGS)}.` },
     ], 200, settings, { raw: true });
-    gen.addGlobal(core.monthKey(), { cost: 0, inTok: out.inTok, outTok: out.outTok, costUsd: out.costUsd }, settings).catch(() => {});
+    gen.addGlobal(core.monthKey(), { tool: 'events', cost: 0, inTok: out.inTok, outTok: out.outTok, costUsd: out.costUsd }, settings).catch(() => {});
     const t = String(out.text || '').replace(/\s+/g, ' ').trim().slice(0, 700);
     if (t.length > 30) return `${t} Style: ${hint}, realistic, uncluttered.`;
   } catch (_) { /* fall back below */ }
@@ -196,7 +196,7 @@ Rules:
 - "subject": the main picture on the LEFT, chosen to tell THIS topic best. Only use a person when people are the story (moving, jobs, family, health, community…). Otherwise use the key objects — e.g. a passport, UK visa letter and suitcase; a stack of pound coins and a piggy bank; a plate of jollof rice and plantain; car keys and a provisional driving licence; a school bag and lunchbox; a council tax bill and calculator. Vary it: man, woman, family, older person, or objects. One short sentence.
 JSON: {"top":"","big":"","bottom":"","place":"","subject":""}` },
     ], 400, settings, { json: true, raw: true });
-    gen.addGlobal(core.monthKey(), { cost: 0, inTok: out.inTok, outTok: out.outTok, costUsd: out.costUsd }, settings).catch(() => {});
+    gen.addGlobal(core.monthKey(), { tool: 'events', cost: 0, inTok: out.inTok, outTok: out.outTok, costUsd: out.costUsd }, settings).catch(() => {});
     const j = JSON.parse(String(out.text || '').replace(/^```(json)?|```$/g, '').trim());
     const c = x => core.cleanText(x, 40);
     if (c(j.big)) return { top: c(j.top), big: c(j.big), bottom: c(j.bottom), place: core.cleanText(j.place, 200), subject: core.cleanText(j.subject, 240) };
@@ -341,7 +341,7 @@ async function imageCall(model, prompt, aspect, refs, quality) {
   }
   const u = (data && data.usage) || {}, costUsd = typeof u.cost === 'number' ? u.cost : 0.04;
   const settings = await core.getSettings();
-  gen.addGlobal(core.monthKey(), { cost: 0, inTok: u.prompt_tokens || 0, outTok: u.completion_tokens || 0, costUsd }, settings).catch(() => {});
+  gen.addGlobal(core.monthKey(), { tool: 'events', cost: 0, inTok: u.prompt_tokens || 0, outTok: u.completion_tokens || 0, costUsd }, settings).catch(() => {});
   return { url, costUsd, model, ms: Date.now() - t0 };
 }
 async function generateImage(prompt, aspect, refs) {

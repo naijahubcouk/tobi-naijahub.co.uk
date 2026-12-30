@@ -83,7 +83,7 @@ CATEGORIES: ${JSON.stringify(CATS)}` },
 async function runOne(query) {
   const settings = await core.getSettings();
   const out = await gen.callModel(extractPrompt(query), 2200, settings, { json: true, raw: true, timeoutMs: 22000, plugins: [{ id: 'web', engine: 'exa', max_results: 10 }] });
-  gen.addGlobal(core.monthKey(), { cost: 0, inTok: out.inTok, outTok: out.outTok, costUsd: out.costUsd }, settings).catch(() => {});
+  gen.addGlobal(core.monthKey(), { tool: 'hq-finder', cost: 0, inTok: out.inTok, outTok: out.outTok, costUsd: out.costUsd }, settings).catch(() => {});
   let list = [];
   try { list = (JSON.parse(String(out.text).replace(/^```(?:json)?\s*|\s*```$/g, '')).businesses || []); } catch (_) { list = []; }
   const known = await knownKeys(), fresh = [];
@@ -214,7 +214,7 @@ Use ONLY the facts given (their own website text first, then the notes). Never i
 Return ONLY JSON: {"short":"one sentence, max 150 characters, what they offer and where","long":"60–120 words in 1–2 short paragraphs: what they offer, who it is for, what makes them handy, where they are based / cover — only if stated","tags":["3–6 short search words people would type, e.g. jollof, small chops, party trays"],"lat":0,"lng":0}
 lat/lng = the approximate centre of their UK town or area (0 if unsure).` },
     { role: 'user', content: `Business: ${c.name}\nCategory: ${c.cat}\nTown: ${c.loc || 'UK'}\nNotes: ${c.desc || ''}\nTheir website text: ${c.siteText || '(none)'}` }], 700, settings, { json: true, raw: true, timeoutMs: 15000 });
-    gen.addGlobal(core.monthKey(), { cost: 0, inTok: r.inTok, outTok: r.outTok, costUsd: r.costUsd }, settings).catch(() => {});
+    gen.addGlobal(core.monthKey(), { tool: 'hq-finder', cost: 0, inTok: r.inTok, outTok: r.outTok, costUsd: r.costUsd }, settings).catch(() => {});
     const j = JSON.parse(String(r.text).replace(/^```(?:json)?\s*|\s*```$/g, ''));
     out = { short: core.cleanText(j.short, 160) || fallback.short, long: String(j.long || '').replace(/\r/g, '').trim().slice(0, 1200) || fallback.long,
       tags: (Array.isArray(j.tags) ? j.tags : []).map(t => core.cleanText(t, 40).replace(/,/g, '')).filter(Boolean).slice(0, 6) };

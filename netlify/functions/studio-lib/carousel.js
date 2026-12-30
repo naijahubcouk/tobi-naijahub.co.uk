@@ -103,7 +103,7 @@ Return ONLY JSON: {"title": string, "slides": [{"layout","title","text","bullets
     { role: 'user', content: `NOTES:\n${notes}` },
   ];
   const out = await gen.callModel(messages, 2000, settings, { json: true, raw: true });
-  gen.addGlobal(core.monthKey(), { cost: 0, inTok: out.inTok, outTok: out.outTok, costUsd: out.costUsd }, settings).catch(() => {});
+  gen.addGlobal(core.monthKey(), { tool: 'carousel', cost: 0, inTok: out.inTok, outTok: out.outTok, costUsd: out.costUsd }, settings).catch(() => {});
   let j;
   try { j = JSON.parse(String(out.text).replace(/^```(?:json)?\s*|\s*```$/g, '')); } catch (_) { throw new HttpError(502, 'ai_error', 'The AI reply came back garbled — please try again.'); }
   const slides = (Array.isArray(j.slides) ? j.slides : []).slice(0, 10).map(cleanSlide).filter(s => s.title || s.text || s.bullets.length);

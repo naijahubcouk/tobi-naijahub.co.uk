@@ -69,7 +69,7 @@ Return ONLY JSON: {"title": string (starts with one emoji, max 90 characters, in
     { role: 'user', content: `FACTS (${list.length} ${what}s):\n` + JSON.stringify(list.map(x => Object.assign({}, x, { link: undefined })), null, 1) },
   ];
   const out = await gen.callModel(msgs, 6000, settingsAi, { json: true, raw: true });
-  gen.addGlobal(core.monthKey(), { cost: 0, inTok: out.inTok, outTok: out.outTok, costUsd: out.costUsd }, settingsAi).catch(() => {});
+  gen.addGlobal(core.monthKey(), { tool: 'seo', cost: 0, inTok: out.inTok, outTok: out.outTok, costUsd: out.costUsd }, settingsAi).catch(() => {});
   let j; try { j = JSON.parse(String(out.text).replace(/^```(?:json)?\s*|\s*```$/g, '')); } catch (_) { try { j = JSON.parse(require('jsonrepair').jsonrepair(String(out.text))); } catch (__) { throw new Error('The AI reply came back garbled — please try again.'); } }
   if (!j.title || !j.body) throw new Error('The AI couldn’t write that just now — please try again.');
   j.body = await require('./openers').fixOpening(String(j.body), 'article');

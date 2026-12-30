@@ -67,7 +67,7 @@ async function analyze(images) {
     { role: 'system', content: 'You are a senior Instagram carousel designer. You describe the visual style of carousel slides precisely, as JSON only.' },
     { role: 'user', content: [{ type: 'text', text: STYLE_GUIDE }].concat(imgs.map(u => ({ type: 'image_url', image_url: { url: u } }))) },
   ], 1600, settings, { json: true, raw: true, timeoutMs: 25000 });
-  gen.addGlobal(core.monthKey(), { cost: 0, inTok: out.inTok, outTok: out.outTok, costUsd: out.costUsd }, settings).catch(() => {});
+  gen.addGlobal(core.monthKey(), { tool: 'carousel', cost: 0, inTok: out.inTok, outTok: out.outTok, costUsd: out.costUsd }, settings).catch(() => {});
   let j; try { j = JSON.parse(String(out.text).replace(/^```(?:json)?\s*|\s*```$/g, '')); } catch (_) { throw new HttpError(502, 'ai_error', 'Couldn’t read the style — try clearer screenshots.'); }
   return { name: cleanText(j.name, 40) || 'My style', notes: cleanText(j.notes, 200), spec: cleanSpec(j), photos: cleanPhotos(j.photos, imgs.length), bgPhoto: !!(j.bg && j.bg.type === 'image') };
 }
@@ -100,7 +100,7 @@ async function write(b) {
     { role: 'system', content: `You write Instagram carousels for Auntie Tobi (@auntietobi_uk), a warm, trusted UK guide for Nigerians living in the UK. British English, simple words, short lines. Never invent facts, prices, dates or links; if unsure, keep it general. Only for Nigerians in the UK (never "Africans").` },
     { role: 'user', content: `Write a ${n}-slide carousel about:\n${topic}\n\nSlide 1 = cover (a hook headline, max 9 words, plus an optional 1-line subtitle). Slides 2 to ${n - 1} = one point each (a short title, max 7 words, and body max 30 words). Slide ${n} = a save/share/follow ending.\nWrap the 1–3 most important words of each title in **double asterisks**.\nReturn ONLY JSON: {"slides":[{"kind":"cover"|"point"|"end","title":"…","body":"…"}],"caption":"Instagram caption, 60–120 words, ends with 5–8 hashtags"}` },
   ], 1800, settings, { json: true, raw: true, timeoutMs: 25000 });
-  gen.addGlobal(core.monthKey(), { cost: 0, inTok: out.inTok, outTok: out.outTok, costUsd: out.costUsd }, settings).catch(() => {});
+  gen.addGlobal(core.monthKey(), { tool: 'carousel', cost: 0, inTok: out.inTok, outTok: out.outTok, costUsd: out.costUsd }, settings).catch(() => {});
   let j; try { j = JSON.parse(String(out.text).replace(/^```(?:json)?\s*|\s*```$/g, '')); } catch (_) { throw new HttpError(502, 'ai_error', 'The slides came back garbled — please try again.'); }
   const slides = (Array.isArray(j.slides) ? j.slides : []).map((x, i, a) => ({ kind: i === 0 ? 'cover' : i === a.length - 1 ? 'end' : 'point', title: String(x.title || '').slice(0, 160), body: String(x.body || '').slice(0, 400) })).filter(x => x.title).slice(0, 12);
   if (slides.length < 3) throw new HttpError(502, 'ai_error', 'Couldn’t write the slides just now — please try again.');
