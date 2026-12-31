@@ -238,10 +238,12 @@ async function publicFeed() {
     ...(p.gallery && p.gallery.length ? { gallery: p.gallery } : {}) });
   // ⭐ Moving-to guides: that city's Featured businesses as recommendations (or the directory link), always current
   let mv = null, D = null; try { mv = require('./movingto'); D = await require('./handlers/dirsite')._t.data(); } catch (_) { mv = null; }
+  // 🏆 live YouTube views for Most watched Nollywood guides (only loaded when there is one)
+  const NF = all.some(p => p.seo && p.seo.nolly && p.seo.nolly.kind === 'top') ? ((await require('./nolly').films().catch(() => ({}))).items || null) : null;
   const rec = p => {
     if (!mv || p.kind !== 'article') return p;
     try {   // 🛟 one article can never empty the whole feed (31 Dec 2026)
-      if (p.seo && p.seo.nolly) return Object.assign({}, p, { html: mv.withRecommend(p.html, require('./nollyguide').featuredHtml(D)) });
+      if (p.seo && p.seo.nolly) { const ng = require('./nollyguide'); let h = p.html; if (p.seo.nolly.kind === 'top' && NF) h = ng.liveViews(h, NF); return Object.assign({}, p, { html: mv.withRecommend(h, ng.featuredHtml(D)) }); }
       const slug = mv.placeOfPost(p), pl = slug && mv.byslug(slug);
       return pl ? Object.assign({}, p, { html: mv.withRecommend(p.html, mv.recommendHtml(pl, D)) }) : p;
     } catch (e) { console.error('[apppub] recommend box skipped', p.slug, e && e.message); return p; }

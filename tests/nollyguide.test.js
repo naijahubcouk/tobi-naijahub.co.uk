@@ -43,13 +43,18 @@ test('🔥 trending: real films out in the period only, by views, no view counts
   assert.ok(p.seo.faq && p.seo.faq.length >= 3);
 });
 
-test('🏆 most watched: every film old and new, by views, titled All Time', async () => {
+test('🏆 most watched: this week, or every film old and new for All Time', async () => {
   seed();
-  const r = await ng.write('week', 'top', 'me@x'), p = SAVED[0];
+  const w = await ng.write('week', 'top', 'me@x'); assert.match(SAVED[0].title, /^🏆 Most Watched Nollywood Movies on YouTube — This Week/); assert.equal(w.films, 6); assert.ok(!/OLD FILM/.test(SAVED[0].body));
+  SAVED.length = 0;
+  const r = await ng.write('all', 'top', 'me@x'), p = SAVED[0];
   assert.match(p.title, /^🏆 Most Watched Nollywood Movies on YouTube — All Time \(/);
   assert.deepEqual(p.seo.nolly, { period: 'all', kind: 'top' });
   assert.match(p.body, /🎬 1\. OLD FILM\n/);   // an old film counts here (not in Trending)
   assert.ok(!/PRAISE/.test(p.body)); assert.match(p.body, /whenever they came out/); assert.equal(r.films, 7);
+  // live views + the YouTube picture when the article is shown (nothing stored in the article)
+  const h = ng.liveViews(require('../netlify/functions/studio-lib/apppub').toHtml(p.body), ST['hq/nolly/films'].items);
+  assert.match(h, /i\.ytimg\.com\/vi\/film000009\/hqdefault\.jpg/); assert.match(h, /👁 9M views on YouTube/); assert.ok(!/views on YouTube/.test(p.body.replace(/most views on YouTube/g, '')));
 });
 
 test('viewers’ choice needs rated films, ranked by the fair score', async () => {
