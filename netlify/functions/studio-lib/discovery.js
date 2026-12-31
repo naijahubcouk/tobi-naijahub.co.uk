@@ -45,6 +45,7 @@ function clean(raw, prev) {
     ...(Number(raw.cs) >= 0.6 && Number(raw.cs) <= 1.5 && Number(raw.cs) !== 1 ? { cs: Math.round(Number(raw.cs) * 100) / 100 } : {}), ...(Number(raw.ts) >= 0.6 && Number(raw.ts) <= 1.5 && Number(raw.ts) !== 1 ? { ts: Math.round(Number(raw.ts) * 100) / 100 } : {}),   // 🔠 text sizes
     end: mkt || ev ? { on: e.on !== false, t1: cleanText(e.t1, 60), t2: cleanText(e.t2, 70), t3: cleanText(e.t3, 70) } : undefined,
     endImg: (mkt || ev) && okId(raw.endImg) ? raw.endImg : '',
+    ...((mkt || ev) && raw.endBg === 'white' ? { endBg: 'white' } : {}),   // ⬜ last slide on white
     items, caption: String(raw.caption || '').replace(/\r/g, '').slice(0, 2200),
     status: prev.status || 'draft', createdAt: prev.createdAt || core.nowIso(), updatedAt: core.nowIso(),
     postedAt: prev.postedAt || '', postUrl: prev.postUrl || '',
