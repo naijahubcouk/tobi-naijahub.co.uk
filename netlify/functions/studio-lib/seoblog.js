@@ -20,7 +20,7 @@ const { HttpError, getJson, setJson, cas } = core;
 const apppub = require('./apppub');
 
 const SK = 'hq/seo/settings', TK = 'hq/seo/topics', DK = d => `hq/seo/day/${d}`, JK = id => `hq/seo/job/${id}`;
-const DEF = { on: true, perDay: 1, hour: 7, auto: false };
+const DEF = { on: true, perDay: 2, hour: 7, auto: true };
 const THEMES = ['Money', 'Family & school', 'Food & culture', 'Work & jobs', 'Health', 'Driving & travel', 'Celebrations & events', 'Business', 'Housing', 'Settling in the UK'];
 const CATS = apppub.CATEGORIES.filter(c => c !== 'News' && c !== apppub.DEADLINES);
 const MAXT = 600;
@@ -28,9 +28,23 @@ const str = (s, n) => core.cleanText(s, n);
 const norm = s => String(s || '').toLowerCase().replace(/[^a-z0-9 ]+/g, ' ').replace(/\s+/g, ' ').trim();
 const newId = p => p + crypto.randomBytes(5).toString('hex');
 
-async function settings() { return Object.assign({}, DEF, (await getJson(SK).catch(() => null)) || {}); }
+async function settings() {
+  // once (31 Dec 2026): 2 blogs a day, posted by themselves to the website and the app
+  let s = (await getJson(SK).catch(() => null)) || {};
+  if (s.v !== 'auto2-2612') { s = Object.assign({}, DEF, s, { perDay: 2, auto: true, v: 'auto2-2612' }); await setJson(SK, s).catch(() => {}); }
+  return Object.assign({}, DEF, s);
+}
+// 🖼️ a cover in the thumbnail style (person / objects take turns); a failed picture never stops the article
+async function autoCover(draft) {
+  try {
+    const r = await require('./eventmedia').thumbCover(String(draft.title || '').replace(/^[^\p{L}\p{N}]+/u, ''), core.cleanText(String(draft.summary || '').replace(/\s+/g, ' '), 300));
+    if (r && r.url && /^data:image\//.test(r.url) && r.url.length < 3.4 * 1024 * 1024) return await require('./eventsub').saveImage(r.url);
+    if (r && r.url && /^https:\/\//.test(r.url)) { const d = await require('./eventmedia').fetchImage(r.url); if (d && d.length < 3.4 * 1024 * 1024) return await require('./eventsub').saveImage(d); }
+  } catch (e) { console.error('[seoblog] cover picture failed', e && e.message); }
+  return '';
+}
 async function saveSettings(raw) {
-  const s = { on: !!raw.on, perDay: Math.min(3, Math.max(1, parseInt(raw.perDay, 10) || 1)), hour: Math.min(20, Math.max(5, parseInt(raw.hour, 10) || 7)), auto: !!raw.auto };
+  const s = { on: !!raw.on, perDay: Math.min(3, Math.max(1, parseInt(raw.perDay, 10) || 2)), hour: Math.min(20, Math.max(5, parseInt(raw.hour, 10) || 7)), auto: !!raw.auto, v: 'auto2-2612' };
   await setJson(SK, s); return s;
 }
 async function topics() { return ((await getJson(TK).catch(() => null)) || { items: [] }).items; }
@@ -79,7 +93,7 @@ Return ONLY JSON: {"topics":[{"phrase": string, "title": string (a clear article
     for (const x of (Array.isArray(j.topics) ? j.topics : [])) {
       const phrase = str(x && x.phrase, 120).toLowerCase(); if (!phrase || seen.has(norm(phrase)) || items.length >= MAXT) continue;
       seen.add(norm(phrase)); added++;
-      items.push({ id: newId('t'), phrase, title: str(x.title, 100), theme: THEMES.includes(x.theme) ? x.theme : 'Settling in the UK', cat: CATS.includes(x.category) ? x.category : 'Lifestyle', dir: okCat.has(x.dirCat) ? x.dirCat : '', status: 'idea', at: core.nowIso(), by: who || '' });
+      items.push({ id: newId('t'), phrase, title: str(x.title, 100), theme: THEMES.includes(x.theme) ? x.theme : 'Settling in the UK', cat: catFor(`${x.title || ''} ${phrase}`) || (CATS.includes(x.category) ? x.category : 'Lifestyle'), dir: okCat.has(x.dirCat) ? x.dirCat : '', status: 'idea', at: core.nowIso(), by: who || '' });
     }
   });
   return { added };
@@ -274,6 +288,22 @@ Return ONLY JSON:
   return { draft, imgId };
 }
 
+// 🏷️ the category comes from what the article is about (31 Dec 2026 — too many had landed in Money). First match wins;
+// Money is only for real money topics (banking, bills, benefits, tax, sending money home…).
+const CAT_RULES = [
+  ['Immigration', /\b(visa|ilr|indefinite leave|brp|e-?visa|home office|citizenship|naturali[sz]|passport|settlement|asylum|skilled worker|dependants?|biometric|right to (work|rent)|nhs surcharge|immigration)\b/i],
+  ['Education', /\b(school|schools|university|universities|uni|student|nursery|ofsted|gcse|a-levels?|tuition|ucas|college|grammar school|11\+|homework|teacher)\b/i],
+  ['Health', /\b(nhs|gp|doctor|hospital|dentist|pharmacy|prescription|health|mental|pregnan\w*|maternity|midwife|vaccin\w*|111|a&e|wellbeing|sickle cell|fibroid)\b/i],
+  ['Housing', /\b(rent(ing|al)?|landlord|tenan\w*|mortgage|council tax|house|housing|flat|deposit|letting|moving to|first home|home ?buy\w*)\b/i],
+  ['Jobs', /\b(jobs?|cv|interview|career|payslip|employ(er|ment|ee)|work experience|minimum wage|national insurance number|apprentice\w*|graduate scheme|recruit\w*)\b/i],
+  ['Business', /\b(business(es)?|self[- ]employ\w*|sole trader|limited company|side hustle|entrepreneur|start(ing)? up|startup|marketing|customers|small business|brand|instagram|invoice|vat)\b/i],
+  ['Travel', /\b(travel|flights?|airport|holiday|driving|licence|dvla|mot\b|car|cars|train|railcard|bus pass|eurostar|uber)\b/i],
+  ['Food', /\b(food|recipe|jollof|restaurant|grocer\w*|cook\w*|egusi|suya|plantain|caterer|catering|eat)\b/i],
+  ['Family', /\b(family|child|children|kids?|baby|babies|parent\w*|wedding|marriage|naming ceremony|birthday|teen\w*)\b/i],
+  ['Money', /\b(bank\w*|money|send money|remit\w*|bills?|energy|gas|electric\w*|benefits?|universal credit|tax|taxes|budget\w*|sav(e|ing|ings)|loan|credit|debt|pension|isa|naira|pounds?|cost of living|meter)\b/i],
+];
+function catFor(text) { const t = String(text || ''); const r = CAT_RULES.find(x => x[1].test(t)); return r ? r[0] : ''; }
+
 // 🏪 business-y topics always point readers to the Auntie Tobi directory (find a business / list yours free)
 const BIZ_RE = /\b(business(es)?|side hustle|self[- ]employ|sole trader|limited company|ltd\b|start(ing)? up|startup|entrepreneur|customers?|sell(ing)?|shop|market(ing)?|brand|freelanc|catering|caterer|hair|makeup|tailor|photograph|bakery|cakes?|small business|invoice|vat\b|hmrc)/i;
 function isBizTopic(t) { return (t.cat === 'Business' || t.cat === 'Jobs' || !!t.dir || BIZ_RE.test(String(t.title || '') + ' ' + String(t.phrase || ''))) && !t.biz && t.series !== 'moving'; }
@@ -347,10 +377,12 @@ async function jobRun(id, t) {
   const s = await settings();
   try {
     if (!topic) throw new Error('That topic has gone.');
-    const { draft, imgId } = await writeTopic(topic);
-    const live = !!s.auto;
-    const post = await apppub.save({ kind: 'article', title: draft.title, summary: draft.summary, body: draft.body, category: draft.category, link: draft.link, imgId,
-      status: live ? 'live' : 'hidden', app: false, seo: Object.assign({}, draft.seo, { dirCat: topic.dir || '', state: live ? 'live' : 'review', topicId: topic.id, checkedAt: core.dayKey() }) }, 'seo-blog');
+    const { draft, imgId: img0 } = await writeTopic(topic);
+    const live = !!s.auto, imgId = img0 || await autoCover(draft);   // 🖼️ every blog gets its own cover picture
+
+    const category = topic.series === 'moving' ? 'Housing' : topic.biz ? 'Business' : (catFor(`${topic.title || ''} ${topic.phrase || ''}`) || draft.category);
+    const post = await apppub.save({ kind: 'article', title: draft.title, summary: draft.summary, body: draft.body, category, link: draft.link, imgId,
+      status: live ? 'live' : 'hidden', app: true, seo: Object.assign({}, draft.seo, { dirCat: topic.dir || '', state: live ? 'live' : 'review', topicId: topic.id, checkedAt: core.dayKey() }) }, 'seo-blog');
     if (draft.extras) await setJson(BX(post.id), draft.extras).catch(() => {});   // 📋 keywords, alt text, link ideas, Instagram caption, missing details
     await editTopics(items => { const x = items.find(y => y.id === topic.id); if (x) { x.status = live ? 'published' : 'review'; x.postId = post.id; x.error = ''; } });
     j.status = 'done'; j.postId = post.id;
@@ -487,6 +519,19 @@ async function tick() {
 }
 
 // ── HQ page ──
+// 🏷️ once (31 Dec 2026): every SEO blog is re-sorted into the category that fits its topic (no AI, nothing else changes).
+// Moving-to guides stay in Housing, business blogs go to Business, News and Deadlines are left alone.
+async function recatOnce() {
+  const F = 'hq/seo/recat-2612'; if (await getJson(F).catch(() => null)) return null;
+  const changes = [];
+  for (const p of (await apppub.list()).filter(x => x.kind === 'article' && x.seo && x.category !== 'News' && x.category !== apppub.DEADLINES)) {
+    const mv = require('./movingto').placeOfPost(p);
+    const to = p.seo.series === 'moving' || mv ? 'Housing' : p.seo.biz ? 'Business' : catFor(`${p.title || ''} ${p.seo.phrase || ''}`);
+    if (to && to !== p.category && apppub.CATEGORIES.includes(to)) { const from = p.category || ''; await apppub.save({ id: p.id, kind: 'article', category: to }, 'seo-blog'); changes.push({ id: p.id, title: String(p.title || '').slice(0, 120), from, to }); }
+  }
+  await setJson(F, { at: core.nowIso(), changes });
+  return { recat: changes.length };
+}
 async function overview() {
   const s = await settings(), items = await topics(), posts = await apppub.list();
   const seoPosts = posts.filter(p => p.kind === 'article' && p.seo);
@@ -499,13 +544,14 @@ async function overview() {
   const revs = await reviews(bizAll.map(p => p.id));
   const contacts = {}; for (const p of bizAll) { const b = await bizInfo(p.seo.biz).catch(() => null); contacts[p.id] = { name: b ? b.name : p.seo.biz, email: !!(b && core.normalizeEmail(b.email)), wa: !!(b && b.wa) }; }
   const bizx = {}; for (const p of review.filter(x => x.seo && (x.seo.biz || x.seo.series))) { const x = await getJson(BX(p.id)).catch(() => null); if (x) bizx[p.id] = x; }
-  return { series: { moving: seriesState(items, posts) }, bizx, sched: await require('./postsched').map('seo').catch(() => ({ by: {}, failed: [] })), revs, contacts, settings: s, topics: items, review, live: live.map(p => ({ id: p.id, title: p.title, slug: p.slug, publishedAt: p.publishedAt, checkedAt: p.seo.checkedAt, phrase: p.seo.phrase, app: p.app !== false, biz: p.seo.biz || '', edited: p.seo.bizEditedAt || '', rv: p.rv || '', imgId: p.imgId || '' })),
+  const recat = await getJson('hq/seo/recat-2612').catch(() => null);
+  return { recat: recat && !recat.seen ? recat : null, series: { moving: seriesState(items, posts) }, bizx, sched: await require('./postsched').map('seo').catch(() => ({ by: {}, failed: [] })), revs, contacts, settings: s, topics: items, review, live: live.map(p => ({ id: p.id, title: p.title, slug: p.slug, publishedAt: p.publishedAt, checkedAt: p.seo.checkedAt, phrase: p.seo.phrase, app: p.app !== false, biz: p.seo.biz || '', edited: p.seo.bizEditedAt || '', rv: p.rv || '', imgId: p.imgId || '' })),
     due: due.map(p => p.id), today: { n: rec.n || 0, running: !!rec.running }, themes: THEMES, cats: CATS, allCats: apppub.CATEGORIES, dirCats: await dirCats() };
 }
 async function publish(id, edits, who) {
   const p = (await apppub.list()).find(x => x.id === id && x.seo); if (!p) throw new HttpError(404, 'not_found', 'That draft has gone.');
   const e = edits || {};
-  const post = await apppub.save(Object.assign({ id, kind: 'article', status: 'live', publishNow: p.status !== 'live', app: e.app === true }, pickEdits(e), { seo: Object.assign({}, p.seo, seoEdits(e), { state: 'live' }) }), who);
+  const post = await apppub.save(Object.assign({ id, kind: 'article', status: 'live', publishNow: p.status !== 'live', app: e.app !== false }, pickEdits(e), { seo: Object.assign({}, p.seo, seoEdits(e), { state: 'live' }) }), who);
   await editTopics(items => { const x = items.find(y => y.id === p.seo.topicId); if (x) x.status = 'published'; });
   return post;
 }
@@ -816,4 +862,4 @@ async function importDrafts() {
   return done.length ? done : null;
 }
 
-module.exports = { movingRewriteOnce, movingNoJobsOnce, movingState, bizLinksOnce, withBizSection, withoutBizSection, addSeries, revoiceOnce, mixQueue, addTopics, planCover, coverPlan, coverPrompt, saveCoverPlan, ownerList, ownerSave, ownerImg, ownerGal, ownerUndo, startDisc, startCover, newCover, headingsOf, importDrafts, reviewPreview, galleryOp, reviewGallery, setImage, reviewImg, sendReview, reviews, reviewLoad, reviewAct, settings, writeBiz, bizState, setApp, saveSettings, topics, suggest, addTopic, topicOp, writeNow, jobRun, jobCheck, tick, overview, publish, saveDraft, discard, recheck, THEMES, CATS };
+module.exports = { recatOnce, catFor, autoCover, movingRewriteOnce, movingNoJobsOnce, movingState, bizLinksOnce, withBizSection, withoutBizSection, addSeries, revoiceOnce, mixQueue, addTopics, planCover, coverPlan, coverPrompt, saveCoverPlan, ownerList, ownerSave, ownerImg, ownerGal, ownerUndo, startDisc, startCover, newCover, headingsOf, importDrafts, reviewPreview, galleryOp, reviewGallery, setImage, reviewImg, sendReview, reviews, reviewLoad, reviewAct, settings, writeBiz, bizState, setApp, saveSettings, topics, suggest, addTopic, topicOp, writeNow, jobRun, jobCheck, tick, overview, publish, saveDraft, discard, recheck, THEMES, CATS };

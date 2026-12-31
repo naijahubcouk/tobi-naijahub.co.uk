@@ -48,9 +48,9 @@
   }
   function settingsCard() {
     var s = D.settings, hours = []; for (var h = 5; h <= 20; h++) hours.push(h);
-    return '<div class="card"><h3>⚙️ Daily writer</h3><p class="sub">Start with 1 a day and your approval — Google rewards steady, well-checked articles.</p><div class="seoset">' +
+    return '<div class="card"><h3>⚙️ Daily writer</h3><p class="sub">2 a day, each with its own cover picture, posted by themselves to the website and the app. Check them under Live — you can edit any article or its picture.</p><div class="seoset">' +
       '<div><label>Daily writer</label><label class="seotog"><input type="checkbox" data-s="on"' + (s.on ? ' checked' : '') + '> Write articles every day</label></div>' +
-      '<div><label>Articles a day</label><select data-s="perDay">' + [1, 2, 3].map(function (n) { return '<option value="' + n + '"' + (s.perDay === n ? ' selected' : '') + '>' + n + ' a day' + (n === 1 ? ' (recommended)' : '') + '</option>'; }).join('') + '</select></div>' +
+      '<div><label>Articles a day</label><select data-s="perDay">' + [1, 2, 3].map(function (n) { return '<option value="' + n + '"' + (s.perDay === n ? ' selected' : '') + '>' + n + ' a day' + (n === 2 ? ' (recommended)' : '') + '</option>'; }).join('') + '</select></div>' +
       '<div><label>Start writing from</label><select data-s="hour">' + hours.map(function (n) { return '<option value="' + n + '"' + (s.hour === n ? ' selected' : '') + '>' + (n < 10 ? '0' : '') + n + ':00 (UK)</option>'; }).join('') + '</select></div>' +
       '<div><label>When it’s written</label><select data-s="auto"><option value="0"' + (s.auto ? '' : ' selected') + '>✅ Wait for my approval</option><option value="1"' + (s.auto ? ' selected' : '') + '>🚀 Publish automatically</option></select></div></div></div>';
   }
@@ -190,6 +190,13 @@
   }
   function whereSel(id) { return '<select data-where="' + id + '" aria-label="Where it goes" style="width:auto"><option value="0"' + (WHERE[id] ? '' : ' selected') + '>🌐 Website only</option><option value="1"' + (WHERE[id] ? ' selected' : '') + '>🌐📱 Website + app</option></select>'; }
   // 📍 "Moving to <town> as a Nigerian" series — one checked guide per UK city/town
+  // 🏷️ the one-off category check: what moved where (until she taps OK)
+  function recatCard() {
+    var r = D.recat; if (!r) return '';
+    return '<div class="card" style="border:2px solid #1FA463"><h3>🏷️ Blog categories checked</h3><p class="sub">' + (r.changes.length ? r.changes.length + ' blog' + (r.changes.length === 1 ? '' : 's') + ' moved to the category that fits ' + (r.changes.length === 1 ? 'its' : 'their') + ' topic. Change any of them in Publish to App if you’d like.' : 'Every blog was already in the right category.') + '</p>' +
+      (r.changes.length ? '<details><summary style="cursor:pointer;font-weight:700">See the changes</summary><ul style="margin:8px 0 0;padding-left:18px">' + r.changes.map(function (c) { return '<li style="margin:3px 0">' + X.esc(c.title) + ' — <span class="muted">' + X.esc(c.from || '—') + '</span> → <b>' + X.esc(c.to) + '</b></li>'; }).join('') + '</ul></details>' : '') +
+      '<div style="margin-top:10px"><button class="btn ghost small" id="recatOk">OK, got it</button></div></div>';
+  }
   function seriesCard() {
     var m = D.series && D.series.moving; if (!m) return '';
     var made = m.review + m.published, started = m.queued + made + m.failed;
@@ -233,8 +240,9 @@
   }
   function draw() {
     var y = window.scrollY;
-    $('#view').innerHTML = '<div class="seo">' + statusCard() + reviewCard() + seriesCard() + topicsCard() + settingsCard() + '</div>';
+    $('#view').innerHTML = '<div class="seo">' + recatCard() + statusCard() + reviewCard() + seriesCard() + topicsCard() + settingsCard() + '</div>';
     counters(); window.scrollTo(0, y); dragQueue();
+    if ($('#recatOk')) $('#recatOk').onclick = function () { this.disabled = true; X.api('seo-recat-ok', {}).then(function (d) { D = d; draw(); }).catch(function (e) { X.toast(e.message); }); };
     if (window.HQCover) window.HQCover.hydrate();
   }
   function counters() {

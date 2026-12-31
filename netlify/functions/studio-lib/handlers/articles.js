@@ -187,6 +187,7 @@ a{color:inherit}
 .body ol li::marker{font-weight:800;color:#057A44}
 .body h4.at-q{font-size:18.5px;font-weight:800;color:#0F1E36;margin:18px 0 4px;line-height:1.4}
 .body h4.at-q::before{content:"Q. ";color:#057A44}
+.body .at-rec{background:#FFFBEB;border:2px solid #D4AF37;border-radius:16px;padding:6px 16px 8px;margin:22px 0}.body .at-rec h2{margin-top:12px}.body .at-rec ul{margin:6px 0 8px}
 .body .at-says{background:#E8F5EE;border:1px solid #CFEBDB;border-radius:16px;padding:6px 16px 4px;margin:20px 0}
 .body .at-says h3{color:#057A44;margin-top:12px}
 .body .at-cta{background:#F6F4EE;border-radius:12px;padding:10px 14px;margin:8px 0;font-weight:600;font-size:17.5px}

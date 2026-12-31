@@ -27,7 +27,7 @@ const SOURCES = {
   boe: { name: 'Bank of England', feeds: ['https://www.bankofengland.co.uk/rss/news'] },
   nigeria: { name: 'Nigeria–UK news (BBC Africa)', feeds: ['https://feeds.bbci.co.uk/news/world/africa/rss.xml'], only: /nigeria|nigerian|lagos|abuja|tinubu|naira/i },
 };
-const DEF = { on: true, perDay: 2, hour: 8, auto: false, sources: { gov: true, bbc: true, guardian: true, nhs: true, boe: true, nigeria: true } };
+const DEF = { on: true, perDay: 1, hour: 8, auto: true, sources: { gov: true, bbc: true, guardian: true, nhs: true, boe: true, nigeria: true } };
 const MAX_SEEN = 2000;
 const UA = 'Mozilla/5.0 (compatible; AuntieTobiBot/1.0; +https://auntietobi.co.uk)';
 const str = (s, n) => core.cleanText(s, n);
@@ -36,11 +36,14 @@ const ukHour = () => Number(new Intl.DateTimeFormat('en-GB', { hour: '2-digit', 
 const urlKey = u => { try { const x = new URL(u); return x.hostname.replace(/^www\./, '') + x.pathname.replace(/\/+$/, '').toLowerCase(); } catch (_) { return String(u || ''); } };
 const decode = s => String(s || '').replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1').replace(/<[^>]+>/g, ' ').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;|&#x27;|&apos;/g, "'").replace(/&#8217;|&rsquo;/g, '’').replace(/&#\d+;/g, ' ').replace(/\s+/g, ' ').trim();
 
-async function settings() { const s = (await getJson(SK).catch(() => null)) || {}; return Object.assign({}, DEF, s, { sources: Object.assign({}, DEF.sources, s.sources || {}) }); }
+async function settings() {
+  let s = (await getJson(SK).catch(() => null)) || {};
+  if (s.v !== 'auto1-2612') { s = Object.assign({}, DEF, s, { perDay: 1, auto: true, v: 'auto1-2612' }); await setJson(SK, s).catch(() => {}); }   // once (31 Dec 2026): 1 news a day, posted by itself to the website and the app
+  return Object.assign({}, DEF, s, { sources: Object.assign({}, DEF.sources, s.sources || {}) }); }
 async function saveSettings(raw) {
   raw = raw || {}; const src = {};
   Object.keys(SOURCES).forEach(k => { src[k] = !(raw.sources && raw.sources[k] === false); });
-  const s = { on: !!raw.on, perDay: Math.min(3, Math.max(1, parseInt(raw.perDay, 10) || 2)), hour: Math.min(20, Math.max(5, parseInt(raw.hour, 10) || 8)), auto: !!raw.auto, sources: src };
+  const s = { on: !!raw.on, perDay: Math.min(3, Math.max(1, parseInt(raw.perDay, 10) || 1)), hour: Math.min(20, Math.max(5, parseInt(raw.hour, 10) || 8)), auto: !!raw.auto, sources: src, v: 'auto1-2612' };
   await setJson(SK, s); return s;
 }
 async function state() { return Object.assign({ seen: [], picks: [], day: null }, (await getJson(STK).catch(() => null)) || {}); }
@@ -99,7 +102,8 @@ async function writeOne(c, live) {
   notes += `\n\nWHY IT MATTERS TO NIGERIANS IN THE UK: ${c.why || ''}`;
   const draft = await appai.write(notes, 'news', 'News');
   if (!draft.link) draft.link = appai.cleanLink(c.url);
-  const post = await apppub.save({ kind: 'article', src: 'uk-news', title: draft.title, summary: draft.summary, body: draft.body, category: 'News', link: draft.link, imgId: '', status: live ? 'live' : 'hidden', app: true }, 'uk-news');
+  const imgId = await require('./seoblog').autoCover(draft);   // 🖼️ its own cover, in the thumbnail style
+  const post = await apppub.save({ kind: 'article', src: 'uk-news', title: draft.title, summary: draft.summary, body: draft.body, category: 'News', link: draft.link, imgId, status: live ? 'live' : 'hidden', app: true }, 'uk-news');
   return post;
 }
 

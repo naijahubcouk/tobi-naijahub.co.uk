@@ -228,6 +228,55 @@ async function seoCover(title, about, sections, plan) {
   return generateImage(seoCoverPrompt(title, about, cv, !!ref), '16:9', ref ? [ref] : undefined);
 }
 
+// 🖼️ Dec 2026 — the automatic cover for SEO blogs and UK News, in Seun's thumbnail style: a real photo (a person OR the key
+// objects — they take turns) with the headline in stacked, rounded sticker bands (green / yellow / red, white outlines),
+// sparkle lines and a painted underline. hq/seo/picturn { n } decides whose turn it is (person on even, objects on odd).
+async function thumbIdea(title, about, human) {
+  const fallback = () => { const w = title.replace(/[:?!.]+$/, '').split(/\s+/), a = Math.ceil(w.length / 3), b = Math.ceil(w.length * 2 / 3); return { lines: [w.slice(0, a).join(' '), w.slice(a, b).join(' '), w.slice(b).join(' ')].filter(Boolean), icon: '', subject: '', place: '', badge: '', human }; };
+  try {
+    const settings = await core.getSettings();
+    const out = await gen.callModel([
+      { role: 'system', content: 'You plan bold YouTube-style blog thumbnails for Auntie Tobi, a UK guide for Nigerians in the UK. Reply with JSON only.' },
+      { role: 'user', content: `Article title: ${title}${about ? `\nAbout: ${about}` : ''}
+This picture should show ${human ? 'A PERSON' : 'OBJECTS ONLY (no people)'}${human ? '' : ''} — unless that really cannot tell this topic, then set "human" the other way.
+
+Examples:
+- "How to promote your small business on Instagram without spending a fortune" → {"lines":["How to Promote","Your Small Business","on Instagram","Without Spending","a Fortune"],"icon":"","human":false,"subject":"a smartphone on a stand showing the Instagram app icon, brown kraft shopping bag and parcel boxes, a spiral notepad with a handwritten checklist (Grow Visibility, Attract Customers, Boost Sales, Low Cost) and a pen on a light wooden desk, a green plant and a Union Jack mug","place":"a bright home office","badge":""}
+- "Energy bills: why you may need to read your meter" → {"lines":["Energy Bills:","Why You May Need to","Read Your Meter"],"icon":"⚡","human":true,"subject":"a Nigerian woman in her 30s with long braids in a bun and a green jumper, writing in a notepad while looking at a white electricity meter on the wall","place":"a UK hallway","badge":"a green piggy bank with gold coins"}
+
+Rules: "lines": 2–5 short lines that together read EXACTLY as the headline (you may shorten a long title, keep its meaning; Title Case). "icon": one emoji that fits, or "". "subject": the main photo for the LEFT side — specific to THIS topic; a person must be a Black Nigerian adult (invented, never a real or famous person). "badge": a small round inset picture idea, or "".
+JSON: {"lines":[],"icon":"","human":true,"subject":"","place":"","badge":""}` },
+    ], 500, settings, { json: true, raw: true });
+    gen.addGlobal(core.monthKey(), { tool: 'seo', cost: 0, inTok: out.inTok, outTok: out.outTok, costUsd: out.costUsd }, settings).catch(() => {});
+    const j = JSON.parse(String(out.text || '').replace(/^```(json)?|```$/g, '').trim());
+    const lines = (Array.isArray(j.lines) ? j.lines : []).map(x => core.cleanText(x, 40)).filter(Boolean).slice(0, 5);
+    if (lines.length) return { lines, icon: core.cleanText(j.icon, 8), human: typeof j.human === 'boolean' ? j.human : human, subject: core.cleanText(j.subject, 400), place: core.cleanText(j.place, 160), badge: core.cleanText(j.badge, 160) };
+  } catch (_) { /* fall back below */ }
+  return fallback();
+}
+function thumbPrompt(title, cv) {
+  const L = cv.lines, n = L.length;
+  const band = (t, i) => {
+    const last = i === n - 1, mid = !last && i > 0 && i === n - 2;
+    const look = i === 0 ? 'WHITE text on a DEEP GREEN (#0B3D24) band' : last ? (n > 2 ? 'WHITE text on a RED (#C8102E) band' : 'DEEP GREEN (#0B3D24) text on a BRIGHT YELLOW (#FFD400) band') : mid ? 'DEEP GREEN (#0B3D24) text on a BRIGHT YELLOW (#FFD400) band' : 'WHITE text on a DEEP GREEN (#0B3D24) band';
+    return `  ${i + 1}. "${t}" — ${look}${i === 0 && cv.icon ? `, with a round deep-green badge holding a glossy yellow ${cv.icon} icon at its left end` : ''}${last ? ', with a hand-painted yellow underline swoosh under this last line' : ''}`;
+  };
+  return `Design a bold, eye-catching WIDE (16:9) blog thumbnail for a UK website for Nigerians living in the UK. Article: "${title}"
+
+LOOK — a premium YouTube thumbnail: a realistic, bright, sharp photo with warm daylight and vivid but natural colours, very clean and professional.
+- LEFT 45%: ${cv.human ? `a real-looking photo of ${cv.subject || 'a Black Nigerian adult doing what the article is about'} — close up and sharp, facing slightly towards the headline. An invented person: never a celebrity or a real, identifiable person.` : `a close-up still-life photo of ${cv.subject || 'the key objects that tell this topic'} — NO people.`}${cv.place ? ` Setting: ${cv.place}, softly out of focus behind.` : ''}
+- RIGHT 55%: the headline in a heavy, rounded, italic-leaning sans-serif (like Poppins Black / Montserrat ExtraBold), on ${n} stacked lines. Each line sits on its OWN rounded "sticker" band with a thick white outline and a soft shadow, the bands slightly overlapping and a little tilted, like a bold cut-out label:
+${L.map(band).join('\n')}
+- Three short yellow sparkle/“shine” strokes at the top-right corner of the headline.${cv.badge ? `\n- Lower right: a small round inset picture with a white border: ${cv.badge}.` : ''}
+
+TEXT — spell every headline word EXACTLY as given above. Add NO other words, numbers, prices, logos, watermarks or brand names (no "Auntie Tobi")${cv.human ? '' : ' — apart from anything handwritten that is part of the objects described'}. Keep the headline the biggest, clearest thing in the picture.`;
+}
+async function thumbCover(title, about) {
+  let n = 0; await core.cas('hq/seo/picturn', cur => { n = (cur && cur.n) || 0; return { n: n + 1, at: core.nowIso() }; }).catch(() => {});
+  const cv = await thumbIdea(title, about, n % 2 === 0);
+  return { url: await generateImage(thumbPrompt(title, cv), '16:9'), plan: cv };
+}
+
 // 🎬 A storyboard start frame for the Video Ad Studio — the prompt is written by the planner.
 async function makeFrame(info) {
   const prompt = String(info.prompt || '').replace(/\s+/g, ' ').trim().slice(0, 1500);
@@ -364,4 +413,4 @@ async function compareImages(prompt, aspect, models, ref, quality) {
   return Promise.all(models.map(m => imageCall(m, prompt, aspect, refs, quality).then(r => ({ model: m, image: r.url, costUsd: r.costUsd, ms: r.ms }), e => ({ model: m, error: e.message }))));
 }
 
-module.exports = { coverIdea, seoCoverPrompt, readLink, fetchImage, makePicture, checkUrl, generateImage, compareImages, imageSettings, saveImageSettings };
+module.exports = { thumbCover, thumbIdea, thumbPrompt, coverIdea, seoCoverPrompt, readLink, fetchImage, makePicture, checkUrl, generateImage, compareImages, imageSettings, saveImageSettings };

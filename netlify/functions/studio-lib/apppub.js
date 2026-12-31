@@ -236,9 +236,12 @@ async function publicFeed() {
     ...(p.seo ? { seo: { metaTitle: p.seo.metaTitle, metaDesc: p.seo.metaDesc, faq: p.seo.faq, dirCat: p.seo.dirCat, biz: p.seo.biz || '', checkedAt: p.seo.checkedAt } } : {}),
     ...(p.kind === 'article' && p.app === false ? { app: false } : {}),
     ...(p.gallery && p.gallery.length ? { gallery: p.gallery } : {}) });
+  // ⭐ Moving-to guides: that city's Featured businesses as recommendations (or the directory link), always current
+  let mv = null, D = null; try { mv = require('./movingto'); D = await require('./handlers/dirsite')._t.data(); } catch (_) { mv = null; }
+  const rec = p => { if (!mv || p.kind !== 'article') return p; const pl = mv.placeOfPost(p); return pl ? Object.assign({}, p, { html: mv.withRecommend(p.html, mv.recommendHtml(pl, D)) }) : p; };
   return {
     updates: all.filter(p => p.kind === 'update' && (!p.showUntil || p.showUntil >= today)).map(pick),
-    articles: all.filter(p => p.kind === 'article').map(pick),
+    articles: all.filter(p => p.kind === 'article').map(rec).map(pick),
     events: all.filter(p => p.kind === 'event' && p.eventDate >= today).sort((a, b) => a.eventDate.localeCompare(b.eventDate)).map(pick),
     at: core.nowIso(),
   };
