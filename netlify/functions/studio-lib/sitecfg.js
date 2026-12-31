@@ -159,13 +159,14 @@ const HOME_TEXT = [
   ['t3I', 'trust', 'Card 3 — icon', '💚', 8], ['t3H', 'trust', 'Card 3 — title', 'Free for the community', 50], ['t3P', 'trust', 'Card 3 — text', 'The app, the directory and the guides are free to use.', 200],
   ['talk', 'trust', '“Talk to us” label', '💬 Talk to us:', 40], ['waN', 'trust', 'WhatsApp number (with country code, no +)', '447594674940', 20], ['waT', 'trust', 'WhatsApp button text', 'WhatsApp our team', 40],
   ['ig', 'trust', 'Instagram username', 'auntietobi_uk', 40], ['em', 'trust', 'Email address', 'info@auntietobi.co.uk', 80],
+  ['nolH', 'nolly', 'Heading', '🎬 Trending Nollywood movies this month', 60], ['nolN', 'nolly', 'How many films (3–8)', '4', 1],
   ['newsH', 'news', 'Heading', '📰 Latest news & guides', 60], ['newsN', 'news', 'How many articles (1–6)', '3', 1],
   ['evH', 'events', 'Heading', '📅 Upcoming events', 60], ['evN', 'events', 'How many events (1–6)', '3', 1],
   ['apH', 'app', 'Heading', 'Auntie Tobi is even better in the app 📱', 80], ['apL', 'app', 'List (one per line)', 'Ask Auntie anything, any time\nNotifications for news, events and deadlines\nAn icon on your home screen — no app store needed', 300, 1],
   ['apB', 'app', 'Button', '📱 Open the app — it’s free', 50], ['apQ', 'app', 'Chat sample — question', 'Where can I find a Nigerian caterer in Leeds?', 120], ['apA', 'app', 'Chat sample — answer', 'Here are some checked caterers near Leeds 💚 Tap one to message them on WhatsApp.', 200],
   ['owH', 'own', 'Heading', 'Own a Nigerian business in the UK?', 80], ['owP', 'own', 'Text', 'List it free — it shows on the website, in the app and in Auntie Tobi’s answers.', 200], ['owB', 'own', 'Button', '➕ Add your Business', 40],
 ];
-const HOME_SECTIONS = [['cats', '🗂️ Categories'], ['featured', '⭐ Featured Businesses'], ['about', '💚 Why Auntie Tobi?'], ['does', '🧩 What Auntie Tobi does'], ['trust', '🛡️ Why people trust us'], ['news', '📰 Latest news & guides'], ['events', '📅 Upcoming events'], ['app', '📱 The app section'], ['own', '➕ Own a business banner']];
+const HOME_SECTIONS = [['cats', '🗂️ Categories'], ['featured', '⭐ Featured Businesses'], ['nolly', '🎬 Trending Nollywood movies'], ['about', '💚 Why Auntie Tobi?'], ['does', '🧩 What Auntie Tobi does'], ['trust', '🛡️ Why people trust us'], ['news', '📰 Latest news & guides'], ['events', '📅 Upcoming events'], ['app', '📱 The app section'], ['own', '➕ Own a business banner']];
 const HOME_DEF = Object.fromEntries(HOME_TEXT.map(x => [x[0], x[3]]));
 function normHome(h) {
   h = h && typeof h === 'object' ? h : {};
@@ -176,11 +177,14 @@ function normHome(h) {
     v = lines ? v.split('\n').map(x => x.replace(/\s+/g, ' ').trim()).filter(Boolean).slice(0, 8).join('\n').slice(0, max) : v.replace(/\s+/g, ' ').trim().slice(0, max);
     if (k === 'waN') v = v.replace(/\D/g, '').slice(0, 15);
     if (k === 'ig') v = v.replace(/^@/, '').replace(/[^\w.]/g, '');
+    if (k === 'nolN') v = String(Math.min(8, Math.max(3, parseInt(v, 10) || 4)));
     if (k === 'newsN' || k === 'evN') v = String(Math.min(6, Math.max(1, parseInt(v, 10) || 3)));
     if (v !== def) t[k] = v;
   }
   const ids = HOME_SECTIONS.map(x => x[0]), seen = new Set();
-  const order = (Array.isArray(h.order) ? h.order : []).filter(x => ids.includes(x) && !seen.has(x) && seen.add(x)).concat(ids.filter(x => !seen.has(x)));
+  const saved = (Array.isArray(h.order) ? h.order : []).filter(x => ids.includes(x) && !seen.has(x) && seen.add(x));
+  if (saved.length && !seen.has('nolly')) { const i = saved.indexOf('featured'); seen.add('nolly'); saved.splice(i >= 0 ? i + 1 : saved.length, 0, 'nolly'); }   // 🎬 new (31 Dec 2026): straight after Featured
+  const order = saved.concat(ids.filter(x => !seen.has(x)));
   const off = [...new Set((Array.isArray(h.off) ? h.off : []).filter(x => ids.includes(x)))];
   const im = String(h.img || '').replace(/^https?:\/\/[^/]+/, ''), img = /^\/(bimg|biz-img)\/[\w~.%-]+$|^\/tobi-face-(128|256|512)\.png$/.test(im) ? im : '';
   return { t, order, off, img };

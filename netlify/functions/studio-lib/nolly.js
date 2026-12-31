@@ -208,6 +208,16 @@ async function publicData() {
   pool.forEach(f => ids.add(f.id));
   return { at: st.at || '', lists: Object.fromEntries(Object.entries(L).map(([k, l]) => [k, l.map(f => f.id)])), films: arr.filter(f => ids.has(f.id)).map(f => Object.assign(slim(f), sc[f.id] && sc[f.id].n >= MIN ? { r: [sc[f.id].n, sc[f.id].avg] } : {})), genres: GENRES, langs: LANGS };
 }
+// 🏠 the website home page: this month's trending films (kept 5 minutes)
+let HOME = null;
+async function homeList() {
+  if (HOME && Date.now() - HOME.at < 5 * 60000) return HOME.list;
+  const st = await films(), onCh = new Set((await cfg()).channels.filter(x => x.on !== false).map(x => x.id));
+  const arr = Object.values(st.items || {}).filter(f => onCh.has(f.ch) && isFilm(f) && Date.now() - Date.parse(f.upd || 0) <= KEEP_DAYS * 864e5);
+  const sc = await require('./nollyrate').scores().catch(() => ({})), nameOf = require('./nollyrate').nameOf;
+  const list = lists(arr).trending.slice(0, 8).map(f => ({ id: f.id, name: nameOf(f), c: f.chTitle, s: f.secs, img: f.thumb, r: sc[f.id] && sc[f.id].n >= 5 ? sc[f.id].avg : null }));
+  HOME = { at: Date.now(), list }; return list;
+}
 async function overview() {
   const c = await cfg(), st = await films(), d = (await getJson(DK).catch(() => null)) || {};
   const count = {}; Object.values(st.items || {}).forEach(f => { count[f.ch] = (count[f.ch] || 0) + 1; });
@@ -215,4 +225,4 @@ async function overview() {
   return { key: !!key(), channels: c.channels.map(x => Object.assign({}, x, { films: count[x.id] || 0 })), suggest: SUGGEST.map(s => Object.assign({}, s, { have: have.has(s.name.toLowerCase()) })), films: Object.keys(st.items || {}).length, at: st.at || '', day: d };
 }
 
-module.exports = { SUGGEST, GENRES, LANGS, cfg, films, find, add, setChannel, remove, refresh, tag, start, jobRun, tick, runNow, publicData, lists, overview, isFilm, _t: { dur, channelRef, slim } };
+module.exports = { SUGGEST, GENRES, LANGS, cfg, films, find, add, setChannel, remove, refresh, tag, start, jobRun, tick, runNow, publicData, lists, overview, homeList, isFilm, _t: { dur, channelRef, slim } };

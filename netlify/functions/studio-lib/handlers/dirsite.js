@@ -284,12 +284,12 @@ function footerHtml() {
   return Object.keys(I).filter(k => L[k]).map(k => `<a href="${esc(L[k])}" target="_blank" rel="noopener me" aria-label="${I[k][1]}">${I[k][0]}</a>`).join(''); })()}<a href="mailto:info@auntietobi.co.uk" aria-label="Email">${MAIL_SVG}</a></div></div>
 ${fcol('Directory', [['/directory', 'Directory home'], ['/directory/categories', 'Categories'], ['/directory/all', 'All businesses'], ['/add-business', 'Add your Business'], ['/business-club', 'Business Club']])}
 ${fcol('Explore', [['/marketplace', 'Marketplace'], ['/articles/category/news', 'News'], ['/articles', 'Articles'], ['/events', 'Events']])}
-${fcol('Others', [['/cards', 'Celebration cards'], ['/driving-theory-test', 'Driving theory test'], ['/life-in-uk-test', 'Life in the UK test'], ['/', 'Auntie Tobi app']])}</div>
+${fcol('Others', [['/cards', 'Celebration cards'], ['/driving-theory-test', 'Driving theory test'], ['/life-in-uk-test', 'Life in the UK test'], ['/ytnollywood-movies', 'Nollywood movies'], ['/', 'Auntie Tobi app']])}</div>
 <div class="fcopy">© ${new Date().getFullYear()} Auntie Tobi · Nigerian businesses across the UK · <a href="#" data-stats-settings style="color:inherit">Cookie settings</a></div></div></footer>`;
 }
 // 🧭 menu
 const MENU = [['/home', 'Home'], ['/directory/all', 'Businesses'], ['/marketplace', 'Marketplace'], ['/articles/category/news', 'News'], ['/articles', 'Articles'], ['/events', 'Events']].map(([h, t]) => `<a href="${h}">${t}</a>`).join('');
-const OTHERS = [['/directory/categories', '🗂️ Categories'], ['/cards', '🎉 Cards'], ['https://ukdrivingtheorytest.auntietobi.co.uk/', '🚗 Driving theory test'], ['https://lifeinuktest.auntietobi.co.uk/', '🇬🇧 Life in the UK test']].map(([h, t]) => `<a href="${h}">${t}</a>`).join('');
+const OTHERS = [['/directory/categories', '🗂️ Categories'], ['/cards', '🎉 Cards'], ['https://ukdrivingtheorytest.auntietobi.co.uk/', '🚗 Driving theory test'], ['https://lifeinuktest.auntietobi.co.uk/', '🇬🇧 Life in the UK test'], ['/ytnollywood-movies', '🎬 Nollywood movies']].map(([h, t]) => `<a href="${h}">${t}</a>`).join('');
 // 🎥 a London video behind the banner — a different one each time the page opens (free Pexels videos)
 // 🎬 a London clip behind the banner, picked in the browser — only from the clips switched on in HQ (none = no video)
 function heroVideo() {
@@ -405,7 +405,8 @@ async function siteHome(D, q, ev) {
   }
   const feed = EXTRA.feed || await require('../apppub').publicFeed().catch(() => ({}));
   // "/" depends on the cookie, so the CDN doesn't keep a copy of it; /home can be cached
-  return respond(200, homePage(D, feed), q.site === 'root' ? { 'Cache-Control': 'no-store', 'Netlify-CDN-Cache-Control': 'no-store' } : {});
+  const nl = await require('../nolly').homeList().catch(() => []);
+  return respond(200, homePage(D, feed, nl), q.site === 'root' ? { 'Cache-Control': 'no-store', 'Netlify-CDN-Cache-Control': 'no-store' } : {});
 }
 const HOME_CSS = `.hp-hero{background:#FFFBF2;margin-top:0!important;padding:52px 0 44px;border-bottom:1px solid #F1E7CC}.hp-hero .wrap{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,.75fr);gap:36px;align-items:center}
 .hp-hero h1{font-size:50px;line-height:1.1;letter-spacing:-.02em;margin:0;color:#0F1E36}.hp-hero h1 em{font-style:normal;color:var(--g)}.hp-hero p.lead{font-size:18.5px;color:#475569;margin:14px 0 20px;max-width:620px}
@@ -413,6 +414,7 @@ const HOME_CSS = `.hp-hero{background:#FFFBF2;margin-top:0!important;padding:52p
 .hp-ch{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;margin-top:22px;max-width:640px}.hp-c{display:flex;gap:12px;align-items:center;border-radius:16px;padding:14px 16px;text-decoration:none}.hp-c b{display:block;font-size:16.5px}.hp-c small{display:block;font-size:13px;opacity:.85;line-height:1.35}.hp-c .e{font-size:26px}
 .hp-c.app{background:#102A43;color:#fff}.hp-c.web{background:#fff;border:2px solid #E2E8F0;color:#0F1E36}.hp-c.web:hover{border-color:var(--g)}
 .hp-face{justify-self:center;position:relative}.hp-face img{width:290px;height:290px;border-radius:50%;object-fit:cover;border:8px solid #fff;box-shadow:0 30px 60px -20px rgba(2,8,23,.35)}.hp-bub{position:absolute;background:#fff;border-radius:14px;padding:9px 13px;font-weight:700;font-size:13.5px;box-shadow:0 14px 30px -12px rgba(2,8,23,.3);white-space:nowrap;color:#0F1E36}.hp-b1{left:-70px;top:30px}.hp-b2{right:-30px;bottom:40px}
+.hp-nl{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}.hp-nm{display:flex;flex-direction:column;background:#fff;border:1px solid var(--line);border-radius:14px;overflow:hidden;text-decoration:none;color:#0F1E36}.hp-nm:hover{border-color:var(--g)}.hp-nm .p{position:relative;display:block;aspect-ratio:16/9;background:#E9E5DA;overflow:hidden}.hp-nm .p img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.hp-nm .p i{position:absolute;right:7px;bottom:7px;background:rgba(0,0,0,.78);color:#fff;font-style:normal;font-size:11.5px;font-weight:700;padding:2px 6px;border-radius:6px}.hp-nm .p .rk{left:7px;top:7px;right:auto;bottom:auto;background:#FFB81C;color:#0F1E36}.hp-nm .b{display:flex;flex-direction:column;gap:2px;padding:9px 11px 11px}.hp-nm b{font-size:14.5px;line-height:1.3}.hp-nm small{font-size:12.5px;color:#5B6474}.hp-nm .st{color:#8A5A00;font-weight:700}.hp-nm .yt{color:#C4302B;font-weight:800;margin-top:3px}.hp-nlp{font-size:13.5px;color:#5B6474;margin:10px 0 0}.hp-nlp a{color:var(--g);font-weight:700}@media(max-width:820px){.hp-nl{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}}
 .hp-two{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:28px}.hp-news{display:grid;gap:12px}.hp-ni{display:flex;gap:12px;border:1px solid var(--line);border-radius:14px;padding:12px;text-decoration:none;color:#0F1E36;background:#fff}.hp-ni:hover{border-color:var(--g)}.hp-ni .t{width:74px;height:74px;border-radius:10px;flex:none;display:flex;align-items:center;justify-content:center;font-size:30px;background:#ECFDF5;overflow:hidden}.hp-ni .t img{width:100%;height:100%;object-fit:cover}.hp-ni b{display:block;font-size:15.5px;line-height:1.3}.hp-ni small{color:#64748B}
 .hp-band{background:linear-gradient(135deg,#102A43,#065F46);color:#fff;border-radius:24px;padding:34px;display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,.8fr);gap:20px;align-items:center;margin:44px 0 0}.hp-band h2{font-size:30px;margin:0;color:#fff}.hp-band ul{margin:12px 0 18px;padding-left:20px;color:#D9E2EC}.hp-band li{margin:4px 0}.hp-band .gold{display:inline-flex;background:#D4AF37;color:#102A43;border-radius:12px;padding:13px 22px;font-weight:800;text-decoration:none}
 .hp-ask{background:#fff;color:#0F1E36;border-radius:18px;padding:14px}.hp-ask .q{background:var(--g);color:#fff;border-radius:12px 12px 4px 12px;padding:9px 12px;font-size:13.5px;margin-left:30px}.hp-ask .a{background:#F1F5F9;border-radius:12px 12px 12px 4px;padding:9px 12px;font-size:13.5px;margin-top:8px}
@@ -429,7 +431,7 @@ const HOME_CSS = `.hp-hero{background:#FFFBF2;margin-top:0!important;padding:52p
 .hp-tip{position:fixed;left:12px;right:12px;bottom:12px;background:#102A43;color:#fff;border-radius:16px;padding:12px 14px;gap:10px;align-items:center;font-size:13.5px;box-shadow:0 20px 40px -10px rgba(2,8,23,.5);z-index:90}.hp-tip.on{display:flex}.hp-tip b{display:block}.hp-tip a{background:#D4AF37;color:#102A43;border-radius:10px;padding:8px 12px;font-weight:800;text-decoration:none;white-space:nowrap}.hp-tip button{background:none;border:0;color:#BCCCDC;font-size:16px;padding:4px;cursor:pointer}}`;
 // at the very top of the page: the installed app goes straight to /app
 const HOME_HEAD = `<style>${HOME_CSS}</style><script>(function(){try{if((matchMedia('(display-mode: standalone)').matches||navigator.standalone)&&!/[?&](web=1|pv=)/.test(location.search))location.replace('/app'+location.hash)}catch(e){}})();</script>`;
-function homePage(D, feed) {
+function homePage(D, feed, nl) {
   const SC = require('../sitecfg'), H = (D.web && D.web.home) || SC.normHome({});
   const n = D.items.length, nTxt = n >= 100 ? `${Math.floor(n / 10) * 10}+` : String(n);
   const raw = k => (H.t[k] != null ? H.t[k] : SC.HOME_DEF[k]), tx = k => esc(raw(k).replace(/\{n\}/g, nTxt));
@@ -445,6 +447,10 @@ function homePage(D, feed) {
   const S = {
     cats: () => `<div class="wrap">${catStrip(D, raw('catsH'))}</div>`,
     featured: () => (feat.length ? `<div class="wrap"><section>${secHead(tx('featH'), '/directory/featured', `See all ${feat.length}`)}${featMixed(D, feat)}</section></div>` : ''),
+    nolly: () => { const L = (nl || []).slice(0, +raw('nolN') || 4); if (L.length < 3) return '';
+      const ln = s => { const h = Math.floor(s / 3600), m = Math.round((s % 3600) / 60); return h ? `${h}h ${String(m).padStart(2, '0')}m` : `${m}m`; };
+      return `<div class="wrap"><section>${secHead(tx('nolH'), '/ytnollywood-movies', 'See all movies')}<div class="hp-nl">${L.map((f, i) => `<a class="hp-nm" href="https://www.youtube.com/watch?v=${encodeURIComponent(f.id)}" target="_blank" rel="noopener"><span class="p"><img src="${esc(f.img)}" alt="" loading="lazy"><i class="rk">#${i + 1}</i><i>${ln(f.s)}</i></span><span class="b"><b>${esc(f.name)}</b><small>${esc(f.c)}</small>${f.r != null ? `<small class="st">⭐ ${esc(f.r)}/10 Auntie Tobi viewers</small>` : ''}<small class="yt">▶ Watch on YouTube</small></span></a>`).join('')}</div>
+<p class="hp-nlp">From the films’ official YouTube channels. <a href="/ytnollywood-movies">🎯 Not sure what to watch? Pick by mood →</a></p></section></div>`; },
     about: () => `<div class="wrap"><section id="about" class="hp-why"><div><p class="hp-k">${tx('abK')}</p><h2 class="hp-h2">${tx('abH')}</h2><p>${tx('abP1')}</p>${raw('abP2') ? `<p>${tx('abP2')}</p>` : ''}</div>
 <div class="hp-mp"><div><b>${tx('misH')}</b><span>${tx('misP')}</span></div><div><b>${tx('proH')}</b><span>${tx('proP')}</span></div></div></section></div>`,
     does: () => `<div class="wrap"><section><p class="hp-k">${tx('doK')}</p><h2 class="hp-h2">${tx('doH')}</h2><div class="hp-3">${['d1', 'd2', 'd3'].map(card).join('')}</div></section></div>`,
@@ -1156,4 +1162,4 @@ async function route(D, q, ev) {
 
 exports.adsFor = adsFor;
 exports.chromeParts = chromeParts;
-exports._t = { data, home, listing, bizPage, sitemap, oldAddress, seoAuto, seoJson, forget: () => { memo = null; } };
+exports._t = { data, home, homePage, listing, bizPage, sitemap, oldAddress, seoAuto, seoJson, forget: () => { memo = null; } };
