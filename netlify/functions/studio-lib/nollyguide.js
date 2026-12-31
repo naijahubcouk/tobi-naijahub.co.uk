@@ -13,7 +13,11 @@ const { HttpError, getJson, setJson, cas } = core;
 const nolly = require('./nolly');
 
 const GK = 'hq/nolly/guides', JK = id => `hq/nolly/job/${id}`;
-const PERIODS = ['week', 'month', 'year'], KINDS = ['watched', 'choice'];
+const PERIODS = ['week', 'month', 'year', 'all'], KINDS = ['trending', 'top', 'choice'];
+// 🔥 Trending = films OUT in the week/month/year, by views · 🏆 Most watched = the most-viewed films of all time · ⭐ Viewers' choice = best-rated by Auntie Tobi viewers
+const kindOf = k => (k === 'watched' ? 'trending' : k);   // guides written before 31 Dec 2026
+const TITLE = { trending: 'Trending Nollywood Movies on YouTube', top: 'Most Watched Nollywood Movies on YouTube', choice: 'Trending Nollywood Movies on YouTube' };
+const EMO = { trending: '🔥', top: '🏆', choice: '⭐' };
 const MIN_CHOICE = 3;
 const UK = (d, o) => new Date(d).toLocaleDateString('en-GB', Object.assign({ timeZone: 'Europe/London' }, o));
 const len = s => { const h = Math.floor(s / 3600), m = Math.round((s % 3600) / 60); return h ? `${h}h ${String(m).padStart(2, '0')}m` : `${m}m`; };
@@ -21,12 +25,14 @@ const len = s => { const h = Math.floor(s / 3600), m = Math.round((s % 3600) / 6
 // 🗓️ which films count: the last 7 days / this calendar month (last month in its first week) / this year (last year in January)
 function windowOf(period, now) {
   const d = new Date(now || Date.now()), y = d.getUTCFullYear(), m = d.getUTCMonth();
+  if (period === 'all') return { from: new Date(0), to: new Date(d.getTime() + 864e5), label: `All Time (${UK(d, { month: 'long', year: 'numeric' })})`, short: 'of all time' };
   if (period === 'week') { const from = new Date(d.getTime() - 7 * 864e5); return { from, to: d, label: `This Week (${UK(from, { day: 'numeric', month: 'short' })} – ${UK(d, { day: 'numeric', month: 'short', year: 'numeric' })})`, short: 'this week' }; }
   if (period === 'month') { const back = d.getUTCDate() < 8, mm = back ? m - 1 : m; const from = new Date(Date.UTC(y, mm, 1)), to = back ? new Date(Date.UTC(y, m, 1)) : d; const name = UK(from, { month: 'long', year: 'numeric' }); return { from, to, label: name, short: `in ${name}` }; }
   const back = m === 0, yy = back ? y - 1 : y; return { from: new Date(Date.UTC(yy, 0, 1)), to: back ? new Date(Date.UTC(y, 0, 1)) : d, label: String(yy), short: `in ${yy}` };
 }
 
 async function pick(period, kind) {
+  kind = kindOf(kind); if (kind === 'top') period = 'all';
   const W = windowOf(period), st = await nolly.films(), on = new Set((await nolly.cfg()).channels.filter(x => x.on !== false).map(x => x.id));
   const arr = Object.values(st.items || {}).filter(f => on.has(f.ch) && nolly.isFilm(f) && Date.now() - Date.parse(f.upd || 0) <= 30 * 864e5)
     .filter(f => { const t = Date.parse(f.at); return t >= W.from.getTime() && t < W.to.getTime(); });
@@ -37,19 +43,21 @@ async function pick(period, kind) {
     if (list.length < MIN_CHOICE) throw new HttpError(409, 'few', `Only ${list.length} film${list.length === 1 ? '' : 's'} out ${W.short} ${list.length === 1 ? 'has' : 'have'} 5+ viewer ratings so far — try a longer period, or 🔥 Most watched.`);
   } else {
     list = arr.sort((a, b) => b.views - a.views).slice(0, 10);
-    if (list.length < 3) throw new HttpError(409, 'few', `Only ${list.length} film${list.length === 1 ? '' : 's'} came out ${W.short} on the channels you follow — try a longer period.`);
+    if (list.length < 3) throw new HttpError(409, 'few', kind === 'top' ? 'Not enough films on the page yet — follow a few channels and check YouTube first.' : `Only ${list.length} film${list.length === 1 ? '' : 's'} came out ${W.short} on the channels you follow — try a longer period.`);
   }
   return { W, list, sc };
 }
 
 // 📄 the article body (plain text in the SEO Blog format: emoji-numbered headings, label lines, links)
 function body(p, kind, intro) {
+  kind = kindOf(kind);
   const S = core.siteBase(), page = `${S}/ytnollywood-movies`, { W, list, sc } = p, nameOf = require('./nollyrate').nameOf;
-  const head = kind === 'choice' ? `TRENDING NOLLYWOOD MOVIES ON YOUTUBE — VIEWERS’ CHOICE ${W.label.toUpperCase()} 🎬` : `TRENDING NOLLYWOOD MOVIES ON YOUTUBE — ${W.label.toUpperCase()} 🎬`;
+  const head = `${TITLE[kind].toUpperCase()} — ${kind === 'choice' ? 'VIEWERS’ CHOICE, ' : ''}${W.label.toUpperCase()} 🎬`;
   const L = [head, '', ...intro.map(x => [x, '']).flat()];
   L.push(kind === 'choice'
     ? `How we ranked them: these are the films out ${W.short} with the best scores from Auntie Tobi viewers (rated 1–10 on our Nollywood page and on Instagram). A film needs at least 5 ratings to be counted.`
-    : `How we ranked them: these are the films out ${W.short} with the most views on YouTube, from the films’ official channels. For today’s numbers, see the live list: ${page}`, '');
+    : kind === 'top' ? `How we ranked them: these are the Nollywood films with the most views on YouTube, whenever they came out, from the films’ official channels. For today’s numbers, see the live list: ${page}`
+    : `How we ranked them: these are the films that came out ${W.short} with the most views on YouTube, from the films’ official channels. For today’s numbers, see the live list: ${page}`, '');
   list.forEach((f, i) => {
     const t = f.tags || {}, r = sc[f.id];
     L.push(`🎬 ${i + 1}. ${nameOf(f)}`);
@@ -62,7 +70,7 @@ function body(p, kind, intro) {
   });
   const n = list.length, top3 = list.slice(0, 3).map(nameOf), and = a => a.length > 1 ? a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1] : a[0];
   L.push(`❓ ${n + 1}. Frequently Asked Questions`);
-  L.push(kind === 'choice' ? `What are the best-rated Nollywood movies on YouTube ${W.short}?` : `What are the most-watched Nollywood movies on YouTube ${W.short}?`);
+  L.push(kind === 'choice' ? `What are the best-rated Nollywood movies on YouTube ${W.short}?` : kind === 'top' ? 'What are the most-watched Nollywood movies on YouTube of all time?' : `What are the trending Nollywood movies on YouTube ${W.short}?`);
   L.push(`${and(top3)} lead the list. See every film, updated daily, at ${page}`);
   L.push('Are these Nollywood movies free to watch?', 'Yes. Every film here is on its official YouTube channel, so you can watch it free on YouTube (YouTube may show adverts).');
   L.push('How can I rate a Nollywood movie on Auntie Tobi?', `Tap ⭐ Rate on any film at ${page} and give it a score from 1 to 10. You can also comment on our weekly Top 10 on Instagram, @auntietobi_uk.`);
@@ -75,16 +83,17 @@ function body(p, kind, intro) {
 
 // ✍️ the AI writes ONLY the intro + meta text, from the list (fallback: our own words)
 async function words(p, kind) {
+  kind = kindOf(kind);
   const { W, list } = p, nameOf = require('./nollyrate').nameOf, names = list.map(nameOf);
-  const fall = { intro: [kind === 'choice' ? `Looking for a Nollywood film people actually loved? These are the top-rated Nollywood movies on YouTube ${W.short}, picked by Auntie Tobi viewers.` : `Looking for a good Nollywood film tonight? These are the trending Nollywood movies on YouTube ${W.short}.`,
+  const fall = { intro: [kind === 'choice' ? `Looking for a Nollywood film people actually loved? These are the top-rated Nollywood movies on YouTube ${W.short}, picked by Auntie Tobi viewers.` : kind === 'top' ? 'Some Nollywood films never stop being watched. These are the most-watched Nollywood movies on YouTube of all time.' : `Looking for a good Nollywood film tonight? These are the trending Nollywood movies on YouTube ${W.short}.`,
     'Every film opens on its official YouTube channel, so you can watch it free.'],
-    summary: `The ${kind === 'choice' ? 'top-rated' : 'most-watched'} Nollywood movies on YouTube ${W.short}, including ${names.slice(0, 2).join(' and ')}.`,
-    metaTitle: `Trending Nollywood Movies on YouTube ${W.label.replace(/^This Week.*/, 'This Week')}`.slice(0, 60), metaDesc: `The ${kind === 'choice' ? 'top-rated' : 'most-watched'} Nollywood movies on YouTube ${W.short}: ${names.slice(0, 3).join(', ')} and more. Free to watch on official channels.`.slice(0, 158) };
+    summary: `The ${kind === 'choice' ? 'top-rated' : kind === 'top' ? 'most-watched' : 'trending'} Nollywood movies on YouTube ${W.short}, including ${names.slice(0, 2).join(' and ')}.`,
+    metaTitle: `${TITLE[kind]} ${kind === 'top' ? 'of All Time' : W.label.replace(/^This Week.*/, 'This Week')}`.slice(0, 60), metaDesc: `The ${kind === 'choice' ? 'top-rated' : kind === 'top' ? 'most-watched' : 'trending'} Nollywood movies on YouTube ${W.short}: ${names.slice(0, 3).join(', ')} and more. Free to watch on official channels.`.slice(0, 158) };
   try {
     const gen = require('./generate'), settings = await core.getSettings();
     const out = await gen.callModel([
       { role: 'system', content: `You write short SEO text for Auntie Tobi, a warm UK guide for Nigerians living in the UK. British English, friendly, simple sentences. Use ONLY the facts given: never invent plots, actors, awards, release details or numbers. No "the best ever". Return JSON only.` },
-      { role: 'user', content: `Article: "Trending Nollywood Movies on YouTube — ${kind === 'choice' ? "Viewers' Choice, " : ''}${W.label}". Ranked by ${kind === 'choice' ? 'Auntie Tobi viewers’ ratings' : 'YouTube views'}. Films in order: ${names.join(' | ')}.
+      { role: 'user', content: `Article: "${TITLE[kind]} — ${kind === 'choice' ? "Viewers' Choice, " : ''}${W.label}". Ranked by ${kind === 'choice' ? 'Auntie Tobi viewers’ ratings' : kind === 'top' ? 'YouTube views, all time (films old and new)' : 'YouTube views, for films that came out in that period'}. Films in order: ${names.join(' | ')}.
 Write: "intro" (2 short paragraphs, 1–2 sentences each, relatable opening about choosing a film to watch, mention 2–3 of the film names, don't start with "Are you looking for"), "summary" (1–2 sentences), "metaTitle" (45–60 characters, no emoji), "metaDesc" (140–155 characters).
 JSON: {"intro":["",""],"summary":"","metaTitle":"","metaDesc":""}` }], 800, settings, { json: true, raw: true });
     gen.addGlobal(core.monthKey(), { tool: 'nolly', cost: 0, inTok: out.inTok, outTok: out.outTok, costUsd: out.costUsd }, settings).catch(() => {});
@@ -95,18 +104,20 @@ JSON: {"intro":["",""],"summary":"","metaTitle":"","metaDesc":""}` }], 800, sett
 }
 
 async function write(period, kind, by) {
+  kind = kindOf(kind); if (kind === 'top') period = 'all';
   const p = await pick(period, kind), w = await words(p, kind), W = p.W;
-  const title = `🎬 Trending Nollywood Movies on YouTube — ${kind === 'choice' ? 'Viewers’ Choice, ' : ''}${W.label}`;
+  const title = `${EMO[kind]} ${TITLE[kind]} — ${kind === 'choice' ? 'Viewers’ Choice, ' : ''}${W.label}`;
   const text = body(p, kind, w.intro);
   const imgId = await require('./seoblog').autoCover({ title, summary: w.summary });
   const apppub = require('./apppub');
   const post = await apppub.save({ kind: 'article', title: title.slice(0, 160), summary: w.summary, body: text, category: 'Lifestyle', link: `${core.siteBase()}/ytnollywood-movies`, imgId,
-    status: 'hidden', app: true, seo: { phrase: 'trending Nollywood movies on YouTube', metaTitle: w.metaTitle, metaDesc: w.metaDesc, faq: require('./appai').faqOf(text), state: 'review', nolly: { period, kind }, checkedAt: core.dayKey() } }, by || 'seo-blog');
+    status: 'hidden', app: true, seo: { phrase: kind === 'top' ? 'most watched Nollywood movies on YouTube' : 'trending Nollywood movies on YouTube', metaTitle: w.metaTitle, metaDesc: w.metaDesc, faq: require('./appai').faqOf(text), state: 'review', nolly: { period, kind }, checkedAt: core.dayKey() } }, by || 'seo-blog');
   return { post: post.id, slug: post.slug, label: W.label, films: p.list.length };
 }
 
 // ⏳ in the background (the cover picture takes a minute)
 async function start(period, kind, by) {
+  kind = kindOf(kind); if (kind === 'top') period = 'all';
   if (!PERIODS.includes(period) || !KINDS.includes(kind)) throw new HttpError(400, 'invalid', 'Pick a period and a ranking.');
   await pick(period, kind);   // tell Seun straight away if there aren't enough films
   const id = 'j' + crypto.randomBytes(5).toString('hex'), t = crypto.randomBytes(16).toString('hex');
@@ -136,4 +147,4 @@ function featuredHtml(D) {
   return `<div class="at-rec"><h2>⭐ Featured Nigerian Businesses in UK</h2><p>Featured on Auntie Tobi — please check details with each business directly.</p><ul>${feat.map(b => `<li><a href="${S}/biz/${encodeURIComponent(b.slug)}"><b>${esc(b.name)}</b></a>${[(b._cat && b._cat.name) || b.cat, b.loc].filter(Boolean).length ? ' — ' + esc([(b._cat && b._cat.name) || b.cat, b.loc].filter(Boolean).join(', ')) : ''}</li>`).join('')}</ul><p><a href="${S}/directory">See all Nigerian businesses on Auntie Tobi →</a></p></div>`;
 }
 
-module.exports = { PERIODS, KINDS, windowOf, pick, body, write, start, jobRun, list, featuredHtml };
+module.exports = { TITLE, kindOf, PERIODS, KINDS, windowOf, pick, body, write, start, jobRun, list, featuredHtml };

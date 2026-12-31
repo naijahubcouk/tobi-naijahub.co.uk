@@ -30,17 +30,26 @@ test('periods: last 7 days, this month (last month in its first week), this year
   assert.equal(ng.windowOf('year', Date.UTC(2027, 5, 5)).label, '2027');
 });
 
-test('most watched: real films only, by views, no view counts in the article, waits for approval', async () => {
+test('🔥 trending: real films out in the period only, by views, no view counts in the article, waits for approval', async () => {
   seed();
   const r = await ng.write('week', 'watched', 'me@x');
   assert.equal(r.films, 6);
   const p = SAVED[0];
-  assert.equal(p.status, 'hidden'); assert.equal(p.seo.state, 'review'); assert.deepEqual(p.seo.nolly, { period: 'week', kind: 'watched' }); assert.equal(p.imgId, 'ecover123');
-  assert.match(p.title, /^🎬 Trending Nollywood Movies on YouTube — This Week/);
+  assert.equal(p.status, 'hidden'); assert.equal(p.seo.state, 'review'); assert.deepEqual(p.seo.nolly, { period: 'week', kind: 'trending' }); assert.equal(p.imgId, 'ecover123');
+  assert.match(p.title, /^🔥 Trending Nollywood Movies on YouTube — This Week/);
   assert.match(p.body, /🎬 1\. Film 1\n/); assert.match(p.body, /Watch on YouTube: https:\/\/www\.youtube\.com\/watch\?v=film000001/);
   assert.ok(!/PRAISE|OLD FILM/.test(p.body)); assert.ok(!/\bviews\b.*\d/i.test(p.body.replace(/most views on YouTube/g, '')));
   assert.match(p.body, /❓ 7\. Frequently Asked Questions/);
   assert.ok(p.seo.faq && p.seo.faq.length >= 3);
+});
+
+test('🏆 most watched: every film old and new, by views, titled All Time', async () => {
+  seed();
+  const r = await ng.write('week', 'top', 'me@x'), p = SAVED[0];
+  assert.match(p.title, /^🏆 Most Watched Nollywood Movies on YouTube — All Time \(/);
+  assert.deepEqual(p.seo.nolly, { period: 'all', kind: 'top' });
+  assert.match(p.body, /🎬 1\. OLD FILM\n/);   // an old film counts here (not in Trending)
+  assert.ok(!/PRAISE/.test(p.body)); assert.match(p.body, /whenever they came out/); assert.equal(r.films, 7);
 });
 
 test('viewers’ choice needs rated films, ranked by the fair score', async () => {
