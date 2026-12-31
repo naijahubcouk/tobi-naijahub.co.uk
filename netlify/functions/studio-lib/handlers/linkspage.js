@@ -124,7 +124,7 @@ ${pop.length ? `<section class="sec" aria-label="Latest"><div class="sh"><b>Late
 <section class="card loop" aria-label="Stay in the loop"><b style="font-size:17px">Stay in the loop</b><div class="two"><a href="/app">${ico('phone', '#057A44', 18)}Install the App</a><a href="${WA}" target="_blank" rel="noopener">${ico('chat', '#057A44', 18)}WhatsApp Channel</a><a href="/sunday-update">${ico('mail', '#057A44', 18)}Sunday Update</a><a href="${IG}" target="_blank" rel="noopener">${ico('ig', '#057A44', 18)}Instagram</a></div></section>
 <div style="height:22px"></div>
 <p class="end">auntietobi.co.uk · Made for Nigerians in the UK 💚</p>
-</main><script src="/links-page.js?v=20261231a" defer></script><script src="/site-stats.js?v=20261219b" defer></script></body></html>`;
+</main><script src="/links-page.js?v=20261231a" defer></script><script src="/ny2027.js?v=20261231a" defer></script><script src="/site-stats.js?v=20261219b" defer></script></body></html>`;
 }
 exports.handler = core.handler(async (ctx) => {
   if (ctx.event.httpMethod !== 'GET' && ctx.event.httpMethod !== 'HEAD') throw new core.HttpError(405, 'method_not_allowed');
