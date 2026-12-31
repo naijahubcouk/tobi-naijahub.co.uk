@@ -4,7 +4,7 @@
  */
 (function () {
   'use strict';
-  var X = null, D = null, R = null, FOUND = null, FQ = '';
+  var X = null, D = null, R = null, G = null, GP = { period: 'week', kind: 'watched' }, GT = null, FOUND = null, FQ = '';
   function $(s, r) { return (r || document).querySelector(s); }
   function $$(s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); }
   function esc(s) { return X.esc(s == null ? '' : String(s)); }
@@ -14,11 +14,12 @@
     '.nlrow{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid #F1EEE6}.nlrow img{width:40px;height:40px;border-radius:50%;object-fit:cover;background:#eee}.nlrow .nlt{flex:1;min-width:0}.nlrow .nlt b{display:block}.nlrow .nlt small{color:#5B6474}' +
     '.nlsug{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px}.nlsug .s{border:1px solid #EEE9DF;border-radius:12px;padding:10px 12px;display:flex;justify-content:space-between;gap:8px;align-items:center}.nlsug .s small{display:block;color:#5B6474;font-size:12px}' +
     '.nlcm{border-top:1px solid #F1EEE6;padding:8px 0;display:flex;gap:10px;align-items:flex-start}.nlcm .nlt{flex:1;min-width:0}.nlcm small{color:#5B6474}.nlhold{background:#FFF4D6;border-radius:6px;padding:1px 6px;font-size:12px;font-weight:800}' +
+    '.nlch{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 10px}.nlch button{border:1.5px solid #E6E2D8;background:#fff;border-radius:999px;padding:6px 13px;font:inherit;font-weight:700;cursor:pointer}.nlch button[aria-pressed=true]{background:#0F1E36;border-color:#0F1E36;color:#fff}.nlq{font-size:12px;font-weight:800;color:#5B6474;text-transform:uppercase;letter-spacing:.04em}' +
     '.nlkey{background:#FFF4D6;border:1.5px solid #FFB81C;border-radius:14px;padding:14px 16px;margin:0 0 14px}.nlkey ol{margin:6px 0 0 18px;padding:0}.nlkey li{margin:3px 0}</style>';
   async function view() {
     $('#ttl').textContent = '🎬 Nollywood'; $('#topRight').innerHTML = '<a class="btn ghost" href="/ytnollywood-movies" target="_blank" rel="noopener">Open the page ↗</a>';
     $('#view').innerHTML = '<div class="wrap"><p class="muted">Loading…</p></div>';
-    try { D = await X.api('nl-get', {}); R = await X.api('nl-rates', {}).catch(function () { return null; }); } catch (e) { $('#view').innerHTML = '<div class="wrap"><p style="color:#B42318;font-weight:700">' + esc(e.message) + '</p></div>'; return; }
+    try { D = await X.api('nl-get', {}); R = await X.api('nl-rates', {}).catch(function () { return null; }); G = await X.api('nl-guides', {}).catch(function () { return null; }); } catch (e) { $('#view').innerHTML = '<div class="wrap"><p style="color:#B42318;font-weight:700">' + esc(e.message) + '</p></div>'; return; }
     draw();
   }
   function keyCard() {
@@ -28,6 +29,22 @@
       '<li>Go to <a href="https://console.cloud.google.com/apis/credentials" target="_blank" rel="noopener">Credentials</a> → <b>Create credentials → API key</b>. Under “API restrictions”, pick <b>YouTube Data API v3</b>.</li>' +
       '<li>In Netlify: <b>Site configuration → Environment variables → Add a variable</b>, key <code>YOUTUBE_API_KEY</code>, paste the key, save — then redeploy.</li></ol>' +
       '<div style="font-size:12.5px;margin-top:6px;color:#5B6474">It’s free — HQ uses a tiny part of YouTube’s daily allowance. Don’t paste the key in chat.</div></div>';
+  }
+  var PL = { week: 'This week', month: 'This month', year: 'This year' }, KL = { watched: '🔥 Most watched', choice: '⭐ Viewers’ choice' };
+  function guideCard() {
+    if (!G) return '';
+    var ch = function (k, map) { return '<div class="nlch">' + Object.keys(map).map(function (v) { return '<button data-gp="' + k + '" data-v="' + v + '" aria-pressed="' + (GP[k] === v) + '">' + map[v] + '</button>'; }).join('') + '</div>'; };
+    var st = function (g) {
+      if (g.status === 'writing') return '<span class="muted">⏳ Writing… (about a minute)</span>';
+      if (g.status === 'error') return '<span style="color:#B42318">⚠️ ' + esc(g.error || 'Didn’t work') + '</span>';
+      if (g.status === 'gone') return '<span class="muted">Deleted</span>';
+      if (g.live) return '<a class="btn ghost small" href="/articles/' + encodeURIComponent(g.slug) + '" target="_blank" rel="noopener">✅ Live — open ↗</a>';
+      return '<button class="btn ghost small" data-gopen="1">👀 Check it in 📝 SEO Blog</button><button class="btn primary small" data-gpub="' + esc(g.post) + '">🚀 Publish to website + app</button>';
+    };
+    return '<div class="card"><h3>📝 Trending Nollywood Movies on YouTube — blog</h3><p class="sub">Pick the period and the ranking, and HQ writes “Trending Nollywood Movies on YouTube — …” from your page’s real films (YouTube links, channels, genres and viewers’ scores — nothing made up), with a cover in your style. It waits for you to check and publish.</p>' +
+      '<div class="nlq">Period</div>' + ch('period', PL) + '<div class="nlq">Ranking</div>' + ch('kind', KL) +
+      '<button class="btn primary" id="nlGw"' + (D.films ? '' : ' disabled') + '>✍️ Write it</button>' +
+      ((G.guides || []).length ? '<div style="margin-top:12px">' + G.guides.slice(0, 8).map(function (g) { return '<div class="nlcm"><div class="nlt"><b>' + esc(g.title || ('Trending Nollywood Movies on YouTube — ' + (g.kind === 'choice' ? 'Viewers’ Choice, ' : '') + g.label)) + '</b><small> · ' + esc(KL[g.kind] || '') + ' · ' + esc(when(g.at)) + '</small></div>' + st(g) + '</div>'; }).join('') + '</div>' : '') + '</div>';
   }
   function rateCards() {
     if (!R) return '';
@@ -49,7 +66,7 @@
       '<div class="card"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center"><div><h3>🎬 Your Nollywood page</h3><p class="sub" style="margin:0">' + D.films + ' films from ' + on + ' channel' + (on === 1 ? '' : 's') + ' · last YouTube check ' + esc(when(D.at)) + (D.day && D.day.note ? ' · ' + esc(D.day.note) : '') + '</p></div>' +
       '<button class="btn primary" id="nlRun"' + (!D.key || !on || (D.day && D.day.running) ? ' disabled' : '') + '>' + (D.day && D.day.running ? '⏳ Checking YouTube…' : '🔄 Check YouTube now') + '</button></div>' +
       '<p class="sub" style="margin:8px 0 0">HQ checks your channels every morning by itself: new full films (45+ minutes, no trailers), fresh views and likes, and genre/language tags. Every film on the page opens on YouTube.</p></div>' +
-      rateCards() +
+      guideCard() + rateCards() +
       '<div class="card"><h3>📺 Channels you follow</h3><p class="sub">Only follow a film’s official channel — the producer’s or actor’s own channel is safest. Untick to hide its films; 🗑 removes it.</p>' +
       (D.channels.length ? D.channels.map(function (c) {
         return '<div class="nlrow">' + (c.thumb ? '<img src="' + esc(c.thumb) + '" alt="">' : '<img alt="">') + '<div class="nlt"><b>' + esc(c.title) + '</b><small>' + (c.subs != null ? n(c.subs) + ' subscribers · ' : '') + c.films + ' film' + (c.films === 1 ? '' : 's') + ' on the page' + (c.checkedAt ? '' : ' · waiting for the first check') + '</small></div>' +
@@ -75,6 +92,11 @@
     $$('[data-add]').forEach(function (b) { b.onclick = function () { busy(b, 'Adding…'); X.api('nl-add', { id: b.dataset.add }).then(function (d) { D = d; FOUND = null; FQ = ''; X.toast(d.added === 'have' ? 'Already following' : '✅ Following — its films appear after the next check'); draw(); }).catch(function (e) { X.toast(e.message); draw(); }); }; });
     $$('[data-on]').forEach(function (c) { c.onchange = function () { X.api('nl-on', { id: c.dataset.on, on: c.checked }).then(function (d) { D = d; draw(); }).catch(function (e) { X.toast(e.message); }); }; });
     $$('[data-del]').forEach(function (b) { b.onclick = function () { var c = D.channels.filter(function (x) { return x.id === b.dataset.del; })[0] || {}; if (!confirm('Stop following ' + (c.title || 'this channel') + '? Its films leave the page.')) return; X.api('nl-del', { id: b.dataset.del }).then(function (d) { D = d; draw(); }).catch(function (e) { X.toast(e.message); }); }; });
+    $$('[data-gp]').forEach(function (b) { b.onclick = function () { GP[b.dataset.gp] = b.dataset.v; draw(); }; });
+    if ($('#nlGw')) $('#nlGw').onclick = function () { busy(this, '⏳ Starting…'); X.api('nl-guide', GP).then(function (r) { G = r; X.toast('✍️ Writing — about a minute'); draw(); }).catch(function (e) { X.toast(e.message); draw(); }); };
+    $$('[data-gopen]').forEach(function (b) { b.onclick = function () { var n = document.querySelector('[data-nav="seo"]'); if (n) n.click(); }; });
+    $$('[data-gpub]').forEach(function (b) { b.onclick = function () { if (!confirm('Publish this guide to the website and the app?')) return; busy(b, 'Publishing…'); X.api('seo-publish', { id: b.dataset.gpub }).then(function () { return X.api('nl-guides', {}); }).then(function (r) { G = r; X.toast('🚀 Live on the website and the app'); draw(); }).catch(function (e) { X.toast(e.message); draw(); }); }; });
+    clearTimeout(GT); if (G && (G.guides || []).some(function (g) { return g.status === 'writing'; })) GT = setTimeout(function () { if (!$('#nlGw')) return; X.api('nl-guides', {}).then(function (r) { G = r; draw(); }).catch(function () {}); }, 20000);
     if ($('#nlTop')) $('#nlTop').onclick = function () { busy(this, '⏳ Making the Top 10… (about 30 seconds)'); X.api('nl-top10', {}).then(function (r) { R = r; X.toast('🏆 Ready in 🎠 Carousel Studio'); draw(); }).catch(function (e) { X.toast(e.message); draw(); }); };
     $$('[data-cm]').forEach(function (b) { b.onclick = function () { if (b.dataset.cm === 'del' && !confirm('Delete this comment?')) return; X.api('nl-cm', { film: b.dataset.f, id: b.dataset.i, op: b.dataset.cm }).then(function (r) { R = r; draw(); }).catch(function (e) { X.toast(e.message); }); }; });
     $$('[data-ig]').forEach(function (b) { b.onclick = function () { if (!confirm('Remove this Instagram rating?')) return; X.api('nl-igdel', { id: b.dataset.ig }).then(function (r) { R = r; draw(); }).catch(function (e) { X.toast(e.message); }); }; });

@@ -238,7 +238,7 @@ async function publicFeed() {
     ...(p.gallery && p.gallery.length ? { gallery: p.gallery } : {}) });
   // ⭐ Moving-to guides: that city's Featured businesses as recommendations (or the directory link), always current
   let mv = null, D = null; try { mv = require('./movingto'); D = await require('./handlers/dirsite')._t.data(); } catch (_) { mv = null; }
-  const rec = p => { if (!mv || p.kind !== 'article') return p; const pl = mv.placeOfPost(p); return pl ? Object.assign({}, p, { html: mv.withRecommend(p.html, mv.recommendHtml(pl, D)) }) : p; };
+  const rec = p => { if (!mv || p.kind !== 'article') return p; if (p.seo && p.seo.nolly) return Object.assign({}, p, { html: mv.withRecommend(p.html, require('./nollyguide').featuredHtml(D)) }); const pl = mv.placeOfPost(p); return pl ? Object.assign({}, p, { html: mv.withRecommend(p.html, mv.recommendHtml(pl, D)) }) : p; };
   return {
     updates: all.filter(p => p.kind === 'update' && (!p.showUntil || p.showUntil >= today)).map(pick),
     articles: all.filter(p => p.kind === 'article').map(rec).map(pick),

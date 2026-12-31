@@ -1,0 +1,59 @@
+// 📝 Nollywood stage 3: "Trending Nollywood Movies on YouTube — [week/month/year]" blogs (most watched / viewers' choice)
+'use strict';
+process.env.STUDIO_SECRET = process.env.STUDIO_SECRET || 'test-secret-'.padEnd(48, 'x');
+const test = require('node:test'), assert = require('node:assert/strict');
+const core = require('../netlify/functions/studio-lib/core');
+let ST = {}; const cl = v => (v == null ? null : JSON.parse(JSON.stringify(v)));
+core.getJson = async k => cl(ST[k]); core.setJson = async (k, v) => { ST[k] = cl(v); }; core.cas = async (k, fn) => { const r = fn(cl(ST[k])); if (r !== undefined) ST[k] = cl(r); return ST[k]; };
+core.siteBase = () => 'https://auntietobi.co.uk';
+const gen = require('../netlify/functions/studio-lib/generate'); gen.addGlobal = async () => {};
+gen.callModel = async () => ({ text: JSON.stringify({ intro: ['Choosing a film can take longer than watching it.', 'Love In Lagos leads this week.'], summary: 'This week’s top films.', metaTitle: 'Trending Nollywood Movies on YouTube This Week', metaDesc: 'x'.repeat(150) }) });
+const sb = require('../netlify/functions/studio-lib/seoblog'); sb.autoCover = async () => 'ecover123';
+const apppub = require('../netlify/functions/studio-lib/apppub'); const SAVED = []; apppub.save = async (p) => { SAVED.push(p); return Object.assign({ id: 'p1', slug: 'trending-nollywood' }, p); };
+const ng = require('../netlify/functions/studio-lib/nollyguide');
+const DAY = 864e5, iso = d => new Date(Date.now() - d * DAY).toISOString();
+function seed() {
+  ST = {}; SAVED.length = 0;
+  ST['hq/nolly/cfg'] = { channels: [{ id: 'UCx', on: true }] };
+  const items = {};
+  for (let i = 1; i <= 6; i++) { const id = 'film00000' + i; items[id] = { id, ch: 'UCx', chTitle: 'Bimbo Ademoye TV', title: `FILM ${i} - Latest Nigerian Movie`, at: iso(i), upd: iso(0), secs: 6600, views: 1000 * (10 - i), tags: { name: `Film ${i}`, genre: ['Romance'], lang: 'English', blurb: 'A short line from its description.' } }; }
+  items.film000009 = { id: 'film000009', ch: 'UCx', chTitle: 'X', title: 'OLD FILM', at: iso(400), upd: iso(0), secs: 6600, views: 9e6 };
+  items.film000008 = { id: 'film000008', ch: 'UCx', chTitle: 'X', title: '168 HOURS OF PRAISE', at: iso(2), upd: iso(0), secs: 33000, views: 9e6 };
+  ST['hq/nolly/films'] = { items };
+}
+
+test('periods: last 7 days, this month (last month in its first week), this year (last year in January)', () => {
+  assert.match(ng.windowOf('week', Date.UTC(2027, 0, 20)).label, /^This Week \(13 Jan – 20 Jan 2027\)$/);
+  assert.equal(ng.windowOf('month', Date.UTC(2027, 1, 20)).label, 'February 2027');
+  assert.equal(ng.windowOf('month', Date.UTC(2027, 1, 3)).label, 'January 2027');
+  assert.equal(ng.windowOf('year', Date.UTC(2027, 0, 5)).label, '2026');
+  assert.equal(ng.windowOf('year', Date.UTC(2027, 5, 5)).label, '2027');
+});
+
+test('most watched: real films only, by views, no view counts in the article, waits for approval', async () => {
+  seed();
+  const r = await ng.write('week', 'watched', 'me@x');
+  assert.equal(r.films, 6);
+  const p = SAVED[0];
+  assert.equal(p.status, 'hidden'); assert.equal(p.seo.state, 'review'); assert.deepEqual(p.seo.nolly, { period: 'week', kind: 'watched' }); assert.equal(p.imgId, 'ecover123');
+  assert.match(p.title, /^🎬 Trending Nollywood Movies on YouTube — This Week/);
+  assert.match(p.body, /🎬 1\. Film 1\n/); assert.match(p.body, /Watch on YouTube: https:\/\/www\.youtube\.com\/watch\?v=film000001/);
+  assert.ok(!/PRAISE|OLD FILM/.test(p.body)); assert.ok(!/\bviews\b.*\d/i.test(p.body.replace(/most views on YouTube/g, '')));
+  assert.match(p.body, /❓ 7\. Frequently Asked Questions/);
+  assert.ok(p.seo.faq && p.seo.faq.length >= 3);
+});
+
+test('viewers’ choice needs rated films, ranked by the fair score', async () => {
+  seed();
+  await assert.rejects(ng.pick('week', 'choice'), /5\+ viewer ratings/);
+  ST['hq/nolly/rated'] = { items: { film000003: { n: 10, sum: 92 }, film000005: { n: 6, sum: 54 }, film000001: { n: 5, sum: 30 } } };
+  const p = await ng.pick('week', 'choice');
+  assert.deepEqual(p.list.map(f => f.id), ['film000003', 'film000005', 'film000001']);
+  const b = ng.body(p, 'choice', ['Hi.']);
+  assert.match(b, /VIEWERS’ CHOICE/); assert.match(b, /⭐ 9\.2\/10 from 10 ratings/);
+});
+
+test('Featured Nigerian Businesses in UK box on the guide', () => {
+  const h = ng.featuredHtml({ items: [{ slug: 'mama-put', name: 'Mama Put', cat: 'Restaurants', loc: 'Leeds', featured: true }, { slug: 'x', name: 'Not featured' }] });
+  assert.match(h, /Featured Nigerian Businesses in UK/); assert.match(h, /\/biz\/mama-put/); assert.ok(!/Not featured/.test(h));
+});

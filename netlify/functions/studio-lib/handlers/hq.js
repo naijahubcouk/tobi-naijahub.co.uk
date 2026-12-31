@@ -379,6 +379,8 @@ exports.handler = handler(async (ctx) => {
     }
     // ⚡ each studio's full list, loaded when it's opened (HQ starts with just the counts)
     case 'ai-spend': { if (!who.isAdmin) throw new HttpError(403, 'forbidden', 'Only Auntie Tobi can see this.'); return require('../aispend').view(); }   // 🤖 AI spend this month, by tool
+    case 'nl-guides': return require('../nollyguide').list();
+    case 'nl-guide': { await core.rateLimit('hq-nlguide', who.email, 10, 60 * 60 * 1000, 'That\u2019s a lot of guides this hour — please wait a little.'); return require('../nollyguide').start(String(body.period || ''), String(body.kind || ''), who.email); }
     case 'nl-rates': case 'nl-cm': case 'nl-igdel': case 'nl-top10': {   // ⭐ viewers' ratings, comments + 🏆 the weekly Top 10
       const nr = require('../nollyrate');
       if (body.action === 'nl-cm') return nr.commentAct(String(body.film || ''), String(body.id || ''), body.op === 'show' ? 'show' : 'del');
