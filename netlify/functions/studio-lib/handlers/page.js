@@ -10,7 +10,7 @@ const shop = require('../shop');
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const HEX = v => (/^#[0-9a-fA-F]{6}$/.test(String(v || '')) ? v : null);
 function lum(hex) { const c = hex.slice(1); const f = i => parseInt(c.substr(i, 2), 16) / 255; return 0.2126 * f(0) + 0.7152 * f(2) + 0.0722 * f(4); }
-const CSP = "default-src 'none'; img-src 'self' data:; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
+const CSP = "default-src 'none'; img-src 'self' data:; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; base-uri 'none'; form-action 'none'; frame-ancestors 'self'";
 
 function html(status, body, cache) {
   return { statusCode: status, headers: { ...(cache ? { 'Netlify-CDN-Cache-Control': 'public, max-age=60, stale-while-revalidate=300, durable' } : {}), 'Content-Type': 'text/html; charset=utf-8', 'Content-Security-Policy': CSP, 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'strict-origin-when-cross-origin', 'Cache-Control': cache || 'no-store' }, body };

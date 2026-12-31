@@ -388,6 +388,8 @@ exports.handler = handler(async (ctx) => {
       if (body.action === 'nl-top10') { await core.rateLimit('hq-top10', who.email, 6, 60 * 60 * 1000, 'That\u2019s a lot of Top 10s this hour — please wait a little.'); await nr.makeTop10(who.email); }
       return nr.overview();
     }
+    case 'nl-sugnew': { await core.rateLimit('hq-nlsug', who.email, 15, 60 * 60 * 1000, 'That\u2019s a lot of new suggestions this hour — please wait a little.'); return require('../nolly').suggestMore(); }
+    case 'nl-sughide': return require('../nolly').hideSuggestion(String(body.id || ''));
     case 'nl-get': case 'nl-find': case 'nl-add': case 'nl-on': case 'nl-del': case 'nl-run': {   // 🎬 Nollywood movies (HQ)
       if (!has(['app'])) throw new HttpError(403, 'forbidden', 'Only Auntie Tobi can change the Nollywood page.');
       const nl = require('../nolly'), act = body.action, id = String(body.id || '');

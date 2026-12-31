@@ -11,7 +11,7 @@
  */
 (function () {
   'use strict';
-  var X = null, D = null, S = null, DIRTY = false, BPG = 'home', OPEN = {}, PV = { page: 'home', dev: 'pc', t: 0, last: '' };
+  var X = null, D = null, S = null, DIRTY = false, BPG = 'home', OPEN = {}, PV = { page: 'site', dev: 'pc', t: 0, last: '' };
   function $(s, r) { return (r || document).querySelector(s); }
   function $$(s, r) { return [].slice.call((r || document).querySelectorAll(s)); }
   function esc(s) { return X.esc(s == null ? '' : String(s)); }
@@ -132,7 +132,7 @@
     return f.join('');
   }
   function blocksCard() {
-    var list = S.blocks[BPG] || [], tabs = [['home', '🏠 Home page'], ['list', '📋 Business lists'], ['biz', '🪪 Business pages']];
+    var list = S.blocks[BPG] || [], tabs = [['home', '📂 Directory home'], ['list', '📋 Business lists'], ['biz', '🪪 Business pages']];
     var rows = list.map(function (b, i) {
       var meta = BL_NAMES[b.type] || [b.type, 0], fields = blockFields(b, i), open = OPEN[BPG + b.id];
       return '<div class="wbb' + (b.on ? '' : ' off') + '"><div class="wbbh"><span class="wbn">' + (i + 1) + '</span><div class="nm"><b>' + esc(meta[0]) + '</b><small>' + (b.on ? 'Showing' : 'Hidden') + (BPG === 'list' ? ' · ' + (b.pos === 'top' ? 'above' : 'below') + ' the businesses' : '') + '</small></div>' +
@@ -355,7 +355,8 @@
   // 👁️ live preview: the real directory page, with the unsaved settings (?pv=) — only inside this window
   function shell() {
     $('#view').innerHTML = '<div class="wbwrap"><div id="wbL"></div><div class="wbpv" id="wbPv"><div class="wbpvb">' +
-      '<select id="wbPg" aria-label="Page to preview"><option value="home">🏠 Home page</option><option value="all">📋 All businesses (filters)</option><option value="cat">🗂️ A category page</option><option value="cats">📂 All categories page</option><option value="biz">🪪 A business page</option><option value="seo">🔎 Chosen directory page</option></select>' +
+      '<select id="wbPg" aria-label="Page to preview"><option value="site">🏠 Home page</option><option value="home">📂 Directory home</option><option value="all">📋 All businesses (filters)</option><option value="cat">🗂️ A category page</option><option value="cats">📂 All categories page</option><option value="biz">🪪 A business page</option><option value="seo">🔎 Chosen directory page</option>' +
+        '<optgroup label="Other pages (as they are now)"><option value="articles">📰 Articles &amp; news</option><option value="events">📅 Events</option><option value="market">🛍️ Marketplace</option><option value="nolly">🎬 Nollywood movies</option><option value="club">🤝 Business Club</option><option value="cards">🎉 Celebration cards</option></optgroup></select>' +
       '<div class="seg"><button type="button" data-dev="pc" title="Computer">💻</button><button type="button" data-dev="ph" title="Phone">📱</button></div>' +
       '<button class="wbic" type="button" id="wbPr" title="Reload the preview">↻</button><span class="wbpvt" id="wbPt">Live preview</span>' +
       '<button class="wbic wbpvx" type="button" id="wbPx">✕ Close</button></div>' +
@@ -374,8 +375,10 @@
   function pvUrl() {
     var feat = D.businesses.filter(function (b) { return b.featured; }), slug = S.pins[0] || (feat[0] || D.businesses[0] || {}).slug || '';
     var cat = (D.cats || []).slice().sort(function (a, b) { return b.n - a.n; })[0];
-    var path = PV.page === 'all' ? '/directory/all' : PV.page === 'cat' ? '/directory/' + (cat ? cat.slug : 'caterers') : PV.page === 'cats' ? '/directory/categories' : PV.page === 'biz' && slug ? '/biz/' + encodeURIComponent(slug) : PV.page === 'seo' && SEO.path ? SEO.path : '/directory';
+    var OTHER = { site: '/home', articles: '/articles', events: '/events', market: '/marketplace', nolly: '/ytnollywood-movies', club: '/business-club', cards: '/cards' };
+    var path = OTHER[PV.page] ? OTHER[PV.page] : PV.page === 'all' ? '/directory/all' : PV.page === 'cat' ? '/directory/' + (cat ? cat.slug : 'caterers') : PV.page === 'cats' ? '/directory/categories' : PV.page === 'biz' && slug ? '/biz/' + encodeURIComponent(slug) : PV.page === 'seo' && SEO.path ? SEO.path : '/directory';
     var o = {}; ['heading', 'sub', 'video', 'vidOff', 'adsOn', 'ads', 'adPlaces', 'adTitle', 'adLabel', 'rotate', 'pins', 'design', 'colors', 'blocks', 'footer', 'social'].forEach(function (k) { o[k] = S[k]; });
+    if (PV.page === 'site' && S.home) o.home = S.home;   // 🏠 the real home page (its words and sections are edited in ✏️ Edit a page → 🏠 Home page)
     if (S.seo && S.seo[path]) { o.seo = {}; o.seo[path] = S.seo[path]; }   // only this page's words (the preview address has a size limit)
     return path + '?pv=' + b64(o);
   }

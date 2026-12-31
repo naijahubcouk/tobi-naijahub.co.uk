@@ -80,6 +80,27 @@ async function add(id, who) {
   });
   return Object.assign(await overview(), { added: out });
 }
+// 🔄 new suggestions: real channels from YouTube's search (2 searches each time, taking turns), biggest first
+const SUG = 'hq/nolly/sug';
+const SUG_Q = ['Nollywood full movies', 'Nigerian movies 2026 full movie', 'Yoruba movies full', 'Igbo movies full', 'Nollywood actress official channel', 'Nollywood producer movies channel',
+  'Kannywood Hausa movies', 'Nigerian Christian movies', 'Nigerian comedy movies full', 'Nollywood romance movies', 'Nollywood epic movies', 'latest Nollywood movies channel'];
+async function sugState() { const s = (await getJson(SUG).catch(() => null)) || {}; return { at: s.at || '', items: s.items || [], hide: s.hide || [], qi: s.qi || 0 }; }
+async function suggestMore() {
+  const st = await sugState(), c = await cfg(), have = new Set(c.channels.map(x => x.id)), hide = new Set(st.hide);
+  const qs = [SUG_Q[st.qi % SUG_Q.length], SUG_Q[(st.qi + 1) % SUG_Q.length]], ids = [];
+  for (const q of qs) { const s = await yt('search', { part: 'snippet', type: 'channel', q, maxResults: 25, regionCode: 'GB', relevanceLanguage: 'en' }); (s.items || []).forEach(x => { const id = x.id && x.id.channelId; if (id && !ids.includes(id)) ids.push(id); }); }
+  const fresh = ids.filter(id => !have.has(id) && !hide.has(id)).slice(0, 50); let list = [];
+  if (fresh.length) { const j = await yt('channels', { part: 'snippet,statistics,contentDetails', id: fresh.join(',') }); list = (j.items || []).map(chOut).filter(x => x.subs != null && x.subs >= 20000 && x.videos >= 20); }
+  list.sort((a, b) => b.subs - a.subs);
+  const keep = st.items.filter(x => !have.has(x.id) && !hide.has(x.id) && !list.some(y => y.id === x.id));
+  const items = list.slice(0, 12).map(x => ({ id: x.id, title: x.title, handle: x.handle, thumb: x.thumb, about: x.about, subs: x.subs, videos: x.videos })).concat(keep).slice(0, 24);
+  await setJson(SUG, { at: core.nowIso(), items, hide: st.hide.slice(-300), qi: (st.qi + 2) % SUG_Q.length });
+  return Object.assign(await overview(), { newSug: list.length });
+}
+async function hideSuggestion(id) {
+  await cas(SUG, cur => { cur = cur || {}; cur.hide = [...new Set((cur.hide || []).concat(String(id || '')))].slice(-300); cur.items = (cur.items || []).filter(x => x.id !== id); return cur; });
+  return overview();
+}
 async function setChannel(id, on) {
   await cas(CK, cur => { if (!cur) return undefined; const c = (cur.channels || []).find(x => x.id === id); if (!c) return undefined; c.on = !!on; return cur; });
   return overview();
@@ -223,7 +244,8 @@ async function overview() {
   const c = await cfg(), st = await films(), d = (await getJson(DK).catch(() => null)) || {};
   const count = {}; Object.values(st.items || {}).forEach(f => { count[f.ch] = (count[f.ch] || 0) + 1; });
   const have = new Set(c.channels.map(x => x.title.toLowerCase()));
-  return { key: !!key(), channels: c.channels.map(x => Object.assign({}, x, { films: count[x.id] || 0 })), suggest: SUGGEST.map(s => Object.assign({}, s, { have: have.has(s.name.toLowerCase()) })), films: Object.keys(st.items || {}).length, at: st.at || '', day: d };
+  const sg = await sugState(), haveId = new Set(c.channels.map(x => x.id));
+  return { fresh: sg.items.filter(x => !haveId.has(x.id)), freshAt: sg.at, key: !!key(), channels: c.channels.map(x => Object.assign({}, x, { films: count[x.id] || 0 })), suggest: SUGGEST.map(s => Object.assign({}, s, { have: have.has(s.name.toLowerCase()) })), films: Object.keys(st.items || {}).length, at: st.at || '', day: d };
 }
 
-module.exports = { SUGGEST, GENRES, LANGS, cfg, films, find, add, setChannel, remove, refresh, tag, start, jobRun, tick, runNow, publicData, lists, overview, homeList, isFilm, _t: { dur, channelRef, slim } };
+module.exports = { SUGGEST, GENRES, LANGS, cfg, films, find, add, setChannel, remove, refresh, tag, start, jobRun, tick, runNow, publicData, lists, overview, homeList, suggestMore, hideSuggestion, isFilm, _t: { dur, channelRef, slim } };

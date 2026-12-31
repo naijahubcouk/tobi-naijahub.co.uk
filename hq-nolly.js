@@ -60,6 +60,7 @@
       (R.ig.length ? R.ig.map(function (g) { return '<div class="nlcm"><div class="nlt"><b>@' + esc(g.user || 'someone') + '</b> gave <b>' + esc(g.title) + '</b> ' + g.s + '/10 <small>· ' + esc(when(g.at)) + '</small><div><small>“' + esc(g.text) + '”</small></div></div><button class="btn link" data-ig="' + esc(g.id) + '" title="Remove this rating">🗑</button></div>'; }).join('') : '<p class="muted" style="margin:6px 0">None yet — they appear when people comment “#3 8” on a Top 10 post (needs Instagram connected in ⚡ Auto-replies).</p>') + '</div>';
     return h;
   }
+  function starter() { return D.suggest.map(function (s) { return '<div class="s"><div><b>' + esc(s.name) + '</b><small>' + esc(s.why) + '</small></div>' + (s.have ? '<span class="muted">✓</span>' : '<button class="btn ghost small" data-sug="' + esc(s.name) + '"' + (D.key ? '' : ' disabled') + '>Find</button>') + '</div>'; }).join(''); }
   function draw() {
     var on = D.channels.filter(function (c) { return c.on !== false; }).length;
     var h = CSS + '<div class="wrap nl" style="max-width:980px">' + keyCard() +
@@ -79,8 +80,12 @@
         return '<div class="nlrow">' + (c.thumb ? '<img src="' + esc(c.thumb) + '" alt="">' : '<img alt="">') + '<div class="nlt"><b>' + esc(c.title) + '</b><small>' + esc(c.handle || '') + (c.subs != null ? ' · ' + n(c.subs) + ' subscribers' : '') + ' · ' + n(c.videos) + ' videos</small>' + (c.about ? '<small style="display:block">' + esc(c.about.slice(0, 140)) + '</small>' : '') + '</div>' +
           (have ? '<span class="muted">✓ Following</span>' : '<button class="btn primary small" data-add="' + esc(c.id) + '">✅ Follow this one</button>') + '</div>';
       }).join('') : '<p class="muted">No channel found — try its YouTube link.</p>') + '</div>' : '') + '</div>' +
-      '<div class="card"><h3>💡 Suggestions</h3><p class="sub">Popular Nollywood channels to pick from. Tap one to find it on YouTube, check it’s the official channel, then follow it.</p><div class="nlsug">' +
-      D.suggest.map(function (s) { return '<div class="s"><div><b>' + esc(s.name) + '</b><small>' + esc(s.why) + '</small></div>' + (s.have ? '<span class="muted">✓</span>' : '<button class="btn ghost small" data-sug="' + esc(s.name) + '"' + (D.key ? '' : ' disabled') + '>Find</button>') + '</div>'; }).join('') + '</div></div></div>';
+      '<div class="card"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center"><h3 style="margin:0">💡 Suggestions</h3><button class="btn ghost" id="nlSugNew"' + (D.key ? '' : ' disabled title="Add the YouTube key first"') + '>🔄 New suggestions</button></div>' +
+      '<p class="sub" style="margin-top:6px">Popular Nollywood channels to pick from. 🔄 finds new ones on YouTube each time. Check it’s the film’s official channel (the producer’s or actor’s own), then follow it.</p>' +
+      ((D.fresh || []).length ? '<div class="nlsug">' + D.fresh.map(function (c) {
+        return '<div class="s" style="align-items:flex-start"><div style="display:flex;gap:8px;min-width:0">' + (c.thumb ? '<img src="' + esc(c.thumb) + '" alt="" style="width:38px;height:38px;border-radius:50%;object-fit:cover;flex:none">' : '') + '<div style="min-width:0"><b>' + esc(c.title) + '</b><small>' + (c.subs != null ? n(c.subs) + ' subscribers · ' : '') + n(c.videos) + ' videos · <a href="https://www.youtube.com/channel/' + encodeURIComponent(c.id) + '" target="_blank" rel="noopener">View ↗</a></small>' + (c.about ? '<small>' + esc(c.about.slice(0, 90)) + '</small>' : '') + '</div></div>' +
+          '<div style="display:flex;flex-direction:column;gap:4px;flex:none"><button class="btn primary small" data-add="' + esc(c.id) + '">✅ Follow</button><button class="btn link small" data-sughide="' + esc(c.id) + '" title="Don’t suggest again">✖ Not for me</button></div></div>';
+      }).join('') + '</div><details style="margin-top:12px"><summary style="cursor:pointer;font-weight:700">📋 Starter list</summary><div class="nlsug" style="margin-top:8px">' + starter() + '</div></details>' : '<div class="nlsug">' + starter() + '</div>') + '</div></div>';
     $('#view').innerHTML = h; bind();
   }
   function busy(b, t) { if (b) { b.disabled = true; b.textContent = t; } }
@@ -100,6 +105,8 @@
     if ($('#nlTop')) $('#nlTop').onclick = function () { busy(this, '⏳ Making the Top 10… (about 30 seconds)'); X.api('nl-top10', {}).then(function (r) { R = r; X.toast('🏆 Ready in 🎠 Carousel Studio'); draw(); }).catch(function (e) { X.toast(e.message); draw(); }); };
     $$('[data-cm]').forEach(function (b) { b.onclick = function () { if (b.dataset.cm === 'del' && !confirm('Delete this comment?')) return; X.api('nl-cm', { film: b.dataset.f, id: b.dataset.i, op: b.dataset.cm }).then(function (r) { R = r; draw(); }).catch(function (e) { X.toast(e.message); }); }; });
     $$('[data-ig]').forEach(function (b) { b.onclick = function () { if (!confirm('Remove this Instagram rating?')) return; X.api('nl-igdel', { id: b.dataset.ig }).then(function (r) { R = r; draw(); }).catch(function (e) { X.toast(e.message); }); }; });
+    if ($('#nlSugNew')) $('#nlSugNew').onclick = function () { busy(this, '🔎 Looking on YouTube…'); X.api('nl-sugnew', {}).then(function (d) { D = d; X.toast(d.newSug ? '💡 ' + d.newSug + ' new suggestion' + (d.newSug === 1 ? '' : 's') : 'No new ones this time — try again for a different search'); draw(); }).catch(function (e) { X.toast(e.message); draw(); }); };
+    $$('[data-sughide]').forEach(function (b) { b.onclick = function () { X.api('nl-sughide', { id: b.dataset.sughide }).then(function (d) { D = d; draw(); }).catch(function (e) { X.toast(e.message); }); }; });
     if ($('#nlRun')) $('#nlRun').onclick = function () { busy(this, '⏳ Checking YouTube…'); X.api('nl-run', {}).then(function (d) { D = d; X.toast('🔄 Checking YouTube — about a minute'); draw(); setTimeout(view, 70000); }).catch(function (e) { X.toast(e.message); draw(); }); };
   }
   window.HQNolly = { init: function (x) { X = x; }, view: view };

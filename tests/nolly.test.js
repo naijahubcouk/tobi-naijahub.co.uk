@@ -71,3 +71,22 @@ test('not a movie: praise/sermon streams, 9-hour videos and AI-flagged ones are 
   assert.equal(nl.isFilm({ secs: 6000, title: 'Sunday Service with Pastor' }), false);
   assert.equal(nl.isFilm(Object.assign({ tags: { film: false } }, ok)), false);
 });
+
+test('🔄 new suggestions: real YouTube channels, biggest first, not ones already followed or hidden', async () => {
+  const keep = global.fetch, seenQ = [];
+  global.fetch = async (u) => { const url = new URL(u), p = url.pathname.split('/').pop(), q = Object.fromEntries(url.searchParams);
+    const ok = j => ({ ok: true, status: 200, json: async () => j });
+    if (p === 'search') { seenQ.push(q.q); return ok({ items: ['UCbig0000000000000000000', 'UCsmall000000000000000000', 'UCaaaaaaaaaaaaaaaaaaaaaa', 'UCmid00000000000000000000'].map(channelId => ({ id: { channelId } })) }); }
+    if (p === 'channels') { const S = { UCbig0000000000000000000: 900000, UCsmall000000000000000000: 900, UCmid00000000000000000000: 60000 };
+      return ok({ items: q.id.split(',').filter(id => S[id]).map(id => ({ id, snippet: { title: id.slice(2, 6), thumbnails: {} }, statistics: { subscriberCount: String(S[id]), videoCount: '300' }, contentDetails: { relatedPlaylists: { uploads: 'UU' + id.slice(2) } } })) }); }
+    return { ok: false, status: 404, json: async () => ({}) }; };
+  ST['hq/nolly/cfg'] = { channels: [{ id: 'UCaaaaaaaaaaaaaaaaaaaaaa', title: 'Bimbo Ademoye TV', on: true }] };
+  let d = await nl.suggestMore();
+  assert.equal(seenQ.length, 2);
+  assert.deepEqual(d.fresh.map(x => x.id), ['UCbig0000000000000000000', 'UCmid00000000000000000000']);   // small channel and the one already followed are left out
+  d = await nl.hideSuggestion('UCbig0000000000000000000');
+  assert.deepEqual(d.fresh.map(x => x.id), ['UCmid00000000000000000000']);
+  await nl.suggestMore(); assert.equal(seenQ.length, 4); assert.notEqual(seenQ[2], seenQ[0]);   // different searches next time
+  assert.ok(!(await nl.overview()).fresh.some(x => x.id === 'UCbig0000000000000000000'));   // hidden stays hidden
+  global.fetch = keep;
+});
