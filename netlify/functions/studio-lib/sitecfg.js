@@ -166,8 +166,9 @@ const HOME_TEXT = [
   ['apB', 'app', 'Button', '📱 Open the app — it’s free', 50], ['apQ', 'app', 'Chat sample — question', 'Where can I find a Nigerian caterer in Leeds?', 120], ['apA', 'app', 'Chat sample — answer', 'Here are some checked caterers near Leeds 💚 Tap one to message them on WhatsApp.', 200],
   ['owH', 'own', 'Heading', 'Own a Nigerian business in the UK?', 80], ['owP', 'own', 'Text', 'List it free — it shows on the website, in the app and in Auntie Tobi’s answers.', 200], ['owB', 'own', 'Button', '➕ Add your Business', 40],
 ];
-const HOME_SECTIONS = [['cats', '🗂️ Categories'], ['featured', '⭐ Featured Businesses'], ['nolly', '🎬 Trending Nollywood movies'], ['about', '💚 Why Auntie Tobi?'], ['does', '🧩 What Auntie Tobi does'], ['trust', '🛡️ Why people trust us'], ['news', '📰 Latest news & guides'], ['events', '📅 Upcoming events'], ['app', '📱 The app section'], ['own', '➕ Own a business banner']];
+const HOME_SECTIONS = [['cats', '🗂️ Categories'], ['featured', '⭐ Featured Businesses'], ['about', '💚 Why Auntie Tobi?'], ['does', '🧩 What Auntie Tobi does'], ['trust', '🛡️ Why people trust us'], ['news', '📰 Latest news & guides'], ['events', '📅 Upcoming events'], ['nolly', '🎬 Trending Nollywood movies'], ['app', '📱 The app section'], ['own', '➕ Own a business banner']];
 const HOME_DEF = Object.fromEntries(HOME_TEXT.map(x => [x[0], x[3]]));
+const afterNews = o => Math.max(o.indexOf('news'), o.indexOf('events')) + 1 || o.length;
 function normHome(h) {
   h = h && typeof h === 'object' ? h : {};
   const t = {}, src = h.t || {};
@@ -183,11 +184,11 @@ function normHome(h) {
   }
   const ids = HOME_SECTIONS.map(x => x[0]), seen = new Set();
   const saved = (Array.isArray(h.order) ? h.order : []).filter(x => ids.includes(x) && !seen.has(x) && seen.add(x));
-  if (saved.length && !seen.has('nolly')) { const i = saved.indexOf('featured'); seen.add('nolly'); saved.splice(i >= 0 ? i + 1 : saved.length, 0, 'nolly'); }   // 🎬 new (31 Dec 2026): straight after Featured
+  if (saved.length && !seen.has('nolly')) { seen.add('nolly'); saved.splice(afterNews(saved), 0, 'nolly'); }   // 🎬 new (31 Dec 2026): straight after news & events
   const order = saved.concat(ids.filter(x => !seen.has(x)));
   const off = [...new Set((Array.isArray(h.off) ? h.off : []).filter(x => ids.includes(x)))];
   const im = String(h.img || '').replace(/^https?:\/\/[^/]+/, ''), img = /^\/(bimg|biz-img)\/[\w~.%-]+$|^\/tobi-face-(128|256|512)\.png$/.test(im) ? im : '';
-  return { t, order, off, img };
+  return { t, order, off, img, ...(h.nolMoved || h.order ? { nolMoved: true } : {}) };
 }
 
 function norm(v) {
@@ -219,6 +220,10 @@ function norm(v) {
 
 async function get() {
   const v = await core.getJson(KEY).catch(() => null);
+  if (v && v.home && Array.isArray(v.home.order) && v.home.order.includes('nolly') && !v.home.nolMoved) {   // 🎬 one-off (31 Dec 2026): Nollywood after news & events
+    const o = v.home.order.filter(x => x !== 'nolly'); o.splice(afterNews(o), 0, 'nolly'); v.home.order = o; v.home.nolMoved = true;
+    await core.setJson(KEY, v).catch(() => {});
+  }
   return norm(v || DEF);
 }
 
