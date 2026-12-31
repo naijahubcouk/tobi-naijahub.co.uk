@@ -813,7 +813,63 @@
     ctx.restore();
     return { over: (bf && bf.size <= Math.min(24, 60 * bs) + 0.5 && bf.h > roomBot - fy - 120) || false, shrunk: !!(bf && bf.size < 60 * bs - 8) };
   }
+  // 📋 A whole Nigerians share written as a document: "Slide 1 — Cover", "Slide 2 — Budgeting" + the quote + "— Name", … then "Caption" and the hashtags.
+  // Markdown marks (#, **, \ at line ends, *italics*) are ignored. Lines after the last name become the last slide; "Swipe →" is dropped.
+  async function docxText(file) {
+    var buf = new Uint8Array(await file.arrayBuffer()), dv = new DataView(buf.buffer), e = buf.length - 22;
+    while (e >= 0 && dv.getUint32(e, true) !== 0x06054b50) e--; if (e < 0) throw new Error('zip');
+    var n = dv.getUint16(e + 10, true), o = dv.getUint32(e + 16, true);
+    for (var i = 0; i < n; i++) {
+      var meth = dv.getUint16(o + 10, true), csz = dv.getUint32(o + 20, true), nl = dv.getUint16(o + 28, true), xl = dv.getUint16(o + 30, true), cl = dv.getUint16(o + 32, true), lo = dv.getUint32(o + 42, true);
+      var name = new TextDecoder().decode(buf.subarray(o + 46, o + 46 + nl)); o += 46 + nl + xl + cl;
+      if (name !== 'word/document.xml') continue;
+      var st = lo + 30 + dv.getUint16(lo + 26, true) + dv.getUint16(lo + 28, true), data = buf.subarray(st, st + csz), xml;
+      if (meth === 0) xml = new TextDecoder().decode(data);
+      else xml = await new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text();
+      var d = new DOMParser().parseFromString(xml, 'application/xml'), W = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main';
+      return Array.prototype.map.call(d.getElementsByTagNameNS(W, 'p'), function (p) {
+        var t = ''; Array.prototype.forEach.call(p.getElementsByTagNameNS(W, '*'), function (x) { if (x.localName === 't') t += x.textContent; else if (x.localName === 'tab') t += ' '; else if (x.localName === 'br') t += '\n'; }); return t;
+      }).join('\n');
+    }
+    throw new Error('not a Word file');
+  }
+  function sharePaste(text) {
+    var SL = /^(?:slide|slides)\s*(\d+)\s*(?:[—–:\-|.]\s*(.*))?$/i;
+    var tidy = function (l) { return String(l).replace(/^\s*#{1,6}\s+/, '').replace(/\\(?=[#*_\-.])/g, '').replace(/\\\s*$/, '').replace(/\*\*/g, '').replace(/^\s*\*(.+)\*\s*$/, '$1').replace(/\s+/g, ' ').trim(); };
+    var raw = String(text || '').replace(/\r/g, '').split('\n'), lines = raw.map(tidy);
+    if (!lines.some(function (l) { return SL.test(l); })) return null;
+    var pre = [], blocks = [], cur = null, cap = null, tags = '';
+    lines.forEach(function (l) {
+      if (cap) { if (/^#\w/.test(l) && !/\s[^#\s]/.test(l.replace(/#\w+/g, ''))) { tags = (tags ? tags + ' ' : '') + l; return; } cap.push(l); return; }
+      if (/^caption:?$/i.test(l)) { cap = []; return; }
+      var m = l.match(SL); if (m) { cur = { n: +m[1], label: (m[2] || '').trim(), lines: [] }; blocks.push(cur); return; }
+      if (!l) return;
+      (cur ? cur.lines : pre).push(l);
+    });
+    blocks.sort(function (a, b) { return a.n - b.n; });
+    var isName = function (l) { return /^[—–-]\s*\S/.test(l) && l.length < 60; }, slides = [], end = null, cover = null;
+    blocks.forEach(function (b) {
+      var L = b.lines.filter(function (l) { return !/^swipe\b/i.test(l); });
+      if (/^cover$/i.test(b.label) || (!slides.length && !cover && !L.some(isName) && b.n === 1)) { cover = L.join('\n'); return; }
+      if (/^(call to action|cta|end|last slide|follow)$/i.test(b.label)) { end = { kind: 'end', heading: L[0] || '', body: L.slice(1).join('\n'), who: '', align: 'center' }; return; }
+      var k = -1; L.forEach(function (l, i) { if (isName(l)) k = i; });
+      var said = (k >= 0 ? L.slice(0, k) : L).join('\n'), who = k >= 0 ? L[k].replace(/^[—–-]\s*/, '') : '', after = k >= 0 ? L.slice(k + 1) : [];
+      slides.push({ kind: 'tip', heading: b.label, body: said, who: who, align: 'center' });
+      if (after.length) end = { kind: 'end', heading: after[0], body: after.slice(1).join('\n'), who: '', align: 'center' };
+    });
+    if (cover == null) cover = pre.join('\n');
+    var caption = cap ? cap.join('\n').replace(/\n{3,}/g, '\n\n').trim() : '';
+    return { cover: cover, title: (pre.length ? pre : [cover]).join(' '), slides: slides, end: end, caption: caption, hashtags: tags.trim() };
+  }
   function shareStarter(text, addEnd) {
+    var P = sharePaste(text);
+    if (P && P.slides.length) {
+      var all = [{ kind: 'cover', heading: P.cover || '🇳🇬 NIGERIANS IN THE UK SHARE 🇬🇧', body: '', align: 'center' }].concat(P.slides.slice(0, 38));
+      if (P.end) all.push(P.end); else if (addEnd !== false) all.push(endSlide());
+      return { title: P.title.replace(/\n/g, ' ').slice(0, 140), numbers: false, handle: false, swipe: false, swipeMode: 'off', caption: P.caption || 'What do you think? Tell us below 👇🏾💚', hashtags: P.hashtags || '#NigeriansInUK #AuntieTobi #NigeriansShare',
+        look: { kind: 'share', id: 'share', name: 'Nigerians share', share: Object.assign({}, SHARE) }, slides: all,
+        found: all.length + ' slides found: cover + ' + Math.min(38, P.slides.length) + ' share' + (P.slides.length === 1 ? '' : 's') + (P.end ? ' + your last slide' : addEnd !== false ? ' + Save & share slide' : '') + (P.caption ? ' · caption' : '') + (P.hashtags ? ' + hashtags' : '') + ' filled in' };
+    }
     var lines = String(text || '').replace(/\r/g, '').split('\n').map(function (l) { return l.trim(); }).filter(Boolean), slides = [];
     var head = []; while (lines.length && lines[0].indexOf('|') < 0) head.push(lines.shift());   // every line before the first “|” is the cover
     var cover = head.length ? head.join(' ') : '🇳🇬 NIGERIANS IN THE UK SHARE 🇬🇧 APPS WE WISH WE DISCOVERED SOONER!';
@@ -1779,7 +1835,8 @@
         '<label for="tnN" style="margin-top:10px">Your notes or idea</label><textarea id="tnN" rows="7" placeholder="e.g. 5 small ways to make life in the UK feel less stressful"></textarea>' +
         '<div class="f2" style="margin-top:10px"><div><label for="tnC">Number of slides</label><select id="tnC">' + [5, 6, 7, 8, 9, 10].map(function (n) { return '<option' + (n === 7 ? ' selected' : '') + '>' + n + '</option>'; }).join('') + '</select></div><div></div></div></div>' +
       '<div id="tnPaste" class="hidden"><p class="muted" style="margin:0 0 10px">One slide per line. The first line is the cover. Add body text after a <b>|</b> and put green words in <b>**double stars**</b>. For <b>❓ FAQ</b>, paste <b>Q:</b> and <b>A:</b> lines (or question | answer) and press ❓ FAQ. For <b>📸 Photo + text boxes</b>, paste a numbered list straight from ChatGPT (title and subtitle first, then 1., 2., 3.…) and press that button.</p>' +
-        '<div class="muted" style="font-size:13px;margin:0 0 6px">One slide per line (<b>heading | text</b>), or paste a whole carousel written as <b>Slide 1 — Cover</b>, <b>Slide 2 — …</b> blocks and every slide is filled in just as written.</div><textarea id="tnP" rows="9" placeholder="5 small ways to make life in the UK feel **less stressful!**\nPlan your **week on Sunday** | Check your shifts, bills and appointments for the week ahead.\nSet up **direct debits** | Never miss a bill again.\n..."></textarea></div>' +
+        '<div class="muted" style="font-size:13px;margin:0 0 6px">One slide per line (<b>heading | text</b>), or paste a whole carousel written as <b>Slide 1 — Cover</b>, <b>Slide 2 — …</b> blocks and every slide is filled in just as written.</div><textarea id="tnP" rows="9" placeholder="5 small ways to make life in the UK feel **less stressful!**\nPlan your **week on Sunday** | Check your shifts, bills and appointments for the week ahead.\nSet up **direct debits** | Never miss a bill again.\n..."></textarea>' +
+          '<div class="row" style="gap:8px;margin-top:6px;flex-wrap:wrap;align-items:center"><label class="btn ghost small" style="margin:0;cursor:pointer">📎 Load from a file<input type="file" id="tnF" accept=".txt,.md,.docx,text/plain,text/markdown,application/vnd.openxmlformats-officedocument.wordprocessingml.document" hidden></label><span class="muted" id="tnFm" style="font-size:12.5px">.txt, .md or Word (.docx) — then press 🇳🇬 Nigerians share</span></div></div>' +
       '<label class="chk" style="margin-top:10px"><input type="checkbox" id="tnE" checked> Add a “Save &amp; share” last slide</label>' +
       '<div class="err hidden" id="tnErr"></div>' +
       '<div class="row" style="justify-content:flex-end;gap:8px;margin-top:14px;flex-wrap:wrap"><button class="btn ghost" id="tnX">Cancel</button><button class="btn ghost" id="tnFaq">❓ FAQ</button><button class="btn ghost" id="tnShare">🇳🇬 Nigerians share</button><button class="btn ghost" id="tnNews">📰 News</button><button class="btn ghost" id="tnFtl">🧵 Follow the line</button><button class="btn ghost" id="tnPh">📸 Photo + text boxes</button><button class="btn ghost" id="tnWalk">🚶 Walk-through</button><button class="btn ghost" id="tnBlank">Start blank</button><button class="btn primary" id="tnGo">✨ Write the slides</button></div>');
@@ -1881,7 +1938,14 @@
     $('#tnFtl').onclick = function () { s.remove(); editor(ftlStarter(), true); };
     $('#tnNews').onclick = function () { var t = $('#tnP').value.trim(); s.remove(); editor(newsStarter(t, $('#tnE').checked), true); };
     $('#tnFaq').onclick = function () { var t = $('#tnP').value.trim(); s.remove(); editor(faqStarter(t, $('#tnE').checked), true); if (!t) X.toast('❓ FAQ ready — paste your questions in 📋 Quick paste next time (Q: … / A: …) to fill every slide at once'); };
-    $('#tnShare').onclick = function () { var t = $('#tnP').value.trim(); s.remove(); editor(shareStarter(t, $('#tnE').checked), true); };
+    $('#tnShare').onclick = function () { var t = $('#tnP').value.trim(), c = shareStarter(t, $('#tnE').checked); s.remove(); var f = c.found; delete c.found; editor(c, true); if (f) X.toast('🇳🇬 ' + f); };
+    $('#tnF').onchange = async function () {
+      var f = this.files && this.files[0]; this.value = ''; if (!f) return;
+      $('#tnFm').textContent = 'Reading ' + f.name + '…';
+      try { var t = /\.docx$/i.test(f.name) ? await docxText(f) : await f.text(); $('#tnP').value = t.trim(); var pp = sharePaste(t);
+        $('#tnFm').textContent = '✅ ' + f.name + (pp && pp.slides.length ? ' — ' + pp.slides.length + ' shares found. Press 🇳🇬 Nigerians share.' : ' loaded.'); }
+      catch (e) { $('#tnFm').textContent = '⚠️ Couldn’t read that file — copy the text and paste it instead.'; }
+    };
     $('#tnWalk').onclick = function () { s.remove(); editor(wkStarter(), true); };
     $('#tnPh').onclick = function () { var t = $('#tnP').value.trim(), sl = t ? (photoPaste(t, $('#tnE').checked) || fromPaste(t, $('#tnE').checked)) : null; s.remove(); editor(phStarter(sl && sl.length ? sl : null), true); };
     $('#tnBlank').onclick = function () {
@@ -2970,5 +3034,5 @@
     editor({ title: String(r.title || '').slice(0, 140), slides: (r.slides || []).map(function (x, i) { return { kind: x.kind || (i === 0 ? 'cover' : 'tip'), heading: x.heading || '', body: x.body || '', align: x.align || (i === 0 ? 'center' : 'left') }; }), numbers: !single, handle: true, swipe: !single, caption: r.caption || '', hashtags: r.hashtags || '' }, true);
     X.toast('📸 Your post is written — check it, pick a look, then 📅 Send to Schedule');
   }
-  window.HQTpl = { fromArticle: fromArticle, fromIdea: fromIdea, init: init, view: view, draw: draw, W: W, H: H, _tweet: tweetStarter, _faq: faqStarter, _looks: LOOKS };
+  window.HQTpl = { fromArticle: fromArticle, fromIdea: fromIdea, init: init, view: view, draw: draw, W: W, H: H, _tweet: tweetStarter, _faq: faqStarter, _share: shareStarter, _sharePaste: sharePaste, _docx: docxText, _looks: LOOKS };
 })();
