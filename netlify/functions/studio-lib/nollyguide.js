@@ -152,6 +152,10 @@ function featuredHtml(D) {
 // 🏆 Most watched guides: each film's YouTube picture + its LIVE view count (from today's page data, refreshed every morning),
 // put in when the article is shown — so the number is never older than a day (YouTube's rule) and nothing is stored in the article.
 const nfmt = v => (v >= 1e6 ? (v / 1e6).toFixed(v >= 1e7 ? 0 : 1).replace(/\.0$/, '') + 'M' : v >= 1e3 ? Math.round(v / 1e3) + 'K' : String(v || 0));
+// a film written in CAPITALS showed as a plain line, not a heading: tidy "🎬 1. A CHILD CALLED STAY STARRING …" → "🎬 1. A Child Called Stay"
+function fixHeads(html) {
+  return String(html || '').replace(/<p class="at-kicker">(🎬 \d{1,2}\. )([^<]+)<\/p>/g, (m, n, t) => `<h3>${n}${require('./nollyrate').shortTitle(t.replace(/&amp;/g, '&'))}</h3>`);
+}
 function liveViews(html, items) {
   return String(html || '').replace(/<p>▶ Watch on YouTube: <a href="https:\/\/www\.youtube\.com\/watch\?v=([A-Za-z0-9_-]{6,20})"[^>]*>[^<]*<\/a><\/p>/g, (m, id) => {
     const f = items && items[id], u = `https://www.youtube.com/watch?v=${id}`;
@@ -211,4 +215,4 @@ async function fromDisc(part, who) {
   return { postId: post.id, updated: !!existing, live: !!(existing && existing.status === 'live'), n: list.length };
 }
 
-module.exports = { discFilms, coverStart, coverRun, coverCheck, fromDisc, liveViews, TITLE, kindOf, PERIODS, KINDS, windowOf, pick, body, write, start, jobRun, list, featuredHtml };
+module.exports = { fixHeads, discFilms, coverStart, coverRun, coverCheck, fromDisc, liveViews, TITLE, kindOf, PERIODS, KINDS, windowOf, pick, body, write, start, jobRun, list, featuredHtml };

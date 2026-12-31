@@ -27,9 +27,11 @@ const r1 = x => Math.round(x * 10) / 10;
 
 // ✂️ "LOVE IN LAGOS - Bimbo Ademoye 2026 Latest Nigerian Movie" → "Love In Lagos"
 function shortTitle(t) {
-  let s = String(t || '').split(/\s[-–—|]\s|\s\(|\s\[|\|/)[0];
+  let s = String(t || '').split(/\s[-–—|]\s|\s\(|\s\[|\||\s(?:starring|ft\.?|feat\.?|featuring)\s/i)[0];
   s = s.replace(/\b(full movie|latest|new|nigerian|nollywood|yoruba|igbo|movies?|20\d\d)\b/gi, ' ').replace(/[^\p{L}\p{N}' ]/gu, ' ').replace(/\s+/g, ' ').trim();
-  return s || String(t || '').slice(0, 60);
+  s = s || String(t || '').slice(0, 60);
+  if (s === s.toUpperCase() && /[A-Z]{3}/.test(s)) s = s.toLowerCase().replace(/(^|[\s'’])(\p{L})/gu, (m, a, b) => a + b.toUpperCase());   // CAPITALS → Title Case
+  return s;
 }
 const norm = s => String(s || '').toLowerCase().replace(/[^\p{L}\p{N} ]/gu, ' ').replace(/\s+/g, ' ').trim();
 const nameOf = f => (f.tags && f.tags.name) || shortTitle(f.title || f.t);

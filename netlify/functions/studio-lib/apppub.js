@@ -114,7 +114,8 @@ function cleanSeo(x) {
     dirCat: /^[a-z0-9-]{1,80}$/.test(String(x.dirCat || '')) ? x.dirCat : '', biz: /^[a-z0-9][a-z0-9-]{0,100}$/.test(String(x.biz || '')) ? x.biz : '',
     faq: (Array.isArray(x.faq) ? x.faq : []).slice(0, 8).map(f => ({ q: cleanText(f && f.q, 200), a: cleanText(f && f.a, 600) })).filter(f => f.q && f.a),
     state: ['review', 'live'].includes(x.state) ? x.state : 'live', topicId: cleanText(x.topicId, 40), checkedAt: isDay(String(x.checkedAt || '').slice(0, 10)) ? String(x.checkedAt).slice(0, 10) : '',
-    bizEditedAt: /^\d{4}-\d{2}-\d{2}T/.test(String(x.bizEditedAt || '')) ? String(x.bizEditedAt).slice(0, 30) : '' };
+    bizEditedAt: /^\d{4}-\d{2}-\d{2}T/.test(String(x.bizEditedAt || '')) ? String(x.bizEditedAt).slice(0, 30) : '',
+    ...(x.nolly && typeof x.nolly === 'object' ? { nolly: { kind: ['top', 'trending', 'choice'].includes(x.nolly.kind) ? x.nolly.kind : x.nolly.kind === 'watched' ? 'trending' : 'top', period: ['week', 'month', 'year', 'all'].includes(x.nolly.period) ? x.nolly.period : 'year', ...(/^[a-z0-9]{6,40}$/.test(String(x.nolly.disc || '')) ? { disc: x.nolly.disc } : {}) } } : {}) };   // 🎬 a Nollywood guide (31 Dec 2026)
 }
 function clean(raw, prev) {
   raw = raw && typeof raw === 'object' ? raw : {};
@@ -239,11 +240,12 @@ async function publicFeed() {
   // ⭐ Moving-to guides: that city's Featured businesses as recommendations (or the directory link), always current
   let mv = null, D = null; try { mv = require('./movingto'); D = await require('./handlers/dirsite')._t.data(); } catch (_) { mv = null; }
   // 🏆 live YouTube views for Most watched Nollywood guides (only loaded when there is one)
-  const NF = all.some(p => p.seo && p.seo.nolly && p.seo.nolly.kind === 'top') ? ((await require('./nolly').films().catch(() => ({}))).items || null) : null;
+  const isNolly = p => p.kind === 'article' && ((p.seo && p.seo.nolly) || /^\W*(Most Watched|Trending) Nollywood Movies on YouTube\b/i.test(String(p.title || '')));
+  const NF = all.some(isNolly) ? ((await require('./nolly').films().catch(() => ({}))).items || null) : null;
   const rec = p => {
     if (!mv || p.kind !== 'article') return p;
     try {   // 🛟 one article can never empty the whole feed (31 Dec 2026)
-      if (p.seo && p.seo.nolly) { const ng = require('./nollyguide'); let h = p.html; if (p.seo.nolly.kind === 'top' && NF) h = ng.liveViews(h, NF); return Object.assign({}, p, { html: mv.withRecommend(h, ng.featuredHtml(D)) }); }
+      if (isNolly(p)) { const ng = require('./nollyguide'); const h = ng.liveViews(ng.fixHeads(p.html), NF || {}); return Object.assign({}, p, { html: mv.withRecommend(h, ng.featuredHtml(D)) }); }
       const slug = mv.placeOfPost(p), pl = slug && mv.byslug(slug);
       return pl ? Object.assign({}, p, { html: mv.withRecommend(p.html, mv.recommendHtml(pl, D)) }) : p;
     } catch (e) { console.error('[apppub] recommend box skipped', p.slug, e && e.message); return p; }

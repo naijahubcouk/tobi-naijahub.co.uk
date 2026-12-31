@@ -20,7 +20,7 @@ function seed() {
 const DEV = 'a'.repeat(24);
 
 test('short titles and Instagram comment parsing', () => {
-  assert.equal(nr.shortTitle('MY CRAZY WIFE - Uche Montana 2026 Latest Nigerian Movie'), 'MY CRAZY WIFE');
+  assert.equal(nr.shortTitle('MY CRAZY WIFE - Uche Montana 2026 Latest Nigerian Movie'), 'My Crazy Wife'); assert.equal(nr.shortTitle('A CHILD CALLED STAY STARRING BIMBO ADEMOYE'), 'A Child Called Stay');
   assert.equal(nr.shortTitle('Blood Sisters (Full Movie) | Nollywood'), 'Blood Sisters');
   const L = [{ id: 'a', rank: 1, name: 'Love In Lagos' }, { id: 'b', rank: 2, name: 'My Crazy Wife' }, { id: 'c', rank: 3, name: 'Blood Sisters' }];
   assert.deepEqual(nr.parseIg('#3 8', L), [{ id: 'c', s: 8 }]);
@@ -73,7 +73,7 @@ test('weekly Top 10: carousel waits in Carousel Studio; Instagram "#2 9" counts 
   };
   require('../netlify/functions/studio-lib/igauto').tokenFor = async () => 'tok';
   const wk = await nr.makeTop10('me@x');
-  assert.equal(wk.films.length, 10); assert.equal(wk.films[0].name, 'Love In Lagos'); assert.equal(wk.films[1].name, 'FILM NUMBER 2');
+  assert.equal(wk.films.length, 10); assert.equal(wk.films[0].name, 'Love In Lagos'); assert.equal(wk.films[1].name, 'Film Number 2');
   const car = Object.values(ST['tpl-carousels'] ? ST['tpl-carousels'].items : (Object.entries(ST).find(([k, v]) => v && v.items && Object.values(v.items).some(x => x && x.slides)) || [0, { items: {} }])[1].items)[0];
   assert.ok(car, 'carousel saved'); assert.equal(car.slides.length, 12); assert.ok(car.slides[1].pic && /^i/.test(car.slides[1].pic.img));
   assert.match(car.hashtags, /#AuntieTobiTop10/); assert.match(car.caption, /#3 8/);

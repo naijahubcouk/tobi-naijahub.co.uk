@@ -45,12 +45,12 @@ test('🔥 trending: real films out in the period only, by views, no view counts
 
 test('🏆 most watched: this week, or every film old and new for All Time', async () => {
   seed();
-  const w = await ng.write('week', 'top', 'me@x'); assert.match(SAVED[0].title, /^🏆 Most Watched Nollywood Movies on YouTube — This Week/); assert.equal(w.films, 6); assert.ok(!/OLD FILM/.test(SAVED[0].body));
+  const w = await ng.write('week', 'top', 'me@x'); assert.match(SAVED[0].title, /^🏆 Most Watched Nollywood Movies on YouTube — This Week/); assert.equal(w.films, 6); assert.ok(!/Old Film/.test(SAVED[0].body));
   SAVED.length = 0;
   const r = await ng.write('all', 'top', 'me@x'), p = SAVED[0];
   assert.match(p.title, /^🏆 Most Watched Nollywood Movies on YouTube — All Time \(/);
   assert.deepEqual(p.seo.nolly, { period: 'all', kind: 'top' });
-  assert.match(p.body, /🎬 1\. OLD FILM\n/);   // an old film counts here (not in Trending)
+  assert.match(p.body, /🎬 1\. Old Film\n/);   // an old film counts here (not in Trending)
   assert.ok(!/PRAISE/.test(p.body)); assert.match(p.body, /whenever they came out/); assert.equal(r.films, 7);
   // live views + the YouTube picture when the article is shown (nothing stored in the article)
   const h = ng.liveViews(require('../netlify/functions/studio-lib/apppub').toHtml(p.body), ST['hq/nolly/films'].items);
@@ -103,4 +103,14 @@ test('📣 Discovery: Nollywood posts save their films, and 📝 turns one into 
   assert.equal(out.n, 3); assert.match(post.title, /^🏆 Most Watched Nollywood Movies on YouTube — 2026/); assert.equal(post.imgId, 'ecover999'); assert.match(gotCover, /^data:image\/png/);
   assert.ok(post.body.indexOf('🎬 1. Film 3') < post.body.indexOf('🎬 2. Film 1'));   // your order
   assert.equal(post.status, 'hidden'); assert.equal(post.seo.nolly.kind, 'top');
+});
+
+test('a Nollywood guide saved before 31 Dec (no label) still gets live film cards, tidy headings and the Featured box', async () => {
+  const ap = require('../netlify/functions/studio-lib/apppub'), ds = require('../netlify/functions/studio-lib/handlers/dirsite');
+  ds._t.data = async () => ({ items: [{ slug: 'mama-put', name: 'Mama Put', featured: true }], cats: new Map(), towns: new Map() });
+  ST['hq/nolly/films'] = { items: { vidOLD00001: { id: 'vidOLD00001', views: 2400000 } } };
+  ST['hq/app-posts'] = { items: { o1: { id: 'o1', kind: 'article', status: 'live', slug: 'at-most-watched-nollywood-movies-on-youtube-2026', title: '🏆 Most Watched Nollywood Movies on YouTube — 2026', publishedAt: '2026-12-31T10:00:00Z', seo: { metaTitle: 'x' },
+    html: '<p class="at-kicker">🎬 1. A CHILD CALLED STAY STARRING BIMBO ADEMOYE</p><p>▶ Watch on YouTube: <a href="https://www.youtube.com/watch?v=vidOLD00001" target="_blank" rel="noopener">www.youtube.com/watch?v=vidOLD00001</a></p>' } } };
+  const a = (await ap.publicFeed()).articles.find(x => x.id === 'o1');
+  assert.match(a.html, /<h3>🎬 1\. A Child Called Stay<\/h3>/); assert.match(a.html, /i\.ytimg\.com\/vi\/vidOLD00001\/hqdefault\.jpg/); assert.match(a.html, /👁 2\.4M views on YouTube/); assert.match(a.html, /Featured Nigerian Businesses in UK/);
 });
