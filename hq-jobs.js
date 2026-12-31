@@ -65,6 +65,7 @@
     if (!keys.reed && !keys.adzuna) top += connectCard();
     top += '<div class="row" style="justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:10px"><div class="chips" style="margin:0">' + [['all', 'All'], ['remote', '🏠 Remote'], ['hybrid', '🔀 Hybrid'], ['onsite', '📍 On-site']].map(function (f) { return '<button class="chip ' + (F === f[0] ? 'on' : '') + '" data-jf="' + f[0] + '" style="border:0;cursor:pointer">' + f[1] + '</button>'; }).join('') + '</div>' +
       '</div>' + searchChips(all) + '<div class="row" style="justify-content:flex-end;margin-bottom:10px">' +
+      (TAB === 'match' || TAB === 'hidden' ? '<button class="btn ghost" id="jbClear" style="margin-right:8px"' + (D.jobs.some(function (j) { return j.state === 'new' || j.state === 'dismissed'; }) ? '' : ' disabled') + '>🧹 Clear all except saved</button>' : '') +
       (TAB === 'match' ? '<button class="btn primary" id="jbRun"' + (D.running || (!keys.reed && !keys.adzuna) ? ' disabled' : '') + '>🔎 Search now</button>' : '') + '</div>';
     if (!l.length) return top + '<div class="jbc"><p class="sub" style="margin:0">' + (TAB === 'match' ? (D.lastRun ? 'No new matches right now. HQ searches again every morning, or press 🔎 Search now.' : 'No search yet — press 🔎 Search now.') : TAB === 'saved' ? 'Nothing saved yet — tap ⭐ Save on a match.' : TAB === 'tailored' ? 'Nothing tailored yet — tap ✍️ Tailor my CV on a match.' : 'Nothing here.') + '</p></div>';
     return top + l.map(job).join('') + (TAB === 'match' && D.runs && D.runs[0] ? '<p class="muted" style="font-size:12.5px">Last search ' + esc(when(D.runs[0].at)) + ': looked at ' + D.runs[0].searched + ' jobs, kept ' + D.runs[0].added + ' that fit.' + (D.runs[0].errors && D.runs[0].errors.length ? ' ⚠️ ' + esc(D.runs[0].errors.join(' · ')) : '') + '</p>' : '');
@@ -87,7 +88,7 @@
       (j.state !== 'dismissed' ? (j.tailored ? '<button class="btn small primary" data-jed="' + esc(j.id) + '">📄 My tailored CV</button>' : '<button class="btn small ghost" data-jtl="' + esc(j.id) + '">✍️ Tailor my CV</button>') : '') +
       (j.state !== 'saved' ? '<button class="btn small ghost" data-js="saved" data-jid="' + esc(j.id) + '">⭐ Save</button>' : '<button class="btn small ghost" data-js="new" data-jid="' + esc(j.id) + '">☆ Unsave</button>') +
       (j.state !== 'dismissed' ? '<button class="btn small ghost" data-js="dismissed" data-jid="' + esc(j.id) + '">🙈 Not for me</button>' : '<button class="btn small ghost" data-js="new" data-jid="' + esc(j.id) + '">↩︎ Bring back</button>') +
-      '<button class="btn small ghost" data-jmore="' + esc(j.id) + '">📄 Description</button></div></div></div></div>';
+      '<button class="btn small ghost" data-jmore="' + esc(j.id) + '">📄 Description</button><button class="btn small ghost" data-jdel="' + esc(j.id) + '" style="color:#B42318">🗑 Delete</button></div></div></div></div>';
   }
   function connectCard() {
     return '<div class="jbc" style="border-color:#F5D9A8;background:#FFFCF5"><h3>🔌 Connect job boards (one time, free)</h3><p class="sub">HQ searches Reed and Adzuna — the two big UK job boards that let other sites search their jobs. Each gives a free key; it goes in Netlify, never in HQ or chat.</p>' +
@@ -173,6 +174,15 @@
     $$('[data-jtl]').forEach(function (b) { b.onclick = function () { askTailor(b.dataset.jtl); }; });
     $$('[data-jed]').forEach(function (b) { b.onclick = function () { editor(b.dataset.jed); }; });
     $$('[data-jmore]').forEach(function (b) { b.onclick = function () { var d = document.getElementById('jd' + b.dataset.jmore); if (d) d.classList.toggle('open'); }; });
+    $$('[data-jdel]').forEach(function (b) { b.onclick = function () {
+      var j = D.jobs.filter(function (x) { return x.id === b.dataset.jdel; })[0] || {};
+      if (!confirm('Delete “' + (j.title || 'this job') + '”?' + (j.tailored ? ' Its tailored CV and cover letter go too.' : '') + ' It won’t come back in a search.')) return;
+      busy(b, '…'); X.api('jb-del', { id: b.dataset.jdel }).then(function (d) { D = d; X.toast('🗑 Deleted'); draw(); }).catch(function (e) { X.toast(e.message); draw(); }); }; });
+    if ($('#jbClear')) $('#jbClear').onclick = function () {
+      var n = D.jobs.filter(function (j) { return j.state === 'new' || j.state === 'dismissed'; }).length, b = this;
+      if (!confirm('Delete ' + n + ' job' + (n === 1 ? '' : 's') + ' (matches and “not for me”)? ⭐ Saved jobs, and any you’ve tailored or applied for, stay. Deleted jobs won’t come back in a search.')) return;
+      busy(b, 'Clearing…'); X.api('jb-clear', {}).then(function (d) { D = d; X.toast('🧹 Cleared ' + (d.deleted || 0) + ' job' + (d.deleted === 1 ? '' : 's') + ' — saved ones kept'); draw(); }).catch(function (e) { X.toast(e.message); draw(); });
+    };
     $$('[data-js]').forEach(function (b) { b.onclick = function () { busy(b, '…'); X.api('jb-job', { id: b.dataset.jid, state: b.dataset.js }).then(function (d) { D = d; X.toast({ saved: '⭐ Saved', dismissed: '🙈 Hidden — HQ won’t show it again', new: '↩︎ Back in matches' }[b.dataset.js]); draw(); }).catch(function (e) { unbusy(b); X.toast(e.message); }); }; });
     var run = function (b) { busy(b, 'Starting…'); X.api('jb-run', {}).then(function (d) { D = d; TAB = 'match'; draw(); }).catch(function (e) { unbusy(b); X.toast(e.message); }); };
     if ($('#jbRun')) $('#jbRun').onclick = function () { run(this); };

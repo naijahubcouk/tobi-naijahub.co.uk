@@ -165,6 +165,18 @@ JSON: {"title":"Ideas for <first name>’s CV","intro":"2–3 sentences: their t
   } else throw new HttpError(400, 'invalid', 'Unknown.');
   await put(who, d); return withInfo(d);
 }
+// 🗑 delete jobs: they go for good and are never brought back by a search (their ids join "seen").
+// Jobs she has worked on (⭐ saved, ✍️ tailored, applied, interview, offer) are kept by "Clear all except saved".
+const KEEP = ['saved', 'tailored', 'applied', 'interview', 'offer'];
+async function delJobs(who, ids) {
+  const d = await load(who); delete d.info; const gone = new Set(ids);
+  const out = d.jobs.filter(j => gone.has(j.id));
+  d.jobs = d.jobs.filter(j => !gone.has(j.id));
+  d.seen = out.map(j => j.id).concat(d.seen || []).slice(0, 1500);
+  await put(who, d); return Object.assign(withInfo(d), { deleted: out.length });
+}
+async function delJob(who, id) { return delJobs(who, [String(id || '')]); }
+async function clearExceptSaved(who) { const d = await load(who); return delJobs(who, d.jobs.filter(j => !KEEP.includes(j.state)).map(j => j.id)); }
 async function setJob(who, id, state, note) {
   const d = await load(who); delete d.info; const j = d.jobs.find(x => x.id === id);
   if (!j) throw new HttpError(404, 'not_found', 'That job has gone.');
@@ -423,4 +435,4 @@ async function docx(who, jobId, which) {
   return { name: base + '.docx', dataUrl: 'data:application/vnd.openxmlformats-officedocument.wordprocessingml.document;base64,' + buf.toString('base64') };
 }
 
-module.exports = { STARTER_IDEAS, ideas, allSearches, load, save, setCv, refreshProfile, setJob, run, start, runJob, tick, startTailor, runTailor, saveTailored, seenTailor, docx, tailor, verify, cvParas, _t: { docxText, unzipEntry, cleanSearch, quickScore, tag, reed, adzuna, blank } };
+module.exports = { delJob, clearExceptSaved, KEEP, STARTER_IDEAS, ideas, allSearches, load, save, setCv, refreshProfile, setJob, run, start, runJob, tick, startTailor, runTailor, saveTailored, seenTailor, docx, tailor, verify, cvParas, _t: { docxText, unzipEntry, cleanSearch, quickScore, tag, reed, adzuna, blank } };

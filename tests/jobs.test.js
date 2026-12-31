@@ -156,3 +156,13 @@ test('🔎 one search per idea group: each group runs with its own titles + wher
   assert.ok(d.jobs.every(j => Array.isArray(j.searches) && j.searches.length));
   assert.ok(d.runs[0].searches.length === 4);
 });
+
+test('🗑 delete one job, 🧹 clear all except saved (and tailored/applied) — deleted jobs never come back in a search', async () => {
+  const k = `hq/jobs/${encodeURIComponent(who.email)}`;
+  ST[k] = Object.assign({}, ST[k] || {}, { seen: [], jobs: ['new', 'new', 'dismissed', 'saved', 'tailored', 'applied'].map((st, i) => ({ id: 'reed-' + i, title: 'Job ' + i, company: 'Co', state: st, score: 50 })) });
+  let d = await jobs.delJob(who, 'reed-0');
+  assert.equal(d.deleted, 1); assert.ok(!d.jobs.some(j => j.id === 'reed-0')); assert.ok(d.seen.includes('reed-0'));
+  d = await jobs.clearExceptSaved(who);
+  assert.equal(d.deleted, 2); assert.deepEqual(d.jobs.map(j => j.state).sort(), ['applied', 'saved', 'tailored']);
+  assert.ok(['reed-1', 'reed-2'].every(id => d.seen.includes(id)), 'remembered, so a search skips them');
+});
