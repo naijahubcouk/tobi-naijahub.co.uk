@@ -197,7 +197,7 @@
     function draw() {
       if (s) s.remove();
       s = X.sheet('<h2>' + (x ? '✏️ Edit listing' : pre && pre.fromAi ? '✨ Check the product' : '＋ Add a listing') + '</h2>' +
-        (pre && pre.fromLink ? '<div class="note" style="font-size:13.5px;margin-bottom:8px">Filled in from the product page — check everything, then publish. Highlighted boxes are empty: add them if you know them.</div>' : pre && pre.fromAi ? '<div class="note" style="font-size:13.5px;margin-bottom:8px">Filled in from your photos and words — check everything, then publish. Highlighted boxes are empty: add them if you know them.</div>' : '') +
+        (pre && pre.fromBiz ? '<div class="note" style="font-size:13.5px;margin-bottom:8px">Filled in from <b>' + esc(f.business) + '</b>’s directory listing — check everything, add a real price if you know it' + (f.imgs.length ? '' : ' and <b>add at least one photo</b>') + ', then publish.</div>' : pre && pre.fromLink ? '<div class="note" style="font-size:13.5px;margin-bottom:8px">Filled in from the product page — check everything, then publish. Highlighted boxes are empty: add them if you know them.</div>' : pre && pre.fromAi ? '<div class="note" style="font-size:13.5px;margin-bottom:8px">Filled in from your photos and words — check everything, then publish. Highlighted boxes are empty: add them if you know them.</div>' : '') +
         (x ? '<div class="muted" style="font-size:13px">' + (draftMode ? 'You’re editing the version waiting for review — approve it afterwards to publish.' : 'Changes go live straight away.') + '</div>' + whoLine(x) : '') +
         '<div style="margin-top:8px"><b>Photos</b> <span class="muted" style="font-size:13px">(up to 4, the first is the main photo)</span><div class="row" style="gap:8px;margin-top:6px;flex-wrap:wrap">' + f.imgs.map(function (ref, i) { return '<div style="position:relative"><img src="' + esc(img(ref)) + '" alt="" style="width:84px;height:84px;object-fit:cover;border-radius:10px;border:1px solid #ECE6D6;display:block"><button type="button" data-phx="' + i + '" style="position:absolute;top:-6px;right:-6px;width:22px;height:22px;border-radius:50%;border:0;background:#B42318;color:#fff;cursor:pointer">×</button>' + (i ? '<button type="button" class="btn ghost sm" data-ph1="' + i + '" style="position:absolute;bottom:3px;left:3px;padding:0 6px;font-size:11px;min-height:20px">Main</button>' : '<span class="ak" style="position:absolute;bottom:4px;left:4px;background:#057A44">Main</span>') + '</div>'; }).join('') +
         (f.imgs.length < 4 ? '<label class="btn ghost" style="margin:0;width:84px;height:84px;display:flex;align-items:center;justify-content:center;text-align:center;font-size:13px;cursor:pointer">📷<br>Add<input type="file" accept="image/*" id="mkPh" multiple hidden></label>' : '') + '</div></div>' +
@@ -212,7 +212,7 @@
         (x && x.owner ? '<div class="muted" style="font-size:13px">This member can have <b>' + allowance + '</b> listing' + (allowance === 1 ? '' : 's') + '.</div>' : '') +
         '<div class="row" style="gap:16px;flex-wrap:wrap"><label style="margin:0;display:flex;gap:8px;align-items:center;font-weight:600"><input type="checkbox" id="mkPin" style="width:18px;height:18px"' + (x && x.pinned ? ' checked' : '') + '> 📌 Pin to the top</label><label style="margin:0;display:flex;gap:8px;align-items:center;font-weight:600"><input type="checkbox" id="mkHid" style="width:18px;height:18px"' + (x && x.hidden ? ' checked' : '') + '> 🙈 Hide from the Marketplace</label></div>' +
         '<div class="err hidden" id="mkErr"></div><div class="row" style="gap:8px;margin-top:12px;flex-wrap:wrap">' + (isNew ? '<button class="btn primary" id="mkSave">🟢 Publish now</button><button class="btn ghost" id="mkDraft">💾 Save as draft (hidden)</button>' : '<button class="btn primary" id="mkSave">💾 Save</button>') + '<button class="btn ghost" id="mkX">Close</button>' + (x ? '<button class="btn ghost" id="mkDel" style="margin-left:auto;color:#B42318">🗑 Delete</button>' : '') + '</div>');
-      if (pre && pre.fromAi) ['#mkN', '#mkB', '#mkP', '#mkD'].forEach(function (k) { var el = $(k, s); if (el && !el.value.trim()) el.style.background = '#FFF4D6'; });
+      if (pre && pre.fromAi) ['#mkN', '#mkB', '#mkD'].forEach(function (k) { var el = $(k, s); if (el && !el.value.trim()) el.style.background = '#FFF4D6'; });
       var keep = function () { f.name = $('#mkN', s).value; f.business = $('#mkB', s).value; f.category = $('#mkC', s).value === '__new' ? f.category : $('#mkC', s).value; f.price = $('#mkP', s).value; f.desc = $('#mkD', s).value; f.link = $('#mkL', s).value; f.wa = $('#mkW', s).value; f.btnText = $('#mkT', s).value; f.endsAt = $('#mkE', s).value; f.bizSlug = bz && bz.slug ? bz.slug : ''; };
       var lastCat = $('#mkC', s).value === '__new' ? 'Other' : $('#mkC', s).value;
       $('#mkC', s).onchange = function () { if (this.value !== '__new') { lastCat = this.value; return; } $('#mkCn', s).classList.remove('hidden'); $('#mkCt', s).focus(); };
@@ -233,7 +233,7 @@
       if ($('#mkDel', s)) $('#mkDel', s).onclick = async function () { if (!confirm('Delete this listing and its photos? This can’t be undone.')) return; try { await X.api('market-delete', { id: x.id }); X.toast('Deleted'); s.remove(); view(); } catch (e) { X.toast(e.message); } };
       var go = async function (btn, hide) {
         keep(); btn.disabled = true; $('#mkErr', s).classList.add('hidden');
-        try { await X.api('market-save', { id: x ? x.id : '', listing: f, meta: { owner: $('#mkO', s).value.trim(), pinned: $('#mkPin', s).checked, hidden: hide || $('#mkHid', s).checked } }); X.toast(x ? 'Saved' : hide ? 'Saved as a draft — hidden until you show it' : 'Published — it’s live 🎉'); s.remove(); view(x ? undefined : hide ? 'off' : 'live'); }
+        try { await X.api('market-save', { id: x ? x.id : '', listing: f, meta: { owner: $('#mkO', s).value.trim(), pinned: $('#mkPin', s).checked, hidden: hide || $('#mkHid', s).checked } }); X.toast(x ? 'Saved' : hide ? 'Saved as a draft — hidden until you show it' : 'Published — it’s live 🎉'); s.remove(); if (pre && pre.stay) { if (pre.after) pre.after(); } else view(x ? undefined : hide ? 'off' : 'live'); }
         catch (e) { $('#mkErr', s).textContent = e.message; $('#mkErr', s).classList.remove('hidden'); btn.disabled = false; }
       };
       $('#mkSave', s).onclick = function () { go(this, false); };
@@ -269,5 +269,18 @@
     drawP();
   }
 
-  window.HQMkt = { init: function (o) { X = o; }, view: function () { view(); }, count: async function () { try { var r = await X.api('market-list'); return r.listings.filter(function (x) { return x.status === 'pending' || x.status === 'live_change_pending'; }).length; } catch (e) { return 0; } } };
+  // ⭐ Spotlight → 🛍️ Create product: the Add-a-listing form, filled in from the business's directory listing
+  async function fromBiz(slug, btn) {
+    var old = btn ? btn.textContent : ''; if (btn) { btn.disabled = true; btn.textContent = '⏳ Filling in…'; }
+    var done = function () { if (btn) { btn.disabled = false; btn.textContent = old; } };
+    try {
+      if (!X.S.mkCatsLoaded) { try { useCats((await X.api('market-cats')).cats); X.S.mkCatsLoaded = true; } catch (e) {} }
+      var r = await X.api('market-frombiz', { slug: slug });
+      if (r.have && !confirm(r.biz.name + ' already has ' + r.have + ' product' + (r.have === 1 ? '' : 's') + ' on the Marketplace. Create another one?')) { done(); return; }
+      var f = r.draft; f.imgs = [];
+      if (r.pic) { try { var d = await X.api('market-linkimg', { url: r.pic }); f.imgs.push((await upload(blobOf(d.dataUrl))).id); } catch (e) { /* no picture: add one in the form */ } }
+      done(); edit(null, { f: f, biz: r.biz, fromAi: true, fromBiz: true, stay: true });
+    } catch (e) { done(); X.toast(e.message); }
+  }
+  window.HQMkt = { fromBiz: fromBiz, init: function (o) { X = o; }, view: function () { view(); }, count: async function () { try { var r = await X.api('market-list'); return r.listings.filter(function (x) { return x.status === 'pending' || x.status === 'live_change_pending'; }).length; } catch (e) { return 0; } } };
 })();
