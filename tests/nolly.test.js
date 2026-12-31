@@ -59,5 +59,15 @@ test('the page: lists, the picker and every film opens on YouTube', async () => 
   const html = await require('../netlify/functions/studio-lib/handlers/nollypage')._t.page();
   assert.match(html, /What should I watch tonight\?/); assert.match(html, /href="https:\/\/www\.youtube\.com\/watch\?v=v1" target="_blank"/);
   assert.doesNotMatch(html, /youtube\.com\/embed/, 'no player inside the page');
-  assert.match(html, /<script src="\/nolly-page\.js\?v=/); assert.match(html, /Trending = the most-watched films uploaded in the last 30 days/);
+  assert.match(html, /<script src="\/nolly-page\.js\?v=/); assert.match(html, /Trending = the most-watched films that came out in the last week, month or year/);
+});
+
+test('not a movie: praise/sermon streams, 9-hour videos and AI-flagged ones are left out', () => {
+  const ok = { secs: 6000, title: 'Love In Lagos - Latest Nigerian Movie' };
+  assert.equal(nl.isFilm(ok), true);
+  assert.equal(nl.isFilm({ secs: 33180, title: '🙌🏾✨ 168 HOURS OF PRAISE ✨🙌🏾 RCCG TKP' }), false);
+  assert.equal(nl.isFilm({ secs: 6000, title: '168 Hours of Praise' }), false);
+  assert.equal(nl.isFilm({ secs: 5 * 3600, title: 'Some Long Film' }), false);
+  assert.equal(nl.isFilm({ secs: 6000, title: 'Sunday Service with Pastor' }), false);
+  assert.equal(nl.isFilm(Object.assign({ tags: { film: false } }, ok)), false);
 });

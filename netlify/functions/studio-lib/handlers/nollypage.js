@@ -37,9 +37,30 @@ const CSS = `
 .nmw{margin-top:auto;padding-top:6px;color:#C4302B;font-weight:800;font-size:13.5px}
 .picks .nm{border:2px solid var(--y)}.empty{background:#fff;border-radius:16px;padding:24px;text-align:center;color:var(--mu)}
 .note{font-size:12.5px;color:var(--mu);margin-top:22px}.more{display:block;margin:16px auto 0;background:#fff;border:1.5px solid var(--line);border-radius:12px;padding:10px 18px;font:inherit;font-weight:800;cursor:pointer}
+.per{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0 0 10px;font-size:13.5px;font-weight:700;color:var(--mu)}.per[hidden]{display:none}.per button{border:1.5px solid var(--line);background:#fff;border-radius:999px;padding:6px 14px;font:inherit;font-weight:800;cursor:pointer;color:var(--ink)}.per button[aria-pressed=true]{background:var(--y);border-color:var(--y)}
+.fb{margin:30px 0 0;background:#fff;border:2px solid #D4AF37;border-radius:18px;padding:16px}.fb h2{margin:0 0 2px;font-size:21px}.fb>p{margin:0 0 12px;color:var(--mu);font-size:14px}.fbg{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px}
+.fbc{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:14px;overflow:hidden;text-decoration:none;color:inherit;background:#fff}.fbc i{display:block;aspect-ratio:4/3;background:#F1EEE6 center/cover no-repeat;font-style:normal;font-size:34px;text-align:center;line-height:1;padding-top:28%}.fbc span{padding:8px 10px 10px;display:flex;flex-direction:column;gap:2px}.fbc b{font-size:14px;line-height:1.3}.fbc small{font-size:12px;color:var(--mu)}
+.fbm{display:inline-block;margin-top:12px;font-weight:800;color:var(--g);text-decoration:none}
 @media(max-width:520px){.nh h1{font-size:23px}.grid{grid-template-columns:1fr 1fr;gap:10px}.nmb b{font-size:13.5px}.nmb small,.nms{font-size:12px}}
 `;
+// ⭐ Featured Nigerian businesses (the directory's Featured listings — always current)
+async function featured() {
+  try {
+    const D = await require('./dirsite')._t.data(), feat = D.items.filter(b => b.featured);
+    const day = Number(core.dayKey().replace(/-/g, '')) || 0;   // a fair turn each day
+    return feat.map((b, i) => ({ b, k: (i * 7919 + day) % 1009 })).sort((x, y) => x.k - y.k).slice(0, 12).map(x => x.b);
+  } catch (_) { return []; }
+}
+function featHtml(list) {
+  const S = SITE();
+  if (!list.length) return `<section class="fb"><h2>⭐ Featured Nigerian Businesses in UK</h2><p>Nigerian food, hair, events, churches and services near you — on the Auntie Tobi directory.</p><a class="fbm" href="${S}/directory">Find Nigerian businesses near you →</a></section>`;
+  return `<section class="fb" aria-label="Featured Nigerian Businesses in UK"><h2>⭐ Featured Nigerian Businesses in UK</h2><p>Featured on the Auntie Tobi directory — please check details with each business directly.</p><div class="fbg">` +
+    list.map(b => { const img = b.img || b.carImg || '', cat = (b._cat && b._cat.name) || b.cat || '';
+      return `<a class="fbc" href="${S}/biz/${encodeURIComponent(b.slug)}">${img ? `<i style="background-image:url('${esc(img).replace(/'/g, '%27')}')"></i>` : '<i>⭐</i>'}<span><b>${esc(b.name)}</b><small>${esc([cat, b.loc].filter(Boolean).join(' · '))}</small></span></a>`; }).join('') +
+    `</div><a class="fbm" href="${S}/directory">See all Nigerian businesses on Auntie Tobi →</a></section>`;
+}
 async function page() {
+  const feat = await featured();
   const d = await nolly.publicData().catch(() => ({ films: [], lists: {}, genres: [], langs: [] }));
   const byId = {}; d.films.forEach(f => { byId[f.id] = f; });
   const first = (d.lists.trending || []).map(id => byId[id]).filter(Boolean).slice(0, 12);
@@ -60,13 +81,15 @@ async function page() {
 <div class="q">Language</div><div class="ch" data-k="lang"><button data-v="any" aria-pressed="true">Any</button>${(d.langs || []).map(l => `<button data-v="${esc(l)}">${esc(l)}</button>`).join('')}</div>
 <div class="q">Time</div><div class="ch" data-k="time"><button data-v="any" aria-pressed="true">Any length</button><button data-v="short">Under 1½ hours</button><button data-v="mid">1½ – 2½ hours</button><button data-v="long">Over 2½ hours</button></div>
 <button class="go" id="pkGo">🍿 Pick 3 movies for me</button><div id="pkOut"></div></section>
-<nav class="tabs" id="tabs"><button data-t="trending" aria-pressed="true">🔥 Trending</button><button data-t="top">🏆 Most watched</button><button data-t="fresh">🆕 New out</button><button data-t="loved">👍 Most liked</button><button data-t="fav">⭐ Viewers’ favourites</button><button data-t="mine">🔖 My list</button><button data-t="all">🔎 Browse all</button></nav>
+<nav class="tabs" id="tabs"><button data-t="trending" aria-pressed="true">🔥 Trending</button><button data-t="top">🏆 Most watched (all time)</button><button data-t="fresh">🆕 New out</button><button data-t="loved">👍 Most liked</button><button data-t="fav">⭐ Viewers’ favourites</button><button data-t="mine">🔖 My list</button><button data-t="all">🔎 Browse all</button></nav>
+<div class="per" id="per"><span>🔥 Most watched films out in the last:</span><button data-p="week">Week</button><button data-p="month" aria-pressed="true">Month</button><button data-p="year">Year</button></div>
 <div class="fl" id="fl"><input id="fq" type="search" placeholder="Search a title or actor…" aria-label="Search"><select id="fg" aria-label="Genre"><option value="">All genres</option>${(d.genres || []).map(g => `<option>${esc(g)}</option>`).join('')}</select><select id="fla" aria-label="Language"><option value="">All languages</option>${(d.langs || []).map(l => `<option>${esc(l)}</option>`).join('')}</select><select id="ft" aria-label="Length"><option value="">Any length</option><option value="short">Under 1½ hours</option><option value="mid">1½ – 2½ hours</option><option value="long">Over 2½ hours</option></select></div>
 <div class="grid" id="grid">${first.length ? first.map(card).join('') : ''}</div>${first.length ? '' : '<div class="empty" id="empty">🎬 The first films are on their way — check back soon.</div>'}
-<p class="note">Films and numbers (views and likes) come from YouTube and are updated every day. 🔥 Trending = the most-watched films uploaded in the last 30 days. ⭐ Viewers’ favourites = films rated by Auntie Tobi viewers here and on our Instagram (a film needs 5 ratings to show a score). 🔖 My list is saved on this phone only. Auntie Tobi only lists films from their official YouTube channels — every film opens on YouTube.</p>
+${featHtml(feat)}
+<p class="note">Films and numbers (views and likes) come from YouTube and are updated every day. 🔥 Trending = the most-watched films that came out in the last week, month or year. ⭐ Viewers’ favourites = films rated by Auntie Tobi viewers here and on our Instagram (a film needs 5 ratings to show a score). 🔖 My list is saved on this phone only. Auntie Tobi only lists films from their official YouTube channels — every film opens on YouTube.</p>
 </main>
 <script type="application/json" id="nd">${data}</script>
-<script src="/nolly-page.js?v=20261231b" defer></script><script src="/site-stats.js?v=20261219b" defer></script>
+<script src="/nolly-page.js?v=20261231c" defer></script><script src="/site-stats.js?v=20261219b" defer></script>
 </body></html>`;
 }
 exports.handler = core.handler(async (ctx) => {

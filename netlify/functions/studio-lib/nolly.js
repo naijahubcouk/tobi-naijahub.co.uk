@@ -16,10 +16,12 @@ const core = require('./core');
 const { HttpError, getJson, setJson, cas } = core;
 
 const CK = 'hq/nolly/cfg', FK = 'hq/nolly/films', DK = 'hq/nolly/day', JK = id => `hq/nolly/job/${id}`;
-const MIN_FILM = 45 * 60, KEEP_DAYS = 30, MAX_FILMS = 3000, MAX_CHANNELS = 40;
+const MIN_FILM = 45 * 60, MAX_FILM = 4 * 3600, KEEP_DAYS = 30, MAX_FILMS = 3000, MAX_CHANNELS = 40;
 const GENRES = ['Romance', 'Drama', 'Family', 'Comedy', 'Thriller', 'Crime', 'Epic', 'Faith', 'Action'];
 const LANGS = ['English', 'Yoruba', 'Igbo', 'Hausa', 'Pidgin'];
-const NOT_FILM = /\b(trailer|teaser|behind the scenes|\bbts\b|interview|reaction|skit|music video|official video|livestream|live stream|shorts?)\b/i;
+const NOT_FILM = /\b(trailer|teaser|behind the scenes|\bbts\b|interview|reaction|skit|music video|official video|livestream|live stream|shorts?|praise|worship|sermon|crusade|vigil|ministration|concert|podcast|hours of|non-?stop|marathon|compilation|church service|sunday service|live service|bible study|devotional|revival|holy ghost service|convention|prayer meeting|webinar|vlog|episode \d+|season \d+)\b/i;
+// 🎬 a real film: 45 minutes to 4 hours, no trailer/praise/sermon-type title, and the AI didn't say "not a film"
+const isFilm = f => f && f.secs >= MIN_FILM && f.secs <= MAX_FILM && !NOT_FILM.test(f.title || '') && !(f.tags && f.tags.film === false);
 
 // 💡 suggestions to pick from (Dec 2026): filmmakers' own channels first (the safest — the producer owns the film), then
 // long-running Nollywood movie channels. Nothing is followed until Seun picks it and checks it's the right channel.
@@ -94,7 +96,7 @@ async function tag(list) {
   const gen = require('./generate'), settings = await core.getSettings();
   const out = await gen.callModel([
     { role: 'system', content: 'You tag Nollywood films for a "what to watch" guide. Use ONLY what the title and description say. Reply with JSON only.' },
-    { role: 'user', content: `For each film give: "genre" (1–2 of ${JSON.stringify(GENRES)}), "lang" (one of ${JSON.stringify(LANGS)} — the language it is mostly in; English if unclear), "actors" (up to 4 actor names that are WRITTEN in the title or description, else []), "name" (the film's title ONLY, nicely capitalised, without actor names, years or words like "latest Nigerian movie"), "blurb" (one short line on what it's about, from the description; "" if the description says nothing).
+    { role: 'user', content: `For each video give: "film" (true ONLY if it is a feature film / movie — false for sermons, praise or worship, church services, music, podcasts, interviews, vlogs, TV-series episodes, compilations or live streams), "genre" (1–2 of ${JSON.stringify(GENRES)}), "lang" (one of ${JSON.stringify(LANGS)} — the language it is mostly in; English if unclear), "actors" (up to 4 actor names that are WRITTEN in the title or description, else []), "name" (the film's title ONLY, nicely capitalised, without actor names, years or words like "latest Nigerian movie"), "blurb" (one short line on what it's about, from the description; "" if the description says nothing).
 Films:
 ${list.map((f, i) => `${i + 1}. id=${f.id} | ${f.title} | ${String(f.desc || '').replace(/\s+/g, ' ').slice(0, 400)}`).join('\n')}
 JSON: {"films":[{"id":"","name":"","genre":[],"lang":"","actors":[],"blurb":""}]}` },
@@ -105,7 +107,7 @@ JSON: {"films":[{"id":"","name":"","genre":[],"lang":"","actors":[],"blurb":""}]
   (j.films || []).forEach(x => {
     const f = list.find(y => y.id === x.id); if (!f) return;
     const text = `${f.title} ${f.desc || ''}`.toLowerCase();
-    by[f.id] = { genre: (Array.isArray(x.genre) ? x.genre : []).filter(g => GENRES.includes(g)).slice(0, 2), lang: LANGS.includes(x.lang) ? x.lang : 'English',
+    by[f.id] = { film: x.film !== false, genre: (Array.isArray(x.genre) ? x.genre : []).filter(g => GENRES.includes(g)).slice(0, 2), lang: LANGS.includes(x.lang) ? x.lang : 'English',
       actors: (Array.isArray(x.actors) ? x.actors : []).map(a => core.cleanText(a, 40)).filter(a => a && text.includes(a.toLowerCase())).slice(0, 4), blurb: core.cleanText(x.blurb, 160), ...(x.name && String(x.name).length <= 80 && text.includes(String(x.name).toLowerCase().split(' ')[0]) ? { name: core.cleanText(x.name, 80) } : {}) };
   });
   return by;
@@ -114,13 +116,13 @@ JSON: {"films":[{"id":"","name":"","genre":[],"lang":"","actors":[],"blurb":""}]
 // 🔄 the morning check (background, a minute or two): new uploads from each channel + fresh numbers for every film
 async function refresh() {
   const c = await cfg(), on = c.channels.filter(x => x.on !== false && x.uploads), notes = [];
-  const store = await films(), items = store.items || {}, newIds = new Set(), chOf = {};
+  const store = await films(), items = store.items || {}, newIds = new Set(), chOf = {}, skip = new Set(store.skip || []);
   for (const ch of on) {
     try {
       let page = '', n = 0;
       do {
         const j = await yt('playlistItems', { part: 'contentDetails', playlistId: ch.uploads, maxResults: 50, pageToken: page });
-        (j.items || []).forEach(x => { const v = x.contentDetails && x.contentDetails.videoId; if (v && !items[v]) { newIds.add(v); chOf[v] = ch; } });
+        (j.items || []).forEach(x => { const v = x.contentDetails && x.contentDetails.videoId; if (v && !items[v] && !skip.has(v)) { newIds.add(v); chOf[v] = ch; } });
         page = j.nextPageToken || ''; n++;
       } while (page && n < (ch.full ? 1 : 6));   // the first time: the last 300 uploads, then just the newest 50 each day
       ch.full = true; ch.checkedAt = core.nowIso();
@@ -132,7 +134,7 @@ async function refresh() {
     (j.items || []).forEach(v => {
       const s = v.snippet || {}, st = v.statistics || {}, d = dur((v.contentDetails || {}).duration), old = items[v.id];
       seen.add(v.id);
-      if (d < MIN_FILM || NOT_FILM.test(s.title || '') || s.liveBroadcastContent === 'live' || s.liveBroadcastContent === 'upcoming') { delete items[v.id]; return; }
+      if (d < MIN_FILM || d > MAX_FILM || NOT_FILM.test(s.title || '') || s.liveBroadcastContent === 'live' || s.liveBroadcastContent === 'upcoming') { delete items[v.id]; if (s.liveBroadcastContent !== 'upcoming') skip.add(v.id); return; }
       if (!old && !chOf[v.id]) return;
       items[v.id] = Object.assign(old || {}, { id: v.id, ch: s.channelId, chTitle: core.cleanText(s.channelTitle, 100), title: core.cleanText(s.title, 160), desc: String(s.description || '').slice(0, 600),
         at: s.publishedAt, secs: d, views: Number(st.viewCount) || 0, likes: st.likeCount == null ? null : Number(st.likeCount) || 0, thumb: thumbOf(s.thumbnails), upd: now });
@@ -141,10 +143,11 @@ async function refresh() {
   }
   // 30 days without a refresh → deleted (YouTube's rule)
   Object.keys(items).forEach(k => { if (Date.now() - Date.parse(items[k].upd || 0) > KEEP_DAYS * 864e5) delete items[k]; });
-  const untagged = Object.values(items).filter(f => !f.tags).sort((a, b) => String(b.at).localeCompare(String(a.at))).slice(0, 150);
+  const untagged = Object.values(items).filter(f => !f.tags || f.tags.film === undefined).sort((a, b) => String(b.at).localeCompare(String(a.at))).slice(0, 300);
   for (const part of chunk(untagged, 25)) { try { const t = await tag(part); Object.entries(t).forEach(([id, x]) => { if (items[id]) items[id].tags = x; }); } catch (e) { notes.push('Tagging: ' + e.message); break; } }
+  Object.keys(items).forEach(k => { if (!isFilm(items[k])) { skip.add(k); delete items[k]; } });   // 🚫 not a movie → off the list
   const keep = Object.values(items).sort((a, b) => b.views - a.views).slice(0, MAX_FILMS); const out = {}; keep.forEach(f => { out[f.id] = f; });
-  await setJson(FK, { at: now, items: out });
+  await setJson(FK, { at: now, items: out, skip: [...skip].slice(-6000) });
   await cas(CK, cur => { if (!cur) return undefined; (cur.channels || []).forEach(x => { const u = on.find(y => y.id === x.id); if (u) { x.full = u.full; x.checkedAt = u.checkedAt; } }); return cur; });
   return { films: keep.length, added: [...newIds].filter(id => out[id]).length, notes: notes.slice(0, 6) };
 }
@@ -184,7 +187,9 @@ async function runNow(who) {
 function lists(arr) {
   const now = Date.now(), age = f => (now - Date.parse(f.at)) / 864e5;
   return {
+    week: arr.filter(f => age(f) <= 7).sort((a, b) => b.views - a.views).slice(0, 24),
     trending: arr.filter(f => age(f) <= 30).sort((a, b) => b.views - a.views).slice(0, 24),
+    year: arr.filter(f => age(f) <= 365).sort((a, b) => b.views - a.views).slice(0, 24),
     top: arr.slice().sort((a, b) => b.views - a.views).slice(0, 24),
     fresh: arr.filter(f => age(f) <= 14).sort((a, b) => String(b.at).localeCompare(String(a.at))).slice(0, 24),
     loved: arr.filter(f => f.likes != null).sort((a, b) => b.likes - a.likes).slice(0, 24),
@@ -193,7 +198,7 @@ function lists(arr) {
 const slim = f => ({ id: f.id, t: f.title, c: f.chTitle, at: String(f.at || '').slice(0, 10), s: f.secs, v: f.views, l: f.likes, img: f.thumb, g: (f.tags && f.tags.genre) || [], lang: (f.tags && f.tags.lang) || '', a: (f.tags && f.tags.actors) || [], b: (f.tags && f.tags.blurb) || '' });
 async function publicData() {
   const st = await films(), onCh = new Set((await cfg()).channels.filter(x => x.on !== false).map(x => x.id));
-  const arr = Object.values(st.items || {}).filter(f => onCh.has(f.ch) && Date.now() - Date.parse(f.upd || 0) <= KEEP_DAYS * 864e5);
+  const arr = Object.values(st.items || {}).filter(f => onCh.has(f.ch) && isFilm(f) && Date.now() - Date.parse(f.upd || 0) <= KEEP_DAYS * 864e5);
   const L = lists(arr), ids = new Set();
   const sc = await require('./nollyrate').scores().catch(() => ({})), MIN = 5;
   L.fav = arr.filter(f => sc[f.id] && sc[f.id].n >= MIN).sort((a, b) => sc[b.id].fair - sc[a.id].fair).slice(0, 24);
@@ -209,4 +214,4 @@ async function overview() {
   return { key: !!key(), channels: c.channels.map(x => Object.assign({}, x, { films: count[x.id] || 0 })), suggest: SUGGEST.map(s => Object.assign({}, s, { have: have.has(s.name.toLowerCase()) })), films: Object.keys(st.items || {}).length, at: st.at || '', day: d };
 }
 
-module.exports = { SUGGEST, GENRES, LANGS, cfg, films, find, add, setChannel, remove, refresh, tag, start, jobRun, tick, runNow, publicData, lists, overview, _t: { dur, channelRef, slim } };
+module.exports = { SUGGEST, GENRES, LANGS, cfg, films, find, add, setChannel, remove, refresh, tag, start, jobRun, tick, runNow, publicData, lists, overview, isFilm, _t: { dur, channelRef, slim } };

@@ -5,7 +5,7 @@
   var D = {}; try { D = JSON.parse(el.textContent); } catch (e) { return; }
   var F = D.films || [], BY = {}; F.forEach(function (f) { BY[f.id] = f; });
   var $ = function (s, r) { return (r || document).querySelector(s); }, $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
-  var TAB = 'trending', SHOW = 24;
+  var TAB = 'trending', SHOW = 24, PER = 'month', PKEY = { week: 'week', month: 'trending', year: 'year' };
   var MOOD = { laugh: ['Comedy'], love: ['Romance'], cry: ['Drama', 'Family'], suspense: ['Thriller', 'Crime'], faith: ['Faith'], epic: ['Epic', 'Action'] };
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function n(v) { v = v || 0; return v >= 1e6 ? (v / 1e6).toFixed(v >= 1e7 ? 0 : 1).replace(/\.0$/, '') + 'M' : v >= 1e3 ? Math.round(v / 1e3) + 'K' : String(v); }
@@ -34,7 +34,7 @@
   }
   function list() {
     var q = ($('#fq').value || '').trim().toLowerCase(), g = $('#fg').value, la = $('#fla').value, t = $('#ft').value;
-    var base = TAB === 'all' ? F.slice().sort(sorter()) : TAB === 'mine' ? LATER.map(function (id) { return BY[id]; }).filter(Boolean) : (D.lists[TAB] || []).map(function (id) { return BY[id]; }).filter(Boolean);
+    var base = TAB === 'all' ? F.slice().sort(sorter()) : TAB === 'mine' ? LATER.map(function (id) { return BY[id]; }).filter(Boolean) : (D.lists[TAB === 'trending' ? PKEY[PER] : TAB] || []).map(function (id) { return BY[id]; }).filter(Boolean);
     if (q || g || la || t) {
       if (TAB !== 'all' && TAB !== 'mine') base = F.slice().filter(function (f) { return TAB !== 'fav' || f.r; }).sort(sorter());
       base = base.filter(function (f) { return (!q || (f.t + ' ' + f.c + ' ' + (f.a || []).join(' ')).toLowerCase().indexOf(q) >= 0) && (!g || (f.g || []).indexOf(g) >= 0) && (!la || f.lang === la) && fitsTime(f, t); });
@@ -44,9 +44,11 @@
   function emptyText() {
     if (TAB === 'mine') return '🔖 Nothing saved yet — tap “Watch later” on any film and it waits for you here (on this phone).';
     if (TAB === 'fav') return '⭐ No film has 5 ratings yet — rate the films you’ve watched and the favourites list starts here.';
+    if (TAB === 'trending' && PER === 'week') return '🆕 No new films this week yet — try Month or Year.';
     return 'No films match — try another filter.';
   }
   function draw() {
+    var pr = $('#per'); if (pr) pr.hidden = TAB !== 'trending';
     var l = list(), grid = $('#grid'), e = $('#empty');
     if (e) e.remove();
     grid.innerHTML = l.slice(0, SHOW).map(function (f, i) { return card(f, TAB === 'trending' || TAB === 'top' || TAB === 'fav' ? i + 1 : 0); }).join('') || '<div class="empty" style="grid-column:1/-1">' + emptyText() + '</div>';
@@ -55,6 +57,7 @@
   }
   function mineCount() { var b = $('#tabs [data-t="mine"]'); if (b) b.textContent = '🔖 My list' + (LATER.length ? ' (' + LATER.length + ')' : ''); }
   $$('#tabs button').forEach(function (b) { b.onclick = function () { TAB = b.dataset.t; SHOW = 24; $$('#tabs button').forEach(function (x) { x.setAttribute('aria-pressed', String(x === b)); }); draw(); }; });
+  $$('#per button').forEach(function (b) { b.onclick = function () { PER = b.dataset.p; SHOW = 24; $$('#per button').forEach(function (x) { x.setAttribute('aria-pressed', String(x === b)); }); draw(); }; });
   ['#fq', '#fg', '#fla', '#ft'].forEach(function (s) { var x = $(s); x[s === '#fq' ? 'oninput' : 'onchange'] = function () { SHOW = 24; draw(); }; });
 
   // 🎯 the picker (well-rated films get a nudge)

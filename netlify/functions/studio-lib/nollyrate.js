@@ -176,7 +176,7 @@ function slides(top, sc, pics) {
 }
 async function makeTop10(by) {
   const st = await nolly.films(), on = new Set((await nolly.cfg()).channels.filter(x => x.on !== false).map(x => x.id));
-  const arr = Object.values(st.items || {}).filter(f => on.has(f.ch) && Date.now() - Date.parse(f.upd || 0) <= 30 * 864e5);
+  const arr = Object.values(st.items || {}).filter(f => on.has(f.ch) && nolly.isFilm(f) && Date.now() - Date.parse(f.upd || 0) <= 30 * 864e5);
   const sc = await scores(), top = pickTop(arr, sc);
   if (top.length < 3) throw new HttpError(409, 'few', 'Not enough films yet — follow a few channels and check YouTube first.');
   const pics = []; for (const f of top) pics.push(await picOf(f));
