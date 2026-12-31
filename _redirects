@@ -166,6 +166,8 @@ https://studio.auntietobi.co.uk/index.html          https://auntietobi.co.uk/   
 /articles-sitemap.xml  /.netlify/functions/articles?map=1  200
 /blog-review/*  /.netlify/functions/blog-review  200
 # 🎬 Nollywood movies on YouTube (what to watch)
+/links   /.netlify/functions/links-page  200
+/links/  /.netlify/functions/links-page  200
 /ytnollywood-movies   /.netlify/functions/nolly-page  200
 /ytnollywood-movies/  /.netlify/functions/nolly-page  200
 /nollywood-movies     /ytnollywood-movies  301
@@ -212,7 +214,6 @@ https://studio.auntietobi.co.uk/index.html          https://auntietobi.co.uk/   
 /app/*   /index.html  200
 # 🔗 one address = one thing (Dec 2026): words the website owns go to the website, app-only pages live under /app
 /news            /articles/category/news   301!
-/links           /app/links                301!
 /content-tools   /app/content-tools        301!
 /business        /directory/all            301!
 /businesses      /directory/all            301!
