@@ -22,6 +22,7 @@ async function dirData() { return require('./handlers/dirsite')._t.data(); }
 // which article a part belongs to
 function groupOf(p, D) {
   const kind = p.kind || '';
+  if (kind === 'nolly') return { key: 'nolly:' + p.id, phrase: 'nollywood movies on youtube', label: p.l1 || 'Nollywood movies' };
   if (kind === 'market') return { key: 'market', phrase: 'nigerian products to buy in the uk', label: 'Nigerian products' };
   if (kind === 'events') { const m = String(p.createdAt || core.nowIso()).slice(0, 7); return { key: 'events:' + m, phrase: 'nigerian events in the uk', label: 'Nigerian events', month: m }; }
   if (kind === 'city' && p.city) return { key: 'city:' + slugify(p.city), phrase: `nigerian businesses in ${String(p.city).toLowerCase()}`, label: `Nigerian businesses in ${p.city}` };
@@ -95,6 +96,7 @@ async function gallery(list, kind) {
 
 async function run(partId, who) {
   const all = await parts(), part = all.find(p => p.id === partId); if (!part) throw new Error('That discovery post is no longer saved.');
+  if (part.kind === 'nolly') return require('./nollyguide').fromDisc(part, who);   // 🎬 → the Nollywood blog, with your thumbnail
   const D = await dirData(), g = groupOf(part, D), kind = part.kind === 'market' || part.kind === 'events' ? part.kind : '';
   const rec = (await getJson(GK(g.key)).catch(() => null)) || { parts: [] };
   const posts = await apppub.list(), existing = rec.postId && posts.find(p => p.id === rec.postId);

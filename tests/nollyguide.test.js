@@ -84,3 +84,23 @@ test('the article feed never empties because of a Moving-to recommend box (31 De
   assert.equal(f.articles.length, 2); assert.equal(f.events.length, 1);
   assert.match(f.articles.find(a => a.slug === 'moving-to-manchester').html, /Recommended Nigerian businesses in Manchester[\s\S]*Mama Put/);
 });
+
+test('📣 Discovery: Nollywood posts save their films, and 📝 turns one into the blog with YOUR thumbnail', async () => {
+  seed();
+  const disc = require('../netlify/functions/studio-lib/discovery');
+  const r = await ng.discFilms('top', 'year');
+  assert.match(r.title, /^Most Watched Nollywood Movies on YouTube — 20\d\d$/); assert.equal(r.films[0].vid, 'film000001'); assert.ok(!r.films.some(f => /PRAISE/.test(f.name)));
+  const all = await ng.discFilms('top', 'all'); assert.match(all.title, /All Time/); assert.equal(all.films[0].vid, 'film000009');
+  const part = await disc.save({ kind: 'nolly', nk: 'top', np: 'year', l1: 'Most Watched Nollywood Movies on YouTube — 2026', noPart: true, box: true, bg: 'blur', end: { on: true, t1: 'Find your next Nollywood movie' },
+    coverImg: '', items: [{ vid: 'film000003', name: 'Film 3', when: '👁 7K views on YouTube', where: 'Bimbo Ademoye TV' }, { vid: 'film000001', name: 'Film 1' }, { vid: 'film000002', name: 'Film 2' }] });
+  const saved = part;
+  assert.equal(saved.kind, 'nolly'); assert.equal(saved.nk, 'top'); assert.equal(saved.items[0].vid, 'film000003'); assert.equal(saved.end.t1, 'Find your next Nollywood movie');
+  saved.coverImg = await disc.putImg('data:image/png;base64,' + 'A'.repeat(4000));
+  const eventsub = require('../netlify/functions/studio-lib/eventsub'); const keep = eventsub.saveImage; let gotCover = ''; eventsub.saveImage = async d => { gotCover = d; return 'ecover999'; };
+  const out = await ng.fromDisc(saved, 'me@x');
+  eventsub.saveImage = keep;
+  const post = SAVED[SAVED.length - 1];
+  assert.equal(out.n, 3); assert.match(post.title, /^🏆 Most Watched Nollywood Movies on YouTube — 2026/); assert.equal(post.imgId, 'ecover999'); assert.match(gotCover, /^data:image\/png/);
+  assert.ok(post.body.indexOf('🎬 1. Film 3') < post.body.indexOf('🎬 2. Film 1'));   // your order
+  assert.equal(post.status, 'hidden'); assert.equal(post.seo.nolly.kind, 'top');
+});

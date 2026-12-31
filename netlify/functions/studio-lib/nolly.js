@@ -185,6 +185,7 @@ async function jobRun(id, t) {
   if (!/^j[a-f0-9]{10}$/.test(String(id || '')) || !/^[a-f0-9]{32}$/.test(String(t || ''))) return;
   const j = await getJson(JK(id)).catch(() => null); if (!j || j.t !== t || j.status !== 'waiting') return;
   j.status = 'working'; await setJson(JK(id), j);
+  if (j.kind === 'dcover') { Object.assign(j, await require('./nollyguide').coverRun(j)); j.ended = core.nowIso(); await setJson(JK(id), j); return; }   // ✨ a Discovery thumbnail
   if (j.kind === 'guide') { Object.assign(j, await require('./nollyguide').jobRun(j)); j.ended = core.nowIso(); await setJson(JK(id), j); return; }   // 📝 a Trending Nollywood guide
   try { Object.assign(j, await refresh(), { status: 'done' }); } catch (e) { j.status = 'error'; j.error = (e && e.message) || 'Something went wrong.'; }
   j.ended = core.nowIso(); await setJson(JK(id), j);

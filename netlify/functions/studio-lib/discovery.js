@@ -11,6 +11,8 @@
  * 🎉 Upcoming events posts (kind 'events'): one slide per upcoming event — item.eid ('a:<app post id>' live in the app, or
  *   's:<submission id>' still waiting for approval), name (event title), when, where, handle (organiser, optional);
  *   part.box (white box with the details on/off), part.bg ('white' | 'blur' behind the flyer), part.end + endImg as for Marketplace posts.
+ * 🎬 Nollywood posts (kind 'nolly'): one slide per film — item.vid (YouTube video id), name (film), when (the views line), where (channel);
+ *   part.nk ('top' | 'trending' | 'choice') and part.np ('week' | 'month' | 'year' | 'all'), part.end + endImg as for Marketplace posts.
  * Marking a part as posted adds "📣 Featured in …" to each business's timeline in the Business directory.
  */
 const crypto = require('crypto');
@@ -30,12 +32,12 @@ function clean(raw, prev) {
   const num = (v, a, b, d) => { v = Number(v); return isFinite(v) ? Math.max(a, Math.min(b, v)) : d; };
   const items = (Array.isArray(raw.items) ? raw.items : []).slice(0, MAX_ITEMS).map(x => ({
     slug: cleanText(x.slug, 120), name: cleanText(x.name, 120), pid: /^[A-Za-z0-9_]{2,40}$/.test(String(x.pid || '')) ? x.pid : '', prod: cleanText(x.prod, 120), price: cleanText(x.price, 30), handle: cleanText(String(x.handle || '').replace(/^@+/, ''), 40), town: cleanText(x.town, 40), cat: cleanText(x.cat, 60),
-    eid: /^[as]:[A-Za-z0-9_-]{2,60}$/.test(String(x.eid || '')) ? x.eid : '', when: cleanText(x.when, 60), where: cleanText(x.where, 80),
+    eid: /^[as]:[A-Za-z0-9_-]{2,60}$/.test(String(x.eid || '')) ? x.eid : '', vid: /^[A-Za-z0-9_-]{6,20}$/.test(String(x.vid || '')) ? x.vid : '', when: cleanText(x.when, 60), where: cleanText(x.where, 80),
     img: okId(x.img) ? x.img : '', pos: { x: num(x.pos && x.pos.x, -1, 1, 0), y: num(x.pos && x.pos.y, -1, 1, 0), z: num(x.pos && x.pos.z, 1, 3, 1) },
-  })).filter(x => x.handle || x.name || x.pid);
-  const mkt = raw.kind === 'market', ev = raw.kind === 'events', e = raw.end || {};
+  })).filter(x => x.handle || x.name || x.pid || x.vid);
+  const mkt = raw.kind === 'market', nl = raw.kind === 'nolly', ev = raw.kind === 'events' || nl, e = raw.end || {};
   return {
-    id: prev.id || newId(), kind: raw.kind === 'city' || raw.kind === 'general' || mkt || ev ? raw.kind : '', cat: cleanText(raw.cat, 60), city: raw.kind === 'city' ? cleanText(raw.city, 60) : '', part: Math.round(num(raw.part, 1, 99, 1)),
+    id: prev.id || newId(), kind: raw.kind === 'city' || raw.kind === 'general' || mkt || ev ? raw.kind : '', ...(nl ? { nk: ['top', 'trending', 'choice'].includes(raw.nk) ? raw.nk : 'top', np: ['week', 'month', 'year', 'all'].includes(raw.np) ? raw.np : 'year' } : {}), cat: cleanText(raw.cat, 60), city: raw.kind === 'city' ? cleanText(raw.city, 60) : '', part: Math.round(num(raw.part, 1, 99, 1)),
     noPart: !!raw.noPart, bare: !!raw.bare, pnum: !!raw.pnum, line: !mkt && !ev && /^(cat|town|both|none)$/.test(raw.line) ? raw.line : '', showTown: mkt ? !!raw.showTown : undefined, box: ev ? raw.box !== false : undefined, bg: ev ? (raw.bg === 'blur' ? 'blur' : 'white') : undefined,
     l1: cleanText(raw.l1, raw.kind === 'city' || raw.kind === 'general' || mkt || ev ? 90 : 50), l2: cleanText(raw.l2, 50), coverImg: okId(raw.coverImg) ? raw.coverImg : '',
     coverPos: { x: num(raw.coverPos && raw.coverPos.x, -1, 1, 0), y: num(raw.coverPos && raw.coverPos.y, -1, 1, 0), z: num(raw.coverPos && raw.coverPos.z, 1, 3, 1) },
@@ -68,8 +70,8 @@ async function remove(id) {
 }
 
 // photos
-async function putImg(dataUrl) {
-  if (!/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(String(dataUrl || '')) || dataUrl.length > 900000) throw new HttpError(400, 'bad_image', 'That photo couldn’t be used — try another JPG or PNG.');
+async function putImg(dataUrl, big) {   // big: a picture HQ made itself (✨ thumbnail in my style)
+  if (!/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(String(dataUrl || '')) || dataUrl.length > (big ? 3400000 : 900000)) throw new HttpError(400, 'bad_image', 'That photo couldn’t be used — try another JPG or PNG.');
   const id = newId(); await setJson('disc/img/' + id, { dataUrl }); return id;
 }
 async function getImg(id) { if (!okId(id)) throw new HttpError(400, 'invalid', 'Invalid photo.'); const r = await getJson('disc/img/' + id).catch(() => null); if (!r) throw new HttpError(404, 'not_found', 'Photo not found.'); return r.dataUrl; }
@@ -141,6 +143,13 @@ async function evPic(eid) {
   const im = await require('./eventsub').getImage(rec.imgId).catch(() => null);
   return (im && im.dataUrl) || '';
 }
+async function ytPic(vid) {
+  if (!/^[A-Za-z0-9_-]{6,20}$/.test(String(vid || ''))) throw new HttpError(400, 'invalid', 'Invalid film.');
+  for (const size of ['maxresdefault', 'sddefault', 'hqdefault']) {
+    try { const r = await fetch(`https://i.ytimg.com/vi/${vid}/${size}.jpg`); if (!r.ok) continue; const b = Buffer.from(await r.arrayBuffer()); if (b.length < 3000) continue; return `data:image/jpeg;base64,${b.toString('base64')}`; } catch (_) { /* next size */ }
+  }
+  return '';
+}
 async function posted(id, url, who) {
   const u = String(url || '').trim();
   if (u && !/^https:\/\/(www\.)?instagram\.com\//i.test(u)) throw new HttpError(400, 'invalid', 'Paste the Instagram post link (instagram.com/p/…), or leave it empty.');
@@ -155,4 +164,4 @@ async function posted(id, url, who) {
 }
 async function unpost(id) { await cas(KEY, cur => { if (!cur) return undefined; const x = cur.items.find(q => q.id === id); if (!x) return undefined; x.status = 'draft'; return cur; }); }
 
-module.exports = { evList, evPic, mktList, mktPic, clubSlugs, list, save, remove, putImg, getImg, dirPic, posted, unpost };
+module.exports = { ytPic, evList, evPic, mktList, mktPic, clubSlugs, list, save, remove, putImg, getImg, dirPic, posted, unpost };

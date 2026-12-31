@@ -31,7 +31,8 @@ function windowOf(period, now) {
   const back = m === 0, yy = back ? y - 1 : y; return { from: new Date(Date.UTC(yy, 0, 1)), to: back ? new Date(Date.UTC(y, 0, 1)) : d, label: String(yy), short: `in ${yy}` };
 }
 
-async function pick(period, kind) {
+async function pick(period, kind, n) {
+  n = n || 10;
   kind = kindOf(kind); if (period === 'all' && kind !== 'top') period = 'year';
   const W = windowOf(period), st = await nolly.films(), on = new Set((await nolly.cfg()).channels.filter(x => x.on !== false).map(x => x.id));
   const arr = Object.values(st.items || {}).filter(f => on.has(f.ch) && nolly.isFilm(f) && Date.now() - Date.parse(f.upd || 0) <= 30 * 864e5)
@@ -39,10 +40,10 @@ async function pick(period, kind) {
   const sc = await require('./nollyrate').scores().catch(() => ({}));
   let list;
   if (kind === 'choice') {
-    list = arr.filter(f => sc[f.id] && sc[f.id].n >= 5).sort((a, b) => sc[b.id].fair - sc[a.id].fair).slice(0, 10);
+    list = arr.filter(f => sc[f.id] && sc[f.id].n >= 5).sort((a, b) => sc[b.id].fair - sc[a.id].fair).slice(0, n);
     if (list.length < MIN_CHOICE) throw new HttpError(409, 'few', `Only ${list.length} film${list.length === 1 ? '' : 's'} out ${W.short} ${list.length === 1 ? 'has' : 'have'} 5+ viewer ratings so far — try a longer period, or 🔥 Most watched.`);
   } else {
-    list = arr.sort((a, b) => b.views - a.views).slice(0, 10);
+    list = arr.sort((a, b) => b.views - a.views).slice(0, n);
     if (list.length < 3) throw new HttpError(409, 'few', kind === 'top' && period === 'all' ? 'Not enough films on the page yet — follow a few channels and check YouTube first.' : `Only ${list.length} film${list.length === 1 ? '' : 's'} came out ${W.short} on the channels you follow — try a longer period.`);
   }
   return { W, list, sc };
@@ -159,4 +160,55 @@ function liveViews(html, items) {
       `<span style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:10px 14px;font-weight:700;font-size:15px">${f ? `<span>👁 ${nfmt(f.views)} views on YouTube <small style="font-weight:600;color:#5B6474">· updated daily</small></span>` : ''}<span style="color:#C4302B;font-weight:800">▶ Watch on YouTube</span></span></a>`;
   });
 }
-module.exports = { liveViews, TITLE, kindOf, PERIODS, KINDS, windowOf, pick, body, write, start, jobRun, list, featuredHtml };
+// ── 📣 Discovery posts: "Most Watched Nollywood Movies on YouTube — 2026" as an Instagram carousel (you pick the thumbnail) ──
+const titleOf = (kind, W) => `${TITLE[kind]} — ${kind === 'choice' ? 'Viewers’ Choice, ' : ''}${W.label.replace(/^This Week \((.*)\)$/, 'This Week')}`;
+async function discFilms(kind, period) {
+  kind = kindOf(kind); if (!KINDS.includes(kind)) kind = 'top'; if (!PERIODS.includes(period)) period = 'year'; if (period === 'all' && kind !== 'top') period = 'year';
+  const p = await pick(period, kind, 40), nameOf = require('./nollyrate').nameOf;
+  return { title: titleOf(kind, p.W), label: p.W.label, kind, period,
+    films: p.list.map(f => ({ vid: f.id, name: nameOf(f), ch: f.chTitle, views: f.views, r: p.sc[f.id] && p.sc[f.id].n >= 5 ? p.sc[f.id].avg : null })) };
+}
+// ✨ a thumbnail in Auntie Tobi's blog style for the cover (a minute or so, in the background)
+async function coverStart(title, about, by) {
+  title = core.cleanText(title, 120); if (title.length < 4) throw new HttpError(400, 'invalid', 'Add a title first.');
+  const id = 'j' + crypto.randomBytes(5).toString('hex'), t = crypto.randomBytes(16).toString('hex');
+  await setJson(JK(id), { id, t, kind: 'dcover', status: 'waiting', title, about: core.cleanText(about, 300), by, at: core.nowIso() });
+  try { await fetch(`${core.siteBase()}/.netlify/functions/nolly-background`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ job: id, t }) }); }
+  catch (e) { console.error('[nollyguide] could not start the thumbnail', e && e.message); }
+  return { job: id };
+}
+async function coverRun(j) {
+  try {
+    const em = require('./eventmedia'), r = await em.thumbCover(j.title, j.about || 'Nollywood movies to watch on YouTube');
+    let d = r && r.url && /^data:image\//.test(r.url) ? r.url : r && r.url && /^https:\/\//.test(r.url) ? await em.fetchImage(r.url) : '';
+    if (!d) return { status: 'error', error: 'The picture couldn’t be made just now — please try again.' };
+    return { status: 'done', img: await require('./discovery').putImg(d, true) };
+  } catch (e) { return { status: 'error', error: (e && e.message) || 'The picture couldn’t be made just now.' }; }
+}
+async function coverCheck(id) {
+  if (!/^j[a-f0-9]{10}$/.test(String(id || ''))) throw new HttpError(400, 'invalid', 'Unknown job.');
+  const j = await getJson(JK(id)).catch(() => null); if (!j || j.kind !== 'dcover') throw new HttpError(404, 'not_found', 'That job has gone.');
+  return { status: j.status, img: j.img || '', error: j.error || '' };
+}
+// 📝 the Discovery post → its Nollywood blog: the films in YOUR order, your title, and the thumbnail you picked as the cover
+async function fromDisc(part, who) {
+  const kind = kindOf(part.nk || 'top'), period = PERIODS.includes(part.np) ? part.np : 'year', W = windowOf(period);
+  const st = await nolly.films(), sc = await require('./nollyrate').scores().catch(() => ({}));
+  const list = (part.items || []).map(x => (st.items || {})[x.vid]).filter(f => f && nolly.isFilm(f));
+  if (list.length < 3) throw new Error('Fewer than 3 of these films are still on your Nollywood page — add a few more.');
+  const p = { W, list, sc }, w = await words(p, kind), text = body(p, kind, w.intro);
+  const title = (/^\p{Extended_Pictographic}/u.test(part.l1 || '') ? part.l1 : `${EMO[kind]} ${part.l1 || titleOf(kind, W)}`).slice(0, 160);
+  let imgId = '';
+  if (part.coverImg) { try { const d = await require('./discovery').getImg(part.coverImg); if (d && d.length < 3.4 * 1024 * 1024) imgId = await require('./eventsub').saveImage(d); } catch (e) { console.error('[nollyguide] cover copy failed', e && e.message); } }
+  if (!imgId && list[0]) { try { const d = await require('./discovery').ytPic(list[0].id); if (d) imgId = await require('./eventsub').saveImage(d); } catch (_) { /* no picture */ } }
+  const apppub = require('./apppub'), GKey = `hq/seo/disc/${core.enc('nolly:' + part.id)}`, rec = await getJson(GKey).catch(() => null);
+  const existing = rec && rec.postId && (await apppub.list()).find(x => x.id === rec.postId);
+  const seo = { phrase: kind === 'top' ? 'most watched Nollywood movies on YouTube' : 'trending Nollywood movies on YouTube', metaTitle: w.metaTitle, metaDesc: w.metaDesc, faq: require('./appai').faqOf(text), nolly: { period, kind, disc: part.id }, checkedAt: core.dayKey() };
+  const post = existing
+    ? await apppub.save({ id: existing.id, kind: 'article', title, summary: w.summary, body: text, ...(imgId ? { imgId } : {}), seo: Object.assign({}, existing.seo || {}, seo) }, who || 'seo-disc')
+    : await apppub.save({ kind: 'article', title, summary: w.summary, body: text, category: 'Lifestyle', link: `${core.siteBase()}/ytnollywood-movies`, imgId, status: 'hidden', app: true, seo: Object.assign(seo, { state: 'review' }) }, who || 'seo-disc');
+  await setJson(GKey, { postId: post.id, parts: [part.id], at: core.nowIso() });
+  return { postId: post.id, updated: !!existing, live: !!(existing && existing.status === 'live'), n: list.length };
+}
+
+module.exports = { discFilms, coverStart, coverRun, coverCheck, fromDisc, liveViews, TITLE, kindOf, PERIODS, KINDS, windowOf, pick, body, write, start, jobRun, list, featuredHtml };
