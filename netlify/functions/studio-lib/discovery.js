@@ -42,6 +42,7 @@ function clean(raw, prev) {
     l1: cleanText(raw.l1, raw.kind === 'city' || raw.kind === 'general' || mkt || ev ? 90 : 50), l2: cleanText(raw.l2, 50), coverImg: okId(raw.coverImg) ? raw.coverImg : '',
     coverPos: { x: num(raw.coverPos && raw.coverPos.x, -1, 1, 0), y: num(raw.coverPos && raw.coverPos.y, -1, 1, 0), z: num(raw.coverPos && raw.coverPos.z, 1, 3, 1) },
     showPrice: mkt ? raw.showPrice !== false : undefined,
+    ...(Number(raw.cs) >= 0.6 && Number(raw.cs) <= 1.5 && Number(raw.cs) !== 1 ? { cs: Math.round(Number(raw.cs) * 100) / 100 } : {}), ...(Number(raw.ts) >= 0.6 && Number(raw.ts) <= 1.5 && Number(raw.ts) !== 1 ? { ts: Math.round(Number(raw.ts) * 100) / 100 } : {}),   // 🔠 text sizes
     end: mkt || ev ? { on: e.on !== false, t1: cleanText(e.t1, 60), t2: cleanText(e.t2, 70), t3: cleanText(e.t3, 70) } : undefined,
     endImg: (mkt || ev) && okId(raw.endImg) ? raw.endImg : '',
     items, caption: String(raw.caption || '').replace(/\r/g, '').slice(0, 2200),

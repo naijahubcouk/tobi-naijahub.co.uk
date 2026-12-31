@@ -290,12 +290,13 @@
   }
   function fit(ctx, txt, weight, start, maxW) { var s = start; ctx.font = weight + ' ' + s + 'px ' + FT; while (s > 24 && ctx.measureText(txt).width > maxW) { s -= 2; ctx.font = weight + ' ' + s + 'px ' + FT; } return s; }
   // cover: one capitals headline "NIGERIAN BAKERS IN THE UK - PART I" in a wide white box with a green border
+  function ksz(v) { v = Number(v); return v >= 0.6 && v <= 1.5 ? v : 1; }
   function wrap(ctx, words, maxW) { var out = [], line = ''; words.forEach(function (w) { var t = line ? line + ' ' + w : w; if (line && ctx.measureText(t).width > maxW) { out.push(line); line = w; } else line = t; }); if (line) out.push(line); return out; }
   function drawCover(ctx, p, im) {
     drawPhoto(ctx, im, p.coverPos);
     var text = head(p).replace(' – Part ', ' - Part '); if (!p.coverLower) text = text.toUpperCase();
-    var bw = W * 0.92, bx = (W - bw) / 2, inner = bw - 110, s = 70, lines;
-    do { ctx.font = '700 ' + s + 'px ' + FT; lines = wrap(ctx, text.split(/\s+/), inner); s -= 2; } while ((lines.length > 3 || lines.some(function (l) { return ctx.measureText(l).width > inner; })) && s > 30);
+    var kc = ksz(p.cs), bw = W * 0.92, bx = (W - bw) / 2, inner = bw - 110, s = Math.round(70 * kc), lines, maxL = kc > 1 ? 4 : 3;
+    do { ctx.font = '700 ' + s + 'px ' + FT; lines = wrap(ctx, text.split(/\s+/), inner); s -= 2; } while ((lines.length > maxL || lines.some(function (l) { return ctx.measureText(l).width > inner; })) && s > 30 * kc);
     s += 2; var lh = s * 1.42, bh = lines.length * lh + 96, by = H - bh - 56;
     ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.14)'; ctx.shadowBlur = 20; ctx.fillStyle = '#fff'; ctx.fillRect(bx, by, bw, bh); ctx.restore();
     ctx.lineWidth = 6; ctx.strokeStyle = GREEN; ctx.strokeRect(bx + 3, by + 3, bw - 6, bh - 6);
@@ -306,7 +307,7 @@
   function drawBiz(ctx, it, im, p) {
     drawPhoto(ctx, im, it.pos, it.name);
     var a = '@' + String(it.handle || '').replace(/^@/, ''), B = line(p, it).split(' · ').filter(Boolean);
-    var s = 50, meas = function () { return Math.max.apply(null, [a].concat(B).map(function (t) { return ctx.measureText(t).width; })); }; ctx.font = '700 ' + s + 'px ' + FT;
+    var s = Math.round(50 * ksz(p && p.ts)), meas = function () { return Math.max.apply(null, [a].concat(B).map(function (t) { return ctx.measureText(t).width; })); }; ctx.font = '700 ' + s + 'px ' + FT;
     var tw = meas();
     if (tw > W - 140) { s = Math.floor(s * (W - 140) / tw); ctx.font = '700 ' + s + 'px ' + FT; tw = meas(); }
     var bw = Math.max(W * 0.62, tw + 76), bh = (1 + B.length) * s * 1.3 + 46, bx = 26, by = H - bh - 30;
@@ -320,9 +321,9 @@
     drawPhoto(ctx, im, it.pos, it.prod || it.name);
     var nm = String(it.prod || '').trim(), pr = p.showPrice !== false ? String(it.price || '').trim() : '', h = who(it), tn = p.showTown && it.town ? '📍 ' + String(it.town).trim() : '';
     if (pr && /^\d/.test(pr)) pr = '£' + pr;
-    var maxW = W - 140, s = 50; ctx.font = '700 ' + s + 'px ' + FT;
+    var kt = ksz(p && p.ts), maxW = W - 140, s = Math.round(50 * kt); ctx.font = '700 ' + s + 'px ' + FT;
     var L = wrap(ctx, nm.split(/\s+/), maxW); if (L.length > 2) { L = L.slice(0, 2); L[1] = L[1].replace(/\s*\S*$/, '') + '…'; }
-    var small = 40, widths = L.map(function (l) { return ctx.measureText(l).width; });
+    var small = Math.round(40 * kt), widths = L.map(function (l) { return ctx.measureText(l).width; });
     ctx.font = '600 ' + small + 'px ' + FT; widths.push(ctx.measureText(h).width); if (tn) widths.push(ctx.measureText(tn).width); if (pr) { ctx.font = '800 ' + (small + 4) + 'px ' + FT; widths.push(ctx.measureText(pr).width); }
     var tw = Math.max.apply(null, widths.concat([0])), rows = L.length + (pr ? 1 : 0) + (h ? 1 : 0) + (tn ? 1 : 0);
     var bw = Math.min(W - 52, Math.max(W * 0.62, tw + 80)), bh = L.length * s * 1.22 + (pr ? (small + 4) * 1.35 : 0) + (h ? small * 1.35 : 0) + (tn ? small * 1.35 : 0) + 50, bx = 26, by = H - bh - 30;
@@ -337,9 +338,9 @@
   }
   // 🎉 event slide: the whole flyer (never cropped at zoom 1) on white or on a blurred copy of itself (part.bg), and — if the white box is on —
   // the name, date, town and @handle in a white box underneath it
-  function evBox(ctx, it) {
+  function evBox(ctx, it, p) {
     var nm = String(it.name || '').trim(), wh = String(it.when || '').trim(), tn = String(it.where || '').trim(), h = it.handle ? '@' + String(it.handle).replace(/^@/, '') : '';
-    var maxW = W - 140, s = 48, small = 38; ctx.font = '700 ' + s + 'px ' + FT;
+    var kt = ksz(p && p.ts), maxW = W - 140, s = Math.round(48 * kt), small = Math.round(38 * kt); ctx.font = '700 ' + s + 'px ' + FT;
     var L = wrap(ctx, nm.split(/\s+/), maxW); if (L.length > 2) { L = L.slice(0, 2); L[1] = L[1].replace(/\s*\S*$/, '') + '…'; }
     var rows = [], widths = L.map(function (l) { return ctx.measureText(l).width; });
     if (wh) rows.push({ t: '📅 ' + wh, c: GREEN, f: '800 ' + small + 'px ' + FT });
@@ -364,7 +365,7 @@
     ctx.save(); ctx.beginPath(); ctx.rect(0, 0, W, area.h); ctx.clip(); ctx.shadowColor = 'rgba(0,0,0,.18)'; ctx.shadowBlur = 24; ctx.drawImage(im, x, y, dw, dh); ctx.restore();
   }
   function drawEv(ctx, it, im, p) {
-    var on = p.box !== false, b = on ? evBox(ctx, it) : null;
+    var on = p.box !== false, b = on ? evBox(ctx, it, p) : null;
     drawFlyer(ctx, im, it.pos, { h: on ? b.by - 14 : H }, p.bg === 'blur');
     if (!on) return;
     ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.2)'; ctx.shadowBlur = 18; ctx.fillStyle = '#fff'; ctx.fillRect(b.bx, b.by, b.bw, b.bh); ctx.restore();
@@ -375,13 +376,14 @@
   }
   function nlBox(ctx, it, n, p) {
     var nm = (n ? '#' + n + ' ' : '') + nlName(it.name), rows = [];
-    if (it.where) rows.push({ t: '🎬 ' + String(it.where).trim(), c: '#374151', f: '600 38px ' + FT });
-    if (it.when) rows.push({ t: nlWhen(it, p).trim(), c: '#374151', f: '600 38px ' + FT });
-    var s = 50, maxW = W - 140; ctx.font = '800 ' + s + 'px ' + FT;
+    var kt = ksz(p && p.ts), sm = Math.round(38 * kt);
+    if (it.where) rows.push({ t: '🎬 ' + String(it.where).trim(), c: '#374151', f: '600 ' + sm + 'px ' + FT });
+    if (it.when) rows.push({ t: nlWhen(it, p).trim(), c: '#374151', f: '600 ' + sm + 'px ' + FT });
+    var s = Math.round(50 * kt), maxW = W - 140; ctx.font = '800 ' + s + 'px ' + FT;
     var L = wrap(ctx, nm.split(/\s+/), maxW); if (L.length > 2) { L = L.slice(0, 2); L[1] = L[1].replace(/\s*\S*$/, '') + '…'; }
     var widths = L.map(function (l) { return ctx.measureText(l).width; }); rows.forEach(function (r) { ctx.font = r.f; widths.push(ctx.measureText(r.t).width); });
-    var bw = Math.min(W - 52, Math.max(W * 0.66, Math.max.apply(null, widths) + 80)), bh = L.length * s * 1.22 + rows.length * 38 * 1.38 + 50;
-    return { L: L, rows: rows, s: s, small: 38, bw: bw, bh: bh, bx: 26, by: H - bh - 30 };
+    var bw = Math.min(W - 52, Math.max(W * 0.66, Math.max.apply(null, widths) + 80)), bh = L.length * s * 1.22 + rows.length * sm * 1.38 + 50;
+    return { L: L, rows: rows, s: s, small: sm, bw: bw, bh: bh, bx: 26, by: H - bh - 30 };
   }
   function drawNl(ctx, it, im, p, n) {
     var on = p.box !== false, b = on ? nlBox(ctx, it, n, p) : null;
@@ -394,15 +396,15 @@
     b.rows.forEach(function (r) { ctx.fillStyle = r.c; ctx.font = r.f; ctx.fillText(r.t, b.bx + 36, y + b.small * 0.7); y += b.small * 1.38; });
   }
   // the frame the flyer is fitted into, for dragging it in the slide editor
-  function evArea(p, it) { if (p.box === false) return H; var c = document.createElement('canvas').getContext('2d'); return (isNl(p) ? nlBox(c, it, 1, p) : evBox(c, it)).by - 14; }
+  function evArea(p, it) { if (p.box === false) return H; var c = document.createElement('canvas').getContext('2d'); return (isNl(p) ? nlBox(c, it, 1, p) : evBox(c, it, p)).by - 14; }
   // 🛍️ last slide: your words on a green background (or your photo) in a white box
   function drawEnd(ctx, p, im) {
     if (im) drawPhoto(ctx, im, p.endPos); else { ctx.fillStyle = GREEN; ctx.fillRect(0, 0, W, H); ctx.globalAlpha = 0.12; ctx.fillStyle = '#fff'; for (var i = 0; i < 9; i++) { ctx.beginPath(); ctx.arc(rnd(i) * W, rnd(i + 9) * H, 90 + rnd(i + 3) * 160, 0, Math.PI * 2); ctx.fill(); } ctx.globalAlpha = 1; }
     var e = p.end || {}, t1 = String(e.t1 || '').trim(), t2 = String(e.t2 || '').trim(), t3 = String(e.t3 || '').trim();
     var bw = W * 0.86, bx = (W - bw) / 2, inner = bw - 100;
-    var s1 = 74, L1; do { ctx.font = '800 ' + s1 + 'px ' + FT; L1 = t1 ? wrap(ctx, t1.split(/\s+/), inner) : []; s1 -= 2; } while (L1.length > 3 && s1 > 36); s1 += 2;
-    var s2 = 50, L2; do { ctx.font = '600 ' + s2 + 'px ' + FT; L2 = t2 ? wrap(ctx, t2.split(/\s+/), inner) : []; s2 -= 2; } while (L2.length > 3 && s2 > 28); s2 += 2;
-    var s3 = fit(ctx, t3, '800', 46, inner);
+    var ke = ksz(p.ts), s1 = Math.round(74 * ke), L1; do { ctx.font = '800 ' + s1 + 'px ' + FT; L1 = t1 ? wrap(ctx, t1.split(/\s+/), inner) : []; s1 -= 2; } while (L1.length > 3 && s1 > 36); s1 += 2;
+    var s2 = Math.round(50 * ke), L2; do { ctx.font = '600 ' + s2 + 'px ' + FT; L2 = t2 ? wrap(ctx, t2.split(/\s+/), inner) : []; s2 -= 2; } while (L2.length > 3 && s2 > 28); s2 += 2;
+    var s3 = fit(ctx, t3, '800', Math.round(46 * ke), inner);
     var bh = L1.length * s1 * 1.2 + L2.length * s2 * 1.3 + (t3 ? s3 * 1.6 + 20 : 0) + 110, by = (H - bh) / 2;
     ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.18)'; ctx.shadowBlur = 24; ctx.fillStyle = '#fff'; ctx.fillRect(bx, by, bw, bh); ctx.restore();
     ctx.lineWidth = 6; ctx.strokeStyle = GREEN; ctx.strokeRect(bx + 3, by + 3, bw - 6, bh - 6);
@@ -595,7 +597,9 @@
       (isEvL(p) ? '<label style="margin:0;display:flex;align-items:center;gap:6px;font-weight:600"><input type="checkbox" id="deBox"' + (p.box !== false ? ' checked' : '') + ' style="width:18px;height:18px"> ' + (isNl(p) ? 'White box with the film, channel and views' : 'White box with the event name, date, town and @handle') + '</label><span class="muted" style="font-size:12.5px;margin-top:-4px">Untick to show just the ' + (isNl(p) ? 'picture' : 'flyer') + ' on each slide.</span>' +
         '<div class="row" style="gap:8px;align-items:center;flex-wrap:wrap"><label for="deBg" style="margin:0">Behind the ' + (isNl(p) ? 'picture' : 'flyer') + '</label><select id="deBg" style="width:auto"><option value="white"' + (p.bg === 'white' || (!isNl(p) && p.bg !== 'blur') ? ' selected' : '') + '>⬜ White</option><option value="blur"' + (p.bg === 'blur' || (isNl(p) && p.bg !== 'white') ? ' selected' : '') + '>🌫️ Blurred ' + (isNl(p) ? 'picture' : 'flyer') + '</option></select></div>' : '') +
       (!isMkt(p) && !isEvL(p) ? '<div class="row" style="gap:8px;align-items:center;flex-wrap:wrap"><label for="deLine" style="margin:0">Under each @handle</label><select id="deLine" style="width:auto">' + [['town', '📍 Town only'], ['cat', 'Category only'], ['both', 'Category + 📍 Town (2 lines)'], ['none', 'Nothing (just the @handle)']].map(function (o) { return '<option value="' + o[0] + '"' + ((p.line || (isCity(p) ? 'cat' : isGen(p) ? 'both' : 'town')) === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></div>' : '') +
-      '<button class="btn ghost sm" data-open="-1">📷 Cover photo &amp; position</button><button class="btn ghost sm" id="deDlCover" title="Save cover slide">⬇️ Save cover</button><label style="margin:0;display:flex;align-items:center;gap:6px;font-size:13px"><input type="checkbox" id="deCoverLower"' + (p.coverLower ? ' checked' : '') + ' style="width:16px;height:16px"> Title in small letters</label></div></div></div>' +
+      '<button class="btn ghost sm" data-open="-1">📷 Cover photo &amp; position</button><button class="btn ghost sm" id="deDlCover" title="Save cover slide">⬇️ Save cover</button><div class="row" style="gap:8px;align-items:center;flex-wrap:wrap;width:100%"><label for="deCs" style="margin:0;font-size:13px;min-width:120px">🔠 Cover title size</label><input type="range" id="deCs" min="0.6" max="1.5" step="0.05" value="' + ksz(p.cs) + '" style="flex:1;min-width:140px"><span class="muted" id="deCsN" style="font-size:12.5px;width:42px">' + Math.round(ksz(p.cs) * 100) + '%</span></div>' +
+      '<div class="row" style="gap:8px;align-items:center;flex-wrap:wrap;width:100%"><label for="deTs" style="margin:0;font-size:13px;min-width:120px">🔠 Other slides’ text size</label><input type="range" id="deTs" min="0.6" max="1.5" step="0.05" value="' + ksz(p.ts) + '" style="flex:1;min-width:140px"><span class="muted" id="deTsN" style="font-size:12.5px;width:42px">' + Math.round(ksz(p.ts) * 100) + '%</span></div>' +
+      '<label style="margin:0;display:flex;align-items:center;gap:6px;font-size:13px"><input type="checkbox" id="deCoverLower"' + (p.coverLower ? ' checked' : '') + ' style="width:16px;height:16px"> Title in small letters</label></div></div></div>' +
       '<div class="card" style="padding:14px 16px;margin-bottom:12px"><div class="row" style="justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><b>' + (isNl(p) ? '🎬 Films (' : isEv(p) ? '🎉 Events (' : isMkt(p) ? '🛍️ Products (' : '🏪 Businesses (') + p.items.length + ')</b><div class="row" style="gap:6px"><button class="btn ghost sm" id="deAuto">' + (isGen(p) ? '⭐ Fill with Club members' : '✨ Fill to 10') + '</button><button class="btn ghost sm" id="deAdd">＋ Add</button></div></div>' +
       '<p class="muted" style="font-size:12.5px;margin:4px 0 10px">' + (isNl(p) ? 'Up to 12 films, in your order — ↑↓ to reorder. Tap a slide to change the film name, channel or views line, or to move the picture. Each film’s YouTube picture is used unless you upload another.</p>' : isEv(p) ? 'Up to ' + EV_MAX + ' events. Tap a slide to change the flyer, event name, date, town or organiser @handle. The event’s own flyer is used unless you upload another.</p>' : isMkt(p) ? 'Up to 12 products. Tap a slide to change the photo, product name, price or @handle. The product’s Marketplace photo is used unless you upload another.</p>' : isGen(p) ? 'Any businesses you like, up to 12. Tap a slide to change the photo, @handle, category or town.' : isCity(p) ? 'One business per category. Tap a slide to change the photo, @handle or category.' : 'Tap a slide to change the photo, @handle or town.') + (isMkt(p) || isEvL(p) ? '' : ' For the best slides, upload a photo from their Instagram.</p>') +
       '<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px">' + p.items.map(function (x, i) {
@@ -606,10 +610,10 @@
           '<div><label for="deE1">Big line</label><input id="deE1" maxlength="60" value="' + esc(p.end.t1 || '') + '"></div><div><label for="deE2">Second line</label><input id="deE2" maxlength="70" value="' + esc(p.end.t2 || '') + '"></div><div><label for="deE3">Highlighted line <span class="muted" style="font-weight:400">— e.g. the web address</span></label><input id="deE3" maxlength="70" value="' + esc(p.end.t3 || '') + '"></div>' +
           '<div class="row" style="gap:6px;flex-wrap:wrap"><label class="btn ghost sm" style="margin:0">📷 ' + (p.endImg ? 'Change background photo' : 'Background photo (optional)') + '<input type="file" id="deEndF" accept="image/*" hidden></label>' + (p.endImg ? '<button class="btn ghost sm" id="deEndX">Use green background</button>' : '') + '</div></div></div>' : '') + '</div>' : '') +
       '<div class="card" style="padding:14px 16px"><div class="row" style="justify-content:space-between;align-items:center"><b>✍️ Caption</b><div class="row" style="gap:6px"><button class="btn ghost sm" id="deCapNew">↻ Rewrite from the list</button><button class="btn ghost sm" id="deCapCopy">📋 Copy</button>' + (isMkt(p) ? '<button class="btn ghost sm" id="deLinks" title="Each product’s own link — for Story link stickers, WhatsApp or Facebook">🔗 Product links</button>' : '') + '</div></div><textarea id="deCap" rows="12" style="margin-top:8px;font-size:14px">' + esc(p.caption || caption(p)) + '</textarea><div class="muted" style="font-size:12px;margin-top:4px" id="deCapN"></div></div></div>';
-    var read = function () { p.l1 = $('#deL1').value; p.l2 = $('#deL2').value; var rp = readPart($('#dePt').value); if (rp) { p.part = rp.n; p.pnum = rp.num; try { localStorage.setItem(PSK, rp.num ? 'num' : 'rom'); } catch (e) {} } p.caption = $('#deCap').value; if ($('#dePw')) { p.noPart = $('#dePw').value === 'none'; p.bare = $('#dePw').value === 'bare'; } if ($('#deLine')) p.line = $('#deLine').value; if ($('#dePrice')) p.showPrice = $('#dePrice').checked; if ($('#deTown')) p.showTown = $('#deTown').checked; if ($('#deBox')) p.box = $('#deBox').checked; if ($('#deBg')) p.bg = $('#deBg').value; if ($('#deE1')) { p.end.t1 = $('#deE1').value; p.end.t2 = $('#deE2').value; p.end.t3 = $('#deE3').value; } if ($('#deCoverLower')) p.coverLower = $('#deCoverLower').checked; };
+    var read = function () { p.l1 = $('#deL1').value; p.l2 = $('#deL2').value; var rp = readPart($('#dePt').value); if (rp) { p.part = rp.n; p.pnum = rp.num; try { localStorage.setItem(PSK, rp.num ? 'num' : 'rom'); } catch (e) {} } p.caption = $('#deCap').value; if ($('#dePw')) { p.noPart = $('#dePw').value === 'none'; p.bare = $('#dePw').value === 'bare'; } if ($('#deLine')) p.line = $('#deLine').value; if ($('#deCs')) { p.cs = +$('#deCs').value; $('#deCsN').textContent = Math.round(p.cs * 100) + '%'; } if ($('#deTs')) { p.ts = +$('#deTs').value; $('#deTsN').textContent = Math.round(p.ts * 100) + '%'; } if ($('#dePrice')) p.showPrice = $('#dePrice').checked; if ($('#deTown')) p.showTown = $('#deTown').checked; if ($('#deBox')) p.box = $('#deBox').checked; if ($('#deBg')) p.bg = $('#deBg').value; if ($('#deE1')) { p.end.t1 = $('#deE1').value; p.end.t2 = $('#deE2').value; p.end.t3 = $('#deE3').value; } if ($('#deCoverLower')) p.coverLower = $('#deCoverLower').checked; };
     var capN = function () { $('#deCapN').textContent = $('#deCap').value.length + ' / 2,200 characters'; }; $('#deCap').oninput = capN; capN();
     var auto = caption(p);   // the caption follows the title while you haven't changed it yourself
-    var tm; ['#deL1', '#deL2', '#dePt', '#dePw', '#deLine', '#dePrice', '#deTown', '#deBox', '#deBg', '#deE1', '#deE2', '#deE3', '#deCoverLower'].forEach(function (id) { if ($(id)) $(id).oninput = $(id).onchange = function () { clearTimeout(tm); tm = setTimeout(function () { var was = $('#deCap').value === auto; read();  $('#ttl').textContent = head(p); if (was) { auto = caption(p); $('#deCap').value = p.caption = auto; capN(); } paintThumbs(p); }, 300); }; });
+    var tm; ['#deL1', '#deL2', '#dePt', '#dePw', '#deLine', '#dePrice', '#deTown', '#deBox', '#deBg', '#deE1', '#deE2', '#deE3', '#deCoverLower', '#deCs', '#deTs'].forEach(function (id) { if ($(id)) $(id).oninput = $(id).onchange = function () { clearTimeout(tm); tm = setTimeout(function () { var was = $('#deCap').value === auto; read();  $('#ttl').textContent = head(p); if (was) { auto = caption(p); $('#deCap').value = p.caption = auto; capN(); } paintThumbs(p); }, 300); }; });
     if ($('#deLine')) $('#deLine').onchange = function () { var was = $('#deCap').value === auto; read(); if (was) p.caption = caption(p); editor(); };
     $('#deBack').onclick = function () { X.S.discEdit = null; view(); };
     if ($('#deEndOn')) $('#deEndOn').onchange = function () { read(); p.end.on = this.checked; editor(); };
