@@ -57,3 +57,16 @@ test('Featured Nigerian Businesses in UK box on the guide', () => {
   const h = ng.featuredHtml({ items: [{ slug: 'mama-put', name: 'Mama Put', cat: 'Restaurants', loc: 'Leeds', featured: true }, { slug: 'x', name: 'Not featured' }] });
   assert.match(h, /Featured Nigerian Businesses in UK/); assert.match(h, /\/biz\/mama-put/); assert.ok(!/Not featured/.test(h));
 });
+
+test('the article feed never empties because of a Moving-to recommend box (31 Dec 2026 fix)', async () => {
+  const ap = require('../netlify/functions/studio-lib/apppub'), ds = require('../netlify/functions/studio-lib/handlers/dirsite');
+  const posts = [
+    { id: 'a1', kind: 'article', status: 'live', slug: 'moving-to-manchester', title: 'Moving to Manchester as a Nigerian', html: '<p>x</p><div class="at-says">s</div>', publishedAt: '2026-12-30T10:00:00Z', seo: { series: 'moving', place: 'manchester' } },
+    { id: 'a2', kind: 'article', status: 'live', slug: 'n', title: 'News', html: '<p>y</p>', category: 'News', publishedAt: '2026-12-31T10:00:00Z' },
+    { id: 'e1', kind: 'event', status: 'live', slug: 'ev', title: 'Owambe', eventDate: '2099-02-01', html: '' }];
+  ST['hq/app-posts'] = { items: Object.fromEntries(posts.map(x => [x.id, x])) };
+  ds._t.data = async () => ({ items: [], cats: new Map(), towns: new Map([['manchester', { slug: 'manchester', name: 'Manchester', list: [{ slug: 'b', name: 'Mama Put', featured: true }] }], ['york', { slug: 'york', name: 'York', list: [] }]]) });
+  const f = await ap.publicFeed();
+  assert.equal(f.articles.length, 2); assert.equal(f.events.length, 1);
+  assert.match(f.articles.find(a => a.slug === 'moving-to-manchester').html, /Recommended Nigerian businesses in Manchester[\s\S]*Mama Put/);
+});

@@ -147,7 +147,7 @@ async function checkAll(R, p) {
   return { kept, dropped, council };
 }
 function dirBusinesses(D, p) {
-  const town = D.towns.get(p.slug) || [...D.towns.values()].find(x => x.name.toLowerCase() === p.name.toLowerCase());
+  const town = D.towns.get(p.slug) || [...D.towns.values()].find(x => String(x.name || '').toLowerCase() === p.name.toLowerCase());
   if (!town) return { town: null, food: [], church: [], other: 0 };
   const list = town.list, isFood = b => /food|grocer|catering|caterer|restaurant|shop|store|market/i.test(String(b.cat || '') + ' ' + (b.tags || []).join(' '));
   const isChurch = b => /church|ministr|religio|faith|mosque|worship/i.test(String(b.cat || '') + ' ' + b.name);
@@ -245,6 +245,8 @@ Council: ${C.council ? `${t(C.council.name, 80)}${C.council.url ? ' — ' + t(C.
 // so it's always up to date); if the city has none, a link to the Auntie Tobi directory instead.
 const escH = t => String(t == null ? '' : t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 function recommendHtml(p, D) {
+  if (typeof p === 'string') p = byslug(p);
+  if (!p || !p.name) return '';
   const SITE = core.siteBase();
   const town = D && (D.towns.get(p.slug) || [...D.towns.values()].find(x => x.name.toLowerCase() === p.name.toLowerCase()));
   const feat = town ? town.list.filter(b => b.featured).slice(0, 8) : [];
