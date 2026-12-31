@@ -41,9 +41,9 @@ h1{margin:2px 0 0;font-size:25px;line-height:1.2;font-weight:800}
 .chips{display:flex;gap:6px;flex-wrap:wrap}.chips a{background:rgba(255,255,255,.16);border-radius:999px;padding:8px 12px;font-size:13px;font-weight:600}
 .sec{padding:20px 16px 4px}.sh{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin:0 0 12px}.sh b{font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:#5B6474}.sh a{font-size:13.5px;font-weight:700;color:#057A44}
 .fb{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:4px;scrollbar-width:none}.fb::-webkit-scrollbar{display:none}
-.fc{flex:0 0 46%;scroll-snap-align:start;border:1px solid #E6E2D8;border-radius:16px;overflow:hidden;display:flex;flex-direction:column;background:#fff}
-.fc i{display:block;aspect-ratio:4/3;background:#EEE9DF center/cover no-repeat}.fc i.no{display:flex;align-items:center;justify-content:center}.fc span{padding:9px 11px 11px;display:flex;flex-direction:column;gap:2px}
-.fc b{font-size:14px;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.fc small{font-size:12px;color:#5B6474}.fc em{font-style:normal;font-size:11.5px;font-weight:800;color:#057A44}
+.fc{flex:0 0 100%;scroll-snap-align:start;border:1px solid #E6E2D8;border-radius:16px;overflow:hidden;display:flex;flex-direction:column;background:#fff}
+.fc i{display:block;aspect-ratio:16/10;background:#EEE9DF center/cover no-repeat}.fc i.no{display:flex;align-items:center;justify-content:center}.fc span{padding:9px 11px 11px;display:flex;flex-direction:column;gap:2px}
+.fc b{font-size:17px;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.fc small{font-size:12px;color:#5B6474}.fc em{font-style:normal;font-size:11.5px;font-weight:800;color:#057A44}
 .grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.tile{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;min-height:92px;padding:14px 6px;border-radius:16px;text-align:center;font-size:13.5px;font-weight:700}
 .pop{display:flex;flex-direction:column;gap:10px}.pi{display:flex;gap:12px;align-items:center;border:1px solid #E6E2D8;border-radius:16px;padding:10px}
 .pi i{width:96px;height:62px;border-radius:10px;background:#EEE9DF center/cover no-repeat;flex:none}.pi span{display:flex;flex-direction:column;gap:2px;min-width:0}.pi b{font-size:14.5px;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.pi small{font-size:12.5px;color:#5B6474}.pi small.tag{font-size:11.5px;font-weight:800;color:#057A44;text-transform:uppercase;letter-spacing:.04em}
@@ -60,7 +60,10 @@ h1{margin:2px 0 0;font-size:25px;line-height:1.2;font-weight:800}
 .own div{display:flex;gap:8px;flex-wrap:wrap}.own a{border-radius:12px;padding:12px 15px;font-size:14px;font-weight:800}.own .y{background:#FFB81C;color:#0B3D24}.own .g{background:rgba(255,255,255,.12)}
 .foot{padding:20px 16px 30px;display:flex;justify-content:center;gap:10px;flex-wrap:wrap}.foot a{border:1px solid #E6E2D8;border-radius:999px;padding:10px 15px;font-size:13.5px;font-weight:700}
 .end{text-align:center;font-size:12.5px;color:#5B6474;padding:0 0 28px}
-@media(min-width:520px){.fc{flex-basis:31%}}
+.dots{display:flex;justify-content:center;gap:6px;margin-top:10px}.dots i{width:7px;height:7px;border-radius:50%;background:#D9D4C7}.dots i.on{background:#057A44;width:18px;border-radius:4px}
+.ask{margin:20px 16px 0;background:#E8F5EE;border-radius:18px;padding:16px;display:flex;flex-direction:column;gap:10px}.ask b{font-size:17px}.ask p{margin:0;font-size:14px;color:#33403A}
+.ask .ch{display:flex;flex-wrap:wrap;gap:6px}.ask .ch button{border:1.5px solid #BFDCCB;background:#fff;border-radius:999px;padding:8px 12px;font:600 13.5px Inter,sans-serif;color:#0F1E36;cursor:pointer}.ask .ch button[aria-pressed=true]{background:#057A44;border-color:#057A44;color:#fff}
+.ask textarea{width:100%;min-height:90px;border:1.5px solid #BFDCCB;border-radius:12px;padding:12px;font:15px Inter,sans-serif;resize:vertical;background:#fff}.ask .wa{display:flex;align-items:center;justify-content:center;gap:8px;background:#25D366;color:#073B1F;border-radius:12px;padding:14px;font-size:15px;font-weight:800}
 `;
 const ago = d => { const t = new Date(String(d || '')); return isNaN(t) ? '' : t.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'Europe/London' }); };
 const evDay = d => { const t = new Date(String(d).slice(0, 10) + 'T12:00:00Z'); return isNaN(t) ? '' : t.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' }); };
@@ -78,6 +81,7 @@ async function page() {
   ]);
   // ⭐ Featured businesses — a fair turn each day
   const day = Number(core.dayKey().replace(/-/g, '')) || 0;
+  const WA_NUM = String((D.web && D.web.home && D.web.home.t && D.web.home.t.waN) || require('../sitecfg').HOME_DEF.waN || '447594674940').replace(/\D/g, '');   // the Auntie Tobi WhatsApp number (HQ → Website → Home page)
   const feat = (D.items || []).filter(b => b.featured).map((b, i) => ({ b, k: (i * 7919 + day) % 1009 })).sort((x, y) => x.k - y.k).slice(0, 10).map(x => x.b);
   // 🛍️ Marketplace: pinned first, then a fair turn each day
   const un = t => String(t || '').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&');
@@ -102,22 +106,25 @@ async function page() {
 <header class="top">
   <div class="brand"><a class="me" href="/home"><img src="/tobi-face-128.png" alt="">Auntie Tobi</a><details class="mn"><summary aria-label="Menu"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></summary><nav class="mm" aria-label="Menu">${MENU.map(m => m ? `<a href="${m[1]}"${/^https?:/.test(m[1]) ? ' target="_blank" rel="noopener"' : ''}>${esc(m[0])}</a>` : '<hr>').join('')}</nav></details></div>
   <h1>Everything for Nigerians in the UK, in one place</h1>
-  <form class="sb" action="/directory" method="get" role="search">${ico('search', '#5B6474', 20)}<input name="q" type="search" enterkeyhint="search" placeholder="Search Nigerian businesses…" aria-label="Search Nigerian businesses"></form>
 </header>
-${feat.length ? `<section class="sec" aria-label="Featured businesses"><div class="sh"><b>⭐ Featured businesses</b><a href="/directory/featured">See all →</a></div><div class="fb">${feat.map(b => {
+${feat.length ? `<section class="sec" aria-label="Featured businesses"><div class="sh"><b>⭐ Featured businesses</b><a href="/directory/featured">See all →</a></div><div class="fb" id="fb">${feat.map(b => {
     const img = b.img || b.carImg || '', cat = (b._cat && b._cat.name) || b.cat || '';
     return `<a class="fc" href="/biz/${encodeURIComponent(b.slug)}">${img ? `<i${bg(img)}></i>` : '<i class="no">🏪</i>'}<span><b>${esc(b.name)}</b><small>${esc([cat, b.loc].filter(Boolean).join(' · '))}</small>${b.verified ? '<em>✓ Verified</em>' : ''}</span></a>`;
-  }).join('')}</div></section>` : ''}
+  }).join('')}</div><div class="dots" id="fbd" aria-hidden="true"></div></section>` : ''}
 ${evs.length ? `<section class="sec" aria-label="Upcoming events"><div class="sh"><b>📅 Upcoming events</b><a href="/events">See all →</a></div><div class="mk">${evs.map(e => `<a class="ec" href="/events/${encodeURIComponent(e.slug)}">${artImg(e) ? `<i${bg(artImg(e))}></i>` : '<i>🎉</i>'}<span><em>${esc(evDay(e.eventDate))}</em><b>${esc(e.title)}</b>${townOf(e.location) ? `<small>📍 ${esc(townOf(e.location))}</small>` : ''}</span></a>`).join('')}</div></section>` : ''}
 ${prods.length ? `<section class="sec" aria-label="From the Marketplace"><div class="sh"><b>🛍️ From the Marketplace</b><a href="/marketplace">See all →</a></div><div class="mk">${prods.map(m => `<a class="mc" href="${esc(m.url)}">${m.img ? `<i${bg(m.img)}></i>` : `<i>${esc(m.emoji || '🛍️')}</i>`}<span><b>${esc(un(m.name))}</b>${m.price ? `<em>${esc(un(m.price))}</em>` : ''}<small>${esc(un(m.business))}</small></span></a>`).join('')}</div></section>` : ''}
 <section class="sec" aria-label="Explore"><div class="sh"><b>Explore</b></div><div class="grid">${TILES.map(t => `<a class="tile" href="${t[1]}" style="background:${t[3]}">${ico(t[2], t[4])}${esc(t[0])}</a>`).join('')}</div></section>
 ${pop.length ? `<section class="sec" aria-label="Latest"><div class="sh"><b>Latest</b></div><div class="pop">${pop.join('')}</div></section>` : ''}
+<section class="ask" aria-label="Tell Auntie Tobi what you need"><b>💬 What do you need in the UK?</b><p>Looking for a vendor, some information or any other help? Tell Auntie Tobi — we’ll reply on WhatsApp.</p>
+<div class="ch" id="askC"><button type="button" data-k="A vendor or business" aria-pressed="false">🏪 A vendor</button><button type="button" data-k="Some information" aria-pressed="false">ℹ️ Information</button><button type="button" data-k="Other help" aria-pressed="false">🤝 Other help</button></div>
+<label for="askT" style="position:absolute;left:-9999px">Your request</label><textarea id="askT" maxlength="600" placeholder="e.g. I need a Nigerian caterer in Leeds for 50 people in March"></textarea>
+<a class="wa" id="askGo" href="https://wa.me/${esc(WA_NUM)}?text=${encodeURIComponent('Hi Auntie Tobi 👋🏾 I need help with: ')}" target="_blank" rel="noopener" data-n="${esc(WA_NUM)}">${ico('chat', '#073B1F', 20)}Send on WhatsApp</a></section>
 <section class="card" style="border:1px solid #E6E2D8;background:#fff" aria-label="I run a Nigerian Business in UK"><div class="hd"><i style="background:#E6EAF2">${ico('case', '#0F1E36', 22)}</i><div><b>I run a Nigerian Business in UK</b><small>Get found by Nigerians across the UK</small></div></div>
 <div class="pills"><a class="go" href="/add-business">Add your business — free</a><a href="/business-club">Business Club</a><a href="/event-promotion">Promote my event</a><a href="/group-advertising">Group advertising</a></div></section>
 <section class="card loop" aria-label="Stay in the loop"><b style="font-size:17px">Stay in the loop</b><div class="two"><a href="/app">${ico('phone', '#057A44', 18)}Install the App</a><a href="${WA}" target="_blank" rel="noopener">${ico('chat', '#057A44', 18)}WhatsApp Channel</a><a href="/sunday-update">${ico('mail', '#057A44', 18)}Sunday Update</a><a href="${IG}" target="_blank" rel="noopener">${ico('ig', '#057A44', 18)}Instagram</a></div></section>
 <div style="height:22px"></div>
 <p class="end">auntietobi.co.uk · Made for Nigerians in the UK 💚</p>
-</main><script src="/site-stats.js?v=20261219b" defer></script></body></html>`;
+</main><script src="/links-page.js?v=20261231a" defer></script><script src="/site-stats.js?v=20261219b" defer></script></body></html>`;
 }
 exports.handler = core.handler(async (ctx) => {
   if (ctx.event.httpMethod !== 'GET' && ctx.event.httpMethod !== 'HEAD') throw new core.HttpError(405, 'method_not_allowed');

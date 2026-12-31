@@ -16,6 +16,6 @@ test('the links page', async () => {
   assert.match(h, /aria-label="Menu"/); assert.ok(!/Get the app<\/a><\/div>\s*<h1/.test(h)); assert.ok(!/Own a Nigerian business/.test(h)); assert.ok(!/type="submit"/.test(h));
   assert.match(h, /I run a Nigerian Business in UK/); assert.match(h, /Install the App/); assert.ok(!/Popular right now/.test(h)); assert.match(h, />Latest</); assert.match(h, /Big UK news/);
   assert.ok(h.indexOf('Upcoming events') > h.indexOf('Featured businesses') && h.indexOf('Upcoming events') < h.indexOf('From the Marketplace')); assert.match(h, /Stay in the loop/); assert.match(h, /\/event-promotion/);
-  assert.match(h, /action="\/directory"/); assert.match(h, /📍 Birmingham/); assert.match(h, /Love In Lagos/); assert.match(h, /\/add-business/);
+  assert.ok(!/role="search"/.test(h)); assert.match(h, /What do you need in the UK\?/); assert.match(h, /wa\.me\/447594674940/); assert.match(h, /links-page\.js/); assert.match(h, /📍 Birmingham/); assert.match(h, /Love In Lagos/); assert.match(h, /\/add-business/);
   assert.ok(!/jobs/i.test(h));   // Auntie Tobi has no jobs section
 });

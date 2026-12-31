@@ -285,7 +285,7 @@ function footerHtml() {
   return Object.keys(I).filter(k => L[k]).map(k => `<a href="${esc(L[k])}" target="_blank" rel="noopener me" aria-label="${I[k][1]}">${I[k][0]}</a>`).join(''); })()}<a href="mailto:info@auntietobi.co.uk" aria-label="Email">${MAIL_SVG}</a></div></div>
 ${fcol('Directory', [['/directory', 'Directory home'], ['/directory/categories', 'Categories'], ['/directory/all', 'All businesses'], ['/add-business', 'Add your Business'], ['/business-club', 'Business Club']])}
 ${fcol('Explore', [['/marketplace', 'Marketplace'], ['/articles/category/news', 'News'], ['/articles', 'Articles'], ['/events', 'Events']])}
-${fcol('Others', [['/cards', 'Celebration cards'], ['/driving-theory-test', 'Driving theory test'], ['/life-in-uk-test', 'Life in the UK test'], ['/ytnollywood-movies', 'Nollywood movies'], ['/', 'Auntie Tobi app']])}</div>
+${fcol('Others', [['/cards', 'Celebration cards'], ['/driving-theory-test', 'Driving theory test'], ['/life-in-uk-test', 'Life in the UK test'], ['/ytnollywood-movies', 'Nollywood movies'], ['/links', 'All Auntie Tobi links'], ['/', 'Auntie Tobi app']])}</div>
 <div class="fcopy">© ${new Date().getFullYear()} Auntie Tobi · Nigerian businesses across the UK · <a href="#" data-stats-settings style="color:inherit">Cookie settings</a></div></div></footer>`;
 }
 // 🧭 menu
