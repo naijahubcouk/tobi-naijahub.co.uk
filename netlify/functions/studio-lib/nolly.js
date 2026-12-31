@@ -215,7 +215,8 @@ async function homeList() {
   const st = await films(), onCh = new Set((await cfg()).channels.filter(x => x.on !== false).map(x => x.id));
   const arr = Object.values(st.items || {}).filter(f => onCh.has(f.ch) && isFilm(f) && Date.now() - Date.parse(f.upd || 0) <= KEEP_DAYS * 864e5);
   const sc = await require('./nollyrate').scores().catch(() => ({})), nameOf = require('./nollyrate').nameOf;
-  const list = lists(arr).trending.slice(0, 8).map(f => ({ id: f.id, name: nameOf(f), c: f.chTitle, s: f.secs, img: f.thumb, r: sc[f.id] && sc[f.id].n >= 5 ? sc[f.id].avg : null }));
+  const one = f => ({ id: f.id, name: nameOf(f), c: f.chTitle, s: f.secs, img: f.thumb, r: sc[f.id] && sc[f.id].n >= 5 ? sc[f.id].avg : null }), L = lists(arr);
+  const list = { week: L.week.slice(0, 8).map(one), month: L.trending.slice(0, 8).map(one) };
   HOME = { at: Date.now(), list }; return list;
 }
 async function overview() {

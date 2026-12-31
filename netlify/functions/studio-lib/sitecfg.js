@@ -159,7 +159,7 @@ const HOME_TEXT = [
   ['t3I', 'trust', 'Card 3 — icon', '💚', 8], ['t3H', 'trust', 'Card 3 — title', 'Free for the community', 50], ['t3P', 'trust', 'Card 3 — text', 'The app, the directory and the guides are free to use.', 200],
   ['talk', 'trust', '“Talk to us” label', '💬 Talk to us:', 40], ['waN', 'trust', 'WhatsApp number (with country code, no +)', '447594674940', 20], ['waT', 'trust', 'WhatsApp button text', 'WhatsApp our team', 40],
   ['ig', 'trust', 'Instagram username', 'auntietobi_uk', 40], ['em', 'trust', 'Email address', 'info@auntietobi.co.uk', 80],
-  ['nolH', 'nolly', 'Heading', '🎬 Trending Nollywood movies this month', 60], ['nolN', 'nolly', 'How many films (3–8)', '4', 1],
+  ['nolH', 'nolly', 'Heading', '🎬 Trending Nollywood movies', 60], ['nolN', 'nolly', 'How many films (3–8)', '4', 1],
   ['newsH', 'news', 'Heading', '📰 Latest news & guides', 60], ['newsN', 'news', 'How many articles (1–6)', '3', 1],
   ['evH', 'events', 'Heading', '📅 Upcoming events', 60], ['evN', 'events', 'How many events (1–6)', '3', 1],
   ['apH', 'app', 'Heading', 'Auntie Tobi is even better in the app 📱', 80], ['apL', 'app', 'List (one per line)', 'Ask Auntie anything, any time\nNotifications for news, events and deadlines\nAn icon on your home screen — no app store needed', 300, 1],
