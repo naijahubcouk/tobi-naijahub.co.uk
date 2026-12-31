@@ -20,7 +20,7 @@ const I = {   // stroke icons
 };
 const ico = (k, c, s) => `<svg width="${s || 26}" height="${s || 26}" viewBox="0 0 24 24" fill="none" stroke="${c}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${I[k]}</svg>`;
 const MENU = [['🏠 Home', '/home'], ['🏪 Businesses', '/directory/all'], ['🛍️ Marketplace', '/marketplace'], ['📅 Events', '/events'], ['📰 News', '/articles/category/news'], ['📚 Articles & guides', '/articles'],
-  ['🎬 Nollywood movies', '/ytnollywood-movies'], null, ['➕ Add your business', '/add-business'], ['🤝 Business Club', '/business-club'], ['📱 Get the app', '/app']];
+  ['🎬 Nollywood movies', '/ytnollywood-movies'], null, ['➕ Add your business', '/add-business'], ['🤝 Business Club', '/business-club'], ['📱 Install the App', '/app']];
 const TILES = [
   ['Businesses', '/directory/all', 'biz', '#E8F5EE', '#057A44'], ['Marketplace', '/marketplace', 'shop', '#FFF4D6', '#B7791F'], ['Events', '/events', 'cal', '#FDE8E7', '#C4302B'],
   ['Guides', '/articles', 'book', '#E6EAF2', '#0F1E36'], ['UK News', '/articles/category/news', 'news', '#E8F5EE', '#057A44'], ['Nollywood', '/ytnollywood-movies', 'film', '#FFF4D6', '#B7791F'],
@@ -46,14 +46,16 @@ h1{margin:2px 0 0;font-size:25px;line-height:1.2;font-weight:800}
 .fc b{font-size:14px;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.fc small{font-size:12px;color:#5B6474}.fc em{font-style:normal;font-size:11.5px;font-weight:800;color:#057A44}
 .grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.tile{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;min-height:92px;padding:14px 6px;border-radius:16px;text-align:center;font-size:13.5px;font-weight:700}
 .pop{display:flex;flex-direction:column;gap:10px}.pi{display:flex;gap:12px;align-items:center;border:1px solid #E6E2D8;border-radius:16px;padding:10px}
-.pi i{width:96px;height:62px;border-radius:10px;background:#EEE9DF center/cover no-repeat;flex:none}.pi span{display:flex;flex-direction:column;gap:2px;min-width:0}.pi b{font-size:14.5px;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.pi small{font-size:12.5px;color:#5B6474}
+.pi i{width:96px;height:62px;border-radius:10px;background:#EEE9DF center/cover no-repeat;flex:none}.pi span{display:flex;flex-direction:column;gap:2px;min-width:0}.pi b{font-size:14.5px;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.pi small{font-size:12.5px;color:#5B6474}.pi small.tag{font-size:11.5px;font-weight:800;color:#057A44;text-transform:uppercase;letter-spacing:.04em}
 .mk{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:4px;scrollbar-width:none}.mk::-webkit-scrollbar{display:none}
 .mc{flex:0 0 40%;scroll-snap-align:start;border:1px solid #E6E2D8;border-radius:16px;overflow:hidden;display:flex;flex-direction:column;background:#fff}.mc i{display:flex;align-items:center;justify-content:center;aspect-ratio:1/1;background:#FFF4D6 center/cover no-repeat;font-style:normal;font-size:34px}
 .mc span{padding:9px 11px 11px;display:flex;flex-direction:column;gap:2px}.mc b{font-size:13.5px;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.mc em{font-style:normal;font-size:13.5px;font-weight:800;color:#057A44}.mc small{font-size:12px;color:#5B6474;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .card{margin:20px 16px 0;border-radius:18px;padding:16px;display:flex;flex-direction:column;gap:12px}.card .hd{display:flex;align-items:center;gap:12px}.card .hd i{width:44px;height:44px;border-radius:12px;display:flex;align-items:center;justify-content:center;flex:none}
 .card .hd b{display:block;font-size:17px}.card .hd small{font-size:13px;color:#5B6474}.pills{display:flex;flex-wrap:wrap;gap:8px}.pills a{background:#F7F5EF;border-radius:999px;padding:10px 14px;font-size:14px;font-weight:600}.pills a.go{background:#057A44;color:#fff;font-weight:800}
 .loop{background:#FFB81C}.loop .two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.loop .two a{background:#fff;border-radius:12px;padding:13px 12px;font-size:14px;font-weight:700;display:flex;align-items:center;gap:8px}
-@media(min-width:520px){.mc{flex-basis:28%}}
+.ec{flex:0 0 46%;scroll-snap-align:start;border:1px solid #E6E2D8;border-radius:16px;overflow:hidden;display:flex;flex-direction:column;background:#fff}.ec i{display:flex;align-items:center;justify-content:center;aspect-ratio:4/5;background:#FDE8E7 center/cover no-repeat;font-style:normal;font-size:34px}
+.ec span{padding:9px 11px 11px;display:flex;flex-direction:column;gap:2px}.ec em{font-style:normal;font-size:12px;font-weight:800;color:#C4302B;text-transform:uppercase;letter-spacing:.03em}.ec b{font-size:14px;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.ec small{font-size:12px;color:#5B6474}
+@media(min-width:520px){.mc{flex-basis:28%}.ec{flex-basis:31%}}
 .own{margin:20px 16px 0;background:#0F1E36;color:#fff;border-radius:18px;padding:18px;display:flex;flex-direction:column;gap:10px}.own b{font-size:18px}.own p{margin:0;font-size:14px;color:#C9D3E3}
 .own div{display:flex;gap:8px;flex-wrap:wrap}.own a{border-radius:12px;padding:12px 15px;font-size:14px;font-weight:800}.own .y{background:#FFB81C;color:#0B3D24}.own .g{background:rgba(255,255,255,.12)}
 .foot{padding:20px 16px 30px;display:flex;justify-content:center;gap:10px;flex-wrap:wrap}.foot a{border:1px solid #E6E2D8;border-radius:999px;padding:10px 15px;font-size:13.5px;font-weight:700}
@@ -81,13 +83,14 @@ async function page() {
   const un = t => String(t || '').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&');
   const prods = (mkt || []).map((m, i) => ({ m, k: m.pinned ? -1 : (i * 7919 + day) % 1009 })).sort((x, y) => x.k - y.k).slice(0, 10).map(x => x.m);
   const today = core.dayKey();
-  const ev = (feed.events || []).filter(e => !e.eventDate || String(e.eventDate).slice(0, 10) >= today).sort((a, b) => String(a.eventDate).localeCompare(String(b.eventDate)))[0];
-  const art = (feed.articles || []).slice().sort((x, y) => String(y.publishedAt || '').localeCompare(String(x.publishedAt || '')))[0];
+  const arts = (feed.articles || []).slice().sort((x, y) => String(y.publishedAt || '').localeCompare(String(x.publishedAt || '')));
+  const news = arts.find(a => a.category === 'News'), art = arts.find(a => a.category !== 'News');
+  const evs = (feed.events || []).filter(e => !e.eventDate || String(e.eventDate).slice(0, 10) >= today).sort((a, b) => String(a.eventDate).localeCompare(String(b.eventDate))).slice(0, 8);
   const film = ((nl && nl.week && nl.week[0]) || (nl && nl.month && nl.month[0])) || null;
   const pop = [
-    film && `<a class="pi" href="/ytnollywood-movies"><i${bg(film.img)}></i><span><b>🎬 Trending Nollywood movies on YouTube</b><small>Top this ${nl.week && nl.week[0] ? 'week' : 'month'}: ${esc(film.name)}</small></span></a>`,
-    ev && `<a class="pi" href="/events/${encodeURIComponent(ev.slug)}"><i${bg(artImg(ev))}></i><span><b>${esc(ev.title)}</b><small>📅 ${esc([evDay(ev.eventDate), townOf(ev.location)].filter(Boolean).join(' · '))}</small></span></a>`,
-    art && `<a class="pi" href="/articles/${encodeURIComponent(art.slug)}"><i${bg(artImg(art))}></i><span><b>${esc(art.title)}</b><small>New on the blog · ${esc(ago(art.publishedAt))}</small></span></a>`,
+    film && `<a class="pi" href="/ytnollywood-movies"><i${bg(film.img)}></i><span><small class="tag">🎬 Trending Nollywood movies</small><b>${esc(film.name)}</b><small>Top on YouTube this ${nl.week && nl.week[0] ? 'week' : 'month'}</small></span></a>`,
+    news && `<a class="pi" href="/articles/${encodeURIComponent(news.slug)}"><i${bg(artImg(news))}></i><span><small class="tag">📰 News</small><b>${esc(news.title)}</b><small>${esc(ago(news.publishedAt))}</small></span></a>`,
+    art && `<a class="pi" href="/articles/${encodeURIComponent(art.slug)}"><i${bg(artImg(art))}></i><span><small class="tag">📚 Article</small><b>${esc(art.title)}</b><small>${esc(ago(art.publishedAt))}</small></span></a>`,
   ].filter(Boolean);
   const title = 'Auntie Tobi — Everything for Nigerians in the UK';
   const desc = 'Find Nigerian businesses near you, events, guides, UK news, Nollywood movies and more — all in one place on Auntie Tobi.';
@@ -105,12 +108,13 @@ ${feat.length ? `<section class="sec" aria-label="Featured businesses"><div clas
     const img = b.img || b.carImg || '', cat = (b._cat && b._cat.name) || b.cat || '';
     return `<a class="fc" href="/biz/${encodeURIComponent(b.slug)}">${img ? `<i${bg(img)}></i>` : '<i class="no">🏪</i>'}<span><b>${esc(b.name)}</b><small>${esc([cat, b.loc].filter(Boolean).join(' · '))}</small>${b.verified ? '<em>✓ Verified</em>' : ''}</span></a>`;
   }).join('')}</div></section>` : ''}
+${evs.length ? `<section class="sec" aria-label="Upcoming events"><div class="sh"><b>📅 Upcoming events</b><a href="/events">See all →</a></div><div class="mk">${evs.map(e => `<a class="ec" href="/events/${encodeURIComponent(e.slug)}">${artImg(e) ? `<i${bg(artImg(e))}></i>` : '<i>🎉</i>'}<span><em>${esc(evDay(e.eventDate))}</em><b>${esc(e.title)}</b>${townOf(e.location) ? `<small>📍 ${esc(townOf(e.location))}</small>` : ''}</span></a>`).join('')}</div></section>` : ''}
 ${prods.length ? `<section class="sec" aria-label="From the Marketplace"><div class="sh"><b>🛍️ From the Marketplace</b><a href="/marketplace">See all →</a></div><div class="mk">${prods.map(m => `<a class="mc" href="${esc(m.url)}">${m.img ? `<i${bg(m.img)}></i>` : `<i>${esc(m.emoji || '🛍️')}</i>`}<span><b>${esc(un(m.name))}</b>${m.price ? `<em>${esc(un(m.price))}</em>` : ''}<small>${esc(un(m.business))}</small></span></a>`).join('')}</div></section>` : ''}
 <section class="sec" aria-label="Explore"><div class="sh"><b>Explore</b></div><div class="grid">${TILES.map(t => `<a class="tile" href="${t[1]}" style="background:${t[3]}">${ico(t[2], t[4])}${esc(t[0])}</a>`).join('')}</div></section>
-${pop.length ? `<section class="sec" aria-label="Popular right now"><div class="sh"><b>Popular right now</b></div><div class="pop">${pop.join('')}</div></section>` : ''}
-<section class="card" style="border:1px solid #E6E2D8;background:#fff" aria-label="I run a business"><div class="hd"><i style="background:#E6EAF2">${ico('case', '#0F1E36', 22)}</i><div><b>I run a business</b><small>Get found by Nigerians across the UK</small></div></div>
+${pop.length ? `<section class="sec" aria-label="Latest"><div class="sh"><b>Latest</b></div><div class="pop">${pop.join('')}</div></section>` : ''}
+<section class="card" style="border:1px solid #E6E2D8;background:#fff" aria-label="I run a Nigerian Business in UK"><div class="hd"><i style="background:#E6EAF2">${ico('case', '#0F1E36', 22)}</i><div><b>I run a Nigerian Business in UK</b><small>Get found by Nigerians across the UK</small></div></div>
 <div class="pills"><a class="go" href="/add-business">Add your business — free</a><a href="/business-club">Business Club</a><a href="/event-promotion">Promote my event</a><a href="/group-advertising">Group advertising</a></div></section>
-<section class="card loop" aria-label="Stay in the loop"><b style="font-size:17px">Stay in the loop</b><div class="two"><a href="/app">${ico('phone', '#057A44', 18)}Get the app</a><a href="${WA}" target="_blank" rel="noopener">${ico('chat', '#057A44', 18)}WhatsApp Channel</a><a href="/sunday-update">${ico('mail', '#057A44', 18)}Sunday Update</a><a href="${IG}" target="_blank" rel="noopener">${ico('ig', '#057A44', 18)}Instagram</a></div></section>
+<section class="card loop" aria-label="Stay in the loop"><b style="font-size:17px">Stay in the loop</b><div class="two"><a href="/app">${ico('phone', '#057A44', 18)}Install the App</a><a href="${WA}" target="_blank" rel="noopener">${ico('chat', '#057A44', 18)}WhatsApp Channel</a><a href="/sunday-update">${ico('mail', '#057A44', 18)}Sunday Update</a><a href="${IG}" target="_blank" rel="noopener">${ico('ig', '#057A44', 18)}Instagram</a></div></section>
 <div style="height:22px"></div>
 <p class="end">auntietobi.co.uk · Made for Nigerians in the UK 💚</p>
 </main><script src="/site-stats.js?v=20261219b" defer></script></body></html>`;
