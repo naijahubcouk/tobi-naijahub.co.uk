@@ -5,6 +5,7 @@ import v2 from './studio-lib/v2.js';
 import sched from './studio-lib/asksched.js';
 import clubcheck from './studio-lib/clubcheck.js';
 import seoblog from './studio-lib/seoblog.js';
+import nolly from './studio-lib/nolly.js';
 import evfind from './studio-lib/evfind.js';
 import newsfind from './studio-lib/newsfind.js';
 import indexnow from './studio-lib/indexnow.js';
@@ -45,6 +46,8 @@ export default async () => {
   try { const r = await seoblog.revoiceOnce(); if (r) console.log('[hq-schedule] business blog rewrite', JSON.stringify(r)); }
   catch (e) { console.error('[hq-schedule] owner voice failed', e && e.message); }
   // 📍 one-off: Moving-to guides rewritten in the 12-section layout (one per run, chained)
+  // 🎬 Nollywood movies: from 6am, once a day, check the followed YouTube channels (background)
+  try { const r = await nolly.tick(); if (r) console.log('[hq-schedule] nollywood check started'); } catch (e) { console.error('[hq-schedule] nollywood failed', e && e.message); }
   try { const r = await seoblog.recatOnce(); if (r) console.log('[hq-schedule] SEO blog categories re-sorted', JSON.stringify(r)); } catch (e) { console.error('[hq-schedule] recat failed', e && e.message); }
   try { const r = await seoblog.movingNoJobsOnce(); if (r) console.log('[hq-schedule] moving-to: Auntie Tobi jobs line removed', JSON.stringify(r)); } catch (e) { console.error('[hq-schedule] moving no-jobs failed', e && e.message); }
   try { const r = await seoblog.movingRewriteOnce(); if (r) console.log('[hq-schedule] moving-to rewrite', JSON.stringify(r)); }

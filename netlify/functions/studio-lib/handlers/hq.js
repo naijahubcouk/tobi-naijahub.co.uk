@@ -60,6 +60,7 @@ function sectionsOf(action) {
   if (ACTION_SECTIONS[action]) return ACTION_SECTIONS[action];
   if (/^app-/.test(action)) return ['app'];
   if (/^pg-/.test(action)) return ['app'];   // 🎯 daily posting goal
+  if (/^nl-/.test(action)) return ['app'];   // 🎬 Nollywood movies
   if (/^sub-/.test(action)) return ['subs'];
   if (/^igc-/.test(action)) return ['igc'];
   if (/^chat-/.test(action)) return ['chat'];
@@ -378,6 +379,16 @@ exports.handler = handler(async (ctx) => {
     }
     // ⚡ each studio's full list, loaded when it's opened (HQ starts with just the counts)
     case 'ai-spend': { if (!who.isAdmin) throw new HttpError(403, 'forbidden', 'Only Auntie Tobi can see this.'); return require('../aispend').view(); }   // 🤖 AI spend this month, by tool
+    case 'nl-get': case 'nl-find': case 'nl-add': case 'nl-on': case 'nl-del': case 'nl-run': {   // 🎬 Nollywood movies (HQ)
+      if (!has(['app'])) throw new HttpError(403, 'forbidden', 'Only Auntie Tobi can change the Nollywood page.');
+      const nl = require('../nolly'), act = body.action, id = String(body.id || '');
+      if (act === 'nl-find') { await core.rateLimit('hq-nolly', who.email, 60, 60 * 60 * 1000, 'That\u2019s a lot of searches this hour — please wait a little.'); return { found: await nl.find(String(body.q || '').slice(0, 200)) }; }
+      if (act === 'nl-add') return nl.add(id, who.email);
+      if (act === 'nl-on') return nl.setChannel(id, !!body.on);
+      if (act === 'nl-del') return nl.remove(id);
+      if (act === 'nl-run') { await nl.runNow(who.email); return Object.assign(await nl.overview(), { started: true }); }
+      return nl.overview();
+    }
     case 'va-list': return { items: await videoad.list() };
     case 'car-list': return { items: await carousel.list() };
     case 'tc-list': return { items: await tplcar.list() };

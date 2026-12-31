@@ -165,6 +165,11 @@ https://studio.auntietobi.co.uk/index.html          https://auntietobi.co.uk/   
 # ── Website articles (from Auntie Tobi HQ "Publish to App") ──
 /articles-sitemap.xml  /.netlify/functions/articles?map=1  200
 /blog-review/*  /.netlify/functions/blog-review  200
+# 🎬 Nollywood movies on YouTube (what to watch)
+/ytnollywood-movies   /.netlify/functions/nolly-page  200
+/ytnollywood-movies/  /.netlify/functions/nolly-page  200
+/nollywood-movies     /ytnollywood-movies  301
+
 /articles        /.netlify/functions/articles  200
 /articles/       /.netlify/functions/articles  200
 /articles/:slug  /.netlify/functions/articles?s=:slug  200
