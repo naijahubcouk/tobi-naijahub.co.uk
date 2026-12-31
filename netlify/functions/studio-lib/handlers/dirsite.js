@@ -225,6 +225,7 @@ ${AD_CSS}
 .isb-side{display:none;position:fixed;inset:0;z-index:95;max-height:none;background:#F8FAFC;padding:0 14px 24px;overflow:auto}.isb-side.open{display:grid;align-content:start}.isb-top{display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;background:#F8FAFC;padding:14px 2px;z-index:1}.isb-top b{font-size:19px}.isb-top button{border:0;background:#fff;border-radius:50%;width:38px;height:38px;font-size:16px;box-shadow:0 2px 8px rgba(2,8,23,.12);cursor:pointer}}
 @media(max-width:560px){.isb-lay .grid:not(.g3){grid-template-columns:minmax(0,1fr)}}
 /* 📍 map on business pages */
+.blogbox h2{margin-bottom:10px}.bbl{display:flex;gap:12px;align-items:center;text-decoration:none;color:#0F1E36;border:1px solid #EEF2F6;border-radius:12px;padding:10px;margin-top:8px}.bbl:hover{border-color:var(--g)}.bbl img{width:84px;height:56px;object-fit:cover;border-radius:8px;flex:none}.bbl b{display:block;font-size:14.5px;line-height:1.35}.bbl small{color:var(--g);font-weight:800;font-size:12.5px}
 .mapbox h2{margin-bottom:10px}.mapph{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;width:100%;height:210px;border:0;border-radius:14px;cursor:pointer;font:inherit;color:#0F1E36;
 background:repeating-linear-gradient(-55deg,transparent 0 58px,#FCD34D 58px 64px,transparent 64px 120px),repeating-linear-gradient(35deg,transparent 0 40px,#fff 40px 46px),repeating-linear-gradient(80deg,transparent 0 90px,#fff 90px 95px),#D7EEDF}
 .mapph:hover{outline:2px solid var(--g)}.mappin{font-size:34px;filter:drop-shadow(0 4px 6px rgba(2,8,23,.25))}.mapph b{background:#fff;border-radius:999px;padding:6px 14px;box-shadow:0 4px 12px rgba(2,8,23,.12);font-size:14.5px}.mapph small{color:#334155;font-weight:600}
@@ -529,8 +530,14 @@ function mapSpot(b) {
   if (b._town) { const t = titleCase(String(b.loc).toLowerCase()); return { exact: false, q: `${t}, UK`, z: 12, label: `Based in ${t}` }; }
   return null;
 }
+// 📰 the Auntie Tobi blog written about this business (Business Club spotlights)
+function blogBox(list) {
+  if (!list || !list.length) return '';
+  return `<div class="box blogbox"><h2>📰 Featured on the Auntie Tobi blog</h2>${list.map(a => { const img = artImg(a); return `<a class="bbl" href="/articles/${encodeURIComponent(a.slug)}">${img ? `<img src="${esc(img)}" alt="" loading="lazy">` : ''}<span><b>${esc(a.title)}</b><small>Read the article →</small></span></a>`; }).join('')}</div>`;
+}
 function mapBox(b) {
   const m = mapSpot(b);
+  if (m && !m.exact) return `<div class="box mapbox"><h2>📍 Where they are</h2><p class="mapnone">${esc(m.label)} — get in touch using the details above.</p></div>`;   // no physical address: no map, no directions (31 Dec 2026)
   if (!m) return `<div class="box mapbox"><h2>📍 Find them</h2><p class="mapnone">🌐 Serves the whole UK — get in touch using the details above.</p></div>`;
   const emb = `https://www.google.com/maps?q=${encodeURIComponent(m.q)}&z=${m.z}&output=embed`;
   const dir = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(m.q)}`;
@@ -1002,7 +1009,7 @@ function listing(D, cat, town) {
 <h1 class="pg">${esc(h1)}</h1><p class="sub seo-in">${esc(S.intro)}</p>${blocks(D, 'list', {}, 'top')}${withFilters(D, cat, town, `${listAds(D, 'top')}<div class="bar" style="margin-top:8px"><span>${n} Listings</span></div>${gridL(D, order(list).map(card))}${listAds(D, 'bottom')}${seoBlock(D, cat, town, S)}`)}${blocks(D, 'list', {}, 'bottom')}</div>` });
 }
 
-function bizPage(D, b) {
+function bizPage(D, b, blogs) {
   const cat = b._cat, town = b._town ? D.towns.get(b._town) : null;
   const url = `${SITE}/biz/${b.slug}`, app = `/?biz=${encodeURIComponent(b.slug)}`;
   const igUrl = b.ig ? `https://www.instagram.com/${b.ig}/` : '', site = webUrl(b.website);
@@ -1014,7 +1021,7 @@ function bizPage(D, b) {
   if (b.phone) acts.push(qa('gr', 'phone', 'Call Now', b.phone, 'tel:' + String(b.phone).replace(/[^\d+]/g, '')));
   if (b.email) acts.push(qa('or', 'mail', 'Send Email', b.email, 'mailto:' + b.email));
   if (site) acts.push(qa('gr', 'globe', 'Visit Website', site.replace(/^https?:\/\/(www\.)?/, ''), site, 1));
-  acts.push(qa('bl', 'pin', 'Get Directions', 'Open in Maps', 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(b.lat ? `${b.lat},${b.lng}` : `${b.name} ${place(b)}`), 1));
+  { const sp = mapSpot(b); if (sp && sp.exact) acts.push(qa('bl', 'pin', 'Get Directions', 'Open in Maps', 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(sp.q), 1)); }   // only with a real address (31 Dec 2026)
   acts.push(qa('nv', 'phone', 'Open in the Auntie Tobi app', 'Save it, share it, ask Auntie Tobi', app));
   const soc = [igUrl && `<a href="${esc(igUrl)}" target="_blank" rel="noopener" aria-label="Instagram">${ico('ig')}</a>`, b.fb && `<a class="fb" href="${esc(b.fb)}" target="_blank" rel="noopener nofollow" aria-label="Facebook">f</a>`, b.tt && `<a class="tt" href="${esc(b.tt)}" target="_blank" rel="noopener nofollow" aria-label="TikTok">♪</a>`].filter(Boolean);
   const trust = b.verified ? `<div class="trust"><b>✓ Verified Business</b> — checked by Auntie Tobi${b.vchk ? `<ul>${Object.keys(VCHK).filter(k => b.vchk[k]).map(k => `<li>${VCHK[k]}</li>`).join('')}</ul>` : ''}${b.vAt ? `<div style="font-size:12.5px;margin-top:4px;opacity:.8">${checkedWhen(b.vAt, 'long')}</div>` : ''}</div>` : '';
@@ -1027,9 +1034,9 @@ function bizPage(D, b) {
     main: `<div class="wrap"><div class="panel">${b.featured ? `<span class="fpill">${ico('star')} Featured</span>` : ''}
 <div class="ptop"><div class="crumb"><a href="/directory">Home</a> &gt; <a href="/directory/${cat.slug}">${esc(cat.name)}</a> &gt; ${esc(b.name)}</div>${b.claimable ? `<a class="claimb cl-un" href="/add-business?claim=${encodeURIComponent(b.slug)}">${ico('key')} Claim this business</a>` : `<span class="claimb cl-ok" title="The owner manages this listing">✓ Business Claimed</span>`}</div>
 <div class="bcols"><div><div class="hero-img">${b.img ? `<img src="${esc(b.img)}" alt="${esc(b.name)}">` : (CAT_EMOJI[cat.group] || '🏪')}</div>${b.gallery && b.gallery.length ? `<div class="thumbs">${b.gallery.map(u => `<img src="${esc(u)}" alt="${esc(b.name)}" loading="lazy">`).join('')}</div>` : ''}
-<div class="box">${b.img ? `<img class="plogo" src="${esc(b.img)}" alt="" loading="lazy">` : ''}<h1>${esc(b.name)}</h1><div class="meta2">${esc(cat.name)} · ${esc(where(b))}${b.verified ? ' · ✓ Verified' : ''}</div>${waUrl || b.phone || b.book ? `<div class="mact">${waUrl ? `<a class="w" href="${esc(waUrl)}" target="_blank" rel="noopener">💬 WhatsApp</a>` : ''}${b.phone ? `<a href="tel:${esc(String(b.phone).replace(/[^\d+]/g, ''))}">📞 Call</a>` : ''}${b.book ? `<a href="${esc(b.book)}" target="_blank" rel="noopener">📅 Book</a>` : ''}</div>` : ''}${b.desc || b.long ? `<div class="desc">${md(b.featured && b.long ? b.long : b.desc)}</div>` : ''}${trust}<p style="font-size:13px;color:var(--muted);margin:14px 0 0">Tell them you found them on Auntie Tobi 💚</p></div></div>
+<div class="box">${b.img ? `<img class="plogo" src="${esc(b.img)}" alt="" loading="lazy">` : ''}<h1>${esc(b.name)}</h1><div class="meta2">${esc(cat.name)} · ${esc(where(b))}${b.verified ? ' · ✓ Verified' : ''}</div>${waUrl || b.phone || b.book ? `<div class="mact">${waUrl ? `<a class="w" href="${esc(waUrl)}" target="_blank" rel="noopener">💬 WhatsApp</a>` : ''}${b.phone ? `<a href="tel:${esc(String(b.phone).replace(/[^\d+]/g, ''))}">📞 Call</a>` : ''}${b.book ? `<a href="${esc(b.book)}" target="_blank" rel="noopener">📅 Book</a>` : ''}</div>` : ''}${b.desc || b.long ? `<div class="desc">${md(b.featured && b.long ? b.long : b.desc)}</div>` : ''}${trust}</div></div>
 <div class="side"><div class="box"><h2>Contact Information</h2><div class="ci"><span class="bub">${ico('pin')}</span><div><small>Address</small><b>${esc(place(b))}</b></div></div>${soc.length ? `<div class="ci"><span class="bub p">${ico('share')}</span><div><small>Follow us</small><div class="soc">${soc.join('')}</div></div></div>` : ''}</div>
-${mapBox(b)}<div class="box qabox"><h2>Quick Actions</h2>${acts.join('')}</div>${(web().adPlaces || {}).biz && web().adPlaces.biz.pos === 'side' ? adsHtml(D, 'biz') : ''}</div></div></div>
+${blogBox(blogs)}${mapBox(b)}<div class="box qabox"><h2>Quick Actions</h2>${acts.join('')}</div>${(web().adPlaces || {}).biz && web().adPlaces.biz.pos === 'side' ? adsHtml(D, 'biz') : ''}</div></div></div>
 ${(web().adPlaces || {}).biz && web().adPlaces.biz.pos === 'bottom' ? adsHtml(D, 'biz') : ''}
 ${blocks(D, 'biz', { more: { list: more, title: `More ${esc(cat.name.toLowerCase())}${town ? ` in ${esc(town.name)}` : ''}`, href: `/directory/${cat.slug}${town ? '/' + town.slug : ''}`, all: `See all ${esc(cat.name.toLowerCase())} →` } })}${bizLinks(D, b)}</div>` });
 }
@@ -1150,7 +1157,9 @@ async function route(D, q, ev) {
     const b = D.items.find(x => x.slug === s) || D.items.find(x => x.slug.toLowerCase() === s.toLowerCase());
     if (!b) return notFound(D, 'This business isn’t listed any more');
     if (b.slug !== s) return moved(`/biz/${b.slug}`);
-    return respond(200, bizPage(D, b));
+    const feed = EXTRA.feed || await require('../apppub').publicFeed().catch(() => ({}));
+    const blogs = (feed.articles || []).filter(a => a.seo && a.seo.biz === b.slug).sort((x, y) => String(y.publishedAt).localeCompare(String(x.publishedAt))).slice(0, 3);
+    return respond(200, bizPage(D, b, blogs));
   }
   const segs = String(q.p || '').split('/').map(x => x.trim().toLowerCase()).filter(Boolean).slice(0, 2);
   const nn = Math.min(2000, Math.max(PER, parseInt(q.n, 10) || PER));

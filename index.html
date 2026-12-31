@@ -7216,7 +7216,7 @@ var claimBox = function () { return (b.claimable ? '<div style="background:#F3FA
     b.ig && btn('https://www.instagram.com/' + b.ig + '/', '📸 Instagram', 'linear-gradient(45deg,#F58529,#DD2A7B,#8134AF)'),
     b.fb && btn(b.fb, '📘 Facebook', '#1877F2'),
     b.tt && btn(b.tt, '🎵 TikTok', '#111111'),
-    btn('https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(mapQ || (b.name + ' ' + (b.addr ? b.addr : loc + ', UK'))), '📍 Directions', '#EFF6FF', '#1D4ED8', '#BFDBFE'),
+    mapQ && btn('https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(mapQ), '📍 Directions', '#EFF6FF', '#1D4ED8', '#BFDBFE'),   // only with a real address (31 Dec 2026)
     shareBtn.replace('flex:1;padding:10px 8px;', 'display:flex;align-items:center;justify-content:center;padding:11px 8px;'),
     btn(dirUrl, '🌐 View on website', '#F3FAF6', '#057A44', '#CFE3D8')
   ].filter(Boolean);
@@ -7236,6 +7236,14 @@ var claimBox = function () { return (b.claimable ? '<div style="background:#F3FA
     + (b.lines && b.lines.length ? '<div style="display:flex;flex-direction:column;gap:4px;margin-bottom:14px">' + b.lines.map(function (l) { return '<div style="font-size:14.5px;font-weight:600;color:#111827">' + E(l) + '</div>'; }).join('') + '</div>' : '')
     + bookBtn
     + (contacts.length ? '<div style="font-size:12.5px;font-weight:800;color:#374151;letter-spacing:.4px;text-transform:uppercase;margin-bottom:6px">Get in touch</div><div class="tbz-grid" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px">' + contacts.join('') + '</div>' : '')
+    + (function () {   // 📰 the Auntie Tobi blog about this business
+      var bl = (window._hqArticles || []).filter(function (a) { return a.biz && a.biz === b.slug; }).slice(0, 3); if (!bl.length) return '';
+      return '<div style="font-size:12.5px;font-weight:800;color:#374151;letter-spacing:.4px;text-transform:uppercase;margin:4px 0 6px">📰 Featured on the Auntie Tobi blog</div>' + bl.map(function (a) {
+        return '<button type="button" onclick="openBlogSheet(' + JSON.stringify(a.url).replace(/"/g, '&quot;') + ',' + JSON.stringify(a.title || '').replace(/"/g, '&quot;') + ',\'\')" style="display:flex;width:100%;align-items:center;gap:10px;text-align:left;background:#fff;border:1.5px solid #E5E7EB;border-radius:12px;padding:10px 12px;margin-bottom:8px;font:inherit;cursor:pointer;color:#0F1E36">'
+          + (a.imgId ? '<img src="/.netlify/functions/app-content?img=' + encodeURIComponent(a.imgId) + '" alt="" style="width:64px;height:44px;object-fit:cover;border-radius:8px;flex-shrink:0">' : '<span style="font-size:22px">' + E(a.emoji || '📰') + '</span>')
+          + '<span style="flex:1;min-width:0"><b style="display:block;font-size:14px;line-height:1.35">' + E(a.title) + '</b><span style="font-size:12.5px;font-weight:800;color:#057A44">Read the article →</span></span></button>';
+      }).join('') + '<div style="height:6px"></div>';
+    })()
     + mapBox
     + '<div class="bizmp" data-slug="' + E(b.slug) + '" data-name="' + E(b.name) + '"></div>'
     + (photos.length ? '<div style="font-size:12.5px;font-weight:800;color:#374151;letter-spacing:.4px;text-transform:uppercase;margin-bottom:6px">Photos</div><div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:14px">' + photos.map(function (u) { return '<img src="' + E(u) + '" alt="" loading="lazy" onclick="tobi_imgZoom(this.src)" onerror="this.style.display=\'none\'" style="width:100%;aspect-ratio:1/1;object-fit:cover;border-radius:10px;cursor:zoom-in;display:block">'; }).join('') + '</div>' : '')
@@ -9062,7 +9070,7 @@ function tobiApplyHqFeed(f) {
     var t = tobiSplitEmoji(a.title);
     var url = TOBI_APP_SITE + '/blog/' + a.slug;
     return { emoji: t.emoji || (typeof _allNewsCategoryEmojis !== 'undefined' && _allNewsCategoryEmojis[a.category]) || '📰', title: t.title, summary: a.summary,
-      url: url, appUrl: url, slug: a.slug, label: a.category || 'News', date: tobiShortDate(a.publishedAt), pubDate: a.publishedAt, imgId: a.imgId || '', deadline: a.deadline || '', _hq: true };
+      url: url, appUrl: url, slug: a.slug, label: a.category || 'News', date: tobiShortDate(a.publishedAt), pubDate: a.publishedAt, imgId: a.imgId || '', deadline: a.deadline || '', biz: (a.seo && a.seo.biz) || '', _hq: true };
   });
   if (typeof ALL_EVENTS !== 'undefined') {
     for (var i = ALL_EVENTS.length - 1; i >= 0; i--) if (ALL_EVENTS[i]._hq) ALL_EVENTS.splice(i, 1);
