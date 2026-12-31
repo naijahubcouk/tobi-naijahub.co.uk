@@ -37,7 +37,7 @@ function clean(raw, prev) {
   })).filter(x => x.handle || x.name || x.pid || x.vid);
   const mkt = raw.kind === 'market', nl = raw.kind === 'nolly', ev = raw.kind === 'events' || nl, e = raw.end || {};
   return {
-    id: prev.id || newId(), kind: raw.kind === 'city' || raw.kind === 'general' || mkt || ev ? raw.kind : '', ...(nl ? { nk: ['top', 'trending', 'choice'].includes(raw.nk) ? raw.nk : 'top', np: ['week', 'month', 'year', 'all'].includes(raw.np) ? raw.np : 'year' } : {}), cat: cleanText(raw.cat, 60), city: raw.kind === 'city' ? cleanText(raw.city, 60) : '', part: Math.round(num(raw.part, 1, 99, 1)),
+    id: prev.id || newId(), kind: raw.kind === 'city' || raw.kind === 'general' || mkt || ev ? raw.kind : '', ...(nl ? { cd: raw.cd === true, nk: ['top', 'trending', 'choice'].includes(raw.nk) ? raw.nk : 'top', np: ['week', 'month', 'year', 'all'].includes(raw.np) ? raw.np : 'year' } : {}), cat: cleanText(raw.cat, 60), city: raw.kind === 'city' ? cleanText(raw.city, 60) : '', part: Math.round(num(raw.part, 1, 99, 1)),
     noPart: !!raw.noPart, bare: !!raw.bare, pnum: !!raw.pnum, line: !mkt && !ev && /^(cat|town|both|none)$/.test(raw.line) ? raw.line : '', showTown: mkt ? !!raw.showTown : undefined, box: ev ? raw.box !== false : undefined, bg: ev ? (raw.bg === 'blur' ? 'blur' : 'white') : undefined,
     l1: cleanText(raw.l1, raw.kind === 'city' || raw.kind === 'general' || mkt || ev ? 90 : 50), l2: cleanText(raw.l2, 50), coverImg: okId(raw.coverImg) ? raw.coverImg : '',
     coverPos: { x: num(raw.coverPos && raw.coverPos.x, -1, 1, 0), y: num(raw.coverPos && raw.coverPos.y, -1, 1, 0), z: num(raw.coverPos && raw.coverPos.z, 1, 3, 1) },

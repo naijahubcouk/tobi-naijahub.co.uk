@@ -114,3 +114,12 @@ test('a Nollywood guide saved before 31 Dec (no label) still gets live film card
   const a = (await ap.publicFeed()).articles.find(x => x.id === 'o1');
   assert.match(a.html, /<h3>🎬 1\. A Child Called Stay<\/h3>/); assert.match(a.html, /i\.ytimg\.com\/vi\/vidOLD00001\/hqdefault\.jpg/); assert.match(a.html, /👁 2\.4M views on YouTube/); assert.match(a.html, /Featured Nigerian Businesses in UK/);
 });
+
+test('🔟 a countdown Discovery post (#10 first) still makes a blog that starts at #1', async () => {
+  seed();
+  const part = { id: 'cd1test01', kind: 'nolly', nk: 'top', np: 'year', cd: true, l1: 'Most Watched Nollywood Movies on YouTube — 2026', items: [{ vid: 'film000003' }, { vid: 'film000002' }, { vid: 'film000001' }] };
+  await ng.fromDisc(part, 'me@x');
+  const b = SAVED[SAVED.length - 1].body;
+  assert.ok(b.indexOf('🎬 1. Film 1') >= 0 && b.indexOf('🎬 1. Film 1') < b.indexOf('🎬 3. Film 3'));
+  assert.equal((await require('../netlify/functions/studio-lib/discovery').save(part)).cd, true);
+});

@@ -198,7 +198,7 @@ async function coverCheck(id) {
 async function fromDisc(part, who) {
   const kind = kindOf(part.nk || 'top'), period = PERIODS.includes(part.np) ? part.np : 'year', W = windowOf(period);
   const st = await nolly.films(), sc = await require('./nollyrate').scores().catch(() => ({}));
-  const list = (part.items || []).map(x => (st.items || {})[x.vid]).filter(f => f && nolly.isFilm(f));
+  const list = (part.cd ? (part.items || []).slice().reverse() : (part.items || [])).map(x => (st.items || {})[x.vid]).filter(f => f && nolly.isFilm(f));   // a countdown post: the blog still starts at #1
   if (list.length < 3) throw new Error('Fewer than 3 of these films are still on your Nollywood page — add a few more.');
   const p = { W, list, sc }, w = await words(p, kind), text = body(p, kind, w.intro);
   const title = (/^\p{Extended_Pictographic}/u.test(part.l1 || '') ? part.l1 : `${EMO[kind]} ${part.l1 || titleOf(kind, W)}`).slice(0, 160);
