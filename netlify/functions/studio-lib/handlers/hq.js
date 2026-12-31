@@ -379,6 +379,13 @@ exports.handler = handler(async (ctx) => {
     }
     // ⚡ each studio's full list, loaded when it's opened (HQ starts with just the counts)
     case 'ai-spend': { if (!who.isAdmin) throw new HttpError(403, 'forbidden', 'Only Auntie Tobi can see this.'); return require('../aispend').view(); }   // 🤖 AI spend this month, by tool
+    case 'nl-rates': case 'nl-cm': case 'nl-igdel': case 'nl-top10': {   // ⭐ viewers' ratings, comments + 🏆 the weekly Top 10
+      const nr = require('../nollyrate');
+      if (body.action === 'nl-cm') return nr.commentAct(String(body.film || ''), String(body.id || ''), body.op === 'show' ? 'show' : 'del');
+      if (body.action === 'nl-igdel') return nr.igRemove(String(body.id || ''));
+      if (body.action === 'nl-top10') { await core.rateLimit('hq-top10', who.email, 6, 60 * 60 * 1000, 'That\u2019s a lot of Top 10s this hour — please wait a little.'); await nr.makeTop10(who.email); }
+      return nr.overview();
+    }
     case 'nl-get': case 'nl-find': case 'nl-add': case 'nl-on': case 'nl-del': case 'nl-run': {   // 🎬 Nollywood movies (HQ)
       if (!has(['app'])) throw new HttpError(403, 'forbidden', 'Only Auntie Tobi can change the Nollywood page.');
       const nl = require('../nolly'), act = body.action, id = String(body.id || '');

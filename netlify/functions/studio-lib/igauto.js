@@ -143,7 +143,7 @@ async function handleEvent(payload) {
   if (!payload || payload.object !== 'instagram') return;
   for (const e of payload.entry || []) {
     const pageId = String(e.id);
-    for (const c of e.changes || []) if (c.field === 'comments' && c.value) await onComment(pageId, c.value).catch(err => console.error('[ig] comment', err.message));
+    for (const c of e.changes || []) if (c.field === 'comments' && c.value) { await onComment(pageId, c.value).catch(err => console.error('[ig] comment', err.message)); await require('./nollyrate').fromInstagram(pageId, c.value).catch(err => console.error('[ig] nolly rating', err.message)); }
     for (const m of e.messaging || []) await onMessage(pageId, m).catch(err => console.error('[ig] message', err.message));
   }
 }
@@ -153,4 +153,4 @@ async function overview() {
   return { setup: { app: !!env('IG_APP_ID'), secret: !!env('IG_APP_SECRET'), verify: !!env('IG_VERIFY_TOKEN'), webhook: `${core.siteBase()}/.netlify/functions/ig-hook`, redirect: redirectUri() }, pages: P, rules: R, log: L.slice(0, 100), stats };
 }
 
-module.exports = { connectUrl, finishConnect, disconnect, rules, saveRules, applyIce, verifySig, handleEvent, overview, matches };
+module.exports = { connectUrl, finishConnect, disconnect, rules, saveRules, applyIce, verifySig, handleEvent, overview, matches, tokenFor };

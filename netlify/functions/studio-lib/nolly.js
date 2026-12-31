@@ -94,10 +94,10 @@ async function tag(list) {
   const gen = require('./generate'), settings = await core.getSettings();
   const out = await gen.callModel([
     { role: 'system', content: 'You tag Nollywood films for a "what to watch" guide. Use ONLY what the title and description say. Reply with JSON only.' },
-    { role: 'user', content: `For each film give: "genre" (1–2 of ${JSON.stringify(GENRES)}), "lang" (one of ${JSON.stringify(LANGS)} — the language it is mostly in; English if unclear), "actors" (up to 4 actor names that are WRITTEN in the title or description, else []), "blurb" (one short line on what it's about, from the description; "" if the description says nothing).
+    { role: 'user', content: `For each film give: "genre" (1–2 of ${JSON.stringify(GENRES)}), "lang" (one of ${JSON.stringify(LANGS)} — the language it is mostly in; English if unclear), "actors" (up to 4 actor names that are WRITTEN in the title or description, else []), "name" (the film's title ONLY, nicely capitalised, without actor names, years or words like "latest Nigerian movie"), "blurb" (one short line on what it's about, from the description; "" if the description says nothing).
 Films:
 ${list.map((f, i) => `${i + 1}. id=${f.id} | ${f.title} | ${String(f.desc || '').replace(/\s+/g, ' ').slice(0, 400)}`).join('\n')}
-JSON: {"films":[{"id":"","genre":[],"lang":"","actors":[],"blurb":""}]}` },
+JSON: {"films":[{"id":"","name":"","genre":[],"lang":"","actors":[],"blurb":""}]}` },
   ], 2500, settings, { json: true, raw: true });
   gen.addGlobal(core.monthKey(), { tool: 'nolly', cost: 0, inTok: out.inTok, outTok: out.outTok, costUsd: out.costUsd }, settings).catch(() => {});
   let j = {}; try { j = JSON.parse(String(out.text || '').replace(/^```(json)?|```$/g, '').trim()); } catch (_) { j = {}; }
@@ -106,7 +106,7 @@ JSON: {"films":[{"id":"","genre":[],"lang":"","actors":[],"blurb":""}]}` },
     const f = list.find(y => y.id === x.id); if (!f) return;
     const text = `${f.title} ${f.desc || ''}`.toLowerCase();
     by[f.id] = { genre: (Array.isArray(x.genre) ? x.genre : []).filter(g => GENRES.includes(g)).slice(0, 2), lang: LANGS.includes(x.lang) ? x.lang : 'English',
-      actors: (Array.isArray(x.actors) ? x.actors : []).map(a => core.cleanText(a, 40)).filter(a => a && text.includes(a.toLowerCase())).slice(0, 4), blurb: core.cleanText(x.blurb, 160) };
+      actors: (Array.isArray(x.actors) ? x.actors : []).map(a => core.cleanText(a, 40)).filter(a => a && text.includes(a.toLowerCase())).slice(0, 4), blurb: core.cleanText(x.blurb, 160), ...(x.name && String(x.name).length <= 80 && text.includes(String(x.name).toLowerCase().split(' ')[0]) ? { name: core.cleanText(x.name, 80) } : {}) };
   });
   return by;
 }
@@ -194,10 +194,13 @@ const slim = f => ({ id: f.id, t: f.title, c: f.chTitle, at: String(f.at || '').
 async function publicData() {
   const st = await films(), onCh = new Set((await cfg()).channels.filter(x => x.on !== false).map(x => x.id));
   const arr = Object.values(st.items || {}).filter(f => onCh.has(f.ch) && Date.now() - Date.parse(f.upd || 0) <= KEEP_DAYS * 864e5);
-  const L = lists(arr), ids = new Set(); Object.values(L).forEach(l => l.forEach(f => ids.add(f.id)));
+  const L = lists(arr), ids = new Set();
+  const sc = await require('./nollyrate').scores().catch(() => ({})), MIN = 5;
+  L.fav = arr.filter(f => sc[f.id] && sc[f.id].n >= MIN).sort((a, b) => sc[b.id].fair - sc[a.id].fair).slice(0, 24);
+  Object.values(L).forEach(l => l.forEach(f => ids.add(f.id)));
   const pool = arr.sort((a, b) => b.views - a.views).slice(0, 600);   // the picker and filters search the 600 most-watched (+ all listed)
   pool.forEach(f => ids.add(f.id));
-  return { at: st.at || '', lists: Object.fromEntries(Object.entries(L).map(([k, l]) => [k, l.map(f => f.id)])), films: arr.filter(f => ids.has(f.id)).map(slim), genres: GENRES, langs: LANGS };
+  return { at: st.at || '', lists: Object.fromEntries(Object.entries(L).map(([k, l]) => [k, l.map(f => f.id)])), films: arr.filter(f => ids.has(f.id)).map(f => Object.assign(slim(f), sc[f.id] && sc[f.id].n >= MIN ? { r: [sc[f.id].n, sc[f.id].avg] } : {})), genres: GENRES, langs: LANGS };
 }
 async function overview() {
   const c = await cfg(), st = await films(), d = (await getJson(DK).catch(() => null)) || {};
