@@ -75,7 +75,7 @@
     var shown = G[tab].filter(function (x) { var f = cur(x); return !q || (f.name + ' ' + f.business + ' ' + f.category + ' ' + (x.owner || '')).toLowerCase().indexOf(q) >= 0; });
     var extra = Object.keys(r.allowance || {});
     $('#view').innerHTML = '<div class="wrap">' +
-      '<div class="card" style="padding:14px 16px;margin-bottom:12px;border:2px solid #057A44"><div class="row" style="justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><div><b style="font-size:17px">✨ Add a product from photos</b><div class="muted" style="font-size:13px">Upload photos, type what you know — Auntie Tobi fills it in for you to check.</div></div><div class="row" style="gap:6px"><button class="btn primary" id="mkAi">✨ Add a product</button><button class="btn ghost sm" id="mkNew">＋ Add by hand</button></div></div></div>' +
+      '<div class="card" style="padding:14px 16px;margin-bottom:12px;border:2px solid #057A44"><div class="row" style="justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><div><b style="font-size:17px">✨ Add a product from photos</b><div class="muted" style="font-size:13px">Upload photos, type what you know — Auntie Tobi fills it in for you to check.</div></div><div class="row" style="gap:6px"><button class="btn primary" id="mkAi">✨ Add a product</button><button class="btn primary" id="mkLink">🔗 From a link</button><button class="btn ghost sm" id="mkNew">＋ Add by hand</button></div></div></div>' +
       '<div class="note" style="margin-bottom:12px;font-size:13.5px">Club members manage their own listing in Business Studio (1 each, unless you allow more). Anyone with the form link can send one: <code style="word-break:break-all">' + esc(formUrl) + '</code> <button class="btn ghost sm" id="mkCopy">📋 Copy link</button> <a class="btn ghost sm" href="/marketplace" target="_blank" rel="noopener">View Marketplace</a></div>' +
       '<div class="chipbar" style="margin-bottom:10px">' + [['review', '🆕 To review'], ['waiting', '✏️ Waiting for their edit'], ['live', '🟢 Live'], ['off', '🙈 Ended / hidden'], ['all', 'All']].map(function (t) { return '<button class="chip" data-mt="' + t[0] + '" aria-pressed="' + (t[0] === tab) + '">' + t[1] + ' (' + G[t[0]].length + ')</button>'; }).join('') + '</div>' +
       '<input id="mkQ" placeholder="🔎 Search product, business or owner" value="' + esc(X.S.mkQ || '') + '" style="margin-bottom:10px">' +
@@ -100,6 +100,7 @@
     $('#mkCopy').onclick = function () { try { navigator.clipboard.writeText(formUrl); X.toast('Link copied'); } catch (e) {} };
     $('#mkNew').onclick = function () { edit(null); };
     $('#mkAi').onclick = function () { aiSheet(); };
+    $('#mkLink').onclick = function () { linkSheet(); };
     $$('[data-mke]').forEach(function (b) { b.onclick = function (e) { if (e.target.closest('[data-mkpin],[data-mkhide]')) return; edit(b.dataset.mke); }; });
     var byId = function (id) { return L.filter(function (x) { return x.id === id; })[0]; };
     var decide = async function (id, d, note) { try { await X.api('market-review', { id: id, decision: d, note: note || '' }); X.toast({ approve: 'Approved — it’s live 🎉', changes: 'Change requested — they’ve been emailed', reject: 'Rejected — they’ve been emailed' }[d]); view(); } catch (e) { X.toast(e.message); } };
@@ -115,6 +116,45 @@
   }
 
   // ── ✨ add a product from photos + your words ──
+  // 🔗 add products from their shop links: one link → check it in the form; several → each saved as a hidden draft
+  function blobOf(dataUrl) { var m = /^data:([^;]+);base64,(.*)$/.exec(dataUrl), b = atob(m[2]), u = new Uint8Array(b.length); for (var i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return new Blob([u], { type: m[1] }); }
+  async function fromLink(link) {
+    var r = await X.api('market-link', { link: link }), ids = [];
+    for (var i = 0; i < (r.images || []).length && ids.length < 4; i++) {
+      try { var d = await X.api('market-linkimg', { url: r.images[i] }); ids.push((await upload(blobOf(d.dataUrl))).id); } catch (e) { /* skip a picture that won't load */ }
+    }
+    return { f: Object.assign(r.draft, { imgs: ids }), biz: r.biz };
+  }
+  function linkSheet() {
+    var s = X.sheet('<h2>🔗 Add from a product link</h2><p class="muted" style="font-size:13.5px;margin:4px 0 10px">Paste the product’s page on the business’s own shop (Shopify, Wix, WooCommerce, Etsy, Selar…). Auntie Tobi reads the name, price, photos and description from the page — nothing is made up.<br><b>One link</b>: you check it, then publish. <b>Several links</b> (one per line, up to 10): each is saved as a hidden draft to check.<br>Instagram, TikTok and Facebook pages can’t be read — use ✨ Add a product with a screenshot.</p>' +
+      '<label for="lkT">Product link(s)</label><textarea id="lkT" rows="4" placeholder="https://shopname.co.uk/products/ankara-2-piece-set"></textarea><div id="lkOut" style="margin-top:8px"></div>' +
+      '<div class="err hidden" id="lkErr"></div><div class="row" style="justify-content:flex-end;gap:8px;margin-top:12px"><button class="btn ghost" id="lkX">Close</button><button class="btn primary" id="lkGo">🔗 Read the link</button></div>');
+    var done = false;
+    $('#lkX', s).onclick = function () { s.remove(); if (done) view(); };
+    $('#lkT', s).oninput = function () { var n = this.value.split(/\s+/).filter(function (x) { return /^https?:\/\//i.test(x); }).length; $('#lkGo', s).textContent = n > 1 ? '🔗 Read ' + Math.min(n, 10) + ' links' : '🔗 Read the link'; };
+    $('#lkGo', s).onclick = async function () {
+      var links = $('#lkT', s).value.split(/\s+/).filter(function (x) { return /^https?:\/\//i.test(x); }).slice(0, 10), btn = this, err = $('#lkErr', s);
+      err.classList.add('hidden');
+      if (!links.length) { err.textContent = 'Paste a product link — it starts with https://'; err.classList.remove('hidden'); return; }
+      btn.disabled = true;
+      if (links.length === 1) {
+        btn.textContent = 'Reading the page… (up to a minute)';
+        try { var one = await fromLink(links[0]); s.remove(); edit(null, { f: one.f, biz: one.biz, fromAi: true, fromLink: true }); }
+        catch (e) { err.textContent = e.message; err.classList.remove('hidden'); btn.disabled = false; btn.textContent = '🔗 Read the link'; }
+        return;
+      }
+      var out = $('#lkOut', s), rows = links.map(function (l) { return { l: l, st: '⏳ Waiting' }; });
+      var paint = function () { out.innerHTML = rows.map(function (r) { return '<div style="padding:6px 0;border-top:1px solid #F1EEE6;font-size:13.5px"><div style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#5B6474">' + esc(r.name || r.l) + '</div><div style="font-weight:600">' + esc(r.st) + '</div></div>'; }).join(''); };
+      paint();
+      for (var i = 0; i < rows.length; i++) {
+        btn.textContent = 'Reading ' + (i + 1) + ' of ' + rows.length + '…'; rows[i].st = '⏳ Reading'; paint();
+        try { var r = await fromLink(rows[i].l); await X.api('market-save', { id: '', listing: r.f, meta: { hidden: true } }); rows[i].st = '✅ Draft saved'; rows[i].name = r.f.name + (r.f.price ? ' · ' + r.f.price : ''); done = true; }
+        catch (e) { rows[i].st = '⚠️ ' + e.message; }
+        paint();
+      }
+      btn.textContent = 'Done'; $('#lkX', s).textContent = 'Close and see the drafts';
+    };
+  }
   function aiSheet() {
     var shots = [];   // { id, dataUrl }
     var s = X.sheet('<h2>✨ Add a product from photos</h2><p class="muted" style="font-size:13.5px;margin:4px 0 10px">1. Add 1–4 photos — product photos, a flyer or a screenshot of their Instagram post. The first is the main photo.<br>2. Type what you know. Auntie Tobi fills the listing from the photos and your words only — you check it before it goes live.</p>' +
@@ -154,7 +194,7 @@
     function draw() {
       if (s) s.remove();
       s = X.sheet('<h2>' + (x ? '✏️ Edit listing' : pre && pre.fromAi ? '✨ Check the product' : '＋ Add a listing') + '</h2>' +
-        (pre && pre.fromAi ? '<div class="note" style="font-size:13.5px;margin-bottom:8px">Filled in from your photos and words — check everything, then publish. Highlighted boxes are empty: add them if you know them.</div>' : '') +
+        (pre && pre.fromLink ? '<div class="note" style="font-size:13.5px;margin-bottom:8px">Filled in from the product page — check everything, then publish. Highlighted boxes are empty: add them if you know them.</div>' : pre && pre.fromAi ? '<div class="note" style="font-size:13.5px;margin-bottom:8px">Filled in from your photos and words — check everything, then publish. Highlighted boxes are empty: add them if you know them.</div>' : '') +
         (x ? '<div class="muted" style="font-size:13px">' + (draftMode ? 'You’re editing the version waiting for review — approve it afterwards to publish.' : 'Changes go live straight away.') + '</div>' + whoLine(x) : '') +
         '<div style="margin-top:8px"><b>Photos</b> <span class="muted" style="font-size:13px">(up to 4, the first is the main photo)</span><div class="row" style="gap:8px;margin-top:6px;flex-wrap:wrap">' + f.imgs.map(function (ref, i) { return '<div style="position:relative"><img src="' + esc(img(ref)) + '" alt="" style="width:84px;height:84px;object-fit:cover;border-radius:10px;border:1px solid #ECE6D6;display:block"><button type="button" data-phx="' + i + '" style="position:absolute;top:-6px;right:-6px;width:22px;height:22px;border-radius:50%;border:0;background:#B42318;color:#fff;cursor:pointer">×</button>' + (i ? '<button type="button" class="btn ghost sm" data-ph1="' + i + '" style="position:absolute;bottom:3px;left:3px;padding:0 6px;font-size:11px;min-height:20px">Main</button>' : '<span class="ak" style="position:absolute;bottom:4px;left:4px;background:#057A44">Main</span>') + '</div>'; }).join('') +
         (f.imgs.length < 4 ? '<label class="btn ghost" style="margin:0;width:84px;height:84px;display:flex;align-items:center;justify-content:center;text-align:center;font-size:13px;cursor:pointer">📷<br>Add<input type="file" accept="image/*" id="mkPh" multiple hidden></label>' : '') + '</div></div>' +
