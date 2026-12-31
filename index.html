@@ -5448,7 +5448,7 @@ function initLinksMarketplace() {
     body.style.cssText = 'padding:10px 12px 12px;';
     var mpE = function (v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
     body.innerHTML = '<div style="font-size:13px;font-weight:700;color:#0F1E36;margin-bottom:3px;">' + mpE(p.name) + '</div>'
-      + '<div style="font-size:11px;color:#9CA3AF;margin-bottom:8px;">' + mpE(p.business) + '</div>'
+      + (p.bizSlug ? '<div style="font-size:11.5px;margin-bottom:8px;"><a href="javascript:void(0)" onclick="event.stopPropagation();tobiOpenBiz(\'' + mpE(p.bizSlug) + '\')" style="color:#057A44;font-weight:700;text-decoration:none;">' + mpE(p.business) + ' ›</a></div>' : '<div style="font-size:11px;color:#9CA3AF;margin-bottom:8px;">' + mpE(p.business) + '</div>')
       + '<div style="border-top:0.5px solid #f0f0f0;padding-top:8px;display:flex;align-items:center;gap:8px;">'
       + (p.price ? '<div style="font-size:16px;font-weight:800;color:#0F1E36;">' + mpE(p.price) + '</div>' : '')
       + '<a href="' + mpE(link) + '" target="_blank" style="flex:1;display:block;background:#057A44;color:white;border-radius:8px;padding:8px;font-size:12px;font-weight:700;text-align:center;text-decoration:none;">' + mpE(p.btnText||'Enquire') + '</a>'

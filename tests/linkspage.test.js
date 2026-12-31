@@ -14,6 +14,7 @@ test('the links page', async () => {
   assert.match(h, /\/biz\/mama-put/); assert.ok(!/Not featured/.test(h));
   assert.ok(h.indexOf('From the Marketplace') > h.indexOf('Featured businesses') && h.indexOf('From the Marketplace') < h.indexOf('>Explore<')); assert.match(h, /Ankara tote bag/);
   assert.match(h, /aria-label="Menu"/); assert.ok(!/Get the app<\/a><\/div>\s*<h1/.test(h)); assert.ok(!/Own a Nigerian business/.test(h)); assert.ok(!/type="submit"/.test(h));
+  assert.ok(h.indexOf('>Latest<') < h.indexOf('>Explore<'));
   assert.match(h, /I run a Nigerian Business in UK/); assert.match(h, /Install the App/); assert.ok(!/Popular right now/.test(h)); assert.match(h, />Latest</); assert.match(h, /Big UK news/);
   assert.ok(h.indexOf('Upcoming events') > h.indexOf('Featured businesses') && h.indexOf('Upcoming events') < h.indexOf('From the Marketplace')); assert.match(h, /Stay in the loop/); assert.match(h, /\/event-promotion/);
   assert.ok(!/role="search"/.test(h)); assert.match(h, /What do you need in the UK\?/); assert.match(h, /wa\.me\/447594674940/); assert.match(h, /links-page\.js/); assert.match(h, /📍 Birmingham/); assert.match(h, /Love In Lagos/); assert.match(h, /\/add-business/);
