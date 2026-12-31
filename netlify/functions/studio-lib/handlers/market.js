@@ -52,8 +52,8 @@ exports.handler = handler(async (ctx) => {
       return { statusCode: 200, headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' }, body: JSON.stringify({ results }) };
     }
     if (q.feed) {
-      const items = await market.feed();
-      return { statusCode: 200, headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'public, max-age=30', 'Netlify-CDN-Cache-Control': 'public, max-age=60, stale-while-revalidate=300, durable', 'X-Content-Type-Options': 'nosniff', 'Access-Control-Allow-Origin': '*' }, body: JSON.stringify({ items, at: core.nowIso() }) };
+      const items = await market.feed(), cats = await market.cats().catch(() => []);
+      return { statusCode: 200, headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'public, max-age=30', 'Netlify-CDN-Cache-Control': 'public, max-age=60, stale-while-revalidate=300, durable', 'X-Content-Type-Options': 'nosniff', 'Access-Control-Allow-Origin': '*' }, body: JSON.stringify({ items, cats, at: core.nowIso() }) };
     }
     throw new HttpError(404, 'not_found', 'Not found.');
   }

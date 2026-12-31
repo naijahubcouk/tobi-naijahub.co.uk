@@ -683,11 +683,13 @@ exports.handler = handler(async (ctx) => {
       if (body.action === 'dm-search') { await core.rateLimit('hq-dmai', who.email, 60, 3600000, 'Try again in a little while.'); return { accounts: await dm.searchPages(body.q) }; }
       return await dm.overview();
     }
-    case 'market-list': case 'market-get': case 'market-img': case 'market-save': case 'market-delete': case 'market-allowance': case 'market-review': case 'market-ai': case 'market-link': case 'market-linkimg': {
+    case 'market-list': case 'market-get': case 'market-img': case 'market-save': case 'market-delete': case 'market-allowance': case 'market-review': case 'market-ai': case 'market-link': case 'market-linkimg': case 'market-cats': case 'market-addcat': {
       // 🛍️ Marketplace (HQ), admin only — the same actions as Studio Admin, plus ✨ fill a product from photos + your words
       if (!has(['mkt'])) throw new HttpError(403, 'forbidden', 'Only Auntie Tobi can manage the Marketplace.');
       if (body.action === 'market-ai') return await require('../marketai').fill(body.images, body.text, who.email);
       if (body.action === 'market-link') return await require('../marketlink').fill(String(body.link || ''), who.email);   // 🔗 from a product link
+      if (body.action === 'market-cats') return { cats: await require('../market').cats() };
+      if (body.action === 'market-addcat') return { cats: await require('../market').addCat(String(body.name || ''), String(body.emoji || '')) };
       if (body.action === 'market-linkimg') return { dataUrl: await require('../marketlink').photo(String(body.url || '')) };
       return await require('./admin').marketAction(body.action, body, ctx, who.email);
     }

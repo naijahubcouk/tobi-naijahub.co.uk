@@ -360,6 +360,14 @@ renderGrid('All');
 fetch('/.netlify/functions/studio-market?feed=1').then(function(r){ return r.ok ? r.json() : null; }).then(function(d){
   if (!d || !Array.isArray(d.items) || !d.items.length) return;
   PRODUCTS = d.items;
+  // ➕ categories added in HQ get their own filter button (only when something is listed in them)
+  var fl = document.getElementById('filters'), have = {};
+  Array.prototype.forEach.call(fl.querySelectorAll('[data-cat]'), function(x){ have[x.getAttribute('data-cat')] = 1; });
+  (Array.isArray(d.cats) ? d.cats : []).forEach(function(c){
+    if (!c || !c.name || have[c.name] || !PRODUCTS.some(function(p){ return p.category === c.name; })) return;
+    var el = document.createElement('div'); el.className = 'fp'; el.setAttribute('data-cat', c.name);
+    el.textContent = (c.emoji || '🛍️') + ' ' + c.name; fl.appendChild(el); have[c.name] = 1;
+  });
   var a = document.querySelector('.fp.active'); renderGrid(a ? a.getAttribute('data-cat') : 'All');
 }).catch(function(){});
 </script>

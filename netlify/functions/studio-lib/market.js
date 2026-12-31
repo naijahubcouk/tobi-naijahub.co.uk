@@ -15,6 +15,21 @@ const { HttpError, cas, getJson, setJson, enc, cleanText } = core;
 
 const CATS = ['Events', 'Hair', 'Gift Hamper', 'Digital Product', 'Food', 'Beauty', 'Fashion', 'Services', 'Other'];
 const EMOJI = { Events: '🎉', Hair: '💇🏾‍♀️', 'Gift Hamper': '🎁', 'Digital Product': '💻', Food: '🍲', Beauty: '💄', Fashion: '👗', Services: '🛠️', Other: '🛍️' };
+// ➕ categories added in HQ (market/cats { items: [{ name, emoji }] }) — kept here so the checks below can stay quick
+const CK = 'market/cats';
+let EXTRA = [];   // [{ name, emoji }]
+async function loadCats() { const r = await getJson(CK).catch(() => null); EXTRA = (r && Array.isArray(r.items) ? r.items : []).filter(x => x && x.name); return EXTRA; }
+const allCats = () => CATS.concat(EXTRA.map(x => x.name).filter(n => !CATS.includes(n)));
+const emojiOf = c => EMOJI[c] || (EXTRA.find(x => x.name === c) || {}).emoji || '🛍️';
+async function cats() { await loadCats(); return allCats().map(n => ({ name: n, emoji: emojiOf(n), custom: !CATS.includes(n) })); }
+async function addCat(name, emoji) {
+  name = cleanText(name, 30).replace(/\s+/g, ' ').trim(); emoji = cleanText(emoji, 8).trim();
+  if (!/^[\p{L}\p{N}][\p{L}\p{N} &'’-]{1,29}$/u.test(name)) throw new HttpError(400, 'invalid', 'Give the category a short name, e.g. “Kids”.');
+  name = name.replace(/(^|\s)(\p{Ll})/gu, (m, a, b) => a + b.toUpperCase());   // Title Case
+  if (emoji && !/\p{Extended_Pictographic}/u.test(emoji)) emoji = '';
+  await cas(CK, cur => { cur = cur || { items: [] }; const items = (cur.items || []).filter(x => x && x.name); if (CATS.concat(items.map(x => x.name)).some(n => n.toLowerCase() === name.toLowerCase())) return undefined; items.push({ name, emoji: emoji || '🛍️' }); cur.items = items.slice(0, 40); return cur; });
+  return cats();
+}
 const BUTTONS = ['Buy Now', 'Book Now', '🎟️ Get Tickets', 'Enquire', 'Learn More'];
 const MAX_IMGS = 4;
 const lkey = id => `market/listing/${id}`;
@@ -68,7 +83,7 @@ function clean(raw, opts) {
   const f = {
     business: cleanText(raw.business, 80),
     name: cleanText(raw.name, 100),
-    category: CATS.includes(raw.category) ? raw.category : '',
+    category: allCats().includes(raw.category) ? raw.category : '',
     price: cleanText(raw.price, 24),
     desc: cleanText(raw.desc, 600),
     btnText: BUTTONS.includes(raw.btnText) ? raw.btnText : 'Enquire',
@@ -116,7 +131,7 @@ async function ensureSeed() {
       if (cur) return undefined;
       let endsAt = '';
       if (p.expires) { const d = new Date(`${p.expires}T12:00:00Z`); d.setUTCDate(d.getUTCDate() - 1); endsAt = d.toISOString().slice(0, 10); }
-      const live = { business: p.business, name: p.name, category: CATS.includes(p.category) ? p.category : 'Other', price: p.price, desc: p.desc, btnText: BUTTONS.includes(p.btnText) ? p.btnText : 'Enquire', link: p.link, wa: p.wa, endsAt, bizSlug: p.bizSlug, imgs: p.imgs };
+      const live = { business: p.business, name: p.name, category: allCats().includes(p.category) ? p.category : 'Other', price: p.price, desc: p.desc, btnText: BUTTONS.includes(p.btnText) ? p.btnText : 'Enquire', link: p.link, wa: p.wa, endsAt, bizSlug: p.bizSlug, imgs: p.imgs };
       return { id: p.id, source: 'admin', owner: '', contact: {}, live, draft: null, state: '', note: '', pinned: false, hidden: false, createdAt: core.nowIso(), approvedAt: core.nowIso(), updatedAt: core.nowIso(), imported: true };
     });
   }
@@ -234,6 +249,7 @@ function forOwner(r) {
 
 // Member creates or edits their listing → goes to review. A live version stays up meanwhile.
 async function memberSave(email, member, id, raw, link) {
+  await loadCats();
   const fields = clean(raw);
   let out, before = [];
   if (!id) {
@@ -278,6 +294,7 @@ async function memberRemove(email, id) {
 
 // Anyone with the link: submitted after confirming their email.
 async function publicCreate(contactRaw, raw, imgIds, link) {
+  await loadCats();
   const contact = {
     name: cleanText(contactRaw && contactRaw.name, 80),
     email: core.normalizeEmail(contactRaw && contactRaw.email),
@@ -294,6 +311,7 @@ async function publicCreate(contactRaw, raw, imgIds, link) {
 
 // ── admin ──
 async function adminSave(id, raw, meta, link) {
+  await loadCats();
   meta = meta || {};
   const fields = clean(raw, { allowPast: true });
   let out, before = [];
@@ -362,7 +380,7 @@ function toCard(r) {
   let expires = '';
   if (f.endsAt) { const d = new Date(`${f.endsAt}T23:59:00Z`); expires = d.toISOString(); }
   return {
-    id: r.id, name: escH(f.name), shortName: escH(f.name), business: escH(f.business), bizSlug: f.bizSlug, category: f.category, emoji: EMOJI[f.category] || '🛍️',
+    id: r.id, name: escH(f.name), shortName: escH(f.name), business: escH(f.business), bizSlug: f.bizSlug, category: f.category, emoji: emojiOf(f.category),
     img: imgs[0] || '', imgs, url: pathOf(r), price: escH(f.price), desc: escH(f.desc), link: f.link, btnText: escH(f.btnText), wa: f.wa, expires, pinned: !!r.pinned,
   };
 }
@@ -373,6 +391,7 @@ async function bizSlugs() {
   return m;
 }
 async function feed() {
+  await loadCats();
   const settings = await core.getSettings();
   const t = today();
   const list = (await all()).filter(r => r.live && !r.hidden && !(r.live.endsAt && r.live.endsAt < t));
@@ -429,7 +448,7 @@ async function productPage(slug) {
     ld = JSON.stringify({ '@context': 'https://schema.org', '@type': 'Product', name: f.name, description: f.desc || undefined, image: f.imgs.map(absImg), brand: { '@type': 'Brand', name: f.business }, url }).replace(/</g, '\\u003c');
     body = `<div class="card prod">` +
       (imgs.length ? `<div class="gal" id="gal">${imgs.map((u, i) => `<img src="${escH(u)}" alt="${c.name}" data-z="${i}" title="Tap to see it bigger">`).join('')}</div>${imgs.length > 1 ? `<div class="cnt" id="cnt">1/${imgs.length} · swipe</div>` : ''}` : '<div class="noimg">' + (EMOJI[f.category] || '🛍️') + '</div>') +
-      `<div class="pb"><div class="cat">${EMOJI[f.category] || '🛍️'} ${escH(f.category)}</div><h1>${c.name}</h1>` +
+      `<div class="pb"><div class="cat">${emojiOf(f.category)} ${escH(f.category)}</div><h1>${c.name}</h1>` +
       `<div class="biz">by ${bslug ? `<a href="/biz/${encodeURIComponent(bslug)}">${c.business} — see their listing</a>` : c.business}</div>` +
       (f.price ? `<div class="price">${c.price}</div>` : '') + (f.desc ? `<p class="desc">${c.desc}</p>` : '') +
       (link ? `<a class="buy" href="${escH(link)}" target="_blank" rel="noopener">${c.btnText || 'Enquire'}</a>` : '') +
@@ -469,6 +488,6 @@ ${ads}<p class="foot">💚 Auntie Tobi — Your UK Guide for Nigerians<br>Produc
 
 module.exports = {
   pathOf, urlOf, productPage, chNumber, chUrl,
-  CATS, BUTTONS, EMOJI, MAX_IMGS, clean, saveImage, getImage, all, get, status, mine, forOwner, memberSave, memberWithdraw, memberRemove,
+  CATS, cats, addCat, loadCats, BUTTONS, EMOJI, MAX_IMGS, clean, saveImage, getImage, all, get, status, mine, forOwner, memberSave, memberWithdraw, memberRemove,
   publicCreate, adminSave, review, adminDelete, allowanceOf, setAllowance, feed, toCard, ensureSeed, isImgId,
 };

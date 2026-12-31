@@ -14,6 +14,8 @@
   function esc(s) { return X.esc(s); }
   var CATS = ['Fashion', 'Food', 'Beauty', 'Hair', 'Events', 'Gift Hamper', 'Digital Product', 'Services', 'Other'];
   var BTNS = ['Buy Now', 'Book Now', '🎟️ Get Tickets', 'Enquire', 'Learn More'];
+  // ➕ categories added from the listing form are saved on the server and join the list
+  function useCats(list) { (list || []).forEach(function (c) { if (c && c.name && CATS.indexOf(c.name) < 0) CATS.splice(CATS.length - 1, 0, c.name); if (c && c.name && c.emoji) EMOJI[c.name] = c.emoji; }); }
   var EMOJI = { Events: '🎉', Hair: '💇🏾‍♀️', 'Gift Hamper': '🎁', 'Digital Product': '💻', Food: '🍲', Beauty: '💄', Fashion: '👗', Services: '🛠️', Other: '🛍️' };
   var ST = { pending: ['🆕 To review', '#B45309'], live: ['🟢 Live', '#057A44'], live_change_pending: ['🟢 Live · change to review', '#B45309'], live_changes_requested: ['🟢 Live · waiting for their edit', '#6B7280'],
     changes: ['✏️ Waiting for their edit', '#6B7280'], rejected: ['✖ Rejected', '#9CA3AF'], hidden: ['🙈 Hidden', '#6B7280'], ended: ['⏹ Ended', '#9CA3AF'], draft: ['Draft', '#9CA3AF'] };
@@ -65,6 +67,7 @@
     $('#view').innerHTML = '<div class="wrap"><p class="muted">Loading…</p></div>';
     var r; try { r = await X.api('market-list'); } catch (e) { $('#view').innerHTML = '<div class="wrap"><div class="err">' + esc(e.message) + '</div></div>'; return; }
     X.S.mkData = r;
+    try { var cr = await X.api('market-cats'); useCats(cr.cats); } catch (e) {}
     var L = r.listings, q = (X.S.mkQ || '').toLowerCase(), formUrl = location.origin + '/marketplace/list';
     var isRev = function (x) { return x.status === 'pending' || x.status === 'live_change_pending'; };
     var isWait = function (x) { return x.status === 'changes' || x.status === 'live_changes_requested'; };
@@ -199,7 +202,8 @@
         '<div style="margin-top:8px"><b>Photos</b> <span class="muted" style="font-size:13px">(up to 4, the first is the main photo)</span><div class="row" style="gap:8px;margin-top:6px;flex-wrap:wrap">' + f.imgs.map(function (ref, i) { return '<div style="position:relative"><img src="' + esc(img(ref)) + '" alt="" style="width:84px;height:84px;object-fit:cover;border-radius:10px;border:1px solid #ECE6D6;display:block"><button type="button" data-phx="' + i + '" style="position:absolute;top:-6px;right:-6px;width:22px;height:22px;border-radius:50%;border:0;background:#B42318;color:#fff;cursor:pointer">×</button>' + (i ? '<button type="button" class="btn ghost sm" data-ph1="' + i + '" style="position:absolute;bottom:3px;left:3px;padding:0 6px;font-size:11px;min-height:20px">Main</button>' : '<span class="ak" style="position:absolute;bottom:4px;left:4px;background:#057A44">Main</span>') + '</div>'; }).join('') +
         (f.imgs.length < 4 ? '<label class="btn ghost" style="margin:0;width:84px;height:84px;display:flex;align-items:center;justify-content:center;text-align:center;font-size:13px;cursor:pointer">📷<br>Add<input type="file" accept="image/*" id="mkPh" multiple hidden></label>' : '') + '</div></div>' +
         '<div class="f2" style="margin-top:10px"><div><label for="mkN">Product name</label><input id="mkN" value="' + esc(f.name) + '"></div><div><label for="mkB">Business</label><input id="mkB" value="' + esc(f.business) + '"></div></div>' +
-        '<div class="f2"><div><label for="mkC">Category</label><select id="mkC">' + CATS.map(function (c) { return '<option' + (f.category === c ? ' selected' : '') + '>' + c + '</option>'; }).join('') + '</select></div><div><label for="mkP">Price</label><input id="mkP" value="' + esc(f.price) + '" placeholder="£45"></div></div>' +
+        '<div class="f2"><div><label for="mkC">Category</label><select id="mkC">' + (f.category && CATS.indexOf(f.category) < 0 ? [f.category] : []).concat(CATS).map(function (c) { return '<option' + (f.category === c ? ' selected' : '') + '>' + esc(c) + '</option>'; }).join('') + '<option value="__new">➕ Add a new category…</option></select>' +
+          '<div id="mkCn" class="hidden" style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap"><input id="mkCe" maxlength="4" placeholder="🧸" aria-label="Emoji (optional)" style="width:56px;text-align:center"><input id="mkCt" maxlength="30" placeholder="New category, e.g. Kids" aria-label="New category name" style="flex:1;min-width:140px"><button type="button" class="btn primary" id="mkCa" style="margin:0">Add</button><button type="button" class="btn ghost" id="mkCx" style="margin:0">Cancel</button></div></div><div><label for="mkP">Price</label><input id="mkP" value="' + esc(f.price) + '" placeholder="£45"></div></div>' +
         '<div><label for="mkD">Description</label><textarea id="mkD" rows="4">' + esc(f.desc) + '</textarea></div>' +
         '<div class="f2"><div><label for="mkL">Web link</label><input id="mkL" value="' + esc(f.link) + '" placeholder="https://… (or leave empty for WhatsApp)"></div><div><label for="mkW">WhatsApp number</label><input id="mkW" value="' + esc(f.wa) + '"></div></div>' +
         '<div class="f2"><div><label for="mkT">Button</label><select id="mkT">' + BTNS.map(function (b) { return '<option' + (f.btnText === b ? ' selected' : '') + '>' + b + '</option>'; }).join('') + '</select></div><div><label for="mkE">End date <span class="muted" style="font-weight:400">(events / offers)</span></label><input type="date" id="mkE" value="' + esc(f.endsAt || '') + '"></div></div>' +
@@ -209,7 +213,18 @@
         '<div class="row" style="gap:16px;flex-wrap:wrap"><label style="margin:0;display:flex;gap:8px;align-items:center;font-weight:600"><input type="checkbox" id="mkPin" style="width:18px;height:18px"' + (x && x.pinned ? ' checked' : '') + '> 📌 Pin to the top</label><label style="margin:0;display:flex;gap:8px;align-items:center;font-weight:600"><input type="checkbox" id="mkHid" style="width:18px;height:18px"' + (x && x.hidden ? ' checked' : '') + '> 🙈 Hide from the Marketplace</label></div>' +
         '<div class="err hidden" id="mkErr"></div><div class="row" style="gap:8px;margin-top:12px;flex-wrap:wrap">' + (isNew ? '<button class="btn primary" id="mkSave">🟢 Publish now</button><button class="btn ghost" id="mkDraft">💾 Save as draft (hidden)</button>' : '<button class="btn primary" id="mkSave">💾 Save</button>') + '<button class="btn ghost" id="mkX">Close</button>' + (x ? '<button class="btn ghost" id="mkDel" style="margin-left:auto;color:#B42318">🗑 Delete</button>' : '') + '</div>');
       if (pre && pre.fromAi) ['#mkN', '#mkB', '#mkP', '#mkD'].forEach(function (k) { var el = $(k, s); if (el && !el.value.trim()) el.style.background = '#FFF4D6'; });
-      var keep = function () { f.name = $('#mkN', s).value; f.business = $('#mkB', s).value; f.category = $('#mkC', s).value; f.price = $('#mkP', s).value; f.desc = $('#mkD', s).value; f.link = $('#mkL', s).value; f.wa = $('#mkW', s).value; f.btnText = $('#mkT', s).value; f.endsAt = $('#mkE', s).value; f.bizSlug = bz && bz.slug ? bz.slug : ''; };
+      var keep = function () { f.name = $('#mkN', s).value; f.business = $('#mkB', s).value; f.category = $('#mkC', s).value === '__new' ? f.category : $('#mkC', s).value; f.price = $('#mkP', s).value; f.desc = $('#mkD', s).value; f.link = $('#mkL', s).value; f.wa = $('#mkW', s).value; f.btnText = $('#mkT', s).value; f.endsAt = $('#mkE', s).value; f.bizSlug = bz && bz.slug ? bz.slug : ''; };
+      var lastCat = $('#mkC', s).value === '__new' ? 'Other' : $('#mkC', s).value;
+      $('#mkC', s).onchange = function () { if (this.value !== '__new') { lastCat = this.value; return; } $('#mkCn', s).classList.remove('hidden'); $('#mkCt', s).focus(); };
+      $('#mkCx', s).onclick = function () { $('#mkC', s).value = lastCat; $('#mkCn', s).classList.add('hidden'); };
+      $('#mkCa', s).onclick = async function () {
+        var name = $('#mkCt', s).value.trim(); if (!name) { $('#mkCt', s).focus(); return; }
+        this.disabled = true;
+        try { var cr = await X.api('market-addcat', { name: name, emoji: $('#mkCe', s).value.trim() }); useCats(cr.cats); keep();
+          var hit = (cr.cats || []).filter(function (c) { return c.name.toLowerCase() === name.toLowerCase(); })[0];
+          f.category = hit ? hit.name : f.category; draw(); X.toast('Category added ✅'); }
+        catch (e) { this.disabled = false; X.toast(e.message); }
+      };
       picker($('#mkBz', s), bz, function (v) { bz = v; if (v && v.slug) { if (!$('#mkB', s).value.trim()) $('#mkB', s).value = v.name; } });
       $$('[data-phx]', s).forEach(function (b) { b.onclick = function () { keep(); f.imgs.splice(+b.dataset.phx, 1); draw(); }; });
       $$('[data-ph1]', s).forEach(function (b) { b.onclick = function () { keep(); f.imgs.unshift(f.imgs.splice(+b.dataset.ph1, 1)[0]); draw(); }; });
