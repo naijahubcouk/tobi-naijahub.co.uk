@@ -168,8 +168,8 @@ input:focus,textarea:focus{outline:none;border-color:#057A44}
   </section>
 
     <div class="card hidden" id="giftsBox">
-      <div class="step">🎁 Gift Ideas from Nigerian Business Owners in the UK</div>
-      <p class="muted" style="margin-bottom:8px">Make their day even sweeter with a gift from these trusted Auntie Tobi businesses.</p>
+      <div class="step">🛍️ Check Out Products and Services from Nigerian Business Owners in the UK</div>
+      <p class="muted" style="margin-bottom:8px">Make their day even sweeter with something from these Auntie Tobi businesses.</p>
       <div class="gifts" id="gifts"></div>
       <a class="btn ghost" href="/marketplace" style="margin-top:10px">🛍️ See all on the Marketplace</a>
     </div>
@@ -1149,12 +1149,23 @@ input:focus,textarea:focus{outline:none;border-color:#057A44}
   function giftUn(v) { var t = document.createElement('textarea'); t.innerHTML = v == null ? '' : String(v); return t.value; }
   function giftTile(g) { return '<div class="gift"><a href="/biz/' + g.slug + '"><img src="' + g.img + '" alt="" loading="lazy" onerror="this.outerHTML=\'<div class=ph>🎁</div>\'"></a><b>' + g.name + '</b><u>' + g.line + '</u><a class="gbtn" href="' + g.link + '" target="_blank" rel="noopener">' + g.btn + '</a></div>'; }
   function productTile(p, g) {
+    g = g || { name: giftUn(p.business), slug: p.bizSlug || '', link: '/marketplace' };
     var img = p.img ? '<img src="' + giftEsc(p.img) + '" alt="" loading="lazy" onerror="this.outerHTML=\'<div class=ph>🎁</div>\'">' : '<div class="ph">' + (p.emoji || '🎁') + '</div>';
     var link = p.link || (p.wa ? 'https://wa.me/' + String(p.wa).replace(/\D/g, '') + '?text=' + encodeURIComponent('Hi ' + g.name + ', I found “' + giftUn(p.name) + '” on Auntie Tobi and I’d like to order it as a gift.') : g.link);
-    return '<div class="gift"><a href="/biz/' + g.slug + '">' + img + '</a><b>' + giftEsc(giftUn(p.name)) + '</b><u>' + giftEsc(g.name) + '</u>' + (p.price ? '<i>' + giftEsc(giftUn(p.price)) + '</i>' : '') + '<a class="gbtn" href="' + giftEsc(link) + '" target="_blank" rel="noopener">' + giftEsc(giftUn(p.btnText) || 'Buy now') + '</a></div>';
+    return '<div class="gift"><a href="' + giftEsc(p.url || (g.slug ? '/biz/' + g.slug : '/marketplace')) + '">' + img + '</a><b>' + giftEsc(giftUn(p.name)) + '</b><u>' + (g.slug ? '<a href="/biz/' + giftEsc(g.slug) + '" style="color:inherit">' + giftEsc(g.name) + '</a>' : giftEsc(g.name)) + '</u>' + (p.price ? '<i>' + giftEsc(giftUn(p.price)) + '</i>' : '') + '<a class="gbtn" href="' + giftEsc(link) + '" target="_blank" rel="noopener">' + giftEsc(giftUn(p.btnText) || 'Buy now') + '</a></div>';
   }
+  var giftPick = null;
   function renderGifts() {
-    var now = new Date(), norm = function (v) { return String(v || '').toLowerCase().replace(/[^a-z0-9]/g, ''); };
+    var now = new Date();
+    if (giftFeed) {
+      if (!giftPick) {
+        var live = giftFeed.filter(function (p) { return (!p.expires || new Date(p.expires) > now) && p.name; });
+        for (var i = live.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), t = live[i]; live[i] = live[j]; live[j] = t; }
+        giftPick = live.slice(0, 6);
+      }
+      if (giftPick.length >= 3) { $('gifts').innerHTML = giftPick.map(function (p) { return productTile(p); }).join(''); $('giftsBox').classList.remove('hidden'); return; }
+    }
+    var norm = function (v) { return String(v || '').toLowerCase().replace(/[^a-z0-9]/g, ''); };
     $('gifts').innerHTML = GIFT_BIZ.map(function (g) {
       if (GIFT_PRODUCTS[g.slug] && giftFeed) {
         var list = giftFeed.filter(function (p) { return (!p.expires || new Date(p.expires) > now) && (p.bizSlug === g.slug || (!p.bizSlug && norm(giftUn(p.business)).indexOf(norm(g.name)) === 0)); }).slice(0, 4);
