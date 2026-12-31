@@ -144,9 +144,12 @@
   // ── 🎬 Nollywood movies ──
   var NL_RANK = { top: '🏆 Most watched', trending: '🔥 Trending', choice: '⭐ Viewers’ choice' }, NL_PER = { week: 'This week', month: 'This month', year: 'This year', all: 'All time' };
   var NL_END = { on: true, t1: 'Find your next Nollywood movie', t2: 'Pick by mood on Auntie Tobi', t3: 'auntietobi.co.uk/ytnollywood-movies' };
+  function nlName(t) { return String(t || '').replace(/\s+(?:starring|ft\.?|feat\.?|featuring)\s.*$/i, '').trim(); }   // the film's name only — no "starring …"
+  function nlDay(d) { try { return new Date(d || Date.now()).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Europe/London' }); } catch (e) { return ''; } }
+  function nlWhen(it, p) { return String(it.when || '').replace(/views on YouTube$/, 'views on ' + nlDay(p && (p.postedAt || p.createdAt))); }   // 👁 46M views on 31 Dec 2026 (the day of the post)
   function nfv(v) { v = v || 0; return v >= 1e6 ? (v / 1e6).toFixed(v >= 1e7 ? 0 : 1).replace(/\.0$/, '') + 'M' : v >= 1e3 ? Math.round(v / 1e3) + 'K' : String(v); }
   async function loadNl(nk, np) { var k = nk + ':' + np; X.S.discNl = X.S.discNl || {}; if (!X.S.discNl[k]) X.S.discNl[k] = await X.api('disc-nolly', { kind: nk, period: np }); return X.S.discNl[k]; }
-  function itemOfNl(f) { return { slug: '', vid: f.vid, name: f.name, when: '👁 ' + nfv(f.views) + ' views on YouTube', where: f.ch, handle: '', img: '', pos: { x: 0, y: 0, z: 1 } }; }
+  function itemOfNl(f) { return { slug: '', vid: f.vid, name: nlName(f.name), when: '👁 ' + nfv(f.views) + ' views on ' + nlDay(), where: f.ch, handle: '', img: '', pos: { x: 0, y: 0, z: 1 } }; }
   function blankNl(nk, np, r) {
     return { kind: 'nolly', nk: nk, np: np, cat: '', city: '', part: 1, pnum: lastNum(), noPart: true, l1: r.title, l2: '', box: true, bg: 'blur', end: JSON.parse(JSON.stringify(NL_END)), endImg: '', coverImg: '', coverPos: { x: 0, y: 0, z: 1 },
       items: (r.films || []).slice(0, 10).map(itemOfNl), caption: '', status: 'draft' };
@@ -370,11 +373,10 @@
     ctx.fillStyle = INK; ctx.font = '700 ' + b.s + 'px ' + FT; b.L.forEach(function (l) { ctx.fillText(l, b.bx + 36, y + b.s * 0.61); y += b.s * 1.22; });
     b.rows.forEach(function (r) { ctx.fillStyle = r.c; ctx.font = r.f; ctx.fillText(r.t, b.bx + 36, y + b.small * 0.7); y += b.small * 1.38; });
   }
-  function nlBox(ctx, it, n) {
-    var nm = (n ? '#' + n + ' ' : '') + String(it.name || '').trim(), rows = [];
+  function nlBox(ctx, it, n, p) {
+    var nm = (n ? '#' + n + ' ' : '') + nlName(it.name), rows = [];
     if (it.where) rows.push({ t: '🎬 ' + String(it.where).trim(), c: '#374151', f: '600 38px ' + FT });
-    if (it.when) rows.push({ t: String(it.when).trim(), c: '#374151', f: '600 38px ' + FT });
-    rows.push({ t: '▶ Watch free on YouTube', c: '#C4302B', f: '800 38px ' + FT });
+    if (it.when) rows.push({ t: nlWhen(it, p).trim(), c: '#374151', f: '600 38px ' + FT });
     var s = 50, maxW = W - 140; ctx.font = '800 ' + s + 'px ' + FT;
     var L = wrap(ctx, nm.split(/\s+/), maxW); if (L.length > 2) { L = L.slice(0, 2); L[1] = L[1].replace(/\s*\S*$/, '') + '…'; }
     var widths = L.map(function (l) { return ctx.measureText(l).width; }); rows.forEach(function (r) { ctx.font = r.f; widths.push(ctx.measureText(r.t).width); });
@@ -382,7 +384,7 @@
     return { L: L, rows: rows, s: s, small: 38, bw: bw, bh: bh, bx: 26, by: H - bh - 30 };
   }
   function drawNl(ctx, it, im, p, n) {
-    var on = p.box !== false, b = on ? nlBox(ctx, it, n) : null;
+    var on = p.box !== false, b = on ? nlBox(ctx, it, n, p) : null;
     drawFlyer(ctx, im, it.pos, { h: on ? b.by - 14 : H }, p.bg !== 'white');
     if (!on) return;
     ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.2)'; ctx.shadowBlur = 18; ctx.fillStyle = '#fff'; ctx.fillRect(b.bx, b.by, b.bw, b.bh); ctx.restore();
@@ -392,7 +394,7 @@
     b.rows.forEach(function (r) { ctx.fillStyle = r.c; ctx.font = r.f; ctx.fillText(r.t, b.bx + 36, y + b.small * 0.7); y += b.small * 1.38; });
   }
   // the frame the flyer is fitted into, for dragging it in the slide editor
-  function evArea(p, it) { if (p.box === false) return H; var c = document.createElement('canvas').getContext('2d'); return (isNl(p) ? nlBox(c, it, 1) : evBox(c, it)).by - 14; }
+  function evArea(p, it) { if (p.box === false) return H; var c = document.createElement('canvas').getContext('2d'); return (isNl(p) ? nlBox(c, it, 1, p) : evBox(c, it)).by - 14; }
   // 🛍️ last slide: your words on a green background (or your photo) in a white box
   function drawEnd(ctx, p, im) {
     if (im) drawPhoto(ctx, im, p.endPos); else { ctx.fillStyle = GREEN; ctx.fillRect(0, 0, W, H); ctx.globalAlpha = 0.12; ctx.fillStyle = '#fff'; for (var i = 0; i < 9; i++) { ctx.beginPath(); ctx.arc(rnd(i) * W, rnd(i + 9) * H, 90 + rnd(i + 3) * 160, 0, Math.PI * 2); ctx.fill(); } ctx.globalAlpha = 1; }
@@ -433,7 +435,7 @@
     if (isNl(p)) {
       return '🎬 ' + head(p) + ' 🍿\n\n' +
         'Looking for a good Nollywood film to watch? These are ' + (p.nk === 'choice' ? 'the top-rated by Auntie Tobi viewers' : p.nk === 'trending' ? 'trending on YouTube right now' : 'the most watched on YouTube') + ' 👇🏾\n\n' +
-        p.items.map(function (x, i) { return '#' + (i + 1) + ' ' + (x.name || '') + (x.where ? ' — ' + x.where : ''); }).join('\n') +
+        p.items.map(function (x, i) { return '#' + (i + 1) + ' ' + nlName(x.name) + (x.where ? ' — ' + x.where : ''); }).join('\n') +
         '\n\nWhich have you watched? Rate them 1–10 in the comments — write the number and your score, e.g. “#3 8” 👇🏾\n\n▶ All free to watch on the films’ official YouTube channels\n🎯 Not sure what to watch tonight? Pick by mood on the Auntie Tobi app — link in bio\n📌 Save this for movie night · 📤 Share with your movie buddy\n\n' +
         ['#AuntieTobiTop10', '#Nollywood', '#NollywoodMovies', '#NigeriansInUK', '#AuntieTobi'].join(' ');
     }
