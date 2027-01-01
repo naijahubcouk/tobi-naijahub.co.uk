@@ -193,6 +193,7 @@ async function topicOp(id, op, raw) {
       if (raw.title != null) t.title = str(raw.title, 100);
       if (CATS.includes(raw.cat)) t.cat = raw.cat;
       if (raw.dir != null) t.dir = /^[a-z0-9-]{1,80}$/.test(String(raw.dir)) ? raw.dir : '';
+      if (raw.due != null) { if (/^\d{4}-\d{2}-\d{2}$/.test(String(raw.due))) t.due = String(raw.due); else delete t.due; }   // 📅 date to go out (empty = no date)
     }
     return true;
   });
@@ -208,7 +209,14 @@ async function start(topicId, by) {
   catch (e) { console.error('[seoblog] could not start the background writer', e && e.message); }
   return { job: id };
 }
-async function nextQueued() { return (await topics()).find(t => t.status === 'queued') || null; }
+// 📅 a topic with a date ("due") is written on that UK day (or straight away if the day has passed) ahead of everything else,
+// and never before its day. Undated topics keep their order (📌 pins first).
+async function nextQueued(today) {
+  const d = today || ukToday(), q = (await topics()).filter(t => t.status === 'queued');
+  return q.filter(t => t.due && t.due <= d).sort((a, b) => a.due.localeCompare(b.due))[0] || q.find(t => !t.due) || null;
+}
+function ukToday() { try { return new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/London', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date()); } catch (e) { return core.dayKey(); } }
+async function dueToday() { const d = ukToday(); return (await topics()).some(t => t.status === 'queued' && t.due && t.due <= d); }
 
 // 🏪 a "meet the business" article for a Business Club member (from ⭐ Spotlight) — only facts from their listing
 async function bizInfo(slug) {
@@ -312,13 +320,14 @@ async function writeTopic(topic) {
   if (topic.series === 'moving') return require('./movingto').write(topic);   // 📍 Moving to… series
   const cats = await dirCats(), dc = cats.find(c => c.slug === topic.dir);
   const notes = `SEO BRIEF for an evergreen Auntie Tobi guide.
-Topic: ${topic.title || topic.phrase}
+Topic: ${topic.title || topic.phrase}${topic.exact && topic.title ? `\nUse this exact headline: "${topic.title}"` : ''}
 Main search phrase: "${topic.phrase}"
 Readers: Nigerians living in the UK (and Nigerians planning to move), searching Google for help.
 Cover what they really need: the direct answer, step-by-step how-to, costs or what to expect (only figures confirmed by official sources), common mistakes, tips that are specific to Nigerians in the UK, and where to get help.
 ${dc ? `Where it fits naturally, mention that readers can find trusted Nigerian ${dc.name.toLowerCase()} across the UK in the Auntie Tobi directory: ${core.siteBase()}/directory/${dc.slug}` : ''}
 ${isBizTopic(topic) ? `Don’t write a section about listing a business, the Auntie Tobi directory or the Business Club — the article page already shows a box for that.` : ''}`;
   const draft = await require('./appai').write(notes, 'article', topic.cat, { seo: Object.assign({ phrase: topic.phrase }, topic.dir ? { dir: topic.dir } : {}) });
+  if (topic.exact && topic.title && draft) draft.title = topic.title;   // her own headline, word for word
   return { draft, imgId: '' };   // no picture — Seun uploads her own in HQ
 }
 
@@ -509,13 +518,40 @@ async function tick() {
   const hour = Number(new Intl.DateTimeFormat('en-GB', { hour: '2-digit', hourCycle: 'h23', timeZone: 'Europe/London' }).format(new Date()));
   if (hour < s.hour) return null;
   const day = core.dayKey(), rec = (await getJson(DK(day)).catch(() => null)) || { n: 0 };
-  if (rec.n >= s.perDay) return null;
+  const dated = await dueToday();
+  if (rec.n >= s.perDay && !dated) return null;
   if (rec.running && Date.now() - Date.parse(rec.runningAt || 0) < 20 * 60 * 1000) return null;
   const t = await nextQueued(); if (!t) return null;
   let go = false;
-  await cas(DK(day), cur => { cur = cur || { n: 0 }; if (cur.n >= s.perDay || (cur.running && Date.now() - Date.parse(cur.runningAt || 0) < 20 * 60 * 1000)) return undefined; go = true; return Object.assign(cur, { n: cur.n + 1, running: true, runningAt: core.nowIso() }); });
+  await cas(DK(day), cur => { cur = cur || { n: 0 }; if ((cur.n >= s.perDay && !(dated && t.due)) || (cur.running && Date.now() - Date.parse(cur.runningAt || 0) < 20 * 60 * 1000)) return undefined; go = true; return Object.assign(cur, { n: cur.n + 1, running: true, runningAt: core.nowIso() }); });
   if (!go) return null;
   return start(t.id, 'daily');
+}
+
+// 📅 once (1 Jan 2027): her January topics, each to go out on its date, with her exact headlines
+const JAN27 = [
+  ['2027-01-01', 'January UK Life Admin Reset: Check Your Passport, eVisa and ILR Dates Before They Catch You Out', 'check passport evisa ilr dates uk', 'Immigration', 'Settling in the UK'],
+  ['2027-01-02', 'When Can You Apply for ILR? How Nigerians in the UK Should Count Their 5 Years', 'when can i apply for ilr uk 5 years', 'Immigration', 'Settling in the UK'],
+  ['2027-01-03', 'Skilled Worker Visa Expiring in 2027? What to Check Before You Apply to Extend', 'skilled worker visa extension uk', 'Immigration', 'Work & jobs'],
+  ['2027-01-10', 'How to Open a UK Bank Account as a Nigerian Newcomer Without Proof of Address', 'open uk bank account without proof of address', 'Money', 'Money'],
+  ['2027-01-12', 'How to Cut Your UK Food Bill in January Without Giving Up Nigerian Meals', 'cut uk food bill nigerian meals', 'Food', 'Money'],
+  ['2027-01-21', 'Where Can I Find Trusted Nigerian Businesses in London? A Guide by Area', 'nigerian businesses in london', 'Business', 'Business'],
+  ['2027-01-24', 'Where to Buy Nigerian Groceries in Manchester: Shops, Markets and Essentials', 'nigerian groceries manchester', 'Food', 'Food & culture'],
+  ['2027-01-28', 'Starting a Nigerian Food Business From Home in the UK: Rules, Costs and First Customers', 'start nigerian food business from home uk', 'Business', 'Business'],
+];
+async function jan27Once() {
+  const F = 'hq/seo/jan27'; if (await getJson(F).catch(() => null)) return null;
+  const out = { added: 0, dated: 0 };
+  await editTopics(items => {
+    JAN27.forEach(([due, title, phrase, cat, theme]) => {
+      const had = items.find(t => norm(t.title) === norm(title) || norm(t.phrase) === norm(phrase));
+      if (had) { if (['idea', 'queued', 'failed', 'skipped'].includes(had.status)) { Object.assign(had, { due, title, exact: true, status: 'queued', error: '' }); out.dated++; } return; }
+      items.push({ id: newId('t'), phrase, title, theme, cat, dir: '', status: 'queued', due, exact: true, at: core.nowIso(), by: 'january-plan' }); out.added++;
+    });
+    return true;
+  });
+  await setJson(F, Object.assign({ at: core.nowIso() }, out));
+  return out;
 }
 
 // ── HQ page ──
@@ -862,4 +898,4 @@ async function importDrafts() {
   return done.length ? done : null;
 }
 
-module.exports = { recatOnce, catFor, autoCover, movingRewriteOnce, movingNoJobsOnce, movingState, bizLinksOnce, withBizSection, withoutBizSection, addSeries, revoiceOnce, mixQueue, addTopics, planCover, coverPlan, coverPrompt, saveCoverPlan, ownerList, ownerSave, ownerImg, ownerGal, ownerUndo, startDisc, startCover, newCover, headingsOf, importDrafts, reviewPreview, galleryOp, reviewGallery, setImage, reviewImg, sendReview, reviews, reviewLoad, reviewAct, settings, writeBiz, bizState, setApp, saveSettings, topics, suggest, addTopic, topicOp, writeNow, jobRun, jobCheck, tick, overview, publish, saveDraft, discard, recheck, THEMES, CATS };
+module.exports = { jan27Once, nextQueued, JAN27, recatOnce, catFor, autoCover, movingRewriteOnce, movingNoJobsOnce, movingState, bizLinksOnce, withBizSection, withoutBizSection, addSeries, revoiceOnce, mixQueue, addTopics, planCover, coverPlan, coverPrompt, saveCoverPlan, ownerList, ownerSave, ownerImg, ownerGal, ownerUndo, startDisc, startCover, newCover, headingsOf, importDrafts, reviewPreview, galleryOp, reviewGallery, setImage, reviewImg, sendReview, reviews, reviewLoad, reviewAct, settings, writeBiz, bizState, setApp, saveSettings, topics, suggest, addTopic, topicOp, writeNow, jobRun, jobCheck, tick, overview, publish, saveDraft, discard, recheck, THEMES, CATS };

@@ -8,6 +8,11 @@
 (function () {
   'use strict';
   var X = null, D = null, TAB = 'queue', OPEN = {}, POLL = null;
+  // 📅 dated topics: written on their day (UK), ahead of the rest; never before
+  function ukDay() { try { return new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/London', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date()); } catch (e) { return new Date().toISOString().slice(0, 10); } }
+  function niceDue(d) { var t = new Date(d + 'T12:00:00Z'); return t.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' }); }
+  function nextUp(list) { var d = ukDay(), q = list.filter(function (t) { return t.status === 'queued'; }); return q.filter(function (t) { return t.due && t.due <= d; }).sort(function (a, b) { return a.due < b.due ? -1 : 1; })[0] || q.filter(function (t) { return !t.due; })[0]; }
+  document.addEventListener('change', function (e) { var el = e.target.closest && e.target.closest('[data-due]'); if (!el) return; call('seo-topic', { id: el.dataset.due, op: 'edit', topic: { due: el.value || '' } }, el.value ? '📅 It goes out on ' + niceDue(el.value) : 'Date removed'); });
   function $(s, r) { return (r || document).querySelector(s); }
   function $$(s, r) { return [].slice.call((r || document).querySelectorAll(s)); }
   function esc(s) { return X.esc(s == null ? '' : String(s)); }
@@ -40,7 +45,7 @@
   function day(iso) { var d = new Date(iso); return isNaN(d) ? '' : d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }); }
 
   function statusCard() {
-    var s = D.settings, next = D.topics.filter(function (t) { return t.status === 'queued'; })[0], writing = D.topics.filter(function (t) { return t.status === 'writing'; })[0];
+    var s = D.settings, next = nextUp(D.topics), writing = D.topics.filter(function (t) { return t.status === 'writing'; })[0];
     var line = !s.on ? '⏸️ The daily writer is <b>off</b>.' : writing ? '⏳ Writing now: <b>' + esc(writing.phrase) + '</b> — this takes a couple of minutes.' :
       'Today: <b>' + D.today.n + ' of ' + s.perDay + '</b> written. ' + (next ? 'Next: <b>' + esc(next.phrase) + '</b>' + (D.today.n < s.perDay ? ' — from ' + s.hour + ':00 (UK time).' : ' — tomorrow from ' + s.hour + ':00.') : '<span style="color:#B91C1C">The queue is empty — add or suggest topics below.</span>');
     return '<div class="card"><div class="seost"><div class="big">' + line + '</div><button class="btn primary" type="button" data-act="write"' + (next && !writing ? '' : ' disabled') + '>✍️ Write the next one now</button></div>' +
@@ -211,7 +216,7 @@
       var q = D.topics.filter(function (t) { return t.status === 'queued' || t.status === 'writing' || t.status === 'failed'; });
       body = (q.length ? q.map(function (t, i) {
         var pill = t.status === 'writing' ? '<span class="seopill w">⏳ writing</span>' : t.status === 'failed' ? '<span class="seopill r">⚠️ didn’t work</span>' : '';
-        return '<div class="seot"' + (t.status === 'queued' ? ' data-qid="' + t.id + '"' : '') + '>' + (t.status === 'queued' ? '<span class="seodrag" title="Drag to move" aria-label="Drag to move">⠿</span>' : '') + '<span class="n">' + (i + 1) + '</span><div class="nm"><b>' + (t.pin ? '<span class="seopill" style="background:#FEF3C7;color:#92400E;margin:0 6px 0 0">📌 pinned</span>' : '') + esc(t.phrase) + pill + '</b><small>' + esc(t.title || '') + (t.title ? ' · ' : '') + esc(t.cat) + (t.dir ? ' · 🏪 ' + esc(catName(t.dir) || t.dir) : '') + '</small>' + (t.error ? '<small style="color:#B91C1C">' + esc(t.error) + '</small>' : '') + '</div>' +
+        return '<div class="seot"' + (t.status === 'queued' ? ' data-qid="' + t.id + '"' : '') + '>' + (t.status === 'queued' ? '<span class="seodrag" title="Drag to move" aria-label="Drag to move">⠿</span>' : '') + '<span class="n">' + (i + 1) + '</span><div class="nm"><b>' + (t.pin ? '<span class="seopill" style="background:#FEF3C7;color:#92400E;margin:0 6px 0 0">📌 pinned</span>' : '') + esc(t.phrase) + pill + (t.due ? '<span class="seopill" style="background:#E0F2FE;color:#075985;margin-left:6px">📅 ' + esc(niceDue(t.due)) + '</span>' : '') + '</b><small>' + esc(t.title || '') + (t.title ? ' · ' : '') + esc(t.cat) + (t.dir ? ' · 🏪 ' + esc(catName(t.dir) || t.dir) : '') + '</small>' + (t.error ? '<small style="color:#B91C1C">' + esc(t.error) + '</small>' : '') + (t.status === 'queued' ? '<label class="muted" style="font-size:12px;display:inline-flex;gap:6px;align-items:center;margin-top:4px">📅 Go out on <input type="date" data-due="' + t.id + '" value="' + esc(t.due || '') + '" style="width:auto;padding:3px 6px;font-size:12.5px;min-height:0"></label>' : '') + '</div>' +
           (t.status === 'failed' ? '<button class="seoic" type="button" data-t="queue" data-id="' + t.id + '">↻ Try again</button>' : t.status === 'queued' ? '<button class="seoic" type="button" data-t="' + (t.pin ? 'unpin' : 'pin') + '" data-id="' + t.id + '" title="' + (t.pin ? 'Unpin' : 'Pin to the top — written next') + '"' + (t.pin ? ' style="background:#FEF3C7"' : '') + '>📌</button><button class="seoic" type="button" data-t="up" data-id="' + t.id + '" title="Move up"' + (i && (t.pin || !(q[i - 1] && q[i - 1].pin)) ? '' : ' disabled') + '>↑</button><button class="seoic" type="button" data-t="down" data-id="' + t.id + '" title="Move down">↓</button><button class="seoic" type="button" data-act="write" data-id="' + t.id + '" title="Write this one now">✍️</button>' : '') +
           (t.status !== 'writing' ? '<button class="seoic" type="button" data-t="idea" data-id="' + t.id + '" title="Back to ideas">✕</button>' : '') + '</div>';
       }).join('') : '<p class="muted">The queue is empty. Tick topics in 💡 Ideas, or add your own below.</p>') +
@@ -283,6 +288,7 @@
   }
   async function onClick(e) {
     var tb = e.target.closest('[data-tab]'); if (tb) { TAB = tb.dataset.tab; draw(); return; }
+    if (e.target.closest('[data-due]')) return;
     var t = e.target.closest('[data-t]'); if (t) { call('seo-topic', { id: t.dataset.id, op: t.dataset.t }); return; }
     var b = e.target.closest('[data-act]'); if (!b) return;
     var a = b.dataset.act, id = b.dataset.id;

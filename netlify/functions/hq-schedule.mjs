@@ -31,6 +31,7 @@ export default async () => {
   try { const d = await seoblog.importDrafts(); if (d) console.log('[hq-schedule] imported', JSON.stringify(d)); }
   catch (e) { console.error('[hq-schedule] import failed', e && e.message); }
   // 📝 SEO Blog: from the chosen hour, start today's article(s) in the background writer (drafts wait for approval in HQ)
+  try { const j = await seoblog.jan27Once(); if (j) console.log('[hq-schedule] january blog plan added', JSON.stringify(j)); } catch (e) { console.error('[hq-schedule] january plan', e && e.message); }
   try { const w = await seoblog.tick(); if (w) console.log('[hq-schedule] seo', JSON.stringify(w)); }
   catch (e) { console.error('[hq-schedule] seo failed', e && e.message); }
   // 🔎 Daily Event Finder: from the chosen hour, look for new Nigerian events (waits in HQ, or posts them if "Post automatically" is on); Thursdays: the weekend round-up
