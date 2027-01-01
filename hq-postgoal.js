@@ -32,6 +32,8 @@
     if (!g && kind !== 'news') return '';
     var btn = '';
     if (kind === 'wa') btn = '<button data-pgwa="' + (n ? '0' : '1') + '">' + (n ? '↺ Untick' : '✓ I sent it') + '</button>';
+    else if (kind === 'insta') { var mine = ((t.items && t.items.insta) || []).filter(function (x) { return x.hand; }).length;
+      btn = (!ok ? '<button data-pgig="1">✓ I sent it</button>' : '') + (mine ? '<button data-pgig="0">↺ Untick</button>' : '') + (g && !ok ? '<button data-pggo="' + k[3] + '">' + k[4] + '</button>' : ''); }
     else if (g && !ok) btn = '<button data-pggo="' + k[3] + '">' + k[4] + '</button>';
     return '<div class="pgk ' + (g ? (ok ? 'ok' : 'no') : '') + '"><div class="n">' + n + '<span style="font-size:14px;font-weight:700"> / ' + (g || 'any') + '</span></div><div class="l">' + k[1] + ' ' + k[2] + '</div>' +
       (kind === 'news' && !g ? '<div class="o">optional — only if it matters</div>' : '') + btn + '</div>';
@@ -74,6 +76,7 @@
       el.innerHTML = html(s);
       Array.prototype.forEach.call(el.querySelectorAll('[data-pggo]'), function (b) { b.onclick = function () { X.go(b.dataset.pggo); }; });
       Array.prototype.forEach.call(el.querySelectorAll('[data-pggo2]'), function (a) { a.onclick = function (e) { e.preventDefault(); X.go(a.dataset.pggo2); }; });
+      Array.prototype.forEach.call(el.querySelectorAll('[data-pgig]'), function (b) { b.onclick = function () { b.disabled = true; X.api('pg-ig', { day: s.today, on: b.dataset.pgig === '1' }).then(function () { X.toast(b.dataset.pgig === '1' ? '📸 Instagram post ticked for today' : 'Unticked'); into(el); }).catch(function (e) { b.disabled = false; X.toast(e.message); }); }; });
       var wa = el.querySelector('[data-pgwa]'); if (wa) wa.onclick = function () { wa.disabled = true; X.api('pg-wa', { day: s.today, on: wa.dataset.pgwa === '1' }).then(function () { X.toast(wa.dataset.pgwa === '1' ? '💬 WhatsApp Channel message ticked' : 'Unticked'); into(el); }).catch(function (e) { wa.disabled = false; X.toast(e.message); }); };
       visits(el, s);
       var set = el.querySelector('[data-pgset]'); if (set) set.onclick = function (e) {

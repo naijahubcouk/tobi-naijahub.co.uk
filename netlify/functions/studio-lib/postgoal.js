@@ -55,6 +55,8 @@ async function stats(days, now) {
   const ds = await dirSeen(today);
   if (ds) Object.entries(ds.slugs).forEach(([slug, d]) => { if (by[d] && ds.name[slug]) by[d].dir.push({ id: slug, title: ds.name[slug] }); });
   Object.keys(R.wa || {}).forEach(d => { if (by[d] && R.wa[d]) by[d].wa.push({ id: 'wa', title: 'WhatsApp Channel message' }); });
+  // 📸 Instagram posts she ticked by hand on Today ("✓ I sent it") — counted on top of Board / Carousel Studio posts
+  Object.keys(R.ig || {}).forEach(d => { for (let i = 0; by[d] && i < (R.ig[d] || 0); i++) by[d].insta.push({ id: 'ig-hand-' + i, title: 'Instagram post (ticked on Today)', hand: true }); });
   // 📸 Instagram: Board cards marked ✅ Posted (by you or by Muse)
   const board = await require('./hq').load().catch(() => ({ items: {} }));
   const boardPosted = new Set();
@@ -86,6 +88,13 @@ async function stats(days, now) {
 // ✍️ today's blog topic (Sunday = refresh old posts)
 const THEME = ['🔁 Refresh 2–3 older posts (🔁 re-check in SEO Blog)', '💷 Jobs or money guide', '👪 Family or school guide', '🇬🇧 UK life guide (eVisa, NHS, council)', '💼 Business guide + a directory push', '🎉 Weekend events roundup', '📍 Moving to [town] as a Nigerian'];
 // 💬 WhatsApp Channel message — ticked by hand (HQ can't see WhatsApp)
+// 📸 "✓ I sent it" for Instagram on Today: +1 for that day (or −1 with ↺ Untick); only her own ticks are taken away
+async function setIg(day, on, now) {
+  const d = /^\d{4}-\d{2}-\d{2}$/.test(String(day)) ? day : ukDay(now || Date.now());
+  await rec();
+  await cas(KEY, cur => { cur = cur || {}; const ig = Object.assign({}, cur.ig); ig[d] = Math.max(0, Math.min(10, (ig[d] || 0) + (on ? 1 : -1))); if (!ig[d]) delete ig[d]; Object.keys(ig).sort().slice(0, -90).forEach(k => delete ig[k]); return Object.assign({}, cur, { ig }); });
+  return stats(14, now);
+}
 async function setWa(day, on, now) {
   const d = /^\d{4}-\d{2}-\d{2}$/.test(String(day)) ? day : ukDay(now || Date.now());
   await rec();
@@ -110,4 +119,4 @@ async function tick() {
   await core.alert('posts', `⚠️ Still to post today: ${left} — open Today in HQ`, {}).catch(() => {});
   return { left };
 }
-module.exports = { stats, setGoals, setWa, tick, kindOf, KINDS, DEF };
+module.exports = { setIg, stats, setGoals, setWa, tick, kindOf, KINDS, DEF };
