@@ -275,10 +275,26 @@ async function markUploaded() {
   await cas('finder/state', cur => { if (!cur) return undefined; cur.items = cur.items.map(x => x.status === 'approved' && slugs.has(x.slug) ? Object.assign({}, x, { status: 'uploaded', uploadedAt: now }) : x); return cur; });
   return list.length;
 }
-async function summary() {
+async function summary() {   // (noEmail: how many waiting have no email)
   const s = await state(), wk = weekOf();
   const approvedThisWeek = s.items.filter(x => (x.status === 'approved' || x.status === 'uploaded') && x.approvedAt && weekOf(x.approvedAt) === wk).length;
   return { items: s.items, queue: (s.queue || []).length, lastRun: s.lastRun || '', approvedThisWeek, target: 50, cats: CATS, toUpload: (await toUpload()).length, needPhone: (await needPhone()).length };
 }
 
-module.exports = { readSite, pictureFor, CATS, runOne, work, more, ensureWeek, quickAdd, decide, neverAdd, exportCsv, markUploaded, summary, weekOf };
+// 🧹 To review → Skipped for every business without an email (approving needs one). Not "never add": if they're found
+// again later with an email, they can come back. Skipped ones can also be brought back by hand from the Skipped tab.
+const hasMail = c => /^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(String((c && c.email) || '').trim());
+async function skipNoEmail() {
+  let n = 0;
+  await cas('finder/state', cur => {
+    if (!cur || !Array.isArray(cur.items)) return undefined;
+    cur.items = cur.items.map(c => { if (c.status === 'new' && !hasMail(c)) { n++; const x = Object.assign({}, c, { status: 'skipped', imgUp: false, skipWhy: 'no email' }); delete x.siteText; return x; } return c; });
+    return n ? cur : undefined;
+  });
+  return n;
+}
+async function skipNoEmailOnce() {   // once (1 Jan 2027): she asked for the review list to lose everything without an email
+  const F = 'finder/noemail-2701'; if (await getJson(F).catch(() => null)) return null;
+  const n = await skipNoEmail(); await core.setJson(F, { at: core.nowIso(), n }); return n ? { skipped: n } : null;
+}
+module.exports = { skipNoEmail, skipNoEmailOnce, readSite, pictureFor, CATS, runOne, work, more, ensureWeek, quickAdd, decide, neverAdd, exportCsv, markUploaded, summary, weekOf };

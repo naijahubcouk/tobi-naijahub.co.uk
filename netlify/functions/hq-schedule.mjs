@@ -16,12 +16,14 @@ import jobs from './studio-lib/jobs.js';
 import postgoal from './studio-lib/postgoal.js';
 import passpack from './studio-lib/passpack.js';
 import hqBoard from './studio-lib/hq.js';
+import finder from './studio-lib/finder.js';
 
 v2.useBlobs(netlifyBlobs);
 
 export default async () => {
   // ⏹️ once: scheduled prompts that add ideas to the Board/Calendar are paused (she asked to stop automated ideas, 1 Jan 2027)
   try { const r = await sched.pauseIdeasOnce(); if (r) console.log('[hq-schedule] automated ideas paused', JSON.stringify(r)); } catch (e) { console.error('[hq-schedule] pause ideas', e && e.message); }
+  try { const r = await finder.skipNoEmailOnce(); if (r) console.log('[hq-schedule] finder: no-email businesses skipped', JSON.stringify(r)); } catch (e) { console.error('[hq-schedule] finder no-email', e && e.message); }
   try { const out = await sched.runDue(15000); if (out.due) console.log('[hq-schedule]', JSON.stringify(out)); }
   catch (e) { console.error('[hq-schedule] failed', e && e.message); }
   // 💚 on/after the 1st: prepare this month's Club check-ups (never sends anything)
