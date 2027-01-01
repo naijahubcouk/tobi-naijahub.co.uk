@@ -24,3 +24,20 @@ test('only waiting businesses without a real email are moved to Skipped', async 
   store['finder/state'].items.push({ id: 'e', name: 'New No Email', status: 'new' });
   assert.equal(await finder.skipNoEmail(), 1);   // the button
 });
+
+test('not clearly Nigerian: no mention of Nigeria, or the search was under 75% sure → Skipped', async () => {
+  store['finder/state'] = { items: [
+    { id: 'n1', name: 'Mama Tee Kitchen', status: 'new', email: 'a@b.co', desc: 'Authentic Nigerian food in Leeds', confidence: 0.9 },
+    { id: 'n2', name: 'Bella Cakes', status: 'new', email: 'a@b.co', desc: 'Celebration cakes in Leeds', confidence: 0.9 },
+    { id: 'n3', name: 'Lagos Bites', status: 'new', email: 'a@b.co', desc: 'Small chops', confidence: 0.6 },
+    { id: 'n4', name: 'Glam by Tolu', status: 'new', email: 'a@b.co', desc: 'Makeup artist', siteText: 'Owambe and Yoruba bridal makeup', confidence: 0.8 },
+    { id: 'n5', name: 'Quick add card', status: 'new', email: 'a@b.co', ig: 'naijaeatsuk' },
+    { id: 'n6', name: 'Old approved', status: 'approved', desc: 'Cakes' },
+  ], queue: [] };
+  assert.deepEqual(await finder.skipNotNigerianOnce(), { skipped: 2 });
+  const by = Object.fromEntries(store['finder/state'].items.map(x => [x.id, x]));
+  assert.equal(by.n1.status, 'new'); assert.equal(by.n4.status, 'new'); assert.equal(by.n5.status, 'new'); assert.equal(by.n6.status, 'approved');
+  assert.equal(by.n2.status, 'skipped'); assert.equal(by.n2.skipWhy, 'no mention of Nigeria');
+  assert.equal(by.n3.status, 'skipped'); assert.equal(by.n3.skipWhy, 'not sure it is Nigerian');
+  assert.equal(await finder.skipNotNigerianOnce(), null);
+});

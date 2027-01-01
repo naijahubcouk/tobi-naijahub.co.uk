@@ -1336,7 +1336,7 @@ exports.handler = handler(async (ctx) => {
       if (body.action === 'web-sync') { await core.rateLimit('hq-websync', who.email, 60, 3600000, 'That’s a lot of syncs — try again in a little while.'); note = { synced: await ws.sync(who.email) }; }
       return Object.assign(await ws.status(), note || {});
     }
-    case 'find-img': case 'find-list': case 'find-more': case 'find-quick': case 'find-decide': case 'find-csv': case 'find-uploaded': case 'find-noemail': {
+    case 'find-img': case 'find-list': case 'find-more': case 'find-quick': case 'find-decide': case 'find-csv': case 'find-uploaded': case 'find-noemail': case 'find-notng': {
       // 🔎 Business Finder (admin only)
       if (!has(['find'])) throw new HttpError(403, 'forbidden', 'Only Auntie Tobi can use the Business Finder.');
       const finder = require('../finder');
@@ -1346,6 +1346,7 @@ exports.handler = handler(async (ctx) => {
       if (body.action === 'find-quick') { await core.rateLimit('hq-findq', who.email, 80, 3600000, 'That’s a lot of quick adds — try again in an hour.'); note = { ran: [await finder.quickAdd(String(body.input || ''))] }; }
       if (body.action === 'find-decide') { const c = await finder.decide(String(body.id || ''), String(body.decision || ''), body.edits || null, who.email); await core.audit(who.email, 'hq_find_' + body.decision, { name: c.name }); if (body.decision === 'approve') await require('../websheet').soon(who.email); }
       if (body.action === 'find-noemail') { const n = await finder.skipNoEmail(); await core.audit(who.email, 'hq_find_noemail', { n }); note = { noEmailSkipped: n }; }
+      if (body.action === 'find-notng') { const n = await finder.skipNotNigerian(); await core.audit(who.email, 'hq_find_notng', { n }); note = { notNgSkipped: n }; }
       if (body.action === 'find-csv') return await finder.exportCsv();
       if (body.action === 'find-uploaded') { const n = await finder.markUploaded(); await core.audit(who.email, 'hq_find_uploaded', { n }); }
       return Object.assign({ finder: await finder.summary() }, note || {});

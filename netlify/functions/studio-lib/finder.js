@@ -278,7 +278,8 @@ async function markUploaded() {
 async function summary() {   // (noEmail: how many waiting have no email)
   const s = await state(), wk = weekOf();
   const approvedThisWeek = s.items.filter(x => (x.status === 'approved' || x.status === 'uploaded') && x.approvedAt && weekOf(x.approvedAt) === wk).length;
-  return { items: s.items, queue: (s.queue || []).length, lastRun: s.lastRun || '', approvedThisWeek, target: 50, cats: CATS, toUpload: (await toUpload()).length, needPhone: (await needPhone()).length };
+  const notNg = s.items.filter(c => c.status === 'new' && (!isNigerian(c) || unsure(c))).length;
+  return { notNg, items: s.items, queue: (s.queue || []).length, lastRun: s.lastRun || '', approvedThisWeek, target: 50, cats: CATS, toUpload: (await toUpload()).length, needPhone: (await needPhone()).length };
 }
 
 // 🧹 To review → Skipped for every business without an email (approving needs one). Not "never add": if they're found
@@ -293,8 +294,27 @@ async function skipNoEmail() {
   });
   return n;
 }
+// 🇳🇬 To review → Skipped when it isn't clearly Nigerian: their own details (name, description, website words, handles)
+// never mention Nigeria (Nigeria / Nigerian / Naija / 9ja, a Nigerian city, or Yoruba / Igbo / Hausa), or the search was
+// less than 75% sure. Not "never add" — they can come back if found again with clearer details.
+const NG_RE = /\b(nigeria|nigerian|nigerians|naija|9ja|yoruba|igbo|ibo|hausa|edo|lagos|abuja|ibadan|kano|enugu|benin city|port harcourt|warri|calabar|owerri|abeokuta|onitsha|aba|owambe|aso[- ]?oke|agbada)\b/i;
+const isNigerian = c => NG_RE.test([c.name, c.desc, c.siteText].filter(Boolean).join(' ')) || /nigeria|naija|9ja|yoruba|igbo|lagos|abuja/i.test([c.name, c.ig, c.fb, c.tt, c.website].filter(Boolean).join(' '));   // handles join words: naijaeatsuk
+const unsure = c => typeof c.confidence === 'number' && c.confidence < 0.75;
+async function skipNotNigerian() {
+  let n = 0;
+  await cas('finder/state', cur => {
+    if (!cur || !Array.isArray(cur.items)) return undefined;
+    cur.items = cur.items.map(c => { if (c.status === 'new' && (!isNigerian(c) || unsure(c))) { n++; const x = Object.assign({}, c, { status: 'skipped', imgUp: false, skipWhy: isNigerian(c) ? 'not sure it is Nigerian' : 'no mention of Nigeria' }); delete x.siteText; return x; } return c; });
+    return n ? cur : undefined;
+  });
+  return n;
+}
+async function skipNotNigerianOnce() {   // once (1 Jan 2027): she asked for the review list to lose businesses that aren't clearly Nigerian
+  const F = 'finder/notng-2701'; if (await getJson(F).catch(() => null)) return null;
+  const n = await skipNotNigerian(); await core.setJson(F, { at: core.nowIso(), n }); return n ? { skipped: n } : null;
+}
 async function skipNoEmailOnce() {   // once (1 Jan 2027): she asked for the review list to lose everything without an email
   const F = 'finder/noemail-2701'; if (await getJson(F).catch(() => null)) return null;
   const n = await skipNoEmail(); await core.setJson(F, { at: core.nowIso(), n }); return n ? { skipped: n } : null;
 }
-module.exports = { skipNoEmail, skipNoEmailOnce, readSite, pictureFor, CATS, runOne, work, more, ensureWeek, quickAdd, decide, neverAdd, exportCsv, markUploaded, summary, weekOf };
+module.exports = { skipNotNigerian, skipNotNigerianOnce, isNigerian, skipNoEmail, skipNoEmailOnce, readSite, pictureFor, CATS, runOne, work, more, ensureWeek, quickAdd, decide, neverAdd, exportCsv, markUploaded, summary, weekOf };
