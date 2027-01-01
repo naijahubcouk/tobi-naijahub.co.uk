@@ -47,7 +47,7 @@ async function fromBiz(slug, who) {
   const own = String(b.desc || b.short || '').trim();
   const draft = {
     business: b.name, name: cleanText((j && j.name) || (title(b.cat) ? `${title(b.cat)}${/service|s$/i.test(b.cat) ? '' : ' services'}` : b.name), 100),
-    category, price: 'Contact for a quote',
+    category, price: 'Contact for a quote', loc: where,
     desc: cleanText((j && j.desc) || (own ? own + (where && own.toLowerCase().indexOf(where.toLowerCase()) < 0 ? ` Based in ${where}.` : '') : `${b.name}${where ? ` in ${where}` : ''}. Get in touch to find out more.`), 600),
     btnText: shop ? 'Buy Now' : 'Book Now', link: /^https?:\/\//i.test(b.website || '') ? b.website : '', wa: waOf(b), endsAt: '', bizSlug: b.slug,
   };

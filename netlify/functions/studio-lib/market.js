@@ -85,6 +85,7 @@ function clean(raw, opts) {
     name: cleanText(raw.name, 100),
     category: allCats().includes(raw.category) ? raw.category : '',
     price: cleanText(raw.price, 24),
+    loc: cleanText(raw.loc, 60),   // 📍 town/city, or e.g. "UK-wide delivery"
     desc: cleanText(raw.desc, 600),
     btnText: BUTTONS.includes(raw.btnText) ? raw.btnText : 'Enquire',
     link: httpsLink(raw.link),
@@ -381,11 +382,16 @@ function toCard(r) {
   if (f.endsAt) { const d = new Date(`${f.endsAt}T23:59:00Z`); expires = d.toISOString(); }
   return {
     id: r.id, name: escH(f.name), shortName: escH(f.name), business: escH(f.business), bizSlug: f.bizSlug, category: f.category, emoji: emojiOf(f.category),
-    img: imgs[0] || '', imgs, url: pathOf(r), price: escH(f.price), desc: escH(f.desc), link: f.link, btnText: escH(f.btnText), wa: f.wa, expires, pinned: !!r.pinned,
+    img: imgs[0] || '', imgs, url: pathOf(r), loc: escH(f.loc || ''), price: escH(f.price), desc: escH(f.desc), link: f.link, btnText: escH(f.btnText), wa: f.wa, expires, pinned: !!r.pinned,
   };
 }
 // 🔗 the directory listing for a business name (used when a product isn't linked to one yet)
 const bizKey = s => String(s || '').toLowerCase().replace(/&/g, 'and').replace(/\b(ltd|limited|uk|the)\b/g, '').replace(/[^a-z0-9]/g, '');
+// 📍 directory slug → town (for listings without their own location)
+async function bizTowns() {
+  const m = new Map(); try { for (const b of await require('./bizdir').all()) { if (!b.hidden && b.slug && b.loc && b.loc !== 'UK') m.set(b.slug, String(b.loc).split(',')[0].trim()); } } catch (_) { /* no directory */ }
+  return m;
+}
 async function bizSlugs() {
   const m = new Map(); try { for (const b of await require('./bizdir').all()) { if (b.hidden || !b.slug) continue; const k = bizKey(b.name); if (k.length >= 3 && !m.has(k)) m.set(k, b.slug); } } catch (_) { /* no directory → no links */ }
   return m;
@@ -404,8 +410,9 @@ async function feed() {
     out.push(r);
   }
   out.sort((a, b) => (b.pinned - a.pinned) || (b.approvedAt || '').localeCompare(a.approvedAt || ''));
-  const slugs = await bizSlugs();
-  return out.map(toCard).map(c => (c.bizSlug ? c : Object.assign(c, { bizSlug: slugs.get(bizKey(c.business)) || '' })));
+  const slugs = await bizSlugs(), towns = await bizTowns();
+  return out.map(toCard).map(c => (c.bizSlug ? c : Object.assign(c, { bizSlug: slugs.get(bizKey(c.business)) || '' })))
+    .map(c => (c.loc || !c.bizSlug ? c : Object.assign(c, { loc: escH(towns.get(c.bizSlug) || '') })));
 }
 
 
@@ -439,7 +446,7 @@ async function productPage(slug) {
       (live.length ? `<h2>On the Marketplace now</h2><div class="more">${others(live, 6).map(mini).join('')}</div>` : '');
   } else {
     const f = r.live, c = card(r.id), link = orderLink(f, f.name), url = urlOf(r);
-    const bslug = f.bizSlug || (await bizSlugs()).get(bizKey(f.business)) || '';
+    const bslug = f.bizSlug || (await bizSlugs()).get(bizKey(f.business)) || '', where = f.loc || (bslug ? (await bizTowns()).get(bslug) || '' : '');
     title = `${f.name}${f.price ? ' · ' + f.price : ''} · ${f.business}`; desc = String(f.desc || '').replace(/\s+/g, ' ').slice(0, 180) || `${f.name} from ${f.business} on the Auntie Tobi Marketplace.`;
     img = f.imgs[0] ? absImg(f.imgs[0]) : '';
     const same = live.filter(x => x.id !== r.id && ((f.bizSlug && x.live.bizSlug === f.bizSlug) || (x.live.business || '').toLowerCase() === (f.business || '').toLowerCase()));
@@ -449,7 +456,7 @@ async function productPage(slug) {
     body = `<div class="card prod">` +
       (imgs.length ? `<div class="gal" id="gal">${imgs.map((u, i) => `<img src="${escH(u)}" alt="${c.name}" data-z="${i}" title="Tap to see it bigger">`).join('')}</div>${imgs.length > 1 ? `<div class="cnt" id="cnt">1/${imgs.length} · swipe</div>` : ''}` : '<div class="noimg">' + (EMOJI[f.category] || '🛍️') + '</div>') +
       `<div class="pb"><div class="cat">${emojiOf(f.category)} ${escH(f.category)}</div><h1>${c.name}</h1>` +
-      `<div class="biz">by ${bslug ? `<a href="/biz/${encodeURIComponent(bslug)}">${c.business} — see their listing</a>` : c.business}</div>` +
+      `<div class="biz">by ${bslug ? `<a href="/biz/${encodeURIComponent(bslug)}">${c.business} — see their listing</a>` : c.business}</div>` + (where ? `<div class="biz" style="margin-top:4px">📍 ${escH(where)}</div>` : '') +
       (f.price ? `<div class="price">${c.price}</div>` : '') + (f.desc ? `<p class="desc">${c.desc}</p>` : '') +
       (link ? `<a class="buy" href="${escH(link)}" target="_blank" rel="noopener">${c.btnText || 'Enquire'}</a>` : '') +
       `<div class="share"><button type="button" id="shr">📤 Share</button><button type="button" id="cpy">📋 Copy link</button></div></div></div>` +

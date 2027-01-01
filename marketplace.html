@@ -302,6 +302,7 @@ function buildCard(p) {
     + '<div class="pc-body">'
     + '<div class="pc-name">' + (p.url ? '<a href="' + p.url + '" style="color:inherit;text-decoration:none">' + p.name + '</a>' : p.name) + '</div>'
     + '<div class="pc-biz">' + (p.bizSlug ? '<a href="/biz/' + encodeURIComponent(p.bizSlug) + '" style="color:#1d9bf0;font-weight:700;text-decoration:none;">' + p.business + '</a>' : p.business) + '</div>'
+    + (p.loc ? '<div class="pc-biz" style="margin-top:2px;color:#6B7480;">📍 ' + p.loc + '</div>' : '')
     + '<div class="pc-desc">' + (p.desc || '') + '</div>'
     + '<div class="pc-price">' + p.price + '</div>'
     + '<a href="' + link + '" target="_blank" class="pc-btn">' + p.btnText + '</a>'

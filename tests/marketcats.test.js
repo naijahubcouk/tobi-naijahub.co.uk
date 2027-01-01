@@ -26,3 +26,9 @@ test('an emoji that is not an emoji gets the default bag', async () => {
   const c = await market.addCat('Books', 'xx');
   assert.equal(c.find(x => x.name === 'Books').emoji, '🛍️');
 });
+
+test('a listing keeps its location', async () => {
+  const L = { business: 'Adire Lagos', name: 'Kids set', desc: 'A lovely kids set for parties.', wa: '447700900123', imgs: ['i1'], category: 'Fashion' };
+  assert.equal(market.clean(Object.assign({ loc: '  Leeds ' }, L), { allowNoImg: true }).loc, 'Leeds');
+  assert.equal(market.clean(L, { allowNoImg: true }).loc, '');
+});
