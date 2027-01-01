@@ -121,6 +121,27 @@ async function runDue(budgetMs) {
   return { due: idx.length, done };
 }
 
+// ⏹️ once (1 Jan 2027): "stop automated ideas" — every scheduled prompt that puts ideas on the Board or Calendar by itself is paused.
+// Chat-only ones (the answer just waits in Ask Auntie) keep running. Each can be resumed in Ask Auntie → ⏰ Scheduled (▶️ Resume).
+async function pauseIdeasOnce() {
+  const F = 'hq/chat/ideas-paused-2701'; if (await getJson(F).catch(() => null)) return null;
+  const idx = ((await getJson(INDEX).catch(() => null)) || { items: [] }).items, emails = [...new Set(idx.map(i => i.email))], paused = [];
+  for (const email of emails) {
+    await cas(KEY(email), x => {
+      if (!x || !Array.isArray(x.items)) return undefined;
+      let ch = false;
+      x.items = x.items.map(s => { if (!s.paused && (s.dest === 'board' || s.dest === 'calendar')) { ch = true; paused.push({ email, id: s.id, name: s.name }); return Object.assign({}, s, { paused: true, next: '' }); } return s; });
+      return ch ? x : undefined;
+    });
+  }
+  if (paused.length) {
+    const gone = new Set(paused.map(p => p.email + '|' + p.id));
+    await cas(INDEX, x => { x = x || { items: [] }; x.items = x.items.map(i => (gone.has(i.email + '|' + i.id) ? Object.assign({}, i, { paused: true, next: '' }) : i)); return x; });
+  }
+  await core.setJson(F, { at: core.nowIso(), paused });
+  return paused.length ? { paused: paused.length } : null;
+}
+
 // ready-made examples
 const EXAMPLES = [
   { name: '📰 7 UK Updates You May Have Missed', prompt: 'Find the 7 most useful UK updates from the past week for Nigerians living in the UK (immigration, money, cost of living, NHS, housing, work, family). For each: a short headline, 2 plain-English lines on what changed and what to do, and the source. Then write it as an Instagram carousel (cover + 7 slides + a save/share slide) and a ready caption in the Auntie Tobi voice.', freq: 'weekly', days: [0], time: '07:00', web: true, dest: 'calendar' },
@@ -130,4 +151,4 @@ const EXAMPLES = [
   { name: '💷 Money-saving deals this week', prompt: 'Find this week’s best UK money-saving deals and tips useful to Nigerian families (supermarkets, energy, travel home, kids, bills) with the source for each. Write it as a carousel and a caption for Thursday.', freq: 'weekly', days: [4], time: '08:00', web: true, dest: 'board' },
 ];
 
-module.exports = { list, save, remove, runOne, runDue, nextRun, EXAMPLES, londonToMs };
+module.exports = { list, save, remove, runOne, runDue, nextRun, pauseIdeasOnce, EXAMPLES, londonToMs };
