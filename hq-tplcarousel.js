@@ -913,9 +913,10 @@
   }
   function newsStarter(text, addEnd) {
     var rows = String(text || '').replace(/\r/g, '').split('\n').map(function (l) { return l.trim(); }).filter(Boolean).slice(0, 39), slides = [];
-    if (!rows.length) rows = ['YOUR **NEWS HEADLINE** GOES HERE — PUT **STARS AROUND WORDS** TO MAKE THEM YELLOW', 'ADD THE **PHOTO** IN “PICTURE” BELOW — **ZOOM AND MOVE IT** SO THE FACE SITS RIGHT', 'ONE STORY PER SLIDE — **TAP + ADD A SLIDE** FOR THE NEXT ONE'];
+    // 📰 starts as ONE cover slide — add more with ＋ Add a slide (pasted headlines still become one slide each)
+    if (!rows.length) rows = ['YOUR **NEWS HEADLINE** GOES HERE — PUT **STARS AROUND WORDS** TO MAKE THEM YELLOW'];
     rows.forEach(function (l, k) { slides.push({ kind: k ? 'tip' : 'cover', heading: l, body: '', align: 'center' }); });
-    if (addEnd !== false) slides.push(endSlide());
+    if (addEnd !== false && rows.length > 1) slides.push(endSlide());   // a single news cover stays a single post
     return { title: rows[0].replace(/\*\*/g, '').slice(0, 140), numbers: false, handle: false, swipe: false, swipeMode: 'off', caption: 'What do you think? Tell us below 👇🏾', hashtags: '#NigeriansInUK #AuntieTobi #NaijaNews',
       look: { kind: 'news', id: 'news', name: 'News', news: Object.assign({}, NEWS) }, slides: slides };
   }
@@ -3034,5 +3035,5 @@
     editor({ title: String(r.title || '').slice(0, 140), slides: (r.slides || []).map(function (x, i) { return { kind: x.kind || (i === 0 ? 'cover' : 'tip'), heading: x.heading || '', body: x.body || '', align: x.align || (i === 0 ? 'center' : 'left') }; }), numbers: !single, handle: true, swipe: !single, caption: r.caption || '', hashtags: r.hashtags || '' }, true);
     X.toast('📸 Your post is written — check it, pick a look, then 📅 Send to Schedule');
   }
-  window.HQTpl = { fromArticle: fromArticle, fromIdea: fromIdea, init: init, view: view, draw: draw, W: W, H: H, _tweet: tweetStarter, _faq: faqStarter, _share: shareStarter, _sharePaste: sharePaste, _docx: docxText, _looks: LOOKS };
+  window.HQTpl = { fromArticle: fromArticle, fromIdea: fromIdea, init: init, view: view, draw: draw, W: W, H: H, _tweet: tweetStarter, _faq: faqStarter, _share: shareStarter, _news: newsStarter, _sharePaste: sharePaste, _docx: docxText, _looks: LOOKS };
 })();
