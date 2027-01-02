@@ -35,7 +35,7 @@ a{color:inherit;text-decoration:none}.lk{max-width:560px;margin:0 auto;backgroun
 .mn{position:relative}.mn summary{list-style:none;width:46px;height:46px;border-radius:12px;background:rgba(255,255,255,.16);display:flex;align-items:center;justify-content:center;cursor:pointer}.mn summary::-webkit-details-marker{display:none}
 .mn[open] summary{background:#FFB81C}.mn[open] summary svg{stroke:#0B3D24}.mm{position:absolute;right:0;top:54px;z-index:20;background:#fff;color:#0F1E36;border-radius:16px;box-shadow:0 12px 32px rgba(15,30,54,.22);padding:8px;width:250px;display:flex;flex-direction:column}
 .mm a{padding:11px 12px;border-radius:10px;font-size:15px;font-weight:600}.mm a:hover{background:#F1EEE6}.mm hr{border:0;border-top:1px solid #EEE9DF;margin:6px 4px}
-h1{margin:2px 0 0;font-size:25px;line-height:1.2;font-weight:800}
+h1{margin:2px 0 0;font-size:25px;line-height:1.2;font-weight:800}.hb{display:flex;gap:10px;margin-top:14px}.hb a{flex:1;text-align:center;border-radius:999px;padding:11px 10px;font-weight:800;font-size:14.5px;text-decoration:none}.hb a:first-child{background:#fff;color:#057A44}.hb a:last-child{background:rgba(255,255,255,.14);color:#fff;border:1.5px solid rgba(255,255,255,.55)}
 .sb{background:#fff;border-radius:14px;display:flex;align-items:center;gap:10px;padding:0 14px;height:52px}.sb input{border:0;outline:0;flex:1;min-width:0;font:15px Inter,sans-serif;color:#0F1E36;background:transparent}
 .sb button{border:0;background:#0B3D24;color:#fff;border-radius:10px;height:40px;padding:0 14px;font:700 14px Inter,sans-serif;cursor:pointer}
 .chips{display:flex;gap:6px;flex-wrap:wrap}.chips a{background:rgba(255,255,255,.16);border-radius:999px;padding:8px 12px;font-size:13px;font-weight:600}
@@ -107,6 +107,7 @@ async function page() {
 <header class="top">
   <div class="brand"><a class="me" href="/home"><img src="/tobi-face-128.png" alt="">Auntie Tobi</a><details class="mn"><summary aria-label="Menu"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></summary><nav class="mm" aria-label="Menu">${MENU.map(m => m ? `<a href="${m[1]}"${/^https?:/.test(m[1]) ? ' target="_blank" rel="noopener"' : ''}>${esc(m[0])}</a>` : '<hr>').join('')}</nav></details></div>
   <h1>Everything for Nigerians in the UK, in one place</h1>
+  <div class="hb"><a href="/app">📲 Get the App</a><a href="/home">🌐 Visit the Website</a></div>
 </header>
 <section class="sec" aria-label="ILR Checker"><a class="ilr" href="/ilr-checker"><span class="ik">🧮 ILR Checker · New</span><b>ILR changes: will you need 5 years or 10?</b><p>From 27 January 2027 most Skilled Workers need 10 years for ILR, not 5. Answer a few quick questions to see which route you’re likely on, work out the earliest date you can apply, and tick off our ILR checklist.</p><span class="ib">Take the checker →</span></a></section>
 ${feat.length ? `<section class="sec" aria-label="Featured businesses"><div class="sh"><b>⭐ Featured businesses</b><a href="/directory/featured">See all →</a></div><div class="fb" id="fb">${feat.map(b => {
