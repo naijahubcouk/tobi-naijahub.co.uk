@@ -1132,6 +1132,12 @@ exports.handler = handler(async (ctx) => {
       else if (act === 'nws-discard') await nf.discard(id);
       return nf.overview();
     }
+    case 'evm-get': case 'evm-act': {   // 🎟️ events → Eventbrite matches
+      if (!has(['app'])) throw new HttpError(403, 'forbidden', 'Only Auntie Tobi can change events.');
+      const em = require('../evmatch');
+      if (body.action === 'evm-act') return em.act(String(body.id || ''), String(body.what || ''), who.email);
+      return em.summary();
+    }
     case 'evf-get': case 'evf-settings': case 'evf-find': case 'evf-job': case 'evf-publish': case 'evf-skip': case 'evf-unskip': case 'evf-tell': case 'evf-roundup': case 'evf-preview': case 'rv-set': case 'rv-list': {   // 🔎 Daily Event Finder + ✅ reviewed ticks
       if (!has(['app'])) throw new HttpError(403, 'forbidden', 'Only Auntie Tobi can use the event finder.');
       const ef = require('../evfind'), act = body.action, id = String(body.id || '');

@@ -68,7 +68,7 @@ From those results ONLY, list real events that:
 - happen on a specific date between ${from} and ${to}, and
 - are clearly Nigerian: Nigerian artists or comedians, Nigerian food or culture, Nigerian churches, associations or businesses, owambe, Nigerian Independence or similar.
 Skip past events, undated or "every week" listings, events outside the UK, listing/search pages, news articles and anything you are unsure of. Never invent an event, date or link — every field must come from the results.
-Prefer the event's own page or ticket page (e.g. Eventbrite, Fatsoma, Ticketmaster, the organiser's website) for "url".
+EVENTBRITE ONLY: "url" must be the event's own Eventbrite page (eventbrite.co.uk/e/… or eventbrite.com/e/…). Skip any event that isn't on Eventbrite.
 Return ONLY JSON: {"events":[{"title":"","date":"YYYY-MM-DD","url":"","city":"UK town or city","why":"why it is a Nigerian event, in a few words"}]}  (empty list if none)` },
   { role: 'user', content: `SEARCH: ${query}` }];
 }
@@ -76,7 +76,7 @@ Return ONLY JSON: {"events":[{"title":"","date":"YYYY-MM-DD","url":"","city":"UK
 function nextQuery(cursor) {
   const q = SEARCHES[cursor % SEARCHES.length], city = CITIES[Math.floor(cursor / SEARCHES.length) % CITIES.length];
   const month = new Date(Date.parse(core.dayKey() + 'T12:00:00Z') + (cursor % 2 ? 30 : 0) * 864e5).toLocaleDateString('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' });
-  return q.replace('{city}', city).replace('{month}', month);
+  return q.replace('{city}', city).replace('{month}', month) + ' site:eventbrite.co.uk';   // 🎟️ Eventbrite only (2 Jan 2027)
 }
 
 async function search(query, from, to) {
@@ -86,7 +86,7 @@ async function search(query, from, to) {
   let list = [];
   try { list = JSON.parse(String(out.text).replace(/^```(?:json)?\s*|\s*```$/g, '')).events || []; } catch (_) { list = []; }
   return list.map(x => ({ title: str(x && x.title, 160), date: isDay(x && x.date) ? x.date : '', url: str(x && x.url, 500), city: str(x && x.city, 60), why: str(x && x.why, 160) }))
-    .filter(x => x.title && x.date >= from && x.date <= to && /^https?:\/\//i.test(x.url) && !SKIP_URL.test(x.url));
+    .filter(x => x.title && x.date >= from && x.date <= to && require('./evmatch').isEB(x.url)).map(x => Object.assign(x, { url: require('./evmatch').cleanEB(x.url) }));
 }
 
 // opens the event's own page → the same writer HQ's "Add event" uses + the page's own flyer
@@ -97,10 +97,10 @@ async function readEvent(c) {
   let imgId = '';
   if (image) { try { imgId = await require('./eventsub').saveImage(image); } catch (_) { imgId = ''; } }
   return { title: str(d.title, 160) || c.title, eventDate: isDay(d.eventDate) ? d.eventDate : c.date, eventTime: str(d.eventTime, 60), location: str(d.location, 120) || c.city,
-    link: appai.cleanLink(d.link) || appai.cleanLink(page.link) || c.url, body: String(d.body || '').slice(0, 6000), imgId };
+    link: c.url, linkText: 'Get tickets on Eventbrite', body: String(d.body || '').slice(0, 6000), imgId };
 }
 
-function toPost(x) { return { kind: 'event', title: x.title, body: x.body || x.title, eventDate: x.eventDate, eventTime: x.eventTime || '', location: x.location || '', link: x.link || '', imgId: x.imgId || '', status: 'live' }; }
+function toPost(x) { return { kind: 'event', title: x.title, body: x.body || x.title, eventDate: x.eventDate, eventTime: x.eventTime || '', location: x.location || '', link: x.link || '', linkText: x.linkText || (require('./evmatch').isEB(x.link) ? 'Get tickets on Eventbrite' : ''), imgId: x.imgId || '', status: 'live' }; }
 
 // 🔎 one run: search until `want` new events are found (or the searches/time run out)
 async function run(want, budgetMs) {
