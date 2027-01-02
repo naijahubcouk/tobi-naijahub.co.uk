@@ -107,7 +107,7 @@ async function page() {
 <header class="top">
   <div class="brand"><a class="me" href="/home"><img src="/tobi-face-128.png" alt="">Auntie Tobi</a><details class="mn"><summary aria-label="Menu"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></summary><nav class="mm" aria-label="Menu">${MENU.map(m => m ? `<a href="${m[1]}"${/^https?:/.test(m[1]) ? ' target="_blank" rel="noopener"' : ''}>${esc(m[0])}</a>` : '<hr>').join('')}</nav></details></div>
   <h1>Everything for Nigerians in the UK, in one place</h1>
-  <div class="hb"><a href="/app">📲 Get the App</a><a href="/home">🌐 Visit the Website</a></div>
+  <div class="hb"><a href="/app">📲 Install App</a><a href="/home">🌐 Visit the Website</a></div>
 </header>
 <section class="sec" aria-label="ILR Checker"><a class="ilr" href="/ilr-checker"><span class="ik">🧮 ILR Checker · New</span><b>ILR changes: will you need 5 years or 10?</b><p>From 27 January 2027 most Skilled Workers need 10 years for ILR, not 5. Answer a few quick questions to see which route you’re likely on, work out the earliest date you can apply, and tick off our ILR checklist.</p><span class="ib">Take the checker →</span></a></section>
 ${feat.length ? `<section class="sec" aria-label="Featured businesses"><div class="sh"><b>⭐ Featured businesses</b><a href="/directory/featured">See all →</a></div><div class="fb" id="fb">${feat.map(b => {
