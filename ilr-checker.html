@@ -32,7 +32,7 @@ h1{font-size:28px;line-height:1.15;margin:0 0 10px}.lead{color:#C9D3E3;margin:0;
 .btns{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}.btn{display:inline-block;border:0;border-radius:999px;padding:11px 18px;font:inherit;font-weight:800;font-size:14.5px;cursor:pointer;text-decoration:none}
 .pri{background:var(--g);color:#fff}.sec{background:#EEF1EE;color:var(--ink)}
 .cli{display:flex;gap:10px;align-items:flex-start;padding:9px 0;border-top:1px solid var(--line);font-size:14.5px;cursor:pointer}.cli input{width:20px;height:20px;margin-top:2px;accent-color:var(--g);flex:none}.cli small{display:block;color:var(--mut);font-size:13px}.clh{font-weight:800;font-size:13px;color:var(--gd);text-transform:uppercase;letter-spacing:.5px;margin:14px 0 2px}
-.rt{border-radius:16px;padding:14px;margin-top:12px;border:1.5px solid var(--line)}.rt p{margin:10px 0 0;font-size:14px}.r5{background:#F1FAF5;border-color:#BFE3CD}.r10{background:#F7F8FA}.rh{font-weight:800;font-size:15.5px;margin-bottom:10px}
+.rt{border-radius:16px;padding:14px;margin-top:12px;border:1.5px solid var(--line)}.rt p{margin:10px 0 0;font-size:14px}.r5{background:#F1FAF5;border-color:#BFE3CD}.ramb{background:#FFFBEB;border-color:#F2DFA6}.rno{background:#FBF5F5;border-color:#EBD3D3}.bad{background:#FDECEC;border:1px solid #F3C4C4;color:#7F1D1D}.rh .badge{margin-left:6px;font-size:12px;vertical-align:middle}.r10{background:#F7F8FA}.rh{font-weight:800;font-size:15.5px;margin-bottom:10px}
 .win{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:stretch}.win>div:not(.ar){background:#fff;border-radius:12px;padding:10px;border:1px solid var(--line)}.win small{display:block;font-size:11.5px;font-weight:800;text-transform:uppercase;letter-spacing:.4px;color:var(--mut)}.win b{display:block;font-size:15.5px;margin:3px 0;line-height:1.25}.win em{display:block;font-style:normal;font-size:12px;color:var(--mut)}.ar{align-self:center;font-weight:800;color:var(--mut)}
 .dt{display:grid;gap:8px;margin-top:12px}.dt div{display:flex;justify-content:space-between;gap:10px;background:#F7F9F7;border-radius:12px;padding:10px 12px;font-size:14.5px}.dt b{white-space:nowrap}
 .facts{background:#fff;border:1px solid var(--line);border-radius:18px;padding:18px 20px;margin-bottom:16px}.facts h3{margin:0 0 8px;font-size:17px}.facts p,.facts li{font-size:14.5px}
@@ -49,17 +49,8 @@ footer{padding:10px 0 34px;font-size:12.5px;color:var(--mut)}
 
 <div class="in">
   <div class="card" id="quiz" aria-live="polite"></div>
-  <div class="disc" role="note"><b>⚖️ Disclaimer</b><p>This checker is for general information only and is <b>not legal or immigration advice</b>. It gives a likely result based on your answers and the rules published by the Home Office on 10 December 2026 (HC 791). It can’t check your full immigration history — absences, gaps in sponsorship, job changes, past refusals or other circumstances can change your result.</p><p>Rules can change. Always check the official guidance on <a href="https://www.gov.uk/indefinite-leave-to-remain" target="_blank" rel="noopener">GOV.UK</a> before you apply, and if you’re unsure, speak to a <a href="https://www.gov.uk/find-an-immigration-adviser" target="_blank" rel="noopener">regulated immigration adviser</a> (OISC) or a solicitor. Auntie Tobi is not responsible for decisions made using this checker.</p></div>
+  <div class="disc" role="note"><b>⚖️ Disclaimer</b><p>This checker provides estimated ILR application dates and general information based on published UK Immigration Rules. It does not confirm eligibility or constitute immigration advice. Individual circumstances and future rule changes may affect your result. Consult <a href="https://www.gov.uk/indefinite-leave-to-remain" target="_blank" rel="noopener">GOV.UK</a> or a <a href="https://www.gov.uk/find-an-immigration-adviser" target="_blank" rel="noopener">regulated immigration adviser</a> before applying.</p><p class="src" style="margin-top:8px">Based on HC 791 (laid 10 December 2026). The Skilled Worker settlement changes take effect on <b>27 January 2027</b>; until then the current rules apply.</p></div>
 
-
-  <div class="facts" id="when">
-    <h3>📅 When can I apply for ILR?</h3>
-    <p style="margin:0 0 10px">Put in the date your <b>first Skilled Worker (or Tier 2) visa started</b>. We’ll work out your key dates.</p>
-    <label for="sd" style="font-weight:700;font-size:14px">My first Skilled Worker visa started on</label>
-    <input type="date" id="sd" style="display:block;width:100%;max-width:260px;font:inherit;font-size:16px;padding:10px 12px;border:1.5px solid var(--line);border-radius:12px;margin:6px 0 8px">
-    <div class="box info" style="margin-top:6px;font-size:13.5px">💡 <b>Which date?</b> Use the date your visa started, not the date on your Certificate of Sponsorship (CoS). If you came from abroad, it’s usually the “valid from” date on your visa or eVisa. If you switched inside the UK, it’s the date your Skilled Worker permission was granted. Your time usually counts from when your first qualifying visa was issued, not the day you first landed.</div>
-    <div id="dates" aria-live="polite"></div>
-  </div>
 
   <div class="facts" id="check">
     <h3>✅ ILR checklist</h3>
@@ -72,134 +63,125 @@ footer{padding:10px 0 34px;font-size:12.5px;color:var(--mut)}
     <ul>
       <li><b>27 January 2027:</b> the standard wait for ILR on the Skilled Worker route goes from <b>5 years to 10</b>. It applies to people already on a Skilled Worker visa, not just new arrivals.</li>
       <li><b>Applied before 27 January 2027?</b> Your application is decided under the old rules (the rules in force on 26 January 2027).</li>
-      <li><b>Who can still settle after 5 years:</b> Skilled Workers paid at least <b>£50,271</b> by their sponsor; eligible public service workers in jobs at degree level (RQF 6) or above; and some existing care workers and health and education workers (see the checker).</li>
-      <li><b>One chance only:</b> for most of these 5-year groups, if an application made on or after 27 January 2027 is refused, or you miss your window, you can't use the 5-year route again.</li>
-      <li><b>Apply on time:</b> you're expected to apply within 28 days of completing your 5 years (or before your current visa runs out, if it runs past 5 years).</li>
+      <li><b>Who may still settle after 5 years:</b> Skilled Workers paid at least <b>£50,271</b> by their sponsor; workers whose whole 5 years are in <b>Table 3 public service jobs</b> (degree level), paid at least £25,000; and some existing care, health and education workers whose time started with an application before <b>12 May 2025</b>, paid at least £25,000.</li>
+      <li><b>One chance only:</b> on the one-off 5-year route, if an application made on or after 27 January 2027 is refused, or you miss your deadline, you can’t use the 5-year route again. This doesn’t apply if all your 5 years are in Table 3 public service jobs.</li>
+      <li><b>Apply on time:</b> on the one-off route you normally have <b>28 days</b> after completing your 5 years. If your 5 years end while you still hold the visa you had on 27 January 2027 (or you completed them by then), you can apply up to that visa’s expiry. The earliest you can apply is 28 days before.</li>
       <li>You still need to meet all the other ILR rules, such as continuous residence, the English requirement and the Life in the UK test.</li>
     </ul>
     <p class="src">Sources: <a href="https://www.gov.uk/government/publications/statement-of-changes-to-the-immigration-rules-hc-791-10-december-2026" target="_blank" rel="noopener">GOV.UK — Statement of changes HC 791 (10 December 2026)</a> and its <a href="https://www.gov.uk/government/publications/statement-of-changes-to-the-immigration-rules-hc-791-10-december-2026/explanatory-memorandum-to-the-statement-of-changes-in-immigration-rules-hc-791-10-december-2026-accessible" target="_blank" rel="noopener">explanatory memorandum</a>; <a href="https://www.gov.uk/government/consultations/earned-settlement/outcome/a-fairer-pathway-to-settlement-government-response-to-the-consultation" target="_blank" rel="noopener">A Fairer Pathway to Settlement</a>. Checked 2 January 2027.</p>
   </div>
 
-  <footer>This checker gives general information only and is not legal advice. Immigration rules are detailed and your own history matters (absences, gaps, job changes, past refusals). Before you apply, check GOV.UK and, if you're unsure, speak to a regulated immigration adviser (OISC) or a solicitor. © Auntie Tobi · <a href="/" style="color:inherit">auntietobi.co.uk</a> · <a href="/articles" style="color:inherit">More UK guides</a></footer>
+  <footer>Estimates only — not immigration advice. Immigration rules are detailed and your own history matters (absences, gaps, job changes, past refusals). Before you apply, check GOV.UK and, if you're unsure, speak to a regulated immigration adviser (OISC) or a solicitor. © Auntie Tobi · <a href="/" style="color:inherit">auntietobi.co.uk</a> · <a href="/articles" style="color:inherit">More UK guides</a></footer>
 </div>
 
+<script src="/ilr-logic.js?v=20270102a"></script>
 <script>
 (function () {
-  var GOV = 'https://www.gov.uk/skilled-worker-visa', ILR = 'https://www.gov.uk/indefinite-leave-to-remain';
-  var ADV = 'https://www.gov.uk/find-an-immigration-adviser';
-  // questions
-  var Q = {
-    visa: { q: 'Which visa are you on now?', hint: 'This checker is for the Skilled Worker route.', o: [
-      ['Skilled Worker visa', 'Including the Health and Care Worker visa', 'apply'],
-      ['I’m a partner or child on someone’s Skilled Worker visa', '', 'R:dep'],
-      ['Another visa', 'e.g. spouse/partner, student, Graduate, Global Talent', 'R:other'] ] },
-    apply: { q: 'Will you have your 5 years and apply for ILR before 27 January 2027?', hint: 'That means applying on or before Tuesday 26 January 2027.', o: [
-      ['Yes — I can apply before 27 January', 'I already have (or will have) my 5 years by then', 'R:now'],
-      ['No — I’ll reach 5 years later', '', 'job'],
-      ['I’m not sure when my 5 years end', '', 'R:count'] ] },
-    job: { q: 'What kind of job are you sponsored for?', hint: 'Pick the closest one.', o: [
-      ['Care worker or senior care worker', 'Occupation codes 6135 or 6136', 'care'],
-      ['Public service job at degree level', 'e.g. doctor, nurse, midwife, teacher, social worker — RQF level 6 or above', 'R:pub'],
-      ['Health or education job below degree level', 'e.g. some healthcare assistant or teaching assistant roles', 'he'],
-      ['Any other job', 'e.g. IT, engineering, finance, hospitality, retail', 'pay'] ] },
-    care: { q: 'Did your time as a Skilled Worker start with an application made before 12 May 2025?', hint: 'Your 5 years must include permission from an application you made before then.', o: [
-      ['Yes — before 12 May 2025', '', 'carepay'],
-      ['No — on or after 12 May 2025', '', 'pay'],
-      ['I’m not sure', '', 'R:datechk'] ] },
-    carepay: { q: 'Have you earned at least £25,000 from your sponsor in the last 12 months?', hint: 'Time off for maternity, paternity, adoption or sick leave is treated fairly — see GOV.UK.', o: [
-      ['Yes', '', 'R:care5'], ['No', '', 'pay'] ] },
-    he: { q: 'Did your time as a Skilled Worker start with an application made before 12 May 2025?', hint: 'Only specified health and education jobs qualify — check your occupation code on GOV.UK.', o: [
-      ['Yes — before 12 May 2025', '', 'hepay'],
-      ['No — on or after 12 May 2025', '', 'pay'],
-      ['I’m not sure', '', 'R:datechk'] ] },
-    hepay: { q: 'Is your salary at least £25,000 a year?', hint: '', o: [['Yes', '', 'R:he5'], ['No', '', 'pay']] },
-    pay: { q: 'Will your sponsor pay you at least £50,271 a year when you apply for ILR?', hint: 'Your salary from your sponsor — not other income.', o: [
-      ['Yes — £50,271 or more', '', 'R:pay5'],
-      ['No — less than £50,271', '', 'R:ten'],
-      ['Maybe — I might get a pay rise before I apply', '', 'R:maybe'] ] }
-  };
-  var ONE = '<div class="box warn">⚠️ <b>One chance only.</b> If your application made on or after 27 January 2027 is refused, or you miss your window, you can’t use the 5-year route again. Get everything right before you apply.</div>';
-  var WIN = '<li><b>Apply on time:</b> within 28 days of completing your 5 years (or before your visa runs out, if it runs past 5 years).</li>';
-  var REST = '<li>You still need to meet the other ILR rules — continuous residence, English and the Life in the UK test.</li>';
-  var R = {
-    now: ['bnow', '⏰ Apply before 27 January', 'You can still use the old 5-year rules',
-      '<p>Applications made <b>before 27 January 2027</b> are decided under the rules in force on 26 January 2027 — so the old 5-year rules.</p><ul><li>Make your application on or before <b>Tuesday 26 January 2027</b>.</li><li>Check your 5 years carefully, including absences from the UK.</li>' + REST + '</ul><div class="box warn">Don’t leave it to the last few days — give yourself time to book the Life in the UK test and gather documents if you still need to.</div>'],
-    pay5: ['b5', '✅ Likely 5 years', 'You’re likely on the 5-year route — if you’re paid £50,271+',
-      '<p>Skilled Workers paid <b>at least £50,271 a year by their sponsor</b> can still settle after 5 years.</p><ul>' + WIN + '<li>Your salary must be from your sponsor.</li>' + REST + '</ul>' + ONE],
-    pub: ['b5', '✅ Likely 5 years', 'Degree-level public service jobs keep 5 years',
-      '<p>Skilled Workers in an <b>eligible public service job at RQF level 6 or above</b> (the Table 3 list — e.g. many doctor, nurse and teacher roles) keep a 5-year route.</p><ul><li>Check your occupation code is on the list on GOV.UK.</li><li>If all your 5 years are in these jobs, the 28-day window and the one-chance rule don’t apply to you.</li>' + REST + '</ul>'],
-    care5: ['b5', '✅ Likely 5 years', 'Existing care workers can still settle after 5 years',
-      '<p>Care workers and senior care workers (6135 / 6136) whose 5 years include permission from an application made <b>before 12 May 2025</b>, and who earned <b>at least £25,000</b> from their sponsor in the last 12 months, keep a 5-year route.</p><ul>' + WIN + REST + '</ul>' + ONE.replace('the 5-year route again', 'the 5-year route again without starting a new 5-year period')],
-    he5: ['b5', '✅ Likely 5 years', 'Existing health and education workers can still settle after 5 years',
-      '<p>Workers in <b>specified health and education jobs</b> below degree level, whose 5 years include permission from an application made <b>before 12 May 2025</b>, and paid at least <b>£25,000 a year</b>, keep a 5-year route.</p><ul><li>Check your occupation code is one of the specified jobs on GOV.UK.</li>' + WIN + REST + '</ul>' + ONE.replace('the 5-year route again', 'the 5-year route again without starting a new 5-year period')],
-    ten: ['b10', '⏳ Likely 10 years', 'You’re likely on the new 10-year route',
-      '<p>From 27 January 2027, most Skilled Workers need <b>10 years</b> in the UK before ILR. Based on your answers, you don’t fall into one of the 5-year groups.</p><ul><li><b>If you can apply before 27 January 2027</b> with 5 years, you can still use the old rules.</li><li>If your sponsored salary later reaches <b>£50,271</b>, you may be able to settle after 5 years.</li><li>Keep your visa valid, keep records of your absences, and keep meeting your visa conditions — they all still count.</li></ul><div class="box info">The Government plans more Earned Settlement changes in 2028. We’ll share updates on Auntie Tobi.</div>'],
-    maybe: ['bchk', '🤔 It depends on your pay', 'It depends on your salary when you apply',
-      '<p>If your sponsor pays you <b>at least £50,271 a year</b> when you apply, you’re likely on the 5-year route. If not, you’re likely on the 10-year route.</p><ul><li>Only salary from your sponsor counts.</li>' + WIN + '</ul>' + ONE],
-    count: ['bchk', '🧮 Count your 5 years first', 'Work out when your 5 years end',
-      '<p>If your 5 years end <b>before 27 January 2027</b>, you can apply under the old rules — but only if you apply by <b>Tuesday 26 January 2027</b>.</p><ul><li>Your 5 years usually count from the date you were first given permission on the route (or entered the UK with it).</li><li>Check your absences — long or many trips abroad can break continuous residence.</li></ul><p>Then take the checker again.</p>'],
-    datechk: ['bchk', '📅 Check your first application date', 'Find the date of your first Skilled Worker application',
-      '<p>For care, health and education workers, the 5-year route depends on whether your 5 years include permission from an application made <b>before 12 May 2025</b>.</p><ul><li>Look at your first Skilled Worker (or Health and Care Worker) application confirmation email or decision letter.</li></ul><p>Then take the checker again.</p>'],
-    dep: ['bchk', '👨‍👩‍👧 Check the partner rules', 'Partners and children: check your own situation',
-      '<p>This checker is for the main Skilled Worker. If you’re a partner or child on someone’s Skilled Worker visa, the rules for your ILR can depend on the main visa holder and on your own circumstances.</p><ul><li>Ask the main visa holder to take the checker first.</li><li>Check the ILR guidance for dependants on GOV.UK, or speak to a regulated adviser.</li></ul>'],
-    other: ['bchk', 'ℹ️ Not this change', 'These changes are for the Skilled Worker route',
-      '<p>The 27 January 2027 change in this checker is about the <b>Skilled Worker</b> route (including Health and Care Worker visas). Check the ILR rules for your own visa on GOV.UK.</p>']
-  };
-  var el = document.getElementById('quiz'), hist = [], steps = ['visa', 'apply', 'job', 'x', 'y', 'z'];
-  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
-  function show(k) {
-    if (k.indexOf('R:') === 0) return result(k.slice(2));
-    var q = Q[k], n = hist.length + 1;
-    el.innerHTML = '<div class="prog"><i style="width:' + Math.min(90, n * 18) + '%"></i></div><div class="step">Question ' + n + '</div><div class="q">' + esc(q.q) + '</div>' + (q.hint ? '<p class="hint">' + esc(q.hint) + '</p>' : '<div style="height:8px"></div>') +
-      '<div class="opts">' + q.o.map(function (o, i) { return '<button class="opt" data-i="' + i + '">' + esc(o[0]) + (o[1] ? '<small>' + esc(o[1]) + '</small>' : '') + '</button>'; }).join('') + '</div>' +
-      (hist.length ? '<button class="back">← Back</button>' : '');
-    Array.prototype.forEach.call(el.querySelectorAll('.opt'), function (b) { b.onclick = function () { hist.push(k); show(q.o[+b.dataset.i][2]); }; });
-    var bk = el.querySelector('.back'); if (bk) bk.onclick = function () { show(hist.pop()); };
+  var ILR = 'https://www.gov.uk/indefinite-leave-to-remain', ADV = 'https://www.gov.uk/find-an-immigration-adviser';
+  var SOC = 'https://www.gov.uk/guidance/immigration-rules/immigration-rules-appendix-skilled-occupations';
+  var CR = 'https://www.gov.uk/guidance/immigration-rules/immigration-rules-appendix-continuous-residence';
+  var L = window.ILR, A = {}, hist = [], el = document.getElementById('quiz');
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function fmt(s) { if (!s) return ''; var t = new Date(s + 'T00:00:00Z'); return t.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }).replace(',', ''); }
+  var UNS = ['I’m not sure', '', 'unsure'];
+  // each question: key, text, hint, options [label, sub, value] or date:true; show(A) decides if it's asked
+  var Q = [
+    { k: 'visa', q: 'Which visa are you on now?', hint: 'This checker is for the Skilled Worker route.', o: [['Skilled Worker visa', 'Including the Health and Care Worker visa', 'sw'], ['I’m a partner or child on someone’s Skilled Worker visa', '', 'dep'], ['Another visa', 'e.g. spouse/partner, student, Graduate, Global Talent', 'other']] },
+    { k: 'start', date: true, q: 'When did your first Skilled Worker (or Tier 2) visa start?', hint: 'Use the date your visa started — not the date on your Certificate of Sponsorship (CoS). From abroad: usually the “valid from” date on your visa or eVisa. Switched inside the UK: the date your permission was granted.', show: function () { return A.visa === 'sw'; } },
+    { k: 'absence', q: 'Have you spent more than 180 days outside the UK in any 12-month period since then?', hint: 'Count every trip. Some absences for serious or compelling reasons may be treated differently.', o: [['No', '', 'ok'], ['Yes', '', 'over'], UNS], show: function () { return A.visa === 'sw'; } },
+    { k: 'job', q: 'What kind of job are you sponsored for?', hint: 'Pick the closest one.', o: [['Care worker or senior care worker', 'Occupation codes 6135 or 6136', 'care'], ['Public service job at degree level', 'e.g. doctor, nurse, midwife, teacher, social worker — in Table 3 of Appendix Skilled Occupations', 'pub'], ['Health or education job below degree level', 'In Table 3a of Appendix Skilled Occupations', 'he'], ['Any other job', 'e.g. IT, engineering, finance, hospitality, retail', 'other']], show: function () { return A.visa === 'sw'; } },
+    { k: 'pubAll', q: 'Has all of your 5 years been on Skilled Worker visas for Table 3 public service jobs?', hint: 'Check your occupation code(s) against Table 3 of Appendix Skilled Occupations on GOV.UK.', link: SOC, o: [['Yes — all 5 years', '', 'yes'], ['No — some of it was in other jobs', '', 'no'], UNS], show: function () { return A.visa === 'sw' && A.job === 'pub'; } },
+    { k: 'appDate', q: 'Was your first Skilled Worker application made before 12 May 2025?', hint: 'Look at your first application confirmation email or decision letter.', o: [['Yes — before 12 May 2025', '', 'before'], ['No — on or after 12 May 2025', '', 'after'], UNS], show: function () { return A.visa === 'sw' && (A.job === 'care' || A.job === 'he' || (A.job === 'pub' && A.pubAll !== 'yes')); } },
+    { k: 'salary', q: 'How much does your sponsor pay you a year?', hint: 'Your salary from your sponsor — not other income.', o: [['Less than £25,000', '', 'lt25'], ['£25,000 to £50,270', '', 'mid'], ['£50,271 or more', '', 'high'], UNS], show: function () { return A.visa === 'sw'; } },
+    { k: 'earn25', q: 'Have you actually earned at least £25,000 from your sponsor in the last 12 months?', hint: 'Unpaid time off or reduced pay for maternity, paternity, adoption or sick leave can be taken into account — see GOV.UK.', o: [['Yes', '', 'yes'], ['No', '', 'no'], UNS], show: function () { return A.visa === 'sw' && A.job === 'care' && A.appDate === 'before' && (A.salary === 'mid' || A.salary === 'high'); } },
+    { k: 'refused', q: 'Have you been refused ILR as a Skilled Worker on an application made on or after 27 January 2027?', hint: '', o: [['No', '', 'no'], ['Yes', '', 'yes'], UNS], show: function () { return A.visa === 'sw'; } },
+    { k: 'exp27', date: true, q: 'When does (or did) the visa you hold on 27 January 2027 expire?', hint: 'The expiry date of the Skilled Worker visa you have on 27 January 2027. This can affect your deadline.', show: function () { return A.visa === 'sw' && L.d(A.start) && L.d(A.start) <= L.CUT; } },
+    { k: 'expNow', date: true, q: 'When does your current visa expire?', hint: 'If it’s the same visa as the last question, enter the same date.', show: function () { return A.visa === 'sw'; } }
+  ];
+  function nextIdx(i) { for (var j = i + 1; j < Q.length; j++) if (!Q[j].show || Q[j].show()) return j; return -1; }
+  function ask(i) {
+    var q = Q[i], n = hist.length + 1, total = Q.filter(function (x) { return !x.show || x.show(); }).length;
+    var body = q.date
+      ? '<input type="date" id="qd" value="' + esc(L.d(A[q.k]) ? A[q.k] : '') + '" style="display:block;width:100%;max-width:260px;font:inherit;font-size:16px;padding:10px 12px;border:1.5px solid var(--line);border-radius:12px;margin:0 0 10px"><div class="opts"><button class="opt" id="qok" style="background:var(--g);color:#fff;border-color:var(--g);text-align:center;font-weight:800">Next →</button><button class="opt" id="qun">I’m not sure</button></div>'
+      : '<div class="opts">' + q.o.map(function (o, j) { return '<button class="opt" data-i="' + j + '">' + esc(o[0]) + (o[1] ? '<small>' + esc(o[1]) + '</small>' : '') + '</button>'; }).join('') + '</div>';
+    el.innerHTML = '<div class="prog"><i style="width:' + Math.min(95, Math.round(n / Math.max(total, n) * 100)) + '%"></i></div><div class="step">Question ' + n + '</div><div class="q">' + esc(q.q) + '</div>' +
+      (q.hint ? '<p class="hint">' + esc(q.hint) + (q.link ? ' <a href="' + q.link + '" target="_blank" rel="noopener" style="color:var(--gd);font-weight:700">Open the list</a>' : '') + '</p>' : '<div style="height:8px"></div>') + body + (hist.length ? '<button class="back">← Back</button>' : '');
+    var go = function (v) { A[q.k] = v; hist.push(i); var nx = nextIdx(i); if (nx < 0) result(); else ask(nx); };
+    if (q.date) {
+      document.getElementById('qok').onclick = function () { var v = document.getElementById('qd').value; if (!L.d(v)) { document.getElementById('qd').focus(); document.getElementById('qd').style.borderColor = '#B91C1C'; return; } go(v); };
+      document.getElementById('qun').onclick = function () { go('unsure'); };
+    } else Array.prototype.forEach.call(el.querySelectorAll('.opt'), function (b) { b.onclick = function () { go(q.o[+b.dataset.i][2]); }; });
+    var bk = el.querySelector('.back'); if (bk) bk.onclick = function () { ask(hist.pop()); };
     el.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
   }
-  function result(r) {
-    var x = R[r];
-    el.innerHTML = '<div class="prog"><i style="width:100%"></i></div><div class="res"><span class="badge ' + x[0] + '">' + x[1] + '</span><h2>' + x[2] + '</h2>' + x[3] +
-      '<div class="btns"><a class="btn pri" href="#when">📅 Work out my dates</a><a class="btn sec" href="#check">✅ ILR checklist</a><a class="btn sec" href="' + ILR + '" target="_blank" rel="noopener">GOV.UK rules</a><button class="btn sec" id="again">↺ Start again</button><button class="btn sec" id="share">📲 Share</button></div>' +
-      '<p class="src" style="margin-top:12px">Not sure? <a href="' + ADV + '" target="_blank" rel="noopener">Find a regulated immigration adviser</a>. This is general information, not legal or immigration advice — always check GOV.UK before you apply.</p></div>';
-    document.getElementById('again').onclick = function () { hist = []; show('visa'); };
-    document.getElementById('share').onclick = function () {
-      var d = { title: 'ILR changes: will you need 5 years or 10?', text: 'From 27 January 2027 ILR for most Skilled Workers goes from 5 to 10 years. Check your route:', url: location.href };
-      if (navigator.share) navigator.share(d).catch(function () {}); else { try { navigator.clipboard.writeText(d.text + ' ' + d.url); this.textContent = '✅ Link copied'; } catch (e) {} }
-    };
-  }
-  show('visa');
-
-  // ── 📅 dates ──
-  var CUT = new Date(Date.UTC(2027, 0, 27));
-  function addY(d, y) { var x = new Date(d.getTime()); x.setUTCFullYear(x.getUTCFullYear() + y); if (x.getUTCDate() !== d.getUTCDate()) x.setUTCDate(0); return x; }
-  function addD(d, n) { return new Date(d.getTime() + n * 864e5); }
-  function fmt(d) { return d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }); }
-  function fmtS(d) { return d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }).replace(',', ''); }
-  function today() { var t = new Date(); return new Date(Date.UTC(t.getFullYear(), t.getMonth(), t.getDate())); }
-  var sd = document.getElementById('sd'), out = document.getElementById('dates');
-  function dates() {
-    if (!sd.value) { out.innerHTML = ''; return; }
-    var st = new Date(sd.value + 'T00:00:00Z'); if (isNaN(st)) return;
-    var five = addY(st, 5), early = addD(five, -28), late = addD(five, 28), ten = addY(st, 10), earlyTen = addD(ten, -28), now = today();
-    var h = '';
-    // ⏰ still time for the old rules
-    if (early < CUT) {
-      var lastOld = addD(CUT, -1);
-      h += '<div class="box ' + (now <= lastOld ? 'warn' : 'info') + '" style="margin-top:12px">' + (now <= lastOld
-        ? '⏰ <b>Old rules:</b> apply between <b>' + fmt(early < now ? now : early) + '</b> and <b>Tue, 26 January 2027</b> and your application is decided under the old 5-year rules.'
-        : 'The old-rules window closed on 26 January 2027.') + '</div>';
+  var ROUTE = {
+    high: 'You told us your sponsor pays you <b>£50,271 or more</b>. Skilled Workers paid at least £50,271 by their sponsor can qualify after 5 years.',
+    pub: 'You told us all your 5 years have been in <b>Table 3 public service jobs</b>, paid at least <b>£25,000</b>. These workers keep a 5-year route (SW 21.3).',
+    care: 'You told us you’re a <b>care or senior care worker</b> whose time started with an application before <b>12 May 2025</b>, paid and earning at least <b>£25,000</b>.',
+    trans: 'You told us you’re in a <b>health or education job</b> whose time started with an application before <b>12 May 2025</b>, paid at least <b>£25,000</b>. Check your occupation is in Table 3 or 3a.'
+  };
+  var WHY = {
+    '28days': 'This is the one-off 5-year route: apply within <b>28 days</b> of completing your 5 years.',
+    during27: 'Your 5 years end while you still hold the visa you had on 27 January 2027, so you can apply up to the day <b>that</b> visa expires. A later extension does not move this date.',
+    held27: 'You completed 5 years on or before 27 January 2027, so you can apply up to the expiry of the visa you held on 27 January 2027. A later extension does not move this date.',
+    visaFirst: 'Your current visa ends before the 28-day limit, so you must apply <b>before your visa expires</b>.',
+    visa: 'There’s no 28-day limit for you — but you must apply <b>before your visa expires</b> and keep meeting the rules.'
+  };
+  var MISS = {
+    start: 'the date your first Skilled Worker visa started', salary: 'your salary band', appDate: 'whether your first application was before 12 May 2025',
+    pubAll: 'whether all your 5 years were in Table 3 jobs', earn25: 'whether you earned £25,000 in the last 12 months', refused: 'whether you’ve had an ILR refusal since 27 January 2027',
+    exp27: 'the expiry date of the visa you held on 27 January 2027'
+  };
+  function win(l1, v1, s1, l2, v2, s2) { return '<div class="win"><div><small>' + l1 + '</small><b>' + v1 + '</b><em>' + s1 + '</em></div><div class="ar">→</div><div><small>' + l2 + '</small><b>' + v2 + '</b><em>' + s2 + '</em></div></div>'; }
+  function result() {
+    var r = L.assess(A), h = '<div class="prog"><i style="width:100%"></i></div><div class="res">';
+    if (r.outside === 'dep') h += '<span class="badge bchk">👨‍👩‍👧 Check the partner rules</span><h2>Partners and children: check your own situation</h2><p>This checker is for the main Skilled Worker. Ask the main visa holder to take it, and check the ILR guidance for dependants on GOV.UK or speak to a regulated adviser.</p>';
+    else if (r.outside === 'other') h += '<span class="badge bchk">ℹ️ Not this change</span><h2>These changes are for the Skilled Worker route</h2><p>The 27 January 2027 change is about the Skilled Worker route (including Health and Care Worker visas). Check the ILR rules for your own visa on GOV.UK.</p>';
+    else {
+      var D = r.dates, w = r.warnings;
+      if (r.old) h += '<div class="box warn" style="margin-top:0">⏰ <b>You may still be eligible to apply under the previous Skilled Worker settlement rules.</b> Your application must be submitted before 27 January 2027 — between <b>' + fmt(r.old.from) + '</b> and <b>' + fmt(r.old.to) + '</b> — subject to meeting all applicable requirements.</div>';
+      if (w.indexOf('absence') >= 0) h += '<div class="box bad">🚩 <b>Your time outside the UK may break your continuous residence.</b> More than 180 days outside the UK in any 12 months can mean your 5 or 10 years restart. Check <a href="' + CR + '" target="_blank" rel="noopener">Appendix Continuous Residence</a> or speak to an adviser before relying on these dates.</div>';
+      if (w.indexOf('refusedBarred') >= 0) h += '<div class="box bad">🚩 <b>A refusal on or after 27 January 2027 closes the one-off 5-year route.</b> You can’t use it again. Care, health and education transitional workers need a further 5-year period; others may be able to use the wider Earned Settlement model once it’s in place.</div>';
+      if (w.indexOf('visaBefore') >= 0) h += '<div class="box bad">🚩 <b>Your visa ends before you can apply.</b> You’ll need to extend your Skilled Worker visa to stay on track — speak to your employer in good time.</div>';
+      if (!D) h += '<div class="box info">📅 We need <b>the date your first Skilled Worker visa started</b> to work out your dates. Find it on your visa, eVisa or decision letter, then start again.</div>';
+      // ✅ five-year pathway
+      var f = r.five, st = f.status, cls = st === 'likely' ? 'r5' : st === 'unknown' ? 'ramb' : 'rno';
+      var badge = st === 'likely' ? '<span class="badge b5">✅ You may qualify</span>' : st === 'unknown' ? '<span class="badge bnow">🤔 We need more information</span>' : '<span class="badge b10">Not likely on your answers</span>';
+      h += '<div class="rt ' + cls + '"><div class="rh">✅ FIVE-YEAR PATHWAY ' + badge + '</div>';
+      if (st === 'likely') {
+        h += '<p style="margin-top:0">' + ROUTE[f.route] + '</p>';
+        if (D) h += win('Earliest estimated date', fmt(D.early5), '28 days before your 5 years', 'Latest date', f.latest ? fmt(f.latest) : 'Before your visa expires', f.latest ? (f.latestWhy === '28days' ? '28 days after your 5 years' : f.latestWhy === 'visa' || f.latestWhy === 'visaFirst' ? 'when your visa expires' : 'expiry of your 27 Jan 2027 visa') : 'add your visa expiry date');
+        if (D) h += '<p>Qualifying period complete: <b>' + fmt(D.five) + '</b>.</p>';
+        if (f.latestWhy) h += '<p>' + WHY[f.latestWhy] + '</p>';
+        if (w.indexOf('deadlineSoon') >= 0) h += '<div class="box warn">⏳ Your latest date is within the next 60 days — start getting ready now.</div>';
+        if (w.indexOf('deadlinePassed') >= 0) h += '<div class="box bad">🚩 On these dates your latest date has passed. Speak to a regulated adviser about your options.</div>';
+        if (f.oneOff) h += '<div class="box bad">⚠️ <b>One chance only.</b> If an application made on or after 27 January 2027 is refused, or you miss your deadline, you can’t use the 5-year route again. Make sure you meet every requirement before you apply.</div>';
+      } else if (st === 'unknown') {
+        h += '<p style="margin-top:0">We can’t estimate this yet. To check the 5-year pathway we need:</p><ul>' + r.missing.filter(function (m, i, a) { return a.indexOf(m) === i && MISS[m]; }).map(function (m) { return '<li>' + MISS[m] + '</li>'; }).join('') + '</ul><p>Find these on your visa, eVisa, payslips or decision letters, then start again.</p>';
+        if (D) h += '<p class="src">If you do qualify: earliest estimated date <b>' + fmt(D.early5) + '</b>, qualifying period complete <b>' + fmt(D.five) + '</b>.</p>';
+      } else {
+        h += '<p style="margin-top:0">On your answers you don’t fall into one of the 5-year groups' + (r.barred ? ' because of your refusal' : '') + '. If your sponsored salary later reaches <b>£50,271</b>, this could change.</p>';
+      }
+      h += '</div>';
+      // ⏳ ten-year pathway
+      h += '<div class="rt r10"><div class="rh">⏳ TEN-YEAR PATHWAY</div>';
+      if (D) h += win('Earliest estimated date', fmt(D.early10), '28 days before your 10 years', 'Application deadline', 'Before your visa expires', 'no 28-day limit') + '<p>Qualifying period complete: <b>' + fmt(D.ten) + '</b>.</p>';
+      h += '<p>HC 791 does not set a 28-day deadline after the 10-year date — but you must keep a valid visa until you apply and meet the other settlement rules. This is the 10-year <b>Skilled Worker</b> pathway, not the separate 10-year Long Residence route. Check GOV.UK for which other visas count towards the 10 years.</p></div>';
+      if (r.notes.indexOf('leap') >= 0) h += '<p class="src">📅 Your visa started on 29 February, so we’ve counted your anniversary as 1 March — check this date with GOV.UK or an adviser.</p>';
+      if (r.notes.indexOf('absenceCheck') >= 0) h += '<p class="src">✈️ You weren’t sure about your absences — list every trip and check you haven’t spent more than 180 days outside the UK in any 12 months.</p>';
+      h += '<p class="src">⚠️ Applying more than 28 days early can lead to refusal. These are estimates: gaps between visas, time outside the UK and job changes can change them. Your visa start date alone doesn’t prove continuous residence.</p>';
     }
-    h += '<div class="rt r5"><div class="rh">✅ If you’re on the 5-year route</div>' +
-      '<div class="win"><div><small>Earliest you can apply</small><b>' + fmtS(early) + '</b><em>28 days before your 5 years</em></div><div class="ar">→</div><div><small>Latest you should apply</small><b>' + fmtS(late) + '</b><em>28 days after your 5 years</em></div></div>' +
-      '<p>Your 5 years are complete on <b>' + fmt(five) + '</b>. If your visa runs past 5 years, you can apply any time before it expires.</p></div>';
-    h += '<div class="rt r10"><div class="rh">⏳ If you’re on the 10-year route</div>' +
-      '<div class="win"><div><small>Earliest you can apply</small><b>' + fmtS(earlyTen) + '</b><em>28 days before your 10 years</em></div><div class="ar">→</div><div><small>Latest you should apply</small><b>Before your visa expires</b><em>keep your visa valid until you apply</em></div></div>' +
-      '<p>Your 10 years are complete on <b>' + fmt(ten) + '</b>.</p></div>';
-    h += '<p class="src" style="margin-top:8px">⚠️ Applying more than 28 days early can lead to refusal. These dates assume no long absences or gaps between visas — time outside the UK and gaps can change them.</p>';
-    out.innerHTML = h;
+    h += '<div class="btns"><a class="btn pri" href="#check">✅ ILR checklist</a><a class="btn sec" href="' + ILR + '" target="_blank" rel="noopener">GOV.UK rules</a><button class="btn sec" id="again">↺ Start again</button><button class="btn sec" id="share">📲 Share</button></div>' +
+      '<p class="src" style="margin-top:12px">Not sure? <a href="' + ADV + '" target="_blank" rel="noopener">Find a regulated immigration adviser</a>. Estimates only — this is not immigration advice.</p></div>';
+    el.innerHTML = h;
+    document.getElementById('again').onclick = function () { A = {}; hist = []; ask(0); };
+    document.getElementById('share').onclick = function () {
+      var dd = { title: 'ILR changes: will you need 5 years or 10?', text: 'From 27 January 2027 ILR for most Skilled Workers goes from 5 to 10 years. Check your route and dates:', url: location.href.split('#')[0] };
+      if (navigator.share) navigator.share(dd).catch(function () {}); else { try { navigator.clipboard.writeText(dd.text + ' ' + dd.url); this.textContent = '✅ Link copied'; } catch (e) {} }
+    };
+    el.scrollIntoView({ block: 'start', behavior: 'smooth' });
   }
-  sd.addEventListener('change', dates); sd.addEventListener('input', dates);
+  ask(0);
 
   // ── ✅ checklist ──
   var CL = [
