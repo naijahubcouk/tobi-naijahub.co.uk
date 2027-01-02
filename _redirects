@@ -86,6 +86,9 @@ https://ukdrivingtheorytest.auntietobi.co.uk/robots.txt        /ukdriving-robots
 /claim/:slug    /add-business.html      200
 # Celebration Cards (old /birthday links keep working)
 /cards          /cards.html             200
+/ilr-checker    /ilr-checker.html       200
+/ilr-checker/   /ilr-checker.html       200
+/ilr            /ilr-checker            301
 /c/:id          /.netlify/functions/card-page?id=:id   200
 /birthday       /cards.html             200
 /birthday.html  /cards.html             200

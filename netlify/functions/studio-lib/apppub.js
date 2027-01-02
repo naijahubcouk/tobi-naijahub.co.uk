@@ -227,6 +227,22 @@ function closing(html) {
     // 🔗 "join our WhatsApp Channel" in any article becomes a link to the channel (words already inside a link are left alone)
     .replace(/(<a\b[^>]*>[\s\S]*?<\/a>)|(<[^>]*>)|(join our WhatsApp Channel)/gi, (m, link, tag, words) => (words ? `<a href="${WA_CHANNEL}" target="_blank" rel="noopener">${words}</a>` : m));
 }
+// 🧮 ILR articles point to the ILR checker (auntietobi.co.uk/ilr-checker), just after the first paragraph (2 Jan 2027)
+const ILR_RE = /\b(ILR|indefinite leave to remain|settlement|settle in the UK|skilled worker visa)\b/i;
+const ILR_BOX = '<div class="at-ilr" style="margin:18px 0;padding:16px 18px;border-radius:16px;background:#0F1E36;color:#fff">' +
+  '<div style="font-size:12px;font-weight:800;letter-spacing:.6px;color:#F2D27A;text-transform:uppercase">🧮 Free checker</div>' +
+  '<div style="font-size:18px;font-weight:800;margin:4px 0 6px;line-height:1.25">ILR changes: will you need 5 years or 10?</div>' +
+  '<div style="font-size:14.5px;color:#C9D3E3;margin-bottom:12px">Check your route, work out when you can apply, and use our ILR checklist.</div>' +
+  '<a href="https://auntietobi.co.uk/ilr-checker" style="display:inline-block;background:#057A44;color:#fff;border-radius:999px;padding:10px 18px;font-weight:800;text-decoration:none">Take the checker →</a></div>';
+function withIlr(p) {
+  try {
+    if (!p || p.kind !== 'article' || /class="at-ilr"/.test(p.html || '')) return p;
+    if (!ILR_RE.test([p.title, p.seo && p.seo.phrase].filter(Boolean).join(' '))) return p;
+    const h = String(p.html || ''), i = h.indexOf('</p>');
+    return Object.assign({}, p, { html: i >= 0 ? h.slice(0, i + 4) + ILR_BOX + h.slice(i + 4) : ILR_BOX + h });
+  } catch (e) { return p; }
+}
+
 async function publicFeed() {
   await onceFeature();
   const today = core.dayKey();
@@ -242,7 +258,8 @@ async function publicFeed() {
   // 🏆 live YouTube views for Most watched Nollywood guides (only loaded when there is one)
   const isNolly = p => p.kind === 'article' && ((p.seo && p.seo.nolly) || /^\W*(Most Watched|Trending) Nollywood Movies on YouTube\b/i.test(String(p.title || '')));
   const NF = all.some(isNolly) ? ((await require('./nolly').films().catch(() => ({}))).items || null) : null;
-  const rec = p => {
+  const rec = p => withIlr(rec0(p));
+  const rec0 = p => {
     if (!mv || p.kind !== 'article') return p;
     try {   // 🛟 one article can never empty the whole feed (31 Dec 2026)
       if (isNolly(p)) { const ng = require('./nollyguide'); const h = ng.liveViews(ng.fixHeads(p.html), NF || {}); return Object.assign({}, p, { html: mv.withRecommend(h, ng.featuredHtml(D)) }); }
@@ -267,4 +284,4 @@ async function organisers(submittedAppIds) {
   });
 }
 
-module.exports = { closing, KINDS, CATEGORIES, DEADLINES, list, save, remove, publicFeed, toHtml, organisers };
+module.exports = { withIlr, closing, KINDS, CATEGORIES, DEADLINES, list, save, remove, publicFeed, toHtml, organisers };

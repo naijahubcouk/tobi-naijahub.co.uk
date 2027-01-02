@@ -43,6 +43,11 @@ exports.handler = async function(event) {
     <loc>https://auntietobi.co.uk/business</loc>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://auntietobi.co.uk/ilr-checker</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
   </url>${urls}
 </urlset>`;
 

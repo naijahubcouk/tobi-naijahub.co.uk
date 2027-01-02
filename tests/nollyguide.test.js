@@ -85,7 +85,9 @@ test('the article feed never empties because of a Moving-to recommend box (31 De
   assert.match(f.articles.find(a => a.slug === 'moving-to-manchester').html, /Recommended Nigerian businesses in Manchester[\s\S]*Mama Put/);
 });
 
-test('📣 Discovery: Nollywood posts save their films, and 📝 turns one into the blog with YOUR thumbnail', async () => {
+test('📣 Discovery: Nollywood posts save their films, and 📝 turns one into the blog with YOUR thumbnail', async (t) => {
+  // mid-year: in January "this year" means last year, so films from the last few days wouldn't be in it
+  const realNow = Date.now; Date.now = () => Date.UTC(2026, 5, 15, 12); t.after(() => { Date.now = realNow; });
   seed();
   const disc = require('../netlify/functions/studio-lib/discovery');
   const r = await ng.discFilms('top', 'year');
