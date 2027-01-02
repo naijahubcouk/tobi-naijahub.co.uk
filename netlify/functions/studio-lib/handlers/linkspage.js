@@ -128,7 +128,7 @@ ${pop.length ? `<section class="sec" aria-label="Latest"><div class="sh"><b>Late
 <div style="height:22px"></div>
 </main>
 <footer class="lf"><div class="lfi"><a class="lfb" href="/home"><img src="/tobi-face-128.png" alt="">Auntie Tobi</a><p>Helping Nigerians in the UK live, work and thrive.</p>
-<div class="lfa"><a href="/app">📲 Install App</a><a href="/home">🌐 Visit the Website</a></div>
+<div class="lfa"><a href="/app">📲 Install App</a><a href="/directory">🌐 Visit the Website</a></div>
 <div class="lfg"><div><h4>Directory</h4><a href="/directory">Directory home</a><a href="/directory/categories">Categories</a><a href="/directory/all">All businesses</a><a href="/add-business">Add your Business</a><a href="/business-club">Business Club</a></div>
 <div><h4>Explore</h4><a href="/marketplace">Marketplace</a><a href="/articles/category/news">News</a><a href="/articles">Articles</a><a href="/events">Events</a><a href="/ilr-checker">ILR Checker</a></div>
 <div><h4>Others</h4><a href="/cards">Celebration cards</a><a href="/driving-theory-test">Driving theory test</a><a href="/life-in-uk-test">Life in the UK test</a><a href="/ytnollywood-movies">Nollywood movies</a><a href="mailto:info@auntietobi.co.uk">Email us</a></div></div>
